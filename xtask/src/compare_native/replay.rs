@@ -4682,8 +4682,44 @@ pub(crate) fn stable_body(
     masked(out, "\"traceId\": \"", "\"")
 }
 
+/// Trackers that send a step's pages together (`Run::alongside`): the order those reach the
+/// site changes from run to run, so [`take_sent`] keeps their requests sorted.
+const SENT_TOGETHER: &[&str] = &["anilibria", "tamilmv"];
+
+/// What `site` was asked since the last call, as step `step`'s requests in `sent`: ` <step>:<the
+/// digest ([`crate::feeds::digest`]) of their text>` added, nothing when it was asked nothing.
+/// The text holds each request's method and URI, its headers sorted and its body, in the order
+/// they came (sorted for [`SENT_TOGETHER`]), with the site's address (new each run) written as
+/// `site` and a JSON-RPC call's random id masked ([`without_call_id`]).
+pub(crate) fn take_sent(site: &Site, t: &Tracker, step: usize, addr: &str, sent: &mut String) {
+    let asked = std::mem::take(&mut *site.asked.lock().unwrap());
+    if asked.is_empty() {
+        return;
+    }
+    let mut requests: Vec<String> = asked
+        .into_iter()
+        .map(|mut a| {
+            a.headers.sort();
+            let headers: String = a.headers.iter().map(|(k, v)| format!("{k}: {v}\n")).collect();
+            format!("{} {}\n{headers}\n{}\n", a.method, a.uri, without_call_id(&a.body))
+        })
+        .collect();
+    if SENT_TOGETHER.contains(&t.name) {
+        requests.sort();
+    }
+    let text = requests.concat().replace(addr, "site");
+    sent.push_str(&format!(" {step}:{}", crate::feeds::digest(0, "", text.as_bytes())));
+}
+
+/// A group's requests ([`take_sent`]) as its line in the request list: none when it sent none.
+pub(crate) fn sent_line(t: &Tracker, group: &str, sent: &str) -> Vec<(String, String)> {
+    let steps = sent.trim_start();
+    if steps.is_empty() { Vec::new() } else { vec![(format!("{}/{group}", t.name), steps.to_string())] }
+}
+
 /// One group through dredgr: the differences from Prowlarr's recording, its dates read in the
-/// site's zone, and its answers to the search steps.
+/// site's zone, its answers to the search steps and the requests each step sent
+/// ([`take_sent`]).
 async fn replay_group(
     t: &Tracker,
     table: &Group,
@@ -4691,10 +4727,12 @@ async fn replay_group(
     login_path: &str,
     phase: Phase,
     template: &std::path::Path,
-) -> (Vec<String>, ZoneDates, Vec<Answer>) {
+) -> (Vec<String>, ZoneDates, Vec<Answer>, Vec<(String, String)>) {
     let site = Arc::new(Site::default());
     let theirs_base = rec["base"].as_str().expect("base").to_string();
     let (served, base) = serve_group(t, Arc::clone(&site), &theirs_base).await;
+    let addr = served.addr.to_string();
+    let (mut sent, mut sent_step) = (String::new(), 0);
     let name = format!("{}-{}", t.name, table.name);
     let ours_server = Ours::open(&name, template, t.api_host.then(|| served.addr.port())).await;
     let state = &ours_server.state;
@@ -4729,7 +4767,8 @@ async fn replay_group(
                 u["method"] == "POST" && u["uri"].as_str().is_some_and(|x| x.trim_start_matches('/') == login_path)
             })
             .count();
-        site.asked.lock().unwrap().clear();
+        take_sent(&site, t, sent_step, &addr, &mut sent);
+        sent_step = step_no;
         let label = format!(
             "{}/{} {}{}",
             t.name,
@@ -5550,7 +5589,8 @@ async fn replay_group(
         diffs.push(format!("{}/{}: dredgr logged in {our_logins} times, Prowlarr {their_logins}", t.name, table.name));
     }
     ours_server.close().await;
-    (diffs, zone_dates, answers)
+    take_sent(&site, t, sent_step, &addr, &mut sent);
+    (diffs, zone_dates, answers, sent_line(t, table.name, &sent))
 }
 
 /// Held by an AnimeBytes lane for its whole run: one at a time in the process, so the kept
@@ -5566,7 +5606,7 @@ static ANIMEBYTES_LANE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new((
 /// clock of whoever searches, and a group must not get another's, not even one of a group
 /// before it on the same port, or of the other phase's lane where both phases share a process
 /// (`cargo test`): [`ANIMEBYTES_LANE`].
-async fn replay_phase(phase: Phase) -> (usize, Vec<String>, Vec<Answer>) {
+async fn replay_phase(phase: Phase) -> (usize, Vec<String>, Vec<Answer>, Vec<(String, String)>) {
     type Lane = Vec<(&'static Tracker, Group, Value, &'static str)>;
     let mut lanes: Vec<Lane> = Vec::new();
     let mut groups = 0;
@@ -5670,28 +5710,31 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>, Vec<Answer>) {
                 };
                 let mut diffs = Vec::new();
                 let mut dates = Vec::new();
-                let mut answers = Vec::new();
+                let (mut answers, mut sent) = (Vec::new(), Vec::new());
                 for (t, g, rec, login_path) in &lane {
                     if t.name == "animebytes" {
                         dredgr_native::animebytes::forget_kept();
                     }
-                    let (group_diffs, zone_dates, group_answers) =
+                    let (group_diffs, zone_dates, group_answers, group_sent) =
                         replay_group(t, g, rec, login_path, phase, &template).await;
                     diffs.extend(group_diffs);
                     answers.extend(group_answers);
+                    sent.extend(group_sent);
                     dates.push((t.name.to_string(), zone_dates));
                 }
-                (diffs, dates, answers)
+                (diffs, dates, answers, sent)
             })
         })
         .collect();
     let mut diffs = Vec::new();
-    let mut answers = Vec::new();
+    let (mut answers, mut sent) = (Vec::new(), Vec::new());
     let mut zone_dates: std::collections::BTreeMap<String, ZoneDates> = std::collections::BTreeMap::new();
     for run in runs {
-        let (run_diffs, dates, run_answers) = run.await.unwrap_or_else(|e| std::panic::resume_unwind(e.into_panic()));
+        let (run_diffs, dates, run_answers, run_sent) =
+            run.await.unwrap_or_else(|e| std::panic::resume_unwind(e.into_panic()));
         diffs.extend(run_diffs);
         answers.extend(run_answers);
+        sent.extend(run_sent);
         for (tracker, d) in dates {
             let seen = zone_dates.entry(tracker).or_default();
             seen.dated |= d.dated;
@@ -5704,12 +5747,13 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>, Vec<Answer>) {
         }
     }
     let _ = std::fs::remove_dir_all(&*template);
-    (groups, diffs, answers)
+    (groups, diffs, answers, sent)
 }
 
-/// The phase's answers checked against their list ([`crate::feeds`]), what differs added to
-/// `diffs`; nothing when only one tracker was replayed (`REPLAY_ONLY`).
-fn check_answers(list: &'static str, answers: Vec<Answer>, diffs: &mut Vec<String>) {
+/// The phase's answers and the requests its steps sent, checked against their lists
+/// ([`crate::feeds`]), what differs added to `diffs`; nothing when only one tracker was replayed
+/// (`REPLAY_ONLY`).
+fn check_answers(list: &'static str, answers: Vec<Answer>, sent: Vec<(String, String)>, diffs: &mut Vec<String>) {
     if std::env::var_os("REPLAY_ONLY").is_some() {
         return;
     }
@@ -5717,15 +5761,20 @@ fn check_answers(list: &'static str, answers: Vec<Answer>, diffs: &mut Vec<Strin
     for a in answers {
         out.add(&a.case, a.status, &a.content_type, &a.body);
     }
+    let mut requests = crate::feeds::Answers::requests(list);
+    for (case, text) in sent {
+        requests.add_line(&case, text);
+    }
     let replay_passed = diffs.is_empty();
     diffs.extend(out.check(replay_passed));
+    diffs.extend(requests.check(replay_passed));
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn every_group_answers_as_prowlarr() {
-    let (groups, mut diffs, answers) = replay_phase(Phase::Cases).await;
+    let (groups, mut diffs, answers, sent) = replay_phase(Phase::Cases).await;
     assert!(groups >= 80 || std::env::var_os("REPLAY_ONLY").is_some(), "{groups}");
-    check_answers("native", answers, &mut diffs);
+    check_answers("native", answers, sent, &mut diffs);
     assert!(diffs.is_empty(), "{} differences from Prowlarr:\n{}", diffs.len(), diffs.join("\n"));
 }
 
@@ -5734,8 +5783,8 @@ async fn every_group_answers_as_prowlarr() {
 /// [`CLOCK_SLACK`]), the same requests to the site.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn clocked_groups_answer_as_prowlarr() {
-    let (groups, mut diffs, answers) = replay_phase(Phase::Clocked).await;
+    let (groups, mut diffs, answers, sent) = replay_phase(Phase::Clocked).await;
     assert!(groups >= 8 || std::env::var_os("REPLAY_ONLY").is_some(), "{groups}");
-    check_answers("native-clocked", answers, &mut diffs);
+    check_answers("native-clocked", answers, sent, &mut diffs);
     assert!(diffs.is_empty(), "{} differences from Prowlarr:\n{}", diffs.len(), diffs.join("\n"));
 }

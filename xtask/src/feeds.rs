@@ -11,6 +11,11 @@
 //! are made stable first (`compare_native::replay::stable_body`). The definition and Generic
 //! Torznab/Newznab replays run the engines without the server: [`Answers::feed`] writes their
 //! answer as the feed route does.
+//!
+//! The native replays also keep, per group, a digest of every request dredgr sent the site in
+//! each step (`<step number>:<digest>`; method, URI, headers sorted, body) in
+//! `verify/requests/<list>.tsv` ([`Answers::requests`]), logins with their landing pages and
+//! redirects included, so a change in what dredgr asks of a tracker shows up too.
 
 use std::process::Command;
 
@@ -22,6 +27,9 @@ pub(crate) const WRITE_VAR: &str = "DREDGR_WRITE_FEEDS";
 
 /// The directory of the lists, from the checkout's root.
 pub(crate) const DIR: &str = "verify/feeds";
+
+/// The directory of the request lists, from the checkout's root.
+const REQUESTS_DIR: &str = "verify/requests";
 
 /// The replay tests that keep a list.
 const TESTS: &[&str] = &[
@@ -45,7 +53,7 @@ pub fn run() -> bool {
         .status();
     match status {
         Ok(s) if s.success() => {
-            eprintln!("feeds: lists written in {}", root.join(DIR).display());
+            eprintln!("feeds: lists written in {} and {}", root.join(DIR).display(), root.join(REQUESTS_DIR).display());
             true
         }
         Ok(s) => {
@@ -75,6 +83,7 @@ const LINK_KEY: [u8; dredgr_server::links::KEY_LEN] = [7; dredgr_server::links::
 /// One replay's answers, by case.
 #[cfg(test)]
 pub(crate) struct Answers {
+    dir: &'static str,
     list: &'static str,
     lines: std::collections::BTreeMap<String, String>,
 }
@@ -82,14 +91,26 @@ pub(crate) struct Answers {
 #[cfg(test)]
 impl Answers {
     pub(crate) fn new(list: &'static str) -> Answers {
-        Answers { list, lines: Default::default() }
+        Answers { dir: DIR, list, lines: Default::default() }
+    }
+
+    /// A list of the requests sent per group, in [`REQUESTS_DIR`]; [`Answers::add_line`]
+    /// records each group's line.
+    pub(crate) fn requests(list: &'static str) -> Answers {
+        Answers { dir: REQUESTS_DIR, list, lines: Default::default() }
     }
 
     /// Records one case's answer. Panics when the case is already recorded: each case has
     /// one answer.
     pub(crate) fn add(&mut self, case: &str, status: u16, content_type: &str, body: &[u8]) {
+        self.add_line(case, digest(status, content_type, body));
+    }
+
+    /// Records one case's line as it is. Panics when the case is already recorded, or when
+    /// either holds a tab or a line end.
+    pub(crate) fn add_line(&mut self, case: &str, line: String) {
         assert!(!case.contains(['\t', '\n']), "{case:?}: no tabs or line ends in a case name");
-        let line = digest(status, content_type, body);
+        assert!(!line.contains(['\t', '\n']), "{case}: {line:?}: no tabs or line ends in a line");
         if let Some(old) = self.lines.insert(case.to_string(), line) {
             panic!("{}: case {case} recorded twice (first {old})", self.list);
         }
@@ -127,8 +148,8 @@ impl Answers {
     /// none when the list matches. Under [`WRITE_VAR`] it writes the list instead, only when
     /// the rest of the replay passed (`replay_passed`), and gives none.
     pub(crate) fn check(self, replay_passed: bool) -> Vec<String> {
-        let path = rig::root().join(DIR).join(format!("{}.tsv", self.list));
-        let shown = format!("{DIR}/{}.tsv", self.list);
+        let path = rig::root().join(self.dir).join(format!("{}.tsv", self.list));
+        let shown = format!("{}/{}.tsv", self.dir, self.list);
         if std::env::var_os(WRITE_VAR).is_some() {
             if replay_passed {
                 let text: String = self.lines.iter().map(|(case, line)| format!("{case}\t{line}\n")).collect();
@@ -144,7 +165,7 @@ impl Answers {
         for (case, line) in &self.lines {
             match theirs.get(case.as_str()) {
                 Some(old) if old == line => {}
-                Some(old) => out.push(format!("{shown}: {case}: answer changed ({old} -> {line})")),
+                Some(old) => out.push(format!("{shown}: {case}: changed ({old} -> {line})")),
                 None => out.push(format!("{shown}: {case}: not in the list")),
             }
         }

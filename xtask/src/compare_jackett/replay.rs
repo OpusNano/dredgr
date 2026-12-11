@@ -24,7 +24,9 @@ use serde_json::Value;
 
 use super::{REFERENCES, Reference, golden_dir, tracker};
 use crate::compare::{Item, diff_items, encode, feed_items};
-use crate::compare_native::replay::{Answer, Ours, SPACING, Site, serve_group, settings, stable_body, template_store};
+use crate::compare_native::replay::{
+    Answer, Ours, SPACING, Site, sent_line, serve_group, settings, stable_body, take_sent, template_store,
+};
 use crate::compare_native::{self as native, Group, Phase, Step, Tracker};
 use crate::rig;
 
@@ -1203,7 +1205,7 @@ async fn replay_group(
     table: &Group,
     rec: &Value,
     template: &std::path::Path,
-) -> (Vec<(String, Outcome, Outcome)>, Vec<Answer>) {
+) -> (Vec<(String, Outcome, Outcome)>, Vec<Answer>, Vec<(String, String)>) {
     let site = Arc::new(Site::default());
     let theirs_base = rec["base"].as_str().expect("base").to_string();
     let (served, base) = serve_group(t, Arc::clone(&site), &theirs_base).await;
@@ -1215,6 +1217,7 @@ async fn replay_group(
     let mut last_query: Option<String> = None;
     let mut out = Vec::new();
     let mut answers = Vec::new();
+    let (addr, mut sent, mut sent_step) = (served.addr.to_string(), String::new(), 0);
     let steps = rec["steps"].as_array().expect("steps");
     assert_eq!(steps.len(), table.steps.len(), "{}: the golden is of another table", table.name);
     for (step_no, (step, s)) in table.steps.iter().zip(steps).enumerate() {
@@ -1224,7 +1227,8 @@ async fn replay_group(
             continue;
         }
         let Some(theirs) = recorded(s, &bodies) else { continue };
-        site.asked.lock().unwrap().clear();
+        take_sent(&site, t, sent_step, &addr, &mut sent);
+        sent_step = step_no;
         let mine = match (step, id) {
             _ if theirs == Outcome::Skipped => Outcome::Skipped,
             (Step::Add { force: false } | Step::Retry, _) => {
@@ -1303,8 +1307,9 @@ async fn replay_group(
         out.push((label(s).to_string(), theirs, mine));
     }
     ours.close().await;
+    take_sent(&site, t, sent_step, &addr, &mut sent);
     drop(served);
-    (out, answers)
+    (out, answers, sent_line(t, table.name, &sent))
 }
 
 /// Jackett's config items that answer a captcha (LostFilm's): its answer, then the cookie its
@@ -1344,6 +1349,7 @@ async fn every_group_answers_as_jackett() {
     let template = Arc::new(template_store().await);
     let mut diffs = Vec::new();
     let mut answers = crate::feeds::Answers::new("native-jackett");
+    let mut requests = crate::feeds::Answers::requests("native-jackett");
     let mut groups = 0;
     for r in REFERENCES {
         let t = tracker(r);
@@ -1363,17 +1369,21 @@ async fn every_group_answers_as_jackett() {
                 let (gate, template) = (Arc::clone(&gate), Arc::clone(&template));
                 tokio::spawn(async move {
                     let _turn = gate.acquire_owned().await.expect("gate");
-                    let (steps, answers) = replay_group(t, &g, &rec, &template).await;
-                    (g.name, steps, answers)
+                    let (steps, answers, sent) = replay_group(t, &g, &rec, &template).await;
+                    (g.name, steps, answers, sent)
                 })
             })
             .collect();
         let mut met = Vec::new();
         for run in runs {
-            let (group, steps, group_answers) = run.await.unwrap_or_else(|e| std::panic::resume_unwind(e.into_panic()));
+            let (group, steps, group_answers, sent) =
+                run.await.unwrap_or_else(|e| std::panic::resume_unwind(e.into_panic()));
             groups += 1;
             for a in group_answers {
                 answers.add(&a.case, a.status, &a.content_type, &a.body);
+            }
+            for (case, text) in sent {
+                requests.add_line(&case, text);
             }
             diffs.extend(compare(t.name, group, &steps, &mut met, "dredgr"));
         }
@@ -1381,7 +1391,9 @@ async fn every_group_answers_as_jackett() {
     }
     let _ = std::fs::remove_dir_all(&*template);
     assert!(groups > 0);
-    diffs.extend(answers.check(diffs.is_empty()));
+    let replay_passed = diffs.is_empty();
+    diffs.extend(answers.check(replay_passed));
+    diffs.extend(requests.check(replay_passed));
     assert!(diffs.is_empty(), "{} differences from Jackett:\n{}", diffs.len(), diffs.join("\n"));
 }
 

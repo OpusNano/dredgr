@@ -63,9 +63,10 @@ is a design problem.
   a site as soon as an indexer is added.
 - Execute scripts from downloaded repositories (`vendor/`); read them as data.
 - Edit `verify/golden/`, `coverage/` or `docs/COVERAGE.md` by hand: they come only from
-  `cargo xtask` recording runs (`compare`, `login`, `corpus`); nor `verify/feeds/`, the digests of
-  dredgr's feed answers in the replays, which only `cargo xt feeds` rewrites (its diff is the
-  change in what dredgr sends, reviewed with the commit).
+  `cargo xtask` recording runs (`compare`, `login`, `corpus`); nor `verify/feeds/` and
+  `verify/requests/`, the digests of dredgr's feed answers and of the requests it sends trackers
+  in the replays, which only `cargo xt feeds` rewrites (its diff is the change in what dredgr
+  sends, reviewed with the commit).
 - Add a GitHub Actions job without `if: github.event.repository.private == false`, or use any
   secret but the workflow's `GITHUB_TOKEN`.
 

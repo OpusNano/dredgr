@@ -269,7 +269,7 @@ fn main() -> std::process::ExitCode {
                  defs       run the strict loader over the upstream definitions and list diagnostics\n  \
                  entities   regenerate the HTML character reference table from vendor/html5lib-tests\n  \
                  surface    rewrite verify/surface.tsv: flags, routes, trackers, definition keys, GUI routes, OpenAPI digest\n  \
-                 feeds      rewrite verify/feeds/: the digests of dredgr's feed answer per replayed golden case\n  \
+                 feeds      rewrite verify/feeds/ and verify/requests/: digests of dredgr's feed answers and site requests per replayed case\n  \
                  golden-summary <tracker> [--json]\n             \
                  a tracker's golden recordings in short: steps, items, fields with examples, deliberate differences\n  \
                  floor      time each stage of one search without server or network; appends L rows to the bench log\n  \
