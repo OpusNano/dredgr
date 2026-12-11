@@ -560,21 +560,6 @@ fn magnet(page: &str) -> Result<Grabbed, SearchError> {
 mod tests {
     use super::*;
     use dredgr_engine::date::Timestamp;
-    use dredgr_engine::search::SearchType;
-
-    const BASE: &str = "https://abb.test/";
-
-    fn abb() -> AudioBookBay {
-        AudioBookBay::new(BASE.into())
-    }
-
-    fn clock() -> Clock<'static> {
-        Clock { now: Timestamp(1_800_000_000), zone: &UTC }
-    }
-
-    fn query(kind: SearchType, q: Option<&str>, cats: &[u32]) -> Query {
-        Query { kind, q: q.map(str::to_string), categories: cats.to_vec(), ..Query::default() }
-    }
 
     fn html(status: u16, body: &str) -> Response {
         Response {
@@ -584,32 +569,17 @@ mod tests {
         }
     }
 
-    fn post(slug: &str, title: &str, extra: &str) -> String {
-        format!(
-            "<div class=\"post\"><div class=\"postTitle\"><h2><a href=\"/abss/{slug}/\" rel=\"bookmark\">{title}</a></h2></div>\
-             <div class=\"postInfo\">Category: Fantasy&nbsp; Unabridged&nbsp; <br>Language: English<span>Keywords: x&nbsp;</span></div>\
-             <div class=\"postContent\"><div class=\"center\"><p class=\"center\"><a href=\"/abss/{slug}/\"><img src=\"/images/{slug}.jpg\" alt=\"\"></a></p></div>\
-             <p style=\"text-align:center;\">Posted: 4 Sep 2024<br>Format: <span>M4B</span> / Bitrate: <span>64 Kbps</span><br>File Size: <span>1.98</span> GBs</p>{extra}</div></div>"
-        )
-    }
-
-    fn page(posts: &[String]) -> String {
-        format!("<html><body><div id=\"content\">{}</div></body></html>", posts.concat())
-    }
-
-    fn run(
-        t: &AudioBookBay,
-        q: &Query,
-        mut answer: impl FnMut(&Request) -> Response,
-    ) -> (Vec<String>, Result<Outcome, SearchError>) {
+    fn run(answer: impl Fn(&Request) -> Response) -> (Vec<String>, Result<Outcome, SearchError>) {
+        let t = AudioBookBay::new("https://abb.test/".into());
+        let clock = Clock { now: Timestamp(1_800_000_000), zone: &UTC };
         let mut asked = Vec::new();
-        let mut r = t.search(q, clock());
+        let q = Query::default();
+        let mut r = t.search(&q, clock);
         loop {
             match r.step() {
                 Step::Request(req) => {
                     asked.push(req.url.clone());
-                    let resp = answer(&req);
-                    r.feed(resp);
+                    r.feed(answer(&req));
                 }
                 Step::Done(d) => return (asked, d),
             }
@@ -617,131 +587,40 @@ mod tests {
     }
 
     #[test]
-    fn asks_the_term_as_lower_case_words() {
-        let t = abb();
-        assert_eq!(t.search_url(&query(SearchType::Search, None, &[]), 1).unwrap(), "https://abb.test/");
-        assert_eq!(t.search_url(&query(SearchType::Search, None, &[]), 2).unwrap(), "https://abb.test/page/2/");
-        assert_eq!(
-            t.search_url(&query(SearchType::Book, Some("  The Way-of Kings: B. Sanderson's "), &[]), 1).unwrap(),
-            "https://abb.test/?s=the+way+of+kings+b+sanderson+s&tt=1"
-        );
-        assert_eq!(
-            t.search_url(&query(SearchType::Search, Some("Café snake_case"), &[]), 2).unwrap(),
-            "https://abb.test/page/2/?s=caf%C3%A9+snake_case&tt=1"
-        );
-        assert!(t.search_url(&query(SearchType::Search, Some("x"), &[3030]), 1).is_some(), "Audio/Audiobook asked");
-        assert!(t.search_url(&query(SearchType::Search, Some("x"), &[3000]), 1).is_some(), "its parent asked");
-        assert!(
-            t.search_url(&query(SearchType::Search, Some("x"), &[2000]), 1).is_none(),
-            "any other category answered empty"
-        );
-    }
-
-    #[test]
-    fn reads_posts_and_asks_page_two_after_a_full_page() {
-        let t = abb();
-        let hidden = post("hidden-one", "Hidden One - A. Writer", "");
-        let encoded = dredgr_engine::filter::base64_encode(
-            hidden.trim_start_matches("<div class=\"post\">").trim_end_matches("</div>").as_bytes(),
-        );
-        let mut full = vec![
-            post("the-way-of-kings", "The Way of Kings \u{2013} Brandon Sanderson", ""),
-            format!("<div class=\"post re-ab\">{encoded}</div>"),
-        ];
-        full.extend((0..PER_PAGE - 2).map(|n| post(&format!("more-{n}"), &format!("More {n}"), "")));
-        let first = page(&full);
-        let second = page(&[post("dune", "Dune - Frank Herbert", "")]);
-        let q = query(SearchType::Search, Some("kings"), &[]);
-        let (asked, out) =
-            run(&t, &q, |r| if r.url.contains("page/2/") { html(200, &second) } else { html(200, &first) });
-        assert_eq!(asked, ["https://abb.test/?s=kings&tt=1", "https://abb.test/page/2/?s=kings&tt=1"]);
-        let out = out.unwrap();
-        let titles: Vec<&str> = out.releases.iter().map(|r| r.title()).collect();
-        assert_eq!(titles.len(), PER_PAGE + 1);
-        assert_eq!(
-            titles[..2],
-            ["The Way of Kings \u{2013} Brandon Sanderson [M4B] [64 Kbps]", "Hidden One - A. Writer [M4B] [64 Kbps]"]
-        );
-        assert_eq!(titles[PER_PAGE], "Dune - Frank Herbert [M4B] [64 Kbps]");
-        let r = out.releases.get(0).unwrap().to_owned();
-        assert_eq!(r.details.as_deref(), Some("https://abb.test/abss/the-way-of-kings/"));
-        assert_eq!(r.download, r.details);
-        assert_eq!(r.size, Some(2_126_008_811));
-        assert_eq!(r.published, Timestamp(1_725_408_000), "4 Sep 2024 at midnight UTC");
-        assert_eq!(r.genre.as_deref(), Some("Fantasy, Unabridged"));
-        assert_eq!(r.poster.as_deref(), Some("https://abb.test/images/the-way-of-kings.jpg"));
-        assert_eq!((r.seeders, r.leechers), (None, None), "the list shows no peers");
-        assert_eq!(r.categories, [AUDIOBOOK]);
-
-        let (asked, out) = run(&t, &q, |_| html(200, &second));
-        assert_eq!(asked.len(), 1, "a page that is not full is the last");
-        assert_eq!(out.unwrap().releases.len(), 1);
-    }
-
-    #[test]
-    fn unknown_details_and_failures() {
-        let t = abb();
-        let q = query(SearchType::Search, None, &[]);
-        let odd = "<div class=\"post\"><div class=\"postTitle\"><h2><a href=\"/abss/odd/\">  Odd\u{1}\t Title  </a></h2></div>\
-                   <div class=\"postContent\"><p>Format: ? / Bitrate: ?<br>Unknown</p></div></div>";
-        let (_, out) = run(&t, &q, |_| html(200, &page(&[odd.to_string()])));
-        let r = out.unwrap().releases.get(0).unwrap().to_owned();
-        assert_eq!(r.title, "Odd Title", "`?` for format and bitrate left out");
-        assert_eq!(
-            (r.size, r.published, r.genre),
-            (None, clock().now, None),
-            "no size none; no date the search's time"
-        );
-        let broken = "<div class=\"post\"><div class=\"postTitle\"><h2>No link</h2></div></div>".to_string();
-        let (_, out) = run(&t, &q, |_| html(200, &page(&[broken.clone(), post("dune", "Dune", "")])));
-        assert_eq!(out.unwrap().releases.len(), 1, "a post without its link left out, the others kept");
-        let (_, out) = run(&t, &q, |_| html(503, "<html>down</html>"));
-        assert!(matches!(out, Err(SearchError::Status(503))), "{out:?}");
-        let (asked, out) = run(&t, &q, |r| {
-            if r.url.starts_with(BASE) {
+    fn answers_the_replays_miss() {
+        let odd = "<div class=\"post\"><div class=\"postTitle\"><h2><a href=\"/abss/odd/\">Odd</a></h2></div>\
+                   <div class=\"postContent\"><img src=\"/odd.jpg\"><p>Format: ? / Bitrate: ?<br>Unknown</p></div></div>";
+        let broken = "<div class=\"post\"><div class=\"postTitle\"><h2>No link</h2></div></div>";
+        let page = format!("<html><body><div id=\"content\">{odd}{broken}</div></body></html>");
+        let (asked, out) = run(|r| {
+            if r.url.starts_with("https://abb.test/") {
                 Response {
                     status: 301,
                     headers: vec![("location".into(), "https://abb2.test/".into())],
                     body: Vec::new(),
                 }
             } else {
-                html(200, &page(&[post("dune", "Dune", "")]))
+                html(200, &page)
             }
         });
         assert_eq!(asked, ["https://abb.test/", "https://abb2.test/"], "a redirect to a mirror followed");
-        assert_eq!(out.unwrap().releases.len(), 1);
-    }
+        let out = out.unwrap();
+        let r = out.releases.get(0).unwrap().to_owned();
+        assert_eq!((r.title.as_str(), r.size), ("Odd", None), "`?` for format and bitrate left out, no size none");
+        assert_eq!(r.published, Timestamp(1_800_000_000), "no date: the search's time");
+        assert_eq!(r.poster.as_deref(), Some("https://abb.test/odd.jpg"));
+        assert_eq!(out.releases.len(), 1, "a post without its link left out");
 
-    fn grab(t: &AudioBookBay, answer: Response) -> Result<Outcome, SearchError> {
-        let mut g = t.grab("https://abb.test/abss/dune/");
-        let Step::Request(req) = g.step() else { panic!("no request") };
-        assert_eq!(req.url, "https://abb.test/abss/dune/");
-        g.feed(answer);
-        match g.step() {
-            Step::Done(d) => d,
-            Step::Request(r) => panic!("asked {}", r.url),
+        let t = AudioBookBay::new("https://abb.test/".into());
+        for (status, page) in
+            [(200, "<table><tr><td>Info Hash:</td><td>xyz</td></tr></table>"), (404, "gone"), (503, "down")]
+        {
+            let mut g = t.grab("https://abb.test/abss/dune/");
+            let Step::Request(_) = g.step() else { panic!("no request") };
+            g.feed(html(status, page));
+            let Step::Done(out) = g.step() else { panic!("asked again") };
+            let site_failed = matches!(out, Err(SearchError::Status(503)));
+            assert!(site_failed || (status != 503 && matches!(out, Err(SearchError::NoLink(_)))), "{status}: {out:?}");
         }
-    }
-
-    #[test]
-    fn grabs_a_magnet_from_the_posts_page() {
-        let t = abb();
-        let page = "<div class=\"post\"><div class=\"postTitle\"><h1>Dune - Frank Herbert</h1></div>\
-                    <table class=\"torrent_info\"><tr><td>Tracker:</td><td>udp://t.test:80</td></tr><tr><td>Info Hash:</td><td> 0123456789ABCDEF0123456789abcdef01234567 </td></tr></table></div>";
-        let out = grab(&t, html(200, page)).unwrap();
-        let Some(Grabbed::Magnet(m)) = out.grabbed else { panic!("no magnet: {:?}", out.grabbed) };
-        assert!(
-            m.starts_with(
-                "magnet:?xt=urn:btih:0123456789ABCDEF0123456789ABCDEF01234567&dn=Dune%20-%20Frank%20Herbert&tr="
-            ),
-            "{m}"
-        );
-        assert!(matches!(grab(&t, html(200, "<html>no hash</html>")), Err(SearchError::NoLink(_))));
-        assert!(matches!(
-            grab(&t, html(200, "<table><tr><td>Info Hash:</td><td>xyz</td></tr></table>")),
-            Err(SearchError::NoLink(_))
-        ));
-        assert!(matches!(grab(&t, html(404, "gone")), Err(SearchError::NoLink(_))));
-        assert!(matches!(grab(&t, html(503, "down")), Err(SearchError::Status(503))));
     }
 }

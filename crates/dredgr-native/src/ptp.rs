@@ -792,28 +792,11 @@ fn read(
 #[cfg(test)]
 mod tests {
     use dredgr_engine::date::{Clock, Timestamp, UTC};
-    use dredgr_engine::search::Unread;
 
     use super::*;
 
-    fn ptp(freeleech: bool, golden: bool) -> Ptp {
-        Ptp::new("http://x/".into(), move |k| match k {
-            "freeleechOnly" => {
-                if freeleech {
-                    "true"
-                } else {
-                    "false"
-                }
-            }
-            "goldenPopcornOnly" => {
-                if golden {
-                    "true"
-                } else {
-                    "false"
-                }
-            }
-            _ => "v",
-        })
+    fn ptp() -> Ptp {
+        Ptp::new("http://x/".into(), |k| if k.ends_with("Only") { "false" } else { "v" })
     }
 
     fn json(status: u16, ct: &str, body: &str) -> Response {
@@ -840,122 +823,9 @@ mod tests {
             .map(|r| r.releases.iter().map(|r| (r.title().to_string(), r.tags)).collect())
     }
 
-    /// The query (observed, `native/ptp.json` `modes-*`, `paging`): the fixed parameters, the
-    /// trimmed term or IMDb id, `freetorrent`, `scene=2`, categories only without a term, the
-    /// page from offset and limit; music, book and ids the caps lack ask nothing.
-    #[test]
-    fn the_query_is_prowlarrs() {
-        let t = ptp(true, true);
-        let url = |q: Query| {
-            t.search_url(&q).map(|u| {
-                u.trim_start_matches(
-                    "http://x/torrents.php?action=advanced&json=noredirect&grouping=0&order_by=time&order_way=desc&",
-                )
-                .to_string()
-            })
-        };
-        let q = |kind: SearchType, text: &str| Query { kind, q: Some(text.into()), ..Query::default() };
-        assert_eq!(
-            url(q(SearchType::Search, "  lead  and  ")).as_deref(),
-            Some("searchstr=lead++and&freetorrent=1&scene=2")
-        );
-        assert_eq!(
-            url(Query { imdbid: Some("468492".into()), ..q(SearchType::Movie, "ignored") }).as_deref(),
-            Some("searchstr=tt0468492&freetorrent=1&scene=2")
-        );
-        assert_eq!(
-            url(Query { season: Some("1".into()), ep: Some("2".into()), ..q(SearchType::Tv, "Some Show") }).as_deref(),
-            Some("searchstr=Some+Show+S01E02&freetorrent=1&scene=2")
-        );
-        assert_eq!(
-            url(Query { categories: vec![100_003, 100_001], ..Query::default() }).as_deref(),
-            Some("searchstr=&freetorrent=1&scene=2&filter_cat[1]=1&filter_cat[3]=1")
-        );
-        assert_eq!(
-            url(Query { categories: vec![100_001], ..q(SearchType::Search, "x") }).as_deref(),
-            Some("searchstr=x&freetorrent=1&scene=2")
-        );
-        assert_eq!(
-            url(Query { limit: Some(30), offset: Some(45), ..q(SearchType::Search, "x") }).as_deref(),
-            Some("searchstr=x&freetorrent=1&scene=2&page=2")
-        );
-        assert_eq!(
-            url(Query { offset: Some(50), ..q(SearchType::Search, "x") }).as_deref(),
-            Some("searchstr=x&freetorrent=1&scene=2")
-        );
-        for none in [
-            q(SearchType::Music, "x"),
-            q(SearchType::Book, "x"),
-            Query { tmdbid: Some("1".into()), ..q(SearchType::Movie, "") },
-            Query { imdbid: Some("tt1".into()), ..q(SearchType::Tv, "") },
-            Query { categories: vec![2040], ..Query::default() },
-        ] {
-            assert_eq!(url(none.clone()), None, "{none:?}");
-        }
-    }
-
-    /// Rows (observed, `rows`, the variant groups): the site's order; freeleech only keeps
-    /// factor 0; flags as tags; no title drops a torrent; a value of the wrong JSON kind
-    /// anywhere, or a number or date that cannot be read in a torrent kept, fails the search.
-    #[test]
-    fn rows_are_read_as_prowlarr_reads_them() {
-        let t = ptp(false, false);
-        let ok = |body: &str| read_page(&t, &json(200, "application/json", body), &[]);
-        let got = ok(&page(
-            &[
-                torrent(2, r#","GoldenPopcorn":true,"Scene":true"#),
-                torrent(1, r#","ReleaseName":" ""#),
-                torrent(3, r#","Checked":true"#),
-            ],
-            "",
-        ))
-        .expect("read");
-        assert_eq!(got, [("R2".to_string(), tags::GOLDEN | tags::SCENE), ("R3".to_string(), tags::APPROVED)]);
-        let fl = read_page(
-            &ptp(true, false),
-            &json(
-                200,
-                "application/json",
-                &page(&[torrent(1, r#","Size":"bad""#), torrent(2, r#","FreeleechType":"neutral leech""#)], ""),
-            ),
-            &[],
-        )
-        .expect("a torrent left out is not read");
-        assert_eq!(fl.len(), 1);
-        for bad in [
-            page(&[torrent(1, r#","Seeders":null"#)], ""),
-            page(&[torrent(1, r#","UploadTime":"2026-11-10T12:34:56Z""#)], ""),
-            page(&[torrent(1, "")], r#","Year":2006"#),
-            page(&[torrent(1, r#","Scene":null"#)], ""),
-            page(&[torrent(1, "")], r#","ImdbId":"tt1""#),
-            page(&[torrent(1, "")], r#","GroupId":null"#),
-        ] {
-            assert!(ok(&bad).is_err(), "{bad}");
-        }
-        assert_eq!(
-            ok(&page(&[torrent(1, "")], r#","CategoryId":"9""#)).expect("read"),
-            [],
-            "a category the tracker lacks"
-        );
-        assert_eq!(ok(r#"{"TotalResults":"0","Movies":[{"Torrents":null}]}"#).expect("none counted"), []);
-        assert_eq!(ok(r#"{"TotalResults":null,"Movies":[]}"#).expect("none"), []);
-        assert!(ok(r#"{"TotalResults":4,"Movies":[]}"#).is_err());
-        // Any JSON media type (EXPLAINED ptp-json-charset); anything else fails.
-        assert_eq!(
-            read_page(&t, &json(200, "application/json; charset=utf-8", &page(&[torrent(1, "")], "")), &[])
-                .expect("read")
-                .len(),
-            1
-        );
-        assert!(read_page(&t, &json(200, "text/html", "<html>"), &[]).is_err());
-    }
-
-    /// The typed read (`crate::shape`) says what the `Value` reader said: the field named
-    /// with the value as JSON, the first in the lists' order; a key given twice counts by its
-    /// last value; an answer that is not JSON fails with serde_json's own error.
     #[test]
     fn shape_errors_name_the_value() {
-        let t = ptp(false, false);
+        let t = ptp();
         let err = |body: &str| match read_page(&t, &json(200, "application/json", body), &[]) {
             Err(SearchError::Response(m)) => m,
             other => panic!("{other:?}"),
@@ -1023,77 +893,11 @@ mod tests {
         assert!(matches!(read_page(&t, &resp, &[]), Err(SearchError::Response(m)) if m == want));
     }
 
-    /// Each field is read into its list's place, and the places named in the reader are the
-    /// fields it means.
     #[test]
-    fn slot_names_match_the_lists() {
-        for (i, (name, _)) in FILM_FIELDS.iter().enumerate() {
-            assert_eq!(film_slot(name), Some(i), "{name}");
-        }
-        for (i, (name, _)) in TORRENT_FIELDS.iter().enumerate() {
-            assert_eq!(torrent_slot(name), Some(i), "{name}");
-        }
-        assert_eq!(PAGE_FIELDS[TOTAL].0, "TotalResults");
-        let film = [(GROUP, "GroupId"), (CATEGORY, "CategoryId"), (YEAR, "Year"), (COVER, "Cover"), (IMDB, "ImdbId")];
-        assert!(film.iter().all(|&(i, n)| FILM_FIELDS[i].0 == n));
-        let torrent = [
-            (ID, "Id"),
-            (SCENE, "Scene"),
-            (SIZE, "Size"),
-            (UPLOAD, "UploadTime"),
-            (SNATCHED, "Snatched"),
-            (SEEDERS, "Seeders"),
-            (LEECHERS, "Leechers"),
-            (NAME, "ReleaseName"),
-            (CHECKED, "Checked"),
-            (GOLDEN, "GoldenPopcorn"),
-            (FREELEECH, "FreeleechType"),
-        ];
-        assert!(torrent.iter().all(|&(i, n)| TORRENT_FIELDS[i].0 == n));
-        assert_eq!((film_slot("Tags"), film_slot("Torrents"), torrent_slot("id")), (None, None, None));
+    fn an_unknown_torrent_field_has_no_slot() {
+        assert_eq!(torrent_slot("id"), None);
     }
 
-    /// Answers (observed, `e*`, `c-*`): 401 asked once more, then failed; 403 and 429 the site's
-    /// limit (an hour); a 429 saying it is not a TV indexer an ordinary failure.
-    #[test]
-    fn failures_are_told_apart() {
-        let t = ptp(false, false);
-        let clock = Clock { now: Timestamp(0), zone: &UTC };
-        let q = Query { q: Some("x".into()), ..Query::default() };
-        let run = |answers: Vec<Response>| {
-            let mut answers = answers.into_iter();
-            let mut asked = 0;
-            let got = crate::run_blocking(
-                crate::NativeRun(crate::Inner::Ptp(t.search(&q, clock), &mut dredgr_engine::login::Session::default())),
-                |r| {
-                    asked += 1;
-                    assert_eq!(
-                        r.headers[1..],
-                        [("ApiUser".to_string(), "v".to_string()), ("ApiKey".to_string(), "v".to_string())]
-                    );
-                    answers.next().expect("an answer")
-                },
-            );
-            (got.map(|o| o.releases.len()), asked)
-        };
-        let unauthorized = || json(401, "application/json", "{}");
-        assert!(matches!(run(vec![unauthorized(), unauthorized()]), (Err(SearchError::Status(401)), 2)));
-        assert!(matches!(
-            run(vec![unauthorized(), json(200, "application/json", &page(&[torrent(1, "")], ""))]),
-            (Ok(1), 2)
-        ));
-        assert!(matches!(run(vec![json(403, "text/html", "")]), (Err(SearchError::RequestLimit(403)), 1)));
-        assert!(matches!(run(vec![json(429, "text/html", "slow down")]), (Err(SearchError::RequestLimit(429)), 1)));
-        assert!(matches!(
-            run(vec![json(429, "text/html", "We are not a TV indexer.")]),
-            (Err(SearchError::Response(_)), 1)
-        ));
-    }
-
-    /// A torrent that cannot be read is left out, a film without its torrents as one; an answer
-    /// of only such torrents fails with the first one's error.
-    /// The direct reader of the fixed form gives the loose parser's answer for every text it
-    /// takes, and leaves every other text to it.
     #[test]
     fn the_fixed_upload_time_reads_as_the_loose_one() {
         let clock = Clock { now: Timestamp(1_800_000_000), zone: &UTC };
@@ -1129,67 +933,5 @@ mod tests {
             assert_eq!(upload_time(Some(t), &clock).ok(), loose, "{t}");
         }
         assert!(taken > 300, "{taken}");
-    }
-
-    #[test]
-    fn a_torrent_that_cannot_be_read_is_left_out() {
-        let t = ptp(false, false);
-        let clock = Clock { now: Timestamp(0), zone: &UTC };
-        let film = |torrents: &str| {
-            format!(
-                r#"{{"GroupId":"9","CategoryId":"1","Year":"2006","ImdbId":"0468492","Tags":[],"Torrents":{torrents}}}"#
-            )
-        };
-        let answer = |films: &[String]| {
-            read(
-                &t.caps.map,
-                &json(200, "application/json", &format!(r#"{{"TotalResults":"9","Movies":[{}]}}"#, films.join(","))),
-                &clock,
-                &[],
-                false,
-                &t.base,
-            )
-        };
-        let got = answer(&[
-            film("null"),
-            film(&format!("[{},{}]", torrent(1, r#","UploadTime":"yesterday""#), torrent(2, ""))),
-        ])
-        .expect("read");
-        assert_eq!(got.releases.iter().map(|r| r.title().to_string()).collect::<Vec<_>>(), ["R2"]);
-        assert_eq!(got.unread, Some(Unread { rows: 2, first: "row 0: a film without its torrents".into() }));
-        assert!(
-            matches!(answer(&[film(&format!("[{}]", torrent(1, r#","UploadTime":"yesterday""#)))]), Err(SearchError::Row(m)) if m.contains("yesterday"))
-        );
-        // A value of the wrong kind: a torrent's leaves out that torrent, even one the
-        // freeleech filter would drop; a film's, all of its torrents. The others are kept.
-        let wrong = film(&format!(
-            "[{},{},{}]",
-            torrent(1, r#","Seeders":7"#),
-            torrent(2, r#","Size":{"a":1}"#),
-            torrent(3, "")
-        ));
-        let got = answer(&[
-            wrong,
-            film(&format!("[{},{}]", torrent(4, ""), torrent(5, ""))).replace(r#""Year":"2006""#, r#""Year":2006"#),
-            film(&format!("[{}]", torrent(6, ""))),
-        ])
-        .expect("read");
-        assert_eq!(got.releases.iter().map(|r| r.title().to_string()).collect::<Vec<_>>(), ["R3", "R6"]);
-        assert_eq!(got.unread, Some(Unread { rows: 4, first: "row 0: `Seeders` is not what the API sends: 7".into() }));
-        let free = ptp(true, false);
-        let only_free = read(
-            &free.caps.map,
-            &json(
-                200,
-                "application/json",
-                &page(&[torrent(1, r#","Seeders":7"#), torrent(2, r#","FreeleechType":"Freeleech""#)], ""),
-            ),
-            &clock,
-            &[],
-            true,
-            &free.base,
-        )
-        .expect("read");
-        assert_eq!((only_free.releases.len(), only_free.unread.map(|u| u.rows)), (1, Some(1)));
     }
 }

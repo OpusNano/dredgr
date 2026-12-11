@@ -1010,225 +1010,52 @@ pub(crate) fn session_of(passkey: &str) -> Option<Vec<(String, String)>> {
 
 #[cfg(test)]
 mod tests {
-    use dredgr_engine::date::FixedZone;
-    use dredgr_engine::search::SearchType;
-
     use super::*;
 
-    static ZONE: FixedZone = FixedZone(0);
     const BASE: &str = "https://gazellegames.net/";
-
-    fn ggn(settings: &[(&'static str, &'static str)]) -> GazelleGames {
-        let settings = settings.to_vec();
-        GazelleGames::new(BASE.into(), move |k| settings.iter().find(|(n, _)| *n == k).map_or("", |(_, v)| *v))
-            .expect("made")
-    }
-
-    fn native(key: &str) -> crate::Native {
-        crate::Native::new("gazellegames", BASE, &[("apikey".into(), key.into())]).expect("made")
-    }
-
-    fn clock() -> Clock<'static> {
-        Clock { now: Timestamp(1_800_000_000), zone: &ZONE }
-    }
-
-    fn json(body: &str) -> Response {
-        Response {
-            status: 200,
-            headers: vec![("Content-Type".into(), "application/json".into())],
-            body: body.as_bytes().to_vec(),
-        }
-    }
-
-    fn user(passkey: &str) -> Response {
-        json(&format!(r#"{{"status":"success","response":{{"passkey":"{passkey}"}}}}"#))
-    }
-
-    const SEARCH: &str = "https://gazellegames.net/api.php?request=search&search_type=torrents&empty_groups=filled&order_by=time&order_way=desc";
-
-    /// The searches as Prowlarr sends them (observed `modes-*`, `cats-*`, `sizes`, `paging`,
-    /// `group-names`, `freeleech`).
-    #[test]
-    fn searches_are_prowlarrs() {
-        let t = ggn(&[("apikey", " k-1 ")]);
-        let q = |kind, text: &str| Query { kind, q: Some(text.into()), ..Query::default() };
-        assert_eq!(t.search_url(&Query::default()).as_deref(), Some(SEARCH));
-        assert_eq!(
-            t.search_url(&q(SearchType::Search, "Some.Game.2010")),
-            Some(format!("{SEARCH}&searchstr=Some+Game+2010"))
-        );
-        assert_eq!(t.search_url(&q(SearchType::Tv, "  Some Show ")), Some(format!("{SEARCH}&searchstr=Some+Show")));
-        assert_eq!(
-            t.search_url(&Query { categories: vec![4050], ..Query::default() }),
-            Some(format!("{SEARCH}&artistcheck[]=DOS&artistcheck[]=Windows"))
-        );
-        assert_eq!(t.search_url(&Query { categories: vec![7000], ..Query::default() }).as_deref(), Some(SEARCH));
-        assert_eq!(t.search_url(&Query { categories: vec![2000], ..Query::default() }), None);
-        assert_eq!(t.search_url(&Query { offset: Some(100), ..Query::default() }), None);
-        assert_eq!(
-            t.search_url(&Query { kind: SearchType::Movie, imdbid: Some("tt0111161".into()), ..Query::default() }),
-            None
-        );
-        assert_eq!(
-            t.search_url(&Query { minsize: Some(5 << 20), maxsize: Some(1000), ..Query::default() }),
-            Some(format!("{SEARCH}&sizesmall=5"))
-        );
-        let t = ggn(&[("apikey", "k"), ("searchGroupNames", "true"), ("freeleechOnly", "true")]);
-        assert_eq!(
-            t.search_url(&q(SearchType::Search, "Some.Game")),
-            Some(format!("{SEARCH}&groupname=Some+Game&freetorrent=1"))
-        );
-        assert!(GazelleGames::new(BASE.into(), |_| "kéy").is_err());
-    }
 
     /// The Switch 2, a platform the site added after Prowlarr 2.7.0.5723 (EXPLAINED
     /// `gazellegames-switch-2`): a console search asks it beside the Switch, and its groups'
     /// releases are Console/Other from the platform.
     #[test]
     fn switch_2_is_a_console() {
-        let t = ggn(&[("apikey", "k")]);
+        let t = GazelleGames::new(BASE.into(), |k| if k == "apikey" { "k" } else { "" }).expect("made");
         let asked = t.search_url(&Query { categories: vec![1000], ..Query::default() }).expect("a console search");
         assert!(asked.contains("&artistcheck[]=Switch&artistcheck[]=Switch+2&artistcheck[]=Virtual+Boy&"), "{asked}");
         let mut categories = Vec::new();
         t.caps.map.add_desc_categories("Switch 2", &mut categories, 0);
         assert!(categories.contains(&1090), "{categories:?}");
+        assert_eq!(t.search_url(&Query { offset: Some(50), ..Query::default() }), None, "a later page asks nothing");
     }
 
-    /// The test's passkey first, then the search; the key trimmed in `X-API-Key`, files
-    /// without it.
     #[test]
-    fn the_passkey_is_asked_and_kept() {
-        let t = native(" k-1 ");
+    fn a_link_without_the_passkey_asks_for_it_then_the_file() {
+        let t = crate::Native::new("gazellegames", BASE, &[("apikey".into(), "k".into())]).expect("made");
         let mut session = Session::new();
-        let q = Query::default();
-        let mut asked = Vec::new();
-        let body = r#"{"status":"success","response":{"101":{"Year":2010,"Artists":[{"id":"1","name":"Windows"}],"Torrents":{"1001":{"ReleaseTitle":"Some.Game","Time":"2026-11-10 12:34:56","TorrentType":"Torrent","Size":"100","Seeders":2,"Leechers":1}}}}}"#;
-        let out = crate::run_blocking(t.search(&mut session, &q, clock()), |req| {
-            asked.push((req.url.clone(), req.headers.clone()));
-            if req.url.ends_with("quick_user") { user(" p-1 ") } else { json(body) }
-        })
-        .expect("read");
-        assert_eq!(asked.len(), 2);
-        assert!(
-            asked[0].0.ends_with("api.php?request=quick_user")
-                && asked[0].1.contains(&("X-API-Key".into(), "k-1".into())),
-            "{asked:?}"
-        );
-        assert_eq!(kept_passkey(&session), Some("p-1"));
-        let r = out.releases.get(0).expect("a release").to_owned();
-        assert_eq!(
-            r.download.as_deref(),
-            Some("https://gazellegames.net/torrents.php?action=download&id=1001&authkey=prowlarr&torrent_pass=p-1")
-        );
-        assert_eq!(r.title, "Some.Game (2010) [Windows]");
-        // Kept: the next search asks no passkey; the test asks again.
-        let mut n = 0;
-        crate::run_blocking(t.search(&mut session, &q, clock()), |_| {
-            n += 1;
-            json(body)
-        })
-        .expect("read");
-        assert_eq!(n, 1);
-        forget_passkey(&mut session);
-        assert_eq!(kept_passkey(&session), None);
-        // A user's data without a passkey fails the search as Prowlarr words it.
-        let err = crate::run_blocking(t.search(&mut session, &q, clock()), |_| {
-            json(r#"{"status":"Success","response":{"passkey":"p"}}"#)
-        })
-        .expect_err("refused");
-        assert_eq!(err, SearchError::Login(LoginError::Rejected(NO_PASSKEY.into())));
-        // A link written without a passkey asks for it, then the file without the key.
         let mut asked = Vec::new();
         let link = "https://gazellegames.net/torrents.php?action=download&id=1001&authkey=prowlarr&torrent_pass=";
         crate::run_blocking(t.grab(&mut session, link).expect("a grab"), |req| {
             asked.push((req.url.clone(), req.headers.len()));
             if req.url.ends_with("quick_user") {
-                user("p 2")
+                Response {
+                    status: 200,
+                    headers: vec![("Content-Type".into(), "application/json".into())],
+                    body: br#"{"status":"success","response":{"passkey":"p 2"}}"#.to_vec(),
+                }
             } else {
                 Response { status: 200, headers: Vec::new(), body: b"d4:infod4:name1:xee".to_vec() }
             }
         })
         .expect("grabbed");
-        assert_eq!(asked[1], (format!("{link}p+2"), 0));
+        assert_eq!(asked[1], (format!("{link}p+2"), 0), "the file asked with the passkey, without the key");
+        assert_eq!(kept_passkey(&session), Some("p 2"));
     }
 
-    /// Rows as Prowlarr reads them (observed `rows`): the title's year, remaster, flags and
-    /// DOX type, the platforms' categories or the first torrent's own for the whole group,
-    /// links, factors; not a `Torrent` left out; newest first.
     #[test]
-    fn rows_are_read_as_observed() {
-        let t = native("k");
-        let tor = |id: u32, extra: &str| {
-            format!(
-                r#""{id}":{{"ReleaseTitle":"Game {id}","Time":"2026-11-{:02} 10:00:00","TorrentType":"Torrent","Size":"100","Seeders":2,"Leechers":1,"Language":"English"{extra}}}"#,
-                id % 28 + 1
-            )
-        };
-        let body = format!(
-            r#"{{"status":"success","response":{{"1":{{"Year":2010,"Artists":[{{"name":"windows"}},{{"name":"Linux"}}],"Torrents":{{{},{},{}}}}},"2":{{"Year":0,"Artists":[],"Torrents":{{{},{}}}}},"3":{{"Artists":[],"Torrents":[]}}}}}}"#,
-            tor(
-                10,
-                r#","RemasterTitle":"GOTY &amp; Ed","RemasterYear":"2012","Format":"Archive","Dupable":1,"GameDOXType":" Update ","FreeTorrent":"Normal, Neutral""#
-            ),
-            tor(11, r#","TorrentType":"Link""#),
-            tor(12, r#","ReleaseTitle":"Game 1999","Scene":"1","LowSeedFL":1"#),
-            tor(5, r#","CategoryID":2"#),
-            tor(4, r#","CategoryID":3,"FreeTorrent":" 1 ""#),
-        );
-        let mut session = Session::from_cookies(vec![(PASSKEY_KEPT_AS.into(), "p".into())]);
-        let q = Query::default();
-        let out = crate::run_blocking(t.search(&mut session, &q, clock()), |_| json(&body)).expect("read");
-        let rows: Vec<Release> = out.releases.iter().map(|r| r.to_owned()).collect();
-        let titles: Vec<&str> = rows.iter().map(|r| r.title.as_str()).collect();
-        assert_eq!(
-            titles,
-            [
-                "Game 1999 [windows, Linux / English]",
-                "Game 10 (2010) [GOTY & Ed 2012] [Archive / windows, Linux / English / Trumpable] [Update]",
-                "Game 5 [English]",
-                "Game 4 [English]"
-            ]
-        );
-        assert_eq!(rows[0].categories, [4050, custom_id("Windows"), 1090, custom_id("Linux")]);
-        assert_eq!(
-            (rows[0].download_volume_factor, rows[0].upload_volume_factor, rows[0].tags),
-            (Some(0.0), Some(1.0), tags::SCENE)
-        );
-        assert_eq!((rows[1].download_volume_factor, rows[1].upload_volume_factor), (Some(0.0), Some(0.0)));
-        // The first torrent's category for the group's others too.
-        assert_eq!(
-            (rows[2].categories.as_slice(), rows[3].categories.as_slice()),
-            ([4010, 100_002].as_slice(), [4010, 100_002].as_slice())
-        );
-        assert_eq!(rows[3].download_volume_factor, Some(0.0));
-        assert_eq!(rows[1].details.as_deref(), Some("https://gazellegames.net/torrents.php?id=1&torrentid=10"));
-        assert_eq!((rows[1].minimum_seed_time, rows[1].size), (Some(SEED_TIME), Some(100)));
-    }
-
-    /// `FreeTorrent` as `Enum.TryParse` (observed `free-*`).
-    #[test]
-    fn free_kinds_are_dotnets() {
-        for (v, want) in [
-            (None, 0),
-            (Some(""), 0),
-            (Some("1"), 1),
-            (Some(" 2 "), 2),
-            (Some("neutral"), 2),
-            (Some("FreeLeech"), 1),
-            (Some("Normal, Neutral"), 2),
-            (Some("5"), 5),
-            (Some("Free"), 0),
-        ] {
-            assert_eq!(free_kind(v), want, "{v:?}");
-        }
-    }
-
-    /// An import takes Prowlarr's stored passkey into the session.
-    #[test]
-    fn the_stored_passkey_is_the_session() {
+    fn readers_the_replays_miss() {
+        assert_eq!(free_kind(Some("Free")), 0, "a name `Enum.TryParse` does not know");
         let (name, session) =
             crate::stored_session("GazelleGames", &serde_json::json!({"passkey": " p-9 "})).expect("kept");
         assert_eq!((name, session), ("passkey", Some(vec![(PASSKEY_KEPT_AS.to_string(), "p-9".to_string())])));
-        assert_eq!(crate::stored_session("GazelleGames", &serde_json::json!({"passkey": ""})).expect("kept").1, None);
     }
 }
