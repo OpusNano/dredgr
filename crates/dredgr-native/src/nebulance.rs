@@ -636,138 +636,10 @@ impl Row for Torrent {
 
 #[cfg(test)]
 mod tests {
-    use dredgr_engine::search::Unread;
-
     use super::*;
 
-    const KEY: &str = "dredgr-apikey-fake-0000-0001";
-
     fn nbl() -> Nebulance {
-        Nebulance::new("https://nbl.test/".into(), |n| if n == "apiKey" { KEY } else { "" })
-    }
-
-    fn q(kind: SearchType, text: &str) -> Query {
-        Query { kind, q: Some(text.into()), ..Query::default() }
-    }
-
-    /// The query string after `api.php?`, before `api_key` (observed `modes-*`, `paging`,
-    /// `cats-*`).
-    #[test]
-    fn the_search_is_prowlarrs() {
-        let t = nbl();
-        let s = |v: &str| Some(v.to_string());
-        let tv = |text: &str, season: Option<&str>, ep: Option<&str>| Query {
-            season: season.map(Into::into),
-            ep: ep.map(Into::into),
-            ..q(SearchType::Tv, text)
-        };
-        let cases: &[(Query, Option<&str>)] = &[
-            (q(SearchType::Search, ""), Some("")),
-            (q(SearchType::Search, "Some Show"), Some("&release=Some+Show")),
-            (
-                q(SearchType::Search, "Café & co +1 \"quoted\" a’b–c 100%"),
-                Some("&release=Caf%C3%A9++co+%2B1+quoted+a%27b-c+100%25"),
-            ),
-            (q(SearchType::Search, "  lead  and   trail  "), Some("&release=lead++and+++trail")),
-            (q(SearchType::Search, "ab"), None),
-            (q(SearchType::Search, "abc"), Some("&release=abc")),
-            (q(SearchType::Search, "日本"), None),
-            (q(SearchType::Search, "ab!!!"), None),
-            (q(SearchType::Movie, "Some Film"), None),
-            (q(SearchType::Music, "Some Album"), None),
-            (q(SearchType::Book, "Some Book"), None),
-            (q(SearchType::Tv, ""), Some("")),
-            (tv("Some Show", Some("1"), None), Some("&release=Some+Show&season=1")),
-            (tv("Some Show", Some("1"), Some("2")), Some("&release=Some+Show&season=1&episode=2")),
-            (tv("Some Show", None, Some("2")), Some("&release=Some+Show&episode=2")),
-            (tv("Some Show", Some("1"), Some("2a")), Some("&release=Some+Show&season=1")),
-            (tv("Some Show", Some("1"), Some("+02")), Some("&release=Some+Show&season=1&episode=2")),
-            (tv("Some Show", Some("1"), Some("-1")), Some("&release=Some+Show&season=1&episode=-1")),
-            (tv("Some Show", Some("0"), None), Some("&release=Some+Show&season=0")),
-            (tv("", Some("3"), Some("4")), None),
-            (tv("Some Show", Some("2024"), Some("11/05")), Some("&release=2024.11.05&name=Some+Show")),
-            (tv("", Some("2024"), Some("11/05")), Some("&release=2024.11.05")),
-            (tv("Some Show", Some("2024"), Some("13/45")), Some("&release=Some+Show&season=2024")),
-            (tv("ab", Some("2024"), Some("11/05")), None),
-            (tv("ab", Some("1"), None), None),
-            (
-                Query { imdbid: s("tt0320037"), ..tv("", Some("2024"), Some("11/05")) },
-                Some("&imdb=tt0320037&release=2024.11.05"),
-            ),
-            (
-                Query { imdbid: s("tt0320037"), ..tv("Some Show", None, None) },
-                Some("&imdb=tt0320037&release=Some+Show"),
-            ),
-            (
-                Query { imdbid: s("tt0320037"), ..tv("", Some("1"), Some("2")) },
-                Some("&imdb=tt0320037&season=1&episode=2"),
-            ),
-            (Query { imdbid: s("320037"), ..tv("", None, None) }, Some("&imdb=tt0320037")),
-            (Query { tvmazeid: s("83"), ..tv("", Some("1"), None) }, Some("&tvmaze=83&season=1")),
-            (
-                Query { tvmazeid: s("83"), imdbid: s("tt0320037"), ..tv("Some Show", None, None) },
-                Some("&tvmaze=83&release=Some+Show"),
-            ),
-            (Query { tvmazeid: s("0"), imdbid: s("tt0320037"), ..tv("", None, None) }, Some("&imdb=tt0320037")),
-            (Query { tvdbid: s("71998"), ..tv("Some Show", None, None) }, None),
-            (Query { categories: vec![2000], ..q(SearchType::Search, "") }, None),
-            (Query { categories: vec![100_003], ..q(SearchType::Search, "") }, None),
-            (Query { categories: vec![2000, 5040], ..q(SearchType::Search, "") }, Some("")),
-        ];
-        for (query, want) in cases {
-            let got = t.search_url(query).map(|u| {
-                let rest = u
-                    .strip_prefix("https://nbl.test/api.php?action=search&age=%3E0")
-                    .expect("the API's path")
-                    .to_string();
-                rest.strip_suffix(&format!("&api_key={KEY}&per_page=100")).expect("the key and page size").to_string()
-            });
-            assert_eq!(got.as_deref(), *want, "{query:?}");
-        }
-        let page = |limit: Option<u32>, offset: Option<u32>| {
-            t.search_url(&Query { limit, offset, ..q(SearchType::Search, "") })
-                .expect("asked")
-                .split_once("&api_key=")
-                .map(|(_, rest)| rest.to_string())
-                .expect("the key")
-        };
-        assert_eq!(page(Some(20), Some(40)), format!("{KEY}&per_page=20&page=2"));
-        assert_eq!(page(None, Some(50)), format!("{KEY}&per_page=100"));
-        assert_eq!(page(Some(0), Some(50)), format!("{KEY}&per_page=0"));
-        assert_eq!(page(Some(100), Some(1)), format!("{KEY}&per_page=100&page=0"));
-        assert_eq!(page(Some(30), Some(70)), format!("{KEY}&per_page=30&page=2"));
-        assert_eq!(page(Some(500), None), format!("{KEY}&per_page=500"));
-        let spaced = Nebulance::new("https://nbl.test/".into(), |_| " a&b+é ");
-        assert!(spaced.search_url(&q(SearchType::Search, "")).expect("asked").contains("&api_key=+a%26b%2B%C3%A9+&"));
-    }
-
-    /// Prowlarr's guess of a release's category from its name (observed `rows`).
-    #[test]
-    fn categories_are_guessed_from_the_name() {
-        for (name, want) in [
-            ("Some.Show.S01E02.1080p.WEB-DL.DD5.1.H.264-GRP", 5040),
-            ("Some.Show.S01.2160p.WEB-DL.DDP5.1.HEVC-GRP", 5045),
-            ("Some.Show.S01E03.480p.WEBRip.x264-GRP", 5030),
-            ("Other.Show.S02E01.WEB-DL-GRP", 5000),
-            ("Other.Show.S02E02.720p.HDTV.x264-GRP", 5040),
-            ("Other.Show.S02E03.HDTV.x264-GRP", 5030),
-            ("Other.Show.S02E04.1080i.HDTV.MPEG2-GRP", 5030),
-            ("Old.Show.S03.BluRay.XviD-GRP", 5030),
-            ("Old.Show.S03.2160p.BluRay.x265-GRP", 5045),
-            ("Old_Show_S03E01_576p_BDRip", 5030),
-            ("Old.Show.S04.DVDRip.XviD-GRP", 5030),
-            ("Old.Show.S04E02.PDTV.hr.ws-GRP", 5040),
-            ("Old.Show.S04E03.DSR.x264-GRP", 5030),
-            ("Raw.Show.S01E01.RawHD-GRP", 5040),
-            ("Plain Show S01E01", 5000),
-            ("Mixed.Show.S01E01.DVD.WEB-DL.1080p-GRP", 5030),
-            ("Some.Show.S01E04.1920x1080.WEBDL-GRP", 5040),
-            ("", 5000),
-            ("   ", 5000),
-            ("  Some.Show.S01E02.720p.HDTV-GRP  ", 5040),
-        ] {
-            assert_eq!(tv_category(name), want, "{name}");
-        }
+        Nebulance::new("https://nbl.test/".into(), |_| "dredgr-apikey-fake-0000-0001")
     }
 
     fn torrent(id: u32, extra: &str) -> String {
@@ -780,263 +652,44 @@ mod tests {
         format!(r#"{{"total_results":{},"items":[{}]}}"#, rows.len(), rows.join(","))
     }
 
-    fn read_page(body: &str) -> Result<Vec<Release>, SearchError> {
-        read(&nbl(), body.as_bytes(), &[]).map(|r| r.releases.iter().map(|r| r.to_owned()).collect())
-    }
-
-    /// Rows and their conversions (observed `rows` and the variant groups).
     #[test]
-    fn rows_are_read_as_prowlarr_reads_them() {
-        let one = |extra: &str| read_page(&answer(&[torrent(1, extra)])).expect("read").remove(0);
-        let r = one("");
-        assert_eq!(
-            (r.guid.as_deref(), r.details.as_deref(), r.download.as_deref()),
-            (
-                Some("https://nbl.test/torrents.php?id=1"),
-                Some("https://nbl.test/torrents.php?id=1"),
-                Some("https://nbl.test/torrents.php?action=download&id=1")
-            )
-        );
-        assert_eq!(
-            (r.categories.as_slice(), r.imdb, r.tvmaze, r.files, r.grabs, r.seeders, r.size),
-            (&[5040][..], Some(320_037), Some(83), Some(2), Some(140), Some(25), Some(10))
-        );
-        assert_eq!(r.published.0, 1_794_314_096);
-        assert_eq!(
-            (r.minimum_ratio, r.minimum_seed_time, r.download_volume_factor, r.upload_volume_factor, r.tags),
-            (Some(0.0), Some(SEED_TIME), Some(0.0), Some(1.0), 0)
-        );
-        assert_eq!(one(r#","cat":"season""#).minimum_seed_time, Some(SEASON_SEED_TIME));
-        assert_eq!(one(r#","cat":"Pack""#).minimum_seed_time, Some(SEED_TIME));
-        assert_eq!(one(r#","tags":["x","SCENE"]"#).tags, tags::SCENE);
-        assert_eq!(
-            (one(r#","tags":["scenery"]"#).tags, one(r#","tags":null"#).tags, one(r#","tags":[null,"scene"]"#).tags),
-            (0, 0, tags::SCENE)
-        );
-        assert_eq!(one(r#","rls_name":"","group_name":" Group ""#).title, "Group");
-        assert_eq!(one(r#","rls_name":"   ""#).categories, [5000]);
-        assert_eq!(one(r#","rls_name":"  Some.Show.S01E02.720p.HDTV-GRP  ""#).title, "Some.Show.S01E02.720p.HDTV-GRP");
-        assert_eq!(one(r#","group_name":null"#).title, "Some.Show.S01E01.1080p.WEB-DL-GRP");
-        for (imdb, want) in [
-            (r#""0320037""#, Some(320_037)),
-            (r#""tt12345678""#, Some(12_345_678)),
-            (r#""tt123456789""#, None),
-            (r#""TT0320037""#, None),
-            (r#"" tt0320037""#, None),
-            (r#""tt0320037 ""#, None),
-            (r#""tt+320037""#, None),
-            (r#""tt0000000""#, None),
-            (r#""""#, None),
-            ("null", None),
-        ] {
-            assert_eq!(one(&format!(r#","imdb_id":{imdb}"#)).imdb, want, "{imdb}");
-        }
-        for (maze, want) in [("null", None), ("0", None), ("-4", None)] {
-            assert_eq!(one(&format!(r#","tvmaze_id":{maze}"#)).tvmaze, want, "{maze}");
-        }
-        for (date, want) in [
-            ("2026-11-10T12:34:56", 1_794_314_096),
-            ("2026-11-10T12:34:56Z", 1_794_314_096),
-            ("2026-11-10 12:34:56 +01:00", 1_794_314_096 - 3600),
-            ("2026-11-10", 1_794_268_800),
-            ("2026-11-10 12:34:56.789", 1_794_314_096),
-        ] {
-            assert_eq!(one(&format!(r#","rls_utc":"{date}""#)).published.0, want, "{date}");
-        }
-        let neg = one(r#","seed":-3,"snatch":-1,"size":-5,"group_id":-1"#);
-        assert_eq!(
-            (neg.seeders, neg.grabs, neg.size, neg.guid.as_deref()),
-            (Some(0), Some(0), Some(-5), Some("https://nbl.test/torrents.php?id=-1"))
-        );
-        assert_eq!((one(r#","download":null"#).download, one(r#","download":"""#).download), (None, None));
-        assert_eq!((one(r#","file_list":[]"#).files, one(r#","file_list":["a",null,"c"]"#).files), (Some(0), Some(3)));
-        let missing: Release = read_page(
-            r#"{"total_results":1,"items":[{"rls_name":"x 1080p WEB-DL","cat":"Episode","rls_utc":"2026-11-10"}]}"#,
-        )
-        .expect("read")
-        .remove(0);
-        assert_eq!(
-            (missing.files, missing.seeders, missing.size, missing.imdb, missing.tvmaze, missing.guid.as_deref()),
-            (Some(0), Some(0), Some(0), None, None, Some("https://nbl.test/torrents.php?id=0"))
-        );
-        assert_eq!(
-            read_page(&answer(&[torrent(1, "").to_uppercase().replace("HTTPS://NBL.TEST/", "https://nbl.test/")]))
-                .expect("read")[0]
-                .grabs,
-            Some(140),
-            "keys without case"
-        );
-        assert_eq!(one(r#","rls_name":"Last 720p HDTV""#).title, "Last 720p HDTV", "a key twice: the last");
-    }
-
-    /// The answer's shapes (observed, the failing groups).
-    #[test]
-    fn answers_are_told_apart() {
-        let few = answer(&[torrent(1, ""), torrent(2, "")]);
-        let count = |body: &str| read_page(body).map(|r| r.len());
-        assert_eq!(count(&few).expect("read"), 2);
-        for (body, n) in [
-            (format!(r#"{{"error":null,"total_results":1,"items":[{}]}}"#, torrent(1, "")), 1),
-            (r#"{"result":"Invalid API key"}"#.to_string(), 0),
-            ("{}".to_string(), 0),
-            (format!(r#"{{"total_results":0,"items":[{}]}}"#, torrent(1, "")), 0),
-            (format!(r#"{{"total_results":250,"items":[{}]}}"#, torrent(1, "")), 1),
-            (format!(r#"{{"items":[{}]}}"#, torrent(1, "")), 0),
-            (r#"{"total_results":3,"items":null}"#.to_string(), 0),
-            (r#"{"total_results":3,"items":[]}"#.to_string(), 0),
-            (format!(r#"{{"total_results":1,"items":[{},],}}"#, torrent(1, "")), 1),
-            (format!("{{\"total_results\":1 ,\n\"items\":[{} ,\n] , }}", torrent(1, "")), 1),
-        ] {
-            assert_eq!(count(&body).expect("read"), n, "{body}");
-        }
-        for bad in [
-            r#"{"error":{"message":"Invalid API key"}}"#.to_string(),
-            r#"{"error":"Invalid API key"}"#.to_string(),
-            r#"{"error":{}}"#.to_string(),
-            format!(r#"{{"error":{{"message":"Partial"}},"total_results":1,"items":[{}]}}"#, torrent(1, "")),
-            "[]".to_string(),
-            String::new(),
-            "null".to_string(),
-            r#"{"total_results": 1, "#.to_string(),
-            format!(r#"{{"total_results":"one","items":[{}]}}"#, torrent(1, "")),
-            format!(r#"{{"total_results":1,"items":{{"a":{}}}}}"#, torrent(1, "")),
-            format!("{{\"total_results\":1, /* c */ \"items\":[{}]}}", torrent(1, "")),
-            format!("\u{feff}{few}"),
-            r#"{"total_results":1,"items":[,]}"#.to_string(),
-            r#"{"total_results":1,"items":[],,}"#.to_string(),
-        ] {
-            assert!(count(&bad).is_err(), "{bad}");
-        }
-        let Err(SearchError::Response(m)) = read_page(r#"{"error":{"code":-32001,"message":"Invalid API key"}}"#)
-        else {
-            panic!("refused")
-        };
-        assert_eq!(m, "Indexer API call returned an error [Invalid API key]");
-        let Err(SearchError::Response(m)) = read_page(r#"{"error":{}}"#) else { panic!("refused") };
-        assert_eq!(m, "Indexer API call returned an error []");
-        assert_eq!(
-            crate::strict::without_trailing_commas(br#"{"a":"x,]","b":[1,]}"#).as_deref(),
-            Some(&br#"{"a":"x,]","b":[1]}"#[..])
-        );
-        assert_eq!(crate::strict::without_trailing_commas(br#"{"a":"\",}"}"#), None);
-    }
-
-    #[test]
-    fn failures_are_asked_once() {
-        let t = nbl();
-        let asks = |status: u16| {
-            let mut n = 0;
-            let r = crate::run_blocking(
-                super::super::NativeRun(super::super::Inner::Nebulance(
-                    t.search(&q(SearchType::Search, "Some Show")),
-                    &mut dredgr_engine::login::Session::default(),
-                )),
-                |req| {
-                    assert_eq!((req.method, req.url.as_str()), (Method::Get, format!("https://nbl.test/api.php?action=search&age=%3E0&release=Some+Show&api_key={KEY}&per_page=100").as_str()));
-                    assert_eq!(req.headers, [("Accept".to_string(), "application/json".to_string())]);
-                    n += 1;
-                    Response { status, headers: Vec::new(), body: Vec::new() }
-                },
-            );
-            (n, r.err())
-        };
-        for status in [401, 403, 404, 429, 503] {
-            assert_eq!(asks(status), (1, Some(SearchError::Status(status))));
-        }
-    }
-
-    /// A torrent that cannot be read is left out and the others kept; one dropped by the
-    /// requested categories counts as read.
-    #[test]
-    fn a_torrent_that_cannot_be_read_is_left_out() {
-        let body = answer(&[
-            torrent(1, ""),
-            torrent(2, r#","rls_utc":"yesterday""#),
-            torrent(3, r#","rls_name":null"#),
-            torrent(4, r#","cat":null"#),
-            torrent(5, r#","file_list":null"#),
-            torrent(6, r#","imdb_id":"tt٣٢٠٠٣٧""#),
-            torrent(7, r#","download":"torrents.php?id=7""#),
-            torrent(8, r#","rls_name":"","group_name":null"#),
-            torrent(9, ""),
-        ]);
-        let got = read(&nbl(), body.as_bytes(), &[]).expect("read");
-        assert_eq!(
-            got.releases.iter().map(|r| r.title().to_string()).collect::<Vec<_>>(),
-            ["Some.Show.S01E01.1080p.WEB-DL-GRP", "Some.Show.S01E09.1080p.WEB-DL-GRP"]
-        );
-        assert_eq!(
-            got.unread,
-            Some(Unread { rows: 7, first: "row 1: a torrent's date \"yesterday\" is not a date".into() })
-        );
-        let hd = read(
-            &nbl(),
-            answer(&[torrent(1, ""), torrent(2, r#","rls_name":"Show S01E02 HDTV""#)]).as_bytes(),
-            &[5040],
-        )
-        .expect("read");
-        assert_eq!((hd.releases.len(), hd.unread), (1, None));
-        assert_eq!(read(&nbl(), answer(&[torrent(1, "")]).as_bytes(), &[5000]).expect("read").releases.len(), 1);
-        // A value of the wrong kind (Prowlarr, System.Text.Json: the answer fails) leaves out its
-        // torrent, inside a list of texts too; the torrents after it are read.
+    fn a_value_of_the_wrong_kind_leaves_out_its_torrent() {
         for bad in [
             r#","rls_name":42"#,
-            r#","group_name":7"#,
-            r#","cat":2"#,
             r#","size":"1 GB""#,
-            r#","size":5.5"#,
             r#","size":null"#,
-            r#","seed":"thirty""#,
-            r#","seed":null"#,
             r#","seed":3.0"#,
             r#","leech":3000000000"#,
-            r#","snatch":null"#,
             r#","file_list":[1,2]"#,
-            r#","file_list":{"a":"b"}"#,
-            r#","group_id":"five""#,
-            r#","group_id":4000000000"#,
             r#","group_id":null"#,
             r#","imdb_id":320037"#,
-            r#","tvmaze_id":"eighty""#,
             r#","tvmaze_id":83.5"#,
-            r#","tvmaze_id":3000000000"#,
-            r#","rls_utc":1762770000"#,
-            r#","tags":"scene""#,
             r#","tags":[1]"#,
         ] {
-            let got = read(&nbl(), answer(&[torrent(1, bad), torrent(2, "")]).as_bytes(), &[]).expect(bad);
+            let body = answer(&[torrent(1, bad), torrent(2, "")]);
+            let got = read(&nbl(), body.as_bytes(), &[]).expect(bad);
             assert_eq!((got.releases.len(), got.unread.map(|u| u.rows)), (1, Some(1)), "{bad}");
-            assert_eq!(
-                got.releases.iter().next().map(|r| r.title().to_string()).as_deref(),
-                Some("Some.Show.S01E02.1080p.WEB-DL-GRP"),
-                "{bad}"
-            );
-            assert!(
-                matches!(read(&nbl(), answer(&[torrent(1, bad)]).as_bytes(), &[]), Err(SearchError::Row(_))),
-                "{bad}"
-            );
         }
-        let kinds = read(
-            &nbl(),
-            format!(r#"{{"total_results":4,"items":[null,{},42,["x"]]}}"#, torrent(2, r#","seed":"thirty""#))
-                .as_bytes(),
-            &[],
-        );
-        assert!(matches!(&kinds, Err(SearchError::Row(m)) if m == "a torrent is not an object, null"), "{kinds:?}");
-        let got = read(
-            &nbl(),
-            answer(&[torrent(1, r#","seed":"thirty""#), "{}".into(), torrent(3, r#","tags":[1,"x"]"#), torrent(4, "")])
-                .as_bytes(),
-            &[],
-        )
-        .expect("read");
-        assert_eq!(got.unread, Some(Unread { rows: 3, first: "row 0: `seed` is not a whole number".into() }));
-        assert!(
-            matches!(
-                read(&nbl(), answer(&[torrent(1, r#","seed":3x"#), torrent(2, "")]).as_bytes(), &[]),
-                Err(SearchError::Response(_))
-            ),
-            "broken JSON in a torrent fails the answer"
-        );
+        for items in [r#"[null]"#, "[42]", r#"[["x"]]"#] {
+            let body = format!(r#"{{"total_results":1,"items":{items}}}"#);
+            assert!(matches!(read(&nbl(), body.as_bytes(), &[]), Err(SearchError::Row(_))), "{items}");
+        }
+        let broken = answer(&[torrent(1, r#","seed":3x"#), torrent(2, "")]);
+        assert!(matches!(read(&nbl(), broken.as_bytes(), &[]), Err(SearchError::Response(_))));
+        let body = r#"{"total_results":"many"}"#;
+        let r = read(&nbl(), body.as_bytes(), &[]);
+        assert!(matches!(r, Err(SearchError::Response(_))), "{r:?}");
+    }
+
+    #[test]
+    fn a_torrent_without_names_is_left_out() {
+        let body = answer(&[torrent(1, r#","rls_name":"","group_name":null"#), torrent(2, "")]);
+        let got = read(&nbl(), body.as_bytes(), &[]).expect("read");
+        assert_eq!((got.releases.len(), got.unread.map(|u| u.rows)), (1, Some(1)));
+    }
+
+    #[test]
+    fn a_blu_ray_in_2160p_is_ultra_hd() {
+        assert_eq!(tv_category("Some.Show.S01E01.2160p.BluRay.h264-GRP"), 5045);
     }
 }

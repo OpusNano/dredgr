@@ -1943,6 +1943,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn an_unknown_tracker_or_setting_is_refused() {
+        assert!(Native::new("nope", "https://x.test/", &[]).is_err_and(|e| e.starts_with("no native tracker nope")));
+        let setting = [("nope".to_string(), "1".to_string())];
+        assert!(Native::new("nebulance", "https://x.test/", &setting).is_err_and(|e| e.ends_with(": no setting nope")));
+    }
+
+    #[test]
     fn json_is_named_in_any_case() {
         for ct in
             ["application/json", "Application/JSON", "application/json; charset=utf-8", "text/plain, APPLICATION/JSON"]

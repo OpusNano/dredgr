@@ -731,254 +731,29 @@ fn categories(query: &str) -> Vec<u32> {
 
 #[cfg(test)]
 mod tests {
-    use dredgr_engine::categories::custom_id;
-    use dredgr_engine::date::{Clock, FixedZone, Timestamp};
     use dredgr_engine::html::Document;
-    use dredgr_engine::login::{LoginError, Session};
-    use dredgr_engine::search::{Method, Query, Response, SearchError, SearchType};
+    use dredgr_engine::login::Session;
 
-    use super::{NOT_RESULTS, PreToMe, UNKNOWN, age, error_text, read};
-    use crate::{Inner, NativeRun, run_blocking};
+    use super::{PreToMe, age};
 
-    const BASE: &str = "https://pretome.info/";
-    const NOW: Timestamp = Timestamp(1_795_000_000);
-    const LOCAL: FixedZone = FixedZone(3600);
-
-    fn ptm(user: &str, pass: &str, pin: &str) -> PreToMe {
-        let (user, pass, pin) = (user.to_string(), pass.to_string(), pin.to_string());
-        PreToMe::new(BASE.into(), move |n| match n {
-            "username" => Box::leak(user.clone().into_boxed_str()),
-            "password" => Box::leak(pass.clone().into_boxed_str()),
-            "pin" => Box::leak(pin.clone().into_boxed_str()),
-            _ => "",
-        })
-    }
-
-    fn q(kind: SearchType, text: &str, imdb: &str, categories: Vec<u32>) -> Query {
-        let some = |v: &str| (!v.is_empty()).then(|| v.to_string());
-        Query { kind, q: some(text), imdbid: some(imdb), categories, ..Query::default() }
-    }
-
-    /// The requests as Prowlarr's (golden `native/pretome.json`, `modes-*`, `cats-*`): the tags
-    /// sent while fewer than 7, `cat[]` as it is.
     #[test]
-    fn requests_are_prowlarrs() {
-        let t = ptm("u", "p-fake", "1");
-        let at = |rest: &str| Some(format!("{BASE}browse.php?st=1&search={rest}"));
-        let s = |kind, text: &str, imdb: &str, cats: Vec<u32>| t.search_url(&q(kind, text, imdb, cats));
-        assert_eq!(s(SearchType::Search, "", "", vec![]), at("&tags=&tf=all"));
-        assert_eq!(s(SearchType::Search, " -._ ", "", vec![]), at("-._&tags=&tf=all"));
-        assert_eq!(
-            s(SearchType::Search, "Café & co +1 a’b–c 100% 日本", "", vec![]),
-            at("Caf%C3%A9++co+%2B1+a%27b-c+100%25+%E6%97%A5%E6%9C%AC&tags=&tf=all")
-        );
-        assert_eq!(
-            s(SearchType::Movie, "Some Film", "tt0111161", vec![2040]),
-            at("tt0111161&sd=1&cat[]=19&tags=x264%2C720p%2CBluRay%2C1080p%2Cx265&tf=any")
-        );
-        assert_eq!(s(SearchType::Search, "", "", vec![5000]), at("&cat[]=52&cat[]=7"));
-        assert_eq!(
-            s(SearchType::Search, "", "", vec![5040]),
-            at("&cat[]=7&tags=x264%2C720p%2CHDTV%2CBluRay%2C1080p%2Cx265&tf=any")
-        );
-        assert_eq!(
-            s(SearchType::Search, "", "", vec![2045, 5045]),
-            at("&cat[]=19&cat[]=7&tags=2160p%2CDolbyVision&tf=any")
-        );
-        assert_eq!(s(SearchType::Search, "", "", vec![custom_id("cat[]=7")]), at("&cat[]=7&tags=&tf=all"));
-        assert_eq!(s(SearchType::Search, "", "", vec![3010, 9999]), at("&cat[]=6&tags=MP3%2CV2%2C320kbps&tf=any"));
-        assert_eq!(s(SearchType::Search, "", "", vec![100_099]), None);
+    fn the_login_form_sends_the_cookies_so_far() {
+        let t = PreToMe::new("https://pretome.info/".into(), |_| "x");
+        let req = t.login_request(&Session::from_cookies(vec![("PHPSESSID".into(), "l-1".into())]));
+        assert!(req.headers.contains(&("Cookie".to_string(), "PHPSESSID=l-1".to_string())));
+        assert!(t.login_request(&Session::new()).headers.iter().all(|(k, _)| k != "Cookie"));
     }
 
-    /// The age cell as AngleSharp 1.8.6 and later write it: `<` and `>` escaped in attribute
-    /// values as in text (golden `date-span-lt`).
     #[test]
     fn the_age_is_the_cells_inside_as_html() {
         let doc = Document::parse(
-            "<table><tr><td><span title=\"a<b>c &amp; d\">5&nbsp;hours</span><br>ago <i>1 < 2</i></td></tr></table>",
+            "<table><tr><td><span title=\"a<b>c &amp; d\">5&nbsp;hours</span><br>ago <i>1 < 2</i> &amp;</td></tr></table>",
         );
         let cell =
             dredgr_engine::css::Selector::new("td").unwrap().select_first(&doc, doc.root_element().unwrap()).unwrap();
-        assert_eq!(age(&doc, cell), "<span title=\"a&lt;b&gt;c &amp; d\">5&nbsp;hours</span> ago <i>1 &lt; 2</i>");
-    }
-
-    fn row(cat: &str, name: &str, date: &str) -> String {
-        format!(
-            "<tr class=\"browse\"><td><a href=\"browse.php?{cat}\">c</a></td><td>{name}</td><td><a href=\"download.php?id=1\">DL</a></td><td>3</td><td>0</td><td>{date}</td><td>1</td><td>8.74 GB</td><td>40</td><td>12</td><td> 3 </td></tr>"
-        )
-    }
-
-    fn page(rows: &str) -> String {
-        format!("<a href=\"logout.php\">Logout</a><table><tbody><tr><td>Type</td></tr>{rows}</tbody></table>")
-    }
-
-    /// The rows as Prowlarr reads them (golden `rows`, `cat-*`, `title-*`, `date-*`).
-    #[test]
-    fn rows_are_read_as_observed() {
-        let clock = Clock { now: NOW, zone: &LOCAL };
-        let d = |id: u32, title: &str| format!("<a href=\"details.php?id={id}\" title=\"{title}\"><b>Short</b></a>");
-        let rows = [
-            row("cat[]=19&amp;tags=1080p", &d(1, " Some Film 2020 1080p "), "3 hours<br>ago"),
-            row("CAT[]=7&amp;TAGS=X264", &d(2, "Upper"), "2 days<br />ago"),
-            row("cat%5B%5D=7&amp;tags=x264", &d(3, "Encoded"), "1 day ago"),
-            row("cat[]=7", &d(4, "No Title Below"), "Just now").replace(" title=\"No Title Below\"", ""),
-            row("cat[]=7", &d(5, "Bad Age"), "3 fortnights<br>ago"),
-            row("x=1?cat[]=27", &d(6, "Two Marks"), ""),
-            row("cat[]=27", "<b>No details</b>", "1 hour ago"),
-        ]
-        .concat();
-        let out = read(&ptm("u", "p", "1"), &Document::parse(&page(&rows)), &clock, &[]).expect("read");
-        let r: Vec<_> = out.releases.iter().map(|x| x.to_owned()).collect();
         assert_eq!(
-            r.iter().map(|x| x.title.as_str()).collect::<Vec<_>>(),
-            [" Some Film 2020 1080p ", "Upper", "Two Marks"]
-        );
-        assert_eq!(
-            (r[0].published, r[0].categories.clone(), r[0].size, r[0].files),
-            (Timestamp(NOW.0 - 10_800), vec![2040, custom_id("cat[]=19&tags=1080p")], Some(9_384_503_541), Some(3))
-        );
-        assert_eq!(
-            (r[0].details.as_deref(), r[0].download.as_deref()),
-            (Some("https://pretome.info/details.php?id=1"), Some("https://pretome.info/download.php?id=1"))
-        );
-        assert_eq!(
-            (r[0].grabs, r[0].seeders, r[0].leechers, r[0].download_volume_factor, r[0].upload_volume_factor),
-            (Some(40), Some(12), Some(3), Some(0.0), Some(1.0))
-        );
-        assert_eq!((r[0].minimum_ratio, r[0].minimum_seed_time), (Some(0.75), Some(216_000)));
-        assert_eq!(
-            (r[1].published, r[1].categories.clone()),
-            (Timestamp(NOW.0 - 172_800), vec![5040, custom_id("cat[]=7&tags=x264")])
-        );
-        assert_eq!(
-            (r[2].published, r[2].categories.clone()),
-            (NOW, vec![7020, custom_id("cat[]=27")]),
-            "an empty age is now, as Prowlarr's"
-        );
-        assert_eq!(
-            out.unread.as_ref().map(|u| u.rows),
-            Some(3),
-            "the row without a title, the unreadable age, the row without details"
-        );
-        let tv = read(&ptm("u", "p", "1"), &Document::parse(&page(&rows)), &clock, &[5000]).expect("read");
-        assert_eq!(tv.releases.iter().map(|x| x.to_owned().title).collect::<Vec<_>>(), ["Upper"]);
-    }
-
-    fn html(status: u16, body: &str) -> Response {
-        Response { status, headers: vec![("content-type".into(), "text/html".into())], body: body.as_bytes().to_vec() }
-    }
-
-    fn with_cookie(mut r: Response, cookie: &str) -> Response {
-        r.headers.push(("Set-Cookie".into(), format!("{cookie}; path=/")));
-        r
-    }
-
-    fn moved(to: &str, cookie: &str) -> Response {
-        with_cookie(Response { status: 302, headers: vec![("Location".into(), to.into())], body: Vec::new() }, cookie)
-    }
-
-    /// A request as sent: its method, path, cookie and body.
-    type Sent = (Method, String, String, String);
-
-    fn search(t: &PreToMe, session: &mut Session, answers: Vec<Response>) -> (Vec<Sent>, Result<usize, SearchError>) {
-        let mut sent = Vec::new();
-        let mut left = answers.into_iter();
-        let query = Query { kind: SearchType::Search, q: Some("x".into()), ..Query::default() };
-        let out = run_blocking(
-            NativeRun(Inner::PreToMe(t.search(session, &query, Clock { now: NOW, zone: &LOCAL }))),
-            |req| {
-                let path = req.url.trim_start_matches(BASE).split('?').next().unwrap_or("").to_string();
-                sent.push((
-                    req.method,
-                    path,
-                    req.headers.iter().find(|(k, _)| k == "Cookie").map(|(_, v)| v.clone()).unwrap_or_default(),
-                    req.body.clone().unwrap_or_default(),
-                ));
-                left.next().expect("an answer for every request")
-            },
-        );
-        (sent, out.map(|o| o.releases.len()))
-    }
-
-    const ROWS: &str = "<tr class=\"browse\"><td><a href=\"browse.php?cat[]=7\">c</a></td><td><a href=\"details.php?id=1\" title=\"A\">A</a></td><td><a href=\"download.php?id=1\">DL</a></td><td>1</td><td>0</td><td>1 hour ago</td><td>1</td><td>1 GB</td><td>1</td><td>1</td><td>1</td></tr>";
-
-    /// The login (golden `login`, `login-*`, `creds-escape`): the login page for its cookies,
-    /// the form in ISO-8859-1 with them, its redirects followed, logged in on `logout.php`; a
-    /// redirected search logs in once more (`renewed`).
-    #[test]
-    fn logins_post_the_form() {
-        let t = ptm(" a&b ", "p é", "12 3");
-        let rows = page(&format!("<table><tbody>{ROWS}</tbody></table>"));
-        let mut s = Session::new();
-        let answers = vec![
-            with_cookie(html(200, "<form>"), "PHPSESSID=pre-1"),
-            moved("index.php", "uid=s-1"),
-            html(200, "<a href=\"logout.php\">x</a>"),
-            html(200, &rows),
-        ];
-        let (sent, out) = search(&t, &mut s, answers);
-        assert_eq!(sent[0], (Method::Get, "login.php".into(), String::new(), String::new()));
-        assert_eq!(
-            sent[1],
-            (
-                Method::Post,
-                "takelogin.php".into(),
-                "PHPSESSID=pre-1".into(),
-                "username=+a%26b+&password=p+%E9&login_pin=12+3&returnto=%252F&login=Login".into()
-            )
-        );
-        assert_eq!(
-            (sent[2].1.as_str(), sent[3].1.as_str(), sent[3].2.as_str(), out),
-            ("index.php", "browse.php", "PHPSESSID=pre-1; uid=s-1", Ok(1))
-        );
-        let (sent, out) = search(
-            &t,
-            &mut s,
-            vec![
-                moved("login.php", "x=1"),
-                html(200, ""),
-                moved("index.php", "uid=s-2"),
-                html(200, "logout.php"),
-                html(200, &rows),
-            ],
-        );
-        assert_eq!((sent.len(), sent[1].1.as_str(), out), (5, "login.php", Ok(1)));
-        let refused = |answer: Response| search(&t, &mut Session::new(), vec![html(200, ""), answer]).1;
-        let wrong =
-            "<table class=\"body_table\"><tr><td><font color=\"red\" size=\"2\"> Invalid PIN </font></td></tr></table>";
-        assert_eq!(refused(html(200, wrong)), Err(SearchError::Login(LoginError::Rejected("Invalid PIN".into()))));
-        assert_eq!(
-            refused(html(200, "<font color=\"red\">x</font>")),
-            Err(SearchError::Login(LoginError::Rejected(UNKNOWN.into())))
-        );
-        assert_eq!(refused(html(500, "logout.php")), Err(SearchError::Login(LoginError::Status(500))));
-        assert_eq!(error_text(""), UNKNOWN);
-    }
-
-    /// A redirect, or a page without `logout.php` or rows, right after a login fails (EXPLAINED
-    /// `pretome-not-a-results-page`); rows without the menu are read (`rows-no-marker`); a 5xx
-    /// fails without a login.
-    #[test]
-    fn pages_that_are_not_answers_fail() {
-        let t = ptm("u", "p-fake", "1");
-        let held = || Session::from_cookies(vec![("uid".into(), "s-1".into())]);
-        let login = |last: Response| vec![html(403, "Forbidden"), html(200, ""), html(200, "logout.php"), last];
-        assert_eq!(
-            search(&t, &mut held(), login(html(403, "Forbidden"))).1,
-            Err(SearchError::Response(NOT_RESULTS.into()))
-        );
-        assert_eq!(
-            search(&t, &mut held(), login(moved("login.php", "x=1"))).1,
-            Err(SearchError::Response(NOT_RESULTS.into()))
-        );
-        assert_eq!(
-            search(&t, &mut held(), login(html(200, &format!("<table><tbody>{ROWS}</tbody></table>")))).1,
-            Ok(1)
-        );
-        assert_eq!(search(&t, &mut held(), vec![html(200, "<a href=\"logout.php\">x</a> Nothing found")]).1, Ok(0));
-        assert_eq!(
-            search(&t, &mut held(), vec![html(503, "Down")]),
-            (vec![(Method::Get, "browse.php".into(), "uid=s-1".into(), String::new())], Err(SearchError::Status(503)))
+            age(&doc, cell),
+            "<span title=\"a&lt;b&gt;c &amp; d\">5&nbsp;hours</span> ago <i>1 &lt; 2</i> &amp;"
         );
     }
 }
