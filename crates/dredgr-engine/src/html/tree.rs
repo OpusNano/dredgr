@@ -1351,24 +1351,28 @@ impl Builder {
         self.html_ip(cur) && (text || start.is_some())
     }
 
-    fn dispatch(&mut self, tok: Tok<'_>) {
+    fn dispatch(&mut self, tok: &Tok<'_>) {
         if self.ignore_lf {
             self.ignore_lf = false;
         }
         if self.mode == Mode::InTableText {
             self.flush_table_text();
         }
-        loop {
-            let html = match &tok {
-                Tok::Start(s) => self.html_content(Some(s), false),
-                Tok::Eof => true,
-                _ => self.html_content(None, false),
-            };
-            let flow = if html { self.step(self.mode, &tok) } else { self.foreign(&tok) };
-            if flow == Done {
-                return;
-            }
+        // A loop per kind of token, so that each reads of the token only what its kind wrote.
+        // In one shared loop LLVM hoists the reads of a start tag's fields above the kind check;
+        // for an end tag they overlap its narrower stores just made, which x86-64 cannot forward
+        // to the wider loads: a stall of about 20 cycles per token.
+        match tok {
+            Tok::Start(s) => while self.handle(tok, self.html_content(Some(s), false)) == Again {},
+            Tok::Eof => while self.handle(tok, true) == Again {},
+            _ => while self.handle(tok, self.html_content(None, false)) == Again {},
         }
+    }
+
+    /// A token by the current insertion mode (`html`) or by the rules for foreign content.
+    #[inline(always)]
+    fn handle(&mut self, tok: &Tok<'_>, html: bool) -> Flow {
+        if html { self.step(self.mode, tok) } else { self.foreign(tok) }
     }
 
     fn dispatch_text(&mut self, mut s: &str) {
@@ -3111,7 +3115,7 @@ impl Sink for Builder {
         self.switch_to = None;
         self.attrs_taken = false;
         let text_end = self.doc.strings.len();
-        self.dispatch(Tok::Start(t));
+        self.dispatch(&Tok::Start(t));
         if !self.attrs_taken {
             self.drop_untaken_attrs(first, count, text_end);
         }
@@ -3120,7 +3124,7 @@ impl Sink for Builder {
 
     fn end_tag(&mut self, tag: &mut Tag<'_>) {
         let name = tag.name();
-        self.dispatch(Tok::End(T::of(name), name));
+        self.dispatch(&Tok::End(T::of(name), name));
     }
 
     fn text(&mut self, text: &str) {
@@ -3128,15 +3132,15 @@ impl Sink for Builder {
     }
 
     fn comment(&mut self, text: &str) {
-        self.dispatch(Tok::Comment(text));
+        self.dispatch(&Tok::Comment(text));
     }
 
     fn doctype(&mut self, doctype: Doctype) {
-        self.dispatch(Tok::Doctype(&doctype));
+        self.dispatch(&Tok::Doctype(&doctype));
     }
 
     fn eof(&mut self) {
-        self.dispatch(Tok::Eof);
+        self.dispatch(&Tok::Eof);
         self.open.clear();
     }
 
