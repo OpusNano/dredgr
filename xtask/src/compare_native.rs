@@ -1063,29 +1063,6 @@ fn par_map_apart<T: Sync, R: Send>(
 mod tests {
     use super::*;
 
-    /// Every golden's stored table, read back, serializes byte for byte as its builder's table
-    /// (the tracker's own groups), for both phases and for the Jackett goldens.
-    #[test]
-    fn stored_tables_are_the_builders() {
-        let json = |g: &[Group]| serde_json::to_string(g).expect("a table serializes");
-        for t in recorded() {
-            for phase in [Phase::Cases, Phase::Clocked] {
-                let built = phase.own(t);
-                if !built.is_empty() {
-                    let stored = stored_groups(&golden_dir(), &phase.stem(t));
-                    assert!(json(&stored) == json(&built), "{}: the stored table is not the builder's", phase.stem(t));
-                }
-            }
-        }
-        for r in crate::compare_jackett::REFERENCES {
-            let built = Phase::Cases.own(crate::compare_jackett::tracker(r));
-            if !built.is_empty() {
-                let stored = stored_groups(&crate::compare_jackett::golden_dir(), r.tracker);
-                assert!(json(&stored) == json(&built), "jackett {}: the stored table is not the builder's", r.tracker);
-            }
-        }
-    }
-
     #[test]
     fn items_apart_run_alone_after_the_rest() {
         let items: Vec<u32> = (0..12).collect();

@@ -6,7 +6,7 @@
 //! documentation could be read without an account. The rest of the family (CinemaZ, PrivateHD,
 //! ExoticaZ, AnimeZ) is recorded apart (`family.rs`).
 
-use super::{Step, Tracker};
+use super::Tracker;
 
 pub const TRACKER: Tracker = Tracker {
     name: "avistaz",
@@ -18,19 +18,8 @@ pub const TRACKER: Tracker = Tracker {
     api_host: false,
 };
 
-/// Not a torrent: a length that runs past the end (Prowlarr refuses it, `grab-bad`).
-pub(super) const BAD_TORRENT: &str = "d8:announce24:http://tracker.test/annce4:infod4:name1:xee";
-
 #[cfg(test)]
 pub(super) const TORRENTS: &str = "api/v1/jackett/torrents";
-
-/// A small, well-formed torrent file the site serves for a grab (one piece: Prowlarr checks the
-/// piece hashes cover the length).
-pub(super) const TORRENT: &str = "d8:announce25:http://tracker.test/annce4:infod6:lengthi262144e4:name12:avistaz1.mkv12:piece lengthi262144e6:pieces20:aaaaaaaaaaaaaaaaaaaaee";
-
-pub(super) fn search(case: &'static str, params: &[(&'static str, &'static str)]) -> Step {
-    Step::Search { case, params: params.to_vec() }
-}
 
 #[cfg(test)]
 mod tests {
