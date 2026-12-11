@@ -124,7 +124,13 @@ pub fn golden_dir() -> std::path::PathBuf {
 
 /// The digest of what a tracker's recording sends to Jackett and the mock.
 pub fn digest(r: &Reference) -> String {
-    digest_of(r, &Phase::Cases.groups(tracker(r)))
+    digest_of(r, &table(r))
+}
+
+/// The table recorded against Jackett: the one stored in the newest Jackett golden with the
+/// tracker's own groups in it ([`native::with_own`]).
+pub fn table(r: &Reference) -> Vec<Group> {
+    native::with_own(native::stored_table(native::newest_golden("jackett"), r.tracker), Phase::Cases.own(tracker(r)))
 }
 
 /// [`digest`] of the table `groups` (a golden's stored one, [`native::stored_groups`]).
@@ -324,7 +330,7 @@ pub fn run() -> bool {
     }
     if fill {
         for r in REFERENCES.iter().filter(|r| asked.is_empty() || asked.iter().any(|a| a == r.tracker)) {
-            native::fill_cases(&dir, r.tracker, &digest(r), &Phase::Cases.groups(tracker(r)));
+            native::fill_cases(&dir, r.tracker, &digest(r), &table(r));
         }
         return true;
     }
@@ -348,14 +354,18 @@ pub fn run() -> bool {
         return true;
     }
     let _mock = rig::start_mock();
-    let trackers: Vec<&Tracker> = due.iter().map(|r| tracker(r)).collect();
-    let hosts = native::hosts(&trackers, Phase::Cases);
-    let work: Vec<(&Reference, Group)> =
-        due.iter().flat_map(|r| Phase::Cases.groups(tracker(r)).into_iter().map(move |g| (*r, g))).collect();
-    for r in &due {
-        let _ = std::fs::remove_dir_all(dir.join(r.tracker));
-        std::fs::create_dir_all(dir.join(r.tracker)).expect("bodies dir");
+    // Read before the bodies' folders are emptied: the stored tables' models are among them.
+    let tables: Vec<(&Tracker, Vec<Group>)> = due.iter().map(|r| (tracker(r), table(r))).collect();
+    let mut stored = std::collections::BTreeMap::new();
+    for (r, (_, groups)) in due.iter().zip(&tables) {
+        let bodies = dir.join(r.tracker);
+        let _ = std::fs::remove_dir_all(&bodies);
+        std::fs::create_dir_all(&bodies).expect("bodies dir");
+        stored.insert(r.tracker, (digest_of(r, groups), native::cases_doc(groups, &bodies)));
     }
+    let hosts = native::hosts(&tables, Phase::Cases);
+    let work: Vec<(&Reference, Group)> =
+        due.iter().zip(tables).flat_map(|(r, (_, groups))| groups.into_iter().map(move |g| (*r, g))).collect();
     // Groups at one fixed API name would read each other's requests at the mock.
     let threads = if due.iter().any(|r| native::fixed_api(r.tracker).is_some()) {
         1
@@ -398,7 +408,7 @@ pub fn run() -> bool {
                 .collect();
             println!("{}/{:<12} {}", r.tracker, g["name"].as_str().unwrap_or(""), line.join(" "));
         }
-        let doc = json!({"jackett": version, "tracker": r.tracker, "id": r.id, "digest": digest(r), "groups": groups, "cases": native::cases_doc(&Phase::Cases.groups(tracker(r)), &dir.join(r.tracker))});
+        let doc = json!({"jackett": version, "tracker": r.tracker, "id": r.id, "digest": stored[r.tracker].0, "groups": groups, "cases": stored[r.tracker].1});
         std::fs::write(
             dir.join(format!("{}.json", r.tracker)),
             serde_json::to_string_pretty(&doc).expect("json") + "\n",

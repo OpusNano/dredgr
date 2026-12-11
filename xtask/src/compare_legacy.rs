@@ -312,10 +312,7 @@ pub fn run() -> bool {
         if legacy.is_empty() {
             continue;
         }
-        let first = crate::compare_native::stored_groups(&crate::compare_native::golden_dir(), t.name)
-            .into_iter()
-            .next()
-            .expect("a group");
+        let first = crate::compare_native::Phase::Cases.groups(t).into_iter().next().expect("a group");
         let mut item = item;
         for (k, v) in &first.settings {
             set_field(&mut item, k, v.clone());

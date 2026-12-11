@@ -2,7 +2,8 @@
 //! indexers it implements in code, not in definitions) recorded against the mock, as golden data
 //! for `dredgr-native`.
 //!
-//! One Prowlarr for every tracker. A tracker is a model and a case table (`compare_native/*.rs`):
+//! One Prowlarr for every tracker. A tracker's case table is the one stored in its newest golden
+//! ([`Phase::groups`]), with the groups its module in `compare_native/*.rs` adds or corrects:
 //! groups of steps, each group on its own host (from a hash of its name in `127.11.0.0/16`) and
 //! its own indexer, the groups of all trackers at once; inside a group the steps run
 //! in order: the site as the mock plays it ([`Step::Site`], the model's answers with `{BASE}` for
@@ -110,8 +111,11 @@ pub struct Tracker {
     pub name: &'static str,
     /// Prowlarr's schema implementation (`AvistaZ`).
     pub implementation: &'static str,
+    /// The tracker's own groups of the first phase: each takes the place of the stored group of
+    /// its name or follows them ([`Phase::groups`]); a corrected case starts from a stored group
+    /// ([`stored_table`]).
     pub groups: fn() -> Vec<Group>,
-    /// The groups of the second phase, on the stepped clock; their names start `c-`.
+    /// The same of the second phase, on the stepped clock; their names start `c-`.
     pub clocked: fn() -> Vec<Group>,
     /// Request headers that are the tracker's protocol beyond those every golden keeps, kept
     /// too (IPTorrents' `cookie` and `user-agent`, both settings).
@@ -137,7 +141,14 @@ pub enum Phase {
 }
 
 impl Phase {
+    /// The table recorded against Prowlarr: the one stored in the newest Prowlarr golden
+    /// ([`stored_table`]) with the tracker's own groups in it ([`with_own`]).
     pub fn groups(self, t: &Tracker) -> Vec<Group> {
+        with_own(stored_table(newest_golden("prowlarr"), &self.stem(t)), self.own(t))
+    }
+
+    /// The tracker's own groups of the phase ([`Tracker::groups`]).
+    pub fn own(self, t: &Tracker) -> Vec<Group> {
         match self {
             Phase::Cases => (t.groups)(),
             Phase::Clocked => (t.clocked)(),
@@ -334,15 +345,13 @@ const CLOCK_FORMAT: u32 = 1;
 
 /// Each group's host: a hash of `<tracker>/<group>` in the phase's network; for a tracker
 /// whose API is at another host ([`Tracker::api_host`]), that host's name.
-pub fn hosts(trackers: &[&Tracker], phase: Phase) -> BTreeMap<String, String> {
-    let (named, numbered): (Vec<&Tracker>, Vec<&Tracker>) = trackers.iter().partition(|t| t.api_host);
-    let names: Vec<String> = numbered
-        .iter()
-        .flat_map(|t| phase.groups(t).into_iter().map(move |g| format!("{}/{}", t.name, g.name)))
-        .collect();
+pub fn hosts(tables: &[(&Tracker, Vec<Group>)], phase: Phase) -> BTreeMap<String, String> {
+    let (named, numbered): (Vec<_>, Vec<_>) = tables.iter().partition(|(t, _)| t.api_host);
+    let names: Vec<String> =
+        numbered.iter().flat_map(|(t, gs)| gs.iter().map(move |g| format!("{}/{}", t.name, g.name))).collect();
     let mut hosts = crate::corpus::hosts_in(phase.net(), names.iter().map(String::as_str));
-    for t in named {
-        for g in phase.groups(t) {
+    for (t, gs) in named {
+        for g in gs {
             hosts.insert(
                 format!("{}/{}", t.name, g.name),
                 fixed_api(t.name).map_or_else(|| format!("api.{}.{}.test", g.name, t.name), str::to_string),
@@ -409,7 +418,7 @@ pub(crate) fn site_step(bodies: &Path, model: &Value) -> Value {
 
 /// A case table as its golden stores it (`cases`): the groups as they serialize, each site
 /// model kept as a body ([`site_step`]).
-pub(crate) fn cases_doc(groups: &[Group], bodies: &Path) -> Value {
+pub(crate) fn cases_doc(groups: &[impl Serialize], bodies: &Path) -> Value {
     let mut cases = serde_json::to_value(groups).expect("a table serializes");
     for g in cases.as_array_mut().expect("groups") {
         for s in g["steps"].as_array_mut().expect("steps").iter_mut().filter(|s| s["step"] == "site") {
@@ -776,6 +785,41 @@ fn record_group(
     json!({"name": group.name, "host": host, "base": base, "settings": group.settings.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(), "steps": steps})
 }
 
+/// The newest golden folder of `tool` (`prowlarr`, `jackett`) by version,
+/// `verify/golden/<tool>-<version>/native`: the pinned one, or the one a new pin's recording
+/// starts from.
+pub fn newest_golden(tool: &str) -> Option<std::path::PathBuf> {
+    let root = rig::root().join("verify/golden");
+    let version = |name: &str| -> Option<Vec<u64>> {
+        name.strip_prefix(tool)?.strip_prefix('-')?.split('.').map(|n| n.parse().ok()).collect()
+    };
+    std::fs::read_dir(&root)
+        .ok()?
+        .filter_map(|e| e.ok()?.file_name().into_string().ok())
+        .filter_map(|name| Some((version(&name)?, root.join(name).join("native"))))
+        .max()
+        .map(|(_, dir)| dir)
+}
+
+/// The table stored in `<dir>/<stem>.json` ([`stored_groups`]); none without the golden.
+pub fn stored_table(dir: Option<std::path::PathBuf>, stem: &str) -> Vec<Group> {
+    match dir {
+        Some(dir) if dir.join(format!("{stem}.json")).exists() => stored_groups(&dir, stem),
+        _ => Vec::new(),
+    }
+}
+
+/// The table `stored` with each of `own` in place of the group of its name, or after them.
+pub fn with_own(mut stored: Vec<Group>, own: Vec<Group>) -> Vec<Group> {
+    for g in own {
+        match stored.iter_mut().find(|s| s.name == g.name) {
+            Some(s) => *s = g,
+            None => stored.push(g),
+        }
+    }
+    stored
+}
+
 /// The pinned Prowlarr's native goldens: `verify/golden/prowlarr-<version>/native`.
 pub fn golden_dir() -> std::path::PathBuf {
     rig::root().join(format!("verify/golden/prowlarr-{}/native", rig::pin("PROWLARR_VERSION")))
@@ -899,9 +943,14 @@ fn kept_session(db: &Path, id: u64) -> Value {
 
 /// One phase of the trackers `due`, in a Prowlarr of its own, written to their goldens.
 fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
-    for t in due {
-        let _ = std::fs::remove_dir_all(dir.join(phase.stem(t)));
-        std::fs::create_dir_all(dir.join(phase.stem(t))).expect("bodies dir");
+    // Read before the bodies' folders are emptied: the stored tables' models are among them.
+    let tables: Vec<(&Tracker, Vec<Group>)> = due.iter().map(|t| (*t, phase.groups(t))).collect();
+    let mut stored = BTreeMap::new();
+    for (t, groups) in &tables {
+        let bodies = dir.join(phase.stem(t));
+        let _ = std::fs::remove_dir_all(&bodies);
+        std::fs::create_dir_all(&bodies).expect("bodies dir");
+        stored.insert(t.name, (digest_of(t, phase, groups), cases_doc(groups, &bodies)));
     }
     let data = rig::run_dir().join(match phase {
         Phase::Cases => "prowlarr-native",
@@ -922,12 +971,12 @@ fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
         crate::compare_legacy::proxy_settings(&key);
     }
     let schema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
-    let hosts = hosts(due, phase);
-    let work: Vec<(&Tracker, Group, Value)> = due
-        .iter()
-        .flat_map(|t| {
+    let hosts = hosts(&tables, phase);
+    let work: Vec<(&Tracker, Group, Value)> = tables
+        .into_iter()
+        .flat_map(|(t, groups)| {
             let item = schema_item(&schema, t).clone();
-            phase.groups(t).into_iter().map(move |g| (*t, g, item.clone()))
+            groups.into_iter().map(move |g| (t, g, item.clone()))
         })
         .collect();
     let started = Instant::now();
@@ -979,7 +1028,7 @@ fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
                 .collect();
             println!("{}/{:<12} {}", t.name, g["name"].as_str().unwrap_or(""), line.join(" "));
         }
-        let mut doc = json!({"prowlarr": version, "tracker": t.name, "implementation": t.implementation, "digest": digest(t, phase), "schema": item, "stored_settings": stored_settings(&data, t.implementation), "groups": groups, "cases": cases_doc(&phase.groups(t), &dir.join(phase.stem(t)))});
+        let mut doc = json!({"prowlarr": version, "tracker": t.name, "implementation": t.implementation, "digest": stored[t.name].0, "schema": item, "stored_settings": stored_settings(&data, t.implementation), "groups": groups, "cases": stored[t.name].1});
         if let Some(clock) = &clock {
             doc["clock_offset_s"] = json!(clock.offset());
         }
@@ -1014,14 +1063,14 @@ fn par_map_apart<T: Sync, R: Send>(
 mod tests {
     use super::*;
 
-    /// Every golden's stored table, read back, serializes byte for byte as its builder's table,
-    /// for both phases and for the Jackett goldens.
+    /// Every golden's stored table, read back, serializes byte for byte as its builder's table
+    /// (the tracker's own groups), for both phases and for the Jackett goldens.
     #[test]
     fn stored_tables_are_the_builders() {
         let json = |g: &[Group]| serde_json::to_string(g).expect("a table serializes");
         for t in recorded() {
             for phase in [Phase::Cases, Phase::Clocked] {
-                let built = phase.groups(t);
+                let built = phase.own(t);
                 if !built.is_empty() {
                     let stored = stored_groups(&golden_dir(), &phase.stem(t));
                     assert!(json(&stored) == json(&built), "{}: the stored table is not the builder's", phase.stem(t));
@@ -1030,7 +1079,7 @@ mod tests {
         }
         for r in crate::compare_jackett::REFERENCES {
             let stored = stored_groups(&crate::compare_jackett::golden_dir(), r.tracker);
-            let built = Phase::Cases.groups(crate::compare_jackett::tracker(r));
+            let built = Phase::Cases.own(crate::compare_jackett::tracker(r));
             assert!(json(&stored) == json(&built), "jackett {}: the stored table is not the builder's", r.tracker);
         }
     }
@@ -1066,7 +1115,8 @@ mod tests {
         let all: Vec<&Tracker> = recorded().collect();
         let mut sites = std::collections::BTreeSet::new();
         for phase in [Phase::Cases, Phase::Clocked] {
-            let hosts = hosts(&all, phase);
+            let tables: Vec<(&Tracker, Vec<Group>)> = all.iter().map(|t| (*t, phase.groups(t))).collect();
+            let hosts = hosts(&tables, phase);
             let at_fixed_api = hosts.iter().filter(|(k, _)| k.split('/').next().and_then(fixed_api).is_some()).count();
             let distinct: std::collections::BTreeSet<&String> = hosts
                 .iter()
@@ -1074,8 +1124,8 @@ mod tests {
                 .map(|(_, v)| v)
                 .collect();
             assert_eq!(distinct.len() + at_fixed_api, hosts.len(), "groups at once never read each other's requests");
-            for t in &all {
-                for g in phase.groups(t) {
+            for (t, groups) in &tables {
+                for g in groups {
                     let h = &hosts[&format!("{}/{}", t.name, g.name)];
                     assert!(
                         if let Some(api) = fixed_api(t.name) {
@@ -1091,8 +1141,8 @@ mod tests {
                     );
                 }
             }
-            for t in recorded() {
-                for g in phase.groups(t) {
+            for (t, groups) in &tables {
+                for g in groups {
                     assert!(sites.insert(site_name(t.name, g.name)), "{}/{}: two groups of one name", t.name, g.name);
                     assert!(
                         matches!(g.steps.first(), Some(Step::Site { .. })),
