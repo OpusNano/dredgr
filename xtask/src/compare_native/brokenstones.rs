@@ -1,5 +1,5 @@
-//! BrokenStones: the model of its site and the case table, a tracker on the Gazelle base read by
-//! the base's own `GazelleParser` (DICMusic's model and table, shared through [`Site`]). The
+//! BrokenStones: the model of its site and the case table in its golden, a tracker on the Gazelle base read by
+//! the base's own `GazelleParser` (its model and table built as DICMusic's). The
 //! protocol as Prowlarr 2.7.0.5723's `BrokenStones.cs` and `Indexers/Definitions/Gazelle/*.cs`
 //! speak it: DICMusic's in all but these. Its address `https://brokenstones.is/`, no legacy ones.
 //! Its settings are `GazelleSettings` (SecretCinema's): a username and a password, both required,
@@ -15,72 +15,17 @@
 //!
 //! The credentials are GreatPosterWall's fakes.
 
-use super::avistaz::search;
-use super::dicmusic::{Site, clock, groups_full, site, table};
-use super::greatposterwall::creds;
-use super::{Group, Step, Tracker};
+use super::Tracker;
 
 pub const TRACKER: Tracker = Tracker {
     name: "brokenstones",
     implementation: "BrokenStones",
-    groups,
-    clocked,
+    groups: Vec::new,
+    clocked: Vec::new,
     request_headers: &[],
     preset: None,
     api_host: false,
 };
-
-const SITE: Site = Site {
-    first: "MacOS Apps",
-    other_case: "macos apps",
-    named: ["MacOS Games", "iOS Apps", "iOS Games"],
-    singles: ["Graphics", "Audio", "Tutorials", "Other"],
-    single_case: ("s-cat-case", "ios games"),
-    cookie: false,
-    cats,
-};
-
-fn groups() -> Vec<Group> {
-    table(&SITE)
-}
-
-fn clocked() -> Vec<Group> {
-    clock(&SITE)
-}
-
-fn cats(s: &Site) -> Vec<Group> {
-    let g = |name: &'static str, cases: [(&'static str, &'static str); 5]| Group {
-        name,
-        settings: creds(&[]),
-        steps: [Step::Site { site: site(&groups_full(s)) }, Step::Add { force: false }]
-            .into_iter()
-            .chain(cases.map(|(case, cat)| search(case, &[("t", "search"), ("cat", cat)])))
-            .collect(),
-    };
-    vec![
-        g("cats-a", [("pc-mac", "4030"), ("ios", "4060"), ("other", "8000"), ("audio", "3000"), ("pc", "4000")]),
-        g(
-            "cats-b",
-            [
-                ("audio-sub", "3010"),
-                ("pc-sub", "4050"),
-                ("movies", "2000"),
-                ("part-mapped", "3000,5040"),
-                ("mix", "4060,8000"),
-            ],
-        ),
-        g(
-            "cats-c",
-            [
-                ("custom", "100001"),
-                ("custom-5", "100005"),
-                ("custom-mix", "100003,4030"),
-                ("custom-unknown", "100009"),
-                ("both", "3000,4000"),
-            ],
-        ),
-    ]
-}
 
 #[cfg(test)]
 mod tests {

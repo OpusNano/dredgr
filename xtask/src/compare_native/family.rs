@@ -7,18 +7,15 @@
 //! each table has the modes, categories and rows where they differ, and the base's handshake and
 //! failures once more to show they are AvistaZ's. No clocked groups: the back-off code is the
 //! base's, recorded for AvistaZ. AnimeZ (own query, parser and an authenticated download) has its
-//! own table (`animez.rs`), which takes [`base`] too.
+//! own table (`animez.rs`), built from the same base.
 
-use serde_json::{Value, json};
-
-use super::avistaz::{TORRENTS, json_route, login, rows, search, site, site_login_fails, site_with};
-use super::{Group, Step, Tracker};
+use super::Tracker;
 
 pub const CINEMAZ: Tracker = Tracker {
     name: "cinemaz",
     implementation: "CinemaZ",
-    groups: cinemaz,
-    clocked: none,
+    groups: Vec::new,
+    clocked: Vec::new,
     request_headers: &[],
     preset: None,
     api_host: false,
@@ -26,8 +23,8 @@ pub const CINEMAZ: Tracker = Tracker {
 pub const PRIVATEHD: Tracker = Tracker {
     name: "privatehd",
     implementation: "PrivateHD",
-    groups: privatehd,
-    clocked: none,
+    groups: Vec::new,
+    clocked: Vec::new,
     request_headers: &[],
     preset: None,
     api_host: false,
@@ -35,276 +32,13 @@ pub const PRIVATEHD: Tracker = Tracker {
 pub const EXOTICAZ: Tracker = Tracker {
     name: "exoticaz",
     implementation: "ExoticaZ",
-    groups: exoticaz,
-    clocked: none,
+    groups: Vec::new,
+    clocked: Vec::new,
     request_headers: &[],
     preset: None,
     api_host: false,
 };
 
-fn none() -> Vec<Group> {
-    Vec::new()
-}
-
-/// The groups every member has: the rows and a grab, a token run out (401) with the test
-/// action, a refused login then a working one, an add without credentials, and failures.
-pub(super) fn base(rows: fn() -> Vec<Value>, site: fn(&str, &[Value]) -> Value) -> Vec<Group> {
-    let few = move || rows()[..3].to_vec();
-    let mut g = vec![
-        Group {
-            name: "rows",
-            settings: login(&[]),
-            steps: vec![
-                Step::Site { site: site("tokr", &rows()) },
-                Step::Add { force: false },
-                search("rss", &[("t", "search")]),
-                Step::Grab { item: 0 },
-            ],
-        },
-        Group {
-            name: "expired",
-            settings: login(&[]),
-            steps: vec![
-                Step::Site { site: site("tokx1", &few()) },
-                Step::Add { force: false },
-                search("before", &[("t", "search"), ("q", "x")]),
-                Step::Site { site: site("tokx2", &few()) },
-                search("after", &[("t", "search"), ("q", "x")]),
-                Step::Test,
-            ],
-        },
-        Group {
-            name: "auth401",
-            settings: login(&[]),
-            steps: vec![
-                Step::Site {
-                    site: site_login_fails(401, "application/json", r#"{"message":"Invalid username or password."}"#),
-                },
-                Step::Add { force: false },
-                Step::Site { site: site("tokauth", &few()) },
-                Step::Retry,
-                search("keyword", &[("t", "search"), ("q", "x")]),
-            ],
-        },
-        Group {
-            name: "add-none",
-            settings: Vec::new(),
-            steps: vec![Step::Site { site: site("toknone", &few()) }, Step::Add { force: false }],
-        },
-        Group {
-            name: "freeleech",
-            settings: login(&[("freeleechOnly", json!(true))]),
-            steps: vec![
-                Step::Site { site: site("tokfl", &few()) },
-                Step::Add { force: false },
-                search("keyword", &[("t", "search"), ("q", "x")]),
-            ],
-        },
-    ];
-    let failing: [(&'static str, Value); 3] = [
-        ("e500", json_route(None, TORRENTS, 500, &json!({"message": "Server Error"}), true)),
-        ("e429", json_route(None, TORRENTS, 429, &json!({"message": "Too Many Attempts."}), true)),
-        (
-            "html",
-            json!({"path": TORRENTS, "status": 200, "content_type": "text/html; charset=utf-8", "body": "<html>maintenance</html>", "needs_session": true}),
-        ),
-    ];
-    for (n, (name, route)) in failing.into_iter().enumerate() {
-        let token = format!("tokf{n}");
-        g.push(Group {
-            name,
-            settings: login(&[]),
-            steps: vec![
-                Step::Site { site: site(&token, &few()) },
-                Step::Add { force: false },
-                Step::Site { site: site_with(&token, route, 401) },
-                search("keyword", &[("t", "search"), ("q", "x")]),
-            ],
-        });
-    }
-    g
-}
-
-/// The search modes and categories of a member whose caps are AvistaZ's or near them (CinemaZ,
-/// PrivateHD): which ids each mode sends and the episode term without AvistaZ's override.
-fn movie_tv_modes() -> Vec<Group> {
-    let few = || rows()[..3].to_vec();
-    vec![
-        Group {
-            name: "modes-tv",
-            settings: login(&[]),
-            steps: vec![
-                Step::Site { site: site("tokt", &few()) },
-                Step::Add { force: false },
-                search("rss", &[("t", "search")]),
-                search("tv-q-season-ep", &[("t", "tvsearch"), ("q", "Running Man"), ("season", "1"), ("ep", "2")]),
-                search("tv-q-ep-only", &[("t", "tvsearch"), ("q", "Running Man"), ("ep", "323")]),
-                search("tv-season0", &[("t", "tvsearch"), ("q", "Show"), ("season", "0"), ("ep", "5")]),
-                search("tv-season0-only", &[("t", "tvsearch"), ("q", "Show"), ("season", "0")]),
-                search("tv-q-season", &[("t", "tvsearch"), ("q", "Old Show"), ("season", "2")]),
-                search("tv-imdb", &[("t", "tvsearch"), ("imdbid", "tt1234567"), ("season", "1"), ("ep", "2")]),
-                search("tv-imdb-ep-only", &[("t", "tvsearch"), ("imdbid", "tt1234567"), ("ep", "7")]),
-                search("tv-tvdb", &[("t", "tvsearch"), ("tvdbid", "81189"), ("season", "1")]),
-                search("tv-genre", &[("t", "tvsearch"), ("q", "Drama Show"), ("genre", "Drama")]),
-                search("tv-daily", &[("t", "tvsearch"), ("q", "Show"), ("season", "2024"), ("ep", "01/15")]),
-            ],
-        },
-        Group {
-            name: "modes-movie",
-            settings: login(&[]),
-            steps: vec![
-                Step::Site { site: site("tokm", &few()) },
-                Step::Add { force: false },
-                search("movie-imdb", &[("t", "movie"), ("imdbid", "tt0111161")]),
-                search("movie-tmdb", &[("t", "movie"), ("tmdbid", "278")]),
-                search("movie-q", &[("t", "movie"), ("q", "The Host")]),
-                search("movie-genre", &[("t", "movie"), ("q", "The Host"), ("genre", "Horror")]),
-                search("music", &[("t", "music"), ("q", "Some Album")]),
-                search("book", &[("t", "book"), ("q", "Some Book")]),
-            ],
-        },
-        Group {
-            name: "modes-cats",
-            settings: login(&[]),
-            steps: vec![
-                Step::Site { site: site("tokc", &few()) },
-                Step::Add { force: false },
-                Step::Caps,
-                search("cat-movies-hd", &[("t", "search"), ("q", "x"), ("cat", "2040")]),
-                search("cat-uhd-tvhd", &[("t", "search"), ("q", "x"), ("cat", "2045,5040")]),
-                search("cat-movies", &[("t", "search"), ("q", "x"), ("cat", "2000")]),
-                search("cat-tv-sd", &[("t", "tvsearch"), ("q", "x"), ("cat", "5030")]),
-                search("cat-other", &[("t", "search"), ("q", "x"), ("cat", "6000")]),
-                search("limit-offset", &[("t", "search"), ("q", "x"), ("limit", "20"), ("offset", "40")]),
-                search("limit-20", &[("t", "search"), ("q", "x"), ("limit", "20")]),
-            ],
-        },
-    ]
-}
-
-fn cinemaz() -> Vec<Group> {
-    let mut g = movie_tv_modes();
-    g.extend(base(rows, site));
-    g
-}
-
-fn privatehd() -> Vec<Group> {
-    cinemaz()
-}
-
-/// ExoticaZ's rows: AvistaZ's, each with a `category` object of ExoticaZ's ids (its type and
-/// quality are not what it reads), and the shapes that object can take: two ids, an id it does
-/// not map, none, null; a type AvistaZ does not know.
-fn exoticaz_rows() -> Vec<Value> {
-    let mut r = rows();
-    let cats = [
-        json!({"1": "Video Clip"}),
-        json!({"2": "Video Pack", "3": "Siterip Pack"}),
-        json!({"5": "DVD"}),
-        json!({"6": "BluRay"}),
-        json!({"7": "Photo Pack"}),
-        json!({"8": "Books & Magazines"}),
-        json!({"4": "Pornstar Pack", "6": "BluRay"}),
-        json!({"99": "Unknown"}),
-        json!({}),
-        json!({"1": "Video Clip"}),
-        json!({"3": "Siterip Pack"}),
-        json!({"1": "Video Clip"}),
-    ];
-    for (row, c) in r.iter_mut().zip(cats) {
-        row["category"] = c;
-    }
-    // A type AvistaZ's parser refuses and none at all: not ExoticaZ's to read.
-    r[9]["type"] = json!("Anime");
-    r[11]["type"] = Value::Null;
-    r
-}
-
-/// AvistaZ's site serving ExoticaZ's rows, with row 107's `category` keys out of order
-/// (`"6"` before `"4"`): which order the release's categories keep. (`json!` sorts keys; the
-/// answer's text is changed after.)
-fn exo_site(token: &str, data: &[Value]) -> Value {
-    let mut s = site(token, data);
-    let body = s["routes"][1]["body"].as_str().expect("the search route's body").replace(
-        r#""category":{"4":"Pornstar Pack","6":"BluRay"}"#,
-        r#""category":{"6":"BluRay","4":"Pornstar Pack"}"#,
-    );
-    s["routes"][1]["body"] = json!(body);
-    s
-}
-
-fn exoticaz() -> Vec<Group> {
-    let site = exo_site;
-    let few = || exoticaz_rows()[..3].to_vec();
-    let mut g = vec![
-        Group {
-            name: "modes",
-            settings: login(&[]),
-            steps: vec![
-                Step::Site { site: site("tokt", &few()) },
-                Step::Add { force: false },
-                Step::Caps,
-                search("rss", &[("t", "search")]),
-                search("keyword", &[("t", "search"), ("q", "Some Clip")]),
-                search("tv", &[("t", "tvsearch"), ("q", "Show"), ("season", "1"), ("ep", "2")]),
-                search("tv-ep-only", &[("t", "tvsearch"), ("q", "Show"), ("ep", "323")]),
-                search("movie", &[("t", "movie"), ("q", "Film")]),
-                search("movie-imdb", &[("t", "movie"), ("imdbid", "tt0111161")]),
-                search("music", &[("t", "music"), ("q", "Album")]),
-                search("book", &[("t", "book"), ("q", "Magazine")]),
-            ],
-        },
-        Group {
-            name: "modes-cats",
-            settings: login(&[]),
-            steps: vec![
-                Step::Site { site: site("tokc", &few()) },
-                Step::Add { force: false },
-                search("cat-x264", &[("t", "search"), ("q", "x"), ("cat", "6040")]),
-                search("cat-dvd", &[("t", "search"), ("q", "x"), ("cat", "6010")]),
-                search("cat-xxx", &[("t", "search"), ("q", "x"), ("cat", "6000")]),
-                search("cat-custom", &[("t", "search"), ("q", "x"), ("cat", "100005")]),
-                search("cat-custom-pack", &[("t", "search"), ("q", "x"), ("cat", "100003")]),
-                search("cat-movies-hd", &[("t", "search"), ("q", "x"), ("cat", "2040,6010")]),
-                search("cat-movies", &[("t", "search"), ("q", "x"), ("cat", "2000")]),
-                search("limit-offset", &[("t", "search"), ("q", "x"), ("limit", "20"), ("offset", "40")]),
-            ],
-        },
-        Group {
-            name: "rows-cats",
-            settings: login(&[]),
-            steps: vec![
-                Step::Site { site: site("tokrc", &exoticaz_rows()) },
-                Step::Add { force: false },
-                search("cat-imageset", &[("t", "search"), ("q", "x"), ("cat", "6060")]),
-                search("cat-xxx", &[("t", "search"), ("q", "y"), ("cat", "6000")]),
-                search("cat-custom", &[("t", "search"), ("q", "z"), ("cat", "100006")]),
-            ],
-        },
-    ];
-    // Each in a group of its own: a failure backs the indexer off.
-    for (name, value) in [("cat-null", Value::Null), ("cat-list", json!(["1"])), ("cat-number-key", json!({"1": 5}))] {
-        let token = format!("tok{name}");
-        let mut r = exoticaz_rows()[0].clone();
-        r["category"] = value;
-        g.push(Group {
-            name,
-            settings: login(&[]),
-            steps: vec![
-                Step::Site { site: site(&token, &few()) },
-                Step::Add { force: false },
-                Step::Site { site: site(&token, &[r, exoticaz_rows()[1].clone()]) },
-                search(name, &[("t", "search"), ("q", name)]),
-            ],
-        });
-    }
-    g.extend(base(exoticaz_rows, exo_site));
-    g
-}
-
-/// What the recordings show of Prowlarr's CinemaZ, PrivateHD and ExoticaZ (goldens
-/// `native/<member>.json`): the rule dredgr's family follows unless a difference is
-/// declared.
 #[cfg(test)]
 mod tests {
     use serde_json::Value;

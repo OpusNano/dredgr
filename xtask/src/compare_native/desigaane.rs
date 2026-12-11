@@ -1,5 +1,5 @@
-//! DesiGaane: the model of its site and the case table, a tracker on the Gazelle base read by the
-//! base's own `GazelleParser` (DICMusic's model and table, shared through [`Site`], as
+//! DesiGaane: the model of its site and the case table in its golden, a tracker on the Gazelle base read by the
+//! base's own `GazelleParser` (its model and table built as DICMusic's, as
 //! BrokenStones'). The protocol as Prowlarr 2.7.0.5723's `DesiGaane.cs` and
 //! `Indexers/Definitions/Gazelle/*.cs` speak it: DICMusic's in all but these. Its address
 //! `https://desigaane.rocks/`, no legacy ones. Its settings are `GazelleSettings`
@@ -12,74 +12,17 @@
 //!
 //! The credentials are GreatPosterWall's fakes.
 
-use super::avistaz::search;
-use super::dicmusic::{Site, clock, groups_full, site, table};
-use super::greatposterwall::creds;
-use super::{Group, Step, Tracker};
+use super::Tracker;
 
 pub const TRACKER: Tracker = Tracker {
     name: "desigaane",
     implementation: "DesiGaane",
-    groups,
-    clocked,
+    groups: Vec::new,
+    clocked: Vec::new,
     request_headers: &[],
     preset: None,
     api_host: false,
 };
-
-/// DesiGaane's one category name in the rows (in two other cases too); no cookie setting.
-const SITE: Site = Site {
-    first: "Music",
-    other_case: "music",
-    named: ["Music", "MUSIC", "Music"],
-    singles: ["Music"; 4],
-    single_case: ("s-cat-case", "mUsIc"),
-    cookie: false,
-    cats,
-};
-
-fn groups() -> Vec<Group> {
-    table(&SITE)
-}
-
-fn clocked() -> Vec<Group> {
-    clock(&SITE)
-}
-
-/// The category searches: its one standard category, a subcategory of it, a parent with none of
-/// its own, others, the custom ids (its own and one it lacks), mixes.
-fn cats(s: &Site) -> Vec<Group> {
-    let g = |name: &'static str, cases: [(&'static str, &'static str); 5]| Group {
-        name,
-        settings: creds(&[]),
-        steps: [Step::Site { site: site(&groups_full(s)) }, Step::Add { force: false }]
-            .into_iter()
-            .chain(cases.map(|(case, cat)| search(case, &[("t", "search"), ("cat", cat)])))
-            .collect(),
-    };
-    vec![
-        g(
-            "cats-a",
-            [
-                ("audio", "3000"),
-                ("audio-sub", "3010"),
-                ("pc", "4000"),
-                ("movies", "2000"),
-                ("part-mapped", "3000,5040"),
-            ],
-        ),
-        g(
-            "cats-b",
-            [
-                ("custom", "100001"),
-                ("custom-unknown", "100002"),
-                ("custom-mix", "100001,3000"),
-                ("both", "3000,4000"),
-                ("sub-mix", "3010,3040"),
-            ],
-        ),
-    ]
-}
 
 #[cfg(test)]
 mod tests {

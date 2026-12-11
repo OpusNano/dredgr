@@ -6,8 +6,6 @@
 //! documentation could be read without an account. The rest of the family (CinemaZ, PrivateHD,
 //! ExoticaZ, AnimeZ) is recorded apart (`family.rs`).
 
-use serde_json::{Value, json};
-
 use super::{Step, Tracker};
 
 pub const TRACKER: Tracker = Tracker {
@@ -23,106 +21,12 @@ pub const TRACKER: Tracker = Tracker {
 /// Not a torrent: a length that runs past the end (Prowlarr refuses it, `grab-bad`).
 pub(super) const BAD_TORRENT: &str = "d8:announce24:http://tracker.test/annce4:infod4:name1:xee";
 
-pub(super) const AUTH: &str = "api/v1/jackett/auth";
+#[cfg(test)]
 pub(super) const TORRENTS: &str = "api/v1/jackett/torrents";
 
 /// A small, well-formed torrent file the site serves for a grab (one piece: Prowlarr checks the
 /// piece hashes cover the length).
 pub(super) const TORRENT: &str = "d8:announce25:http://tracker.test/annce4:infod6:lengthi262144e4:name12:avistaz1.mkv12:piece lengthi262144e6:pieces20:aaaaaaaaaaaaaaaaaaaaee";
-
-pub(super) fn login(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
-    let mut s = vec![("username", json!("dredgruser")), ("password", json!("dredgrpass")), ("pid", json!("dredgrpid"))];
-    s.extend(extra.iter().cloned());
-    s
-}
-
-/// A row as the site's API sends it (the fields Prowlarr's `AvistazRelease` reads, and two it
-/// does not: `category`, `release_title`, `format`).
-pub(super) fn row(n: u32, kind: &str, quality: Option<&str>, title: &str, created: &str) -> Value {
-    json!({
-        "id": n, "url": format!("{{BASE}}torrents/{n}"),
-        "download": format!("{{BASE}}rss/download/{n}/fakerow{n}.torrent"),
-        "category": {"1": "Movie"}, "movie_tv": {"tmdb": "278", "tvdb": null, "imdb": "tt0111161"},
-        "created_at_iso": created, "file_name": title, "release_title": format!("{title} (release title)"),
-        "info_hash": format!("{n:040x}"), "leech": 3, "completed": 120, "seed": 25,
-        "file_size": 4_294_967_296_u64, "file_count": 3, "download_multiply": 1.0, "upload_multiply": 1.0,
-        "video_quality": quality, "type": kind, "format": "MKV",
-        "audio": [{"id": 1, "language": "English"}, {"id": 9, "language": "Korean"}],
-        "subtitle": [{"id": 1, "language": "English"}],
-    })
-}
-
-/// The rows of the `rows` group: every type, quality and missing or odd field Prowlarr's parser
-/// has a branch for.
-pub(super) fn rows() -> Vec<Value> {
-    let mut r = vec![
-        row(101, "Movie", Some("1080p"), "The Host 2006 1080p BluRay x264-GRP", "2026-11-10T12:34:56+00:00"),
-        row(102, "TV-Show", Some("720p"), "Running Man E323 720p WEB-DL", "2026-11-11T08:00:00+09:00"),
-        row(103, "Movie", Some("2160p"), "Parasite 2019 2160p UHD", "2026-11-09T23:59:59Z"),
-        row(104, "TV-Show", Some("480p"), "Old Show S01E01 480p", "2026-11-08T10:00:00-05:00"),
-        row(105, "Music", None, "Some Album 2020 FLAC", "2026-11-07T00:00:00+00:00"),
-        row(106, "movie", Some("1080i"), "Lower Case Type 1080i", "2026-11-06T06:06:06+00:00"),
-        row(107, "TV-SHOW", Some("2160p"), "Upper Case Show S02 2160p", "2026-11-05 14:30:00"),
-        row(108, "Movie", Some("720p"), "Café & <Spécial> \"Quoted\" 720p", "2026-11-04T04:04:04.123+01:00"),
-        row(109, "TV-Show", Some("1080p"), "Huge Pack S01-S10 1080p", "2026-11-03T03:03:03+00:00"),
-        row(110, "Movie", Some("SD"), "Nothing Known", "2026-11-02T02:02:02+00:00"),
-        row(111, "Movie", Some("1080p"), "Zero Size", "2026-11-01T01:01:01+00:00"),
-        row(112, "TV-Show", None, "No Quality At All", "2026-10-31T00:00:00+00:00"),
-    ];
-    r[1]["movie_tv"] = json!({"imdb": "1234567", "tvdb": "81189", "tmdb": ""});
-    r[1]["download_multiply"] = json!(0);
-    r[1]["upload_multiply"] = json!(2);
-    r[1]["file_size"] = json!(64_424_509_440_u64);
-    r[2]["movie_tv"] = Value::Null;
-    r[2]["audio"] = Value::Null;
-    r[2]["subtitle"] = Value::Null;
-    for k in ["file_size", "file_count", "seed", "leech", "completed"] {
-        r[2][k] = Value::Null;
-    }
-    r[3]["download_multiply"] = json!(0.5);
-    r[3]["movie_tv"] = json!({"imdb": "tt12345678", "tvdb": "abc", "tmdb": "12x"});
-    r[5]["audio"] = json!([]);
-    r[5]["subtitle"] = json!([]);
-    // 600 GiB: the seed time's formula for large sizes.
-    r[8]["file_size"] = json!(644_245_094_400_u64);
-    r[9]["download_multiply"] = Value::Null;
-    r[9]["upload_multiply"] = Value::Null;
-    r[9]["info_hash"] = Value::Null;
-    r[9]["movie_tv"] = json!({"imdb": null, "tvdb": null, "tmdb": null});
-    r[10]["file_size"] = json!(0);
-    r
-}
-
-pub(super) fn json_route(method: Option<&str>, path: &str, status: u16, body: &Value, needs_session: bool) -> Value {
-    json!({"method": method, "path": path, "status": status, "content_type": "application/json", "body": body.to_string(), "needs_session": needs_session})
-}
-
-/// The site with `token` its session, `data` its rows for every search, and a torrent file at
-/// each row's download link.
-pub(super) fn site(token: &str, data: &[Value]) -> Value {
-    site_with(token, json_route(None, TORRENTS, 200, &json!({"data": data}), true), 401)
-}
-
-/// The site answering searches with `search` (a route), and a request without the session with
-/// `logged_out` (401 as the site does, or 412).
-pub(super) fn site_with(token: &str, search: Value, logged_out: u16) -> Value {
-    let mut routes =
-        vec![json_route(Some("POST"), AUTH, 200, &json!({"token": token, "expires_in": 3600}), false), search];
-    for n in 101..=112 {
-        routes.push(json!({"path": format!("rss/download/{n}/fakerow{n}.torrent"), "status": 200, "content_type": "application/x-bittorrent", "body": TORRENT}));
-    }
-    json!({"kind": "json", "total": 0, "routes": routes,
-        "session": {"cookie": "avistaz_unused=1", "header": ["authorization", format!("Bearer {token}")],
-            "logged_out": {"status": logged_out, "content_type": "application/json", "body": json!({"message": "Unauthenticated."}).to_string()}}})
-}
-
-/// The site whose login answers `status` with `body` (`content_type`).
-pub(super) fn site_login_fails(status: u16, content_type: &str, body: &str) -> Value {
-    let mut s = site("tokgood", &rows()[..2]);
-    s["routes"][0] =
-        json!({"method": "POST", "path": AUTH, "status": status, "content_type": content_type, "body": body});
-    s
-}
 
 pub(super) fn search(case: &'static str, params: &[(&'static str, &'static str)]) -> Step {
     Step::Search { case, params: params.to_vec() }
