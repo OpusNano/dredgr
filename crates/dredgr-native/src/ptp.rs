@@ -573,12 +573,38 @@ fn parse_int(values: &[Option<Field<'_>>], fields: &[(&str, Kind)], i: usize) ->
 /// `upload-null`, `upload-garbage`).
 fn upload_time(t: Option<&str>, clock: &Clock<'_>) -> Result<dredgr_engine::date::Timestamp, SearchError> {
     let t = t.unwrap_or("");
+    if let Some(ts) = fixed_utc(t) {
+        return Ok(ts);
+    }
     let zoned =
         t.ends_with(['Z', 'z']) || t.rfind(['+']).is_some() || t.get(10..).is_some_and(|rest| rest.contains('-'));
     (!zoned)
         .then(|| term::date(&format!("{t} +0000"), clock))
         .flatten()
         .ok_or_else(|| SearchError::Row(format!("the upload time {t:?} cannot be read")))
+}
+
+/// `YYYY-MM-DD HH:MM:SS` (or with a `T`) read as UTC; none for any other text or a date or time
+/// out of range, which [`upload_time`] then reads with the loose parser (same result for every
+/// text this accepts).
+fn fixed_utc(t: &str) -> Option<dredgr_engine::date::Timestamp> {
+    let b: &[u8; 19] = t.as_bytes().try_into().ok()?;
+    let num = |r: std::ops::Range<usize>| {
+        b[r].iter().try_fold(0u32, |n, &c| c.is_ascii_digit().then(|| n * 10 + u32::from(c - b'0')))
+    };
+    if b[4] != b'-' || b[7] != b'-' || !matches!(b[10], b' ' | b'T' | b't') || b[13] != b':' || b[16] != b':' {
+        return None;
+    }
+    let (year, month, day) = (i64::from(num(0..4)?), num(5..7)?, num(8..10)?);
+    let (h, m, s) = (num(11..13)?, num(14..16)?, num(17..19)?);
+    if year < 1 || !(1..=12).contains(&month) || day < 1 || h > 23 || m > 59 || s > 59 {
+        return None;
+    }
+    let days = dredgr_engine::date::days_from_civil(year, month, day);
+    if dredgr_engine::date::civil_from_days(days) != (year, month, day) {
+        return None;
+    }
+    Some(dredgr_engine::date::Timestamp(days * 86_400 + i64::from(h * 3600 + m * 60 + s)))
 }
 
 /// Write a text in place of the one in `slot`, keeping its buffer.
@@ -1066,6 +1092,45 @@ mod tests {
 
     /// A torrent that cannot be read is left out, a film without its torrents as one; an answer
     /// of only such torrents fails with the first one's error.
+    /// The direct reader of the fixed form gives the loose parser's answer for every text it
+    /// takes, and leaves every other text to it.
+    #[test]
+    fn the_fixed_upload_time_reads_as_the_loose_one() {
+        let clock = Clock { now: Timestamp(1_800_000_000), zone: &UTC };
+        let mut texts = Vec::new();
+        for year in [1, 1900, 1970, 2000, 2023, 2024, 2100, 9999] {
+            for month in 0..=13 {
+                for day in [0, 1, 15, 28, 29, 30, 31, 32] {
+                    texts.push(format!("{year:04}-{month:02}-{day:02} 23:59:59"));
+                }
+            }
+        }
+        for (h, m, s) in [(0, 0, 0), (12, 34, 56), (23, 59, 59), (24, 0, 0), (0, 60, 0), (0, 0, 60), (99, 99, 99)] {
+            texts.push(format!("2026-11-10 {h:02}:{m:02}:{s:02}"));
+            texts.push(format!("2026-11-10T{h:02}:{m:02}:{s:02}"));
+        }
+        texts.extend(
+            [
+                "0000-01-01 00:00:00",
+                "2026-11-10t01:02:03",
+                "2026/11/10 01:02:03",
+                "2026-11-10 1:02:03Z",
+                "+026-11-10 01:02:03",
+            ]
+            .map(String::from),
+        );
+        let mut taken = 0;
+        for t in &texts {
+            let loose = term::date(&format!("{t} +0000"), &clock);
+            if let Some(fixed) = fixed_utc(t) {
+                taken += 1;
+                assert_eq!(Some(fixed), loose, "{t}");
+            }
+            assert_eq!(upload_time(Some(t), &clock).ok(), loose, "{t}");
+        }
+        assert!(taken > 300, "{taken}");
+    }
+
     #[test]
     fn a_torrent_that_cannot_be_read_is_left_out() {
         let t = ptp(false, false);
