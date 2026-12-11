@@ -1,4 +1,588 @@
 {
+  "cases": [
+    {
+      "name": "c-403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0011"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentbytes-clock/f40dfb94bf454d410d4f27ebbb8a580f8a3e85ab",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentbytes-clock/c113d0654c6fdcb3b9b63c196b41d4a898c40831",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "torrentbytes-clock/f40dfb94bf454d410d4f27ebbb8a580f8a3e85ab",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0011"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentbytes-clock/f40dfb94bf454d410d4f27ebbb8a580f8a3e85ab",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentbytes-clock/55a372492845e68be50a53b7792efc794bb6ba5d",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "torrentbytes-clock/f40dfb94bf454d410d4f27ebbb8a580f8a3e85ab",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-after",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0011"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentbytes-clock/f40dfb94bf454d410d4f27ebbb8a580f8a3e85ab",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentbytes-clock/94c91e3f8cea753ddd0ad6ed433cf33cfd31cf5a",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "torrentbytes-clock/f40dfb94bf454d410d4f27ebbb8a580f8a3e85ab",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-503",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0011"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentbytes-clock/f40dfb94bf454d410d4f27ebbb8a580f8a3e85ab",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentbytes-clock/8b6206a98cd032bec511455338425710f313649e",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "torrentbytes-clock/f40dfb94bf454d410d4f27ebbb8a580f8a3e85ab",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-login-wrong",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0011"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentbytes-clock/f40dfb94bf454d410d4f27ebbb8a580f8a3e85ab",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentbytes-clock/d0d7f2106b2ed46388a2b5233ca4d745fcc99ed7",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "torrentbytes-clock/f40dfb94bf454d410d4f27ebbb8a580f8a3e85ab",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-date-bad",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0011"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentbytes-clock/f40dfb94bf454d410d4f27ebbb8a580f8a3e85ab",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentbytes-clock/f272b270f6fcd4bd3a705a459ab3d32761a722bc",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "torrentbytes-clock/f40dfb94bf454d410d4f27ebbb8a580f8a3e85ab",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "clock_offset_s": 226800,
   "digest": "4f16638f5af1e948e3ea3ba4f8891b78b3f2cd9f",
   "groups": [

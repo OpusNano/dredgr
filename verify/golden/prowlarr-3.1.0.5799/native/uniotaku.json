@@ -1,4 +1,7587 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-dots",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some.Anime.2020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-punct",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime (2020) [x] a_b c-d e,f g!h #1 $2 'q' \"r\" *s+ t/u ~v :w"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-a2",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 a’b–c 100% 日本"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "short",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "a"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "only-punct",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              " -._ "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "percent",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "50% off"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b2",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-date",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ],
+            [
+              "season",
+              "2026"
+            ],
+            [
+              "ep",
+              "11/28"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "81189"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Anime Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "q",
+              "Some Anime Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-year",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Anime Film"
+            ],
+            [
+              "year",
+              "2020"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-d",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "music-rss",
+          "params": [
+            [
+              "t",
+              "music"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-q",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some OST"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-artist",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "artist",
+              "Some Artist"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-rss",
+          "params": [
+            [
+              "t",
+              "book"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-q",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Manga"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-author",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "author",
+              "Some Author"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-a",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/64a90ff73b3f4ac7a005c93badb6faac88c62fdd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "anime",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-other",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2999"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-other",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5050"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/64a90ff73b3f4ac7a005c93badb6faac88c62fdd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "books",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "comics",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "xxx",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "6000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "xxx-other",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "6070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-anime",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100028"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-two",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100028,100048"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-c",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/64a90ff73b3f4ac7a005c93badb6faac88c62fdd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "custom-and-parent",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100047,2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100099"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "unmapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "8000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "part-mapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2999,9999"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "anime-movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5070,2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-anime-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-d",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/64a90ff73b3f4ac7a005c93badb6faac88c62fdd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "custom-ost",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100051"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-hentai",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100055"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-hd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-cat",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Anime Film"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/131a03bf33438724f08e7d72fe877953034ab09c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "page-2",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "50"
+            ],
+            [
+              "limit",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-10",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "10"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/64a90ff73b3f4ac7a005c93badb6faac88c62fdd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "freeleech",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ],
+        [
+          "freeleechOnly",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "second",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/348337eb5002c434a17cfd310ac52862915f5fce",
+          "step": "site"
+        },
+        {
+          "case": "renewed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "search-sets-cookies",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/7221b15212c21f26ef875df72ef5d5339a1e6eca",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "second",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "search-sets-uid",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/85b9556e44e0c4faf8844fc2df2e5f8477c03964",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "second",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-200",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/339ff64f276e70d14a6421a5b62c39a6d71eda7d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-no-uid",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/267e796015345b2d41e994c8b897697f876d432f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-uid-only",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/7758f9ba0cc02756682bb19fa9eee3bfed2fb7d1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "creds-escape",
+      "settings": [
+        [
+          "username",
+          " a&b=c d+e "
+        ],
+        [
+          "password",
+          "p%w&x=y ü é 日本"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-wrong",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/4b84a03e3fce181e1bb4d02b5039e0aaf4311dea",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "site": "uniotaku/e93f4016966eb74182138d6e23b5c491ec4b16fa",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "login-wrong-force",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/4b84a03e3fce181e1bb4d02b5039e0aaf4311dea",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "stored"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/7911cb09047b968f54774f0aa78f1d8a0fe273fb",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-no-password",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "username",
+          "  "
+        ],
+        [
+          "password",
+          "  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "login-no-message",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/289d16c0c83040219ace1dea5d385bacd448cb93",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-message-tags",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/909712f12cce9dab1354f2d6c2607728e61f4952",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-red-elsewhere",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/f8931c315f0abe58796cd7d73a4ec78d766a8f50",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/829e3065b96345de23de7efb6fdc32d969a9d695",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/cd4bff2856900d6240babf2d1baa0dc1f1fb2d3d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/72ce1348254e7bdf6d8dbbed4bbb4db429fd92cf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/a00ac63682b7a3e3615d4d25af0e38242fd06ac0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-redirect-loop",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87300a5107c02035cf0d5eb371ddde5cdb0727ec",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-500-cookies",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/8d4a24393d20d56c0568b8d51f5dddc4a13643d0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-deleted-cookies",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/cd425881c784599d6fa3fc60c8cd35d67dbfd567",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/7b5c822016ff50ee60bbf97343e0db30179d6c74",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/5b8a98c959b279f64c72ddd7d8cfd6ec958afba0",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/78c3ef753667c4f10c6b72c69b49f8e5390a1549",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-html",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/7bbf66319429348023451641480992290942f8a2",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-bad",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/6b74fc907a36fa53a00ef842f10c56960f0aed48",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-magnet",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/32f93cc19aa1bf4818bc96953dc00066ee72c5ab",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-redirect",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/e47246ce87617fab8fd02cb3f06b8b536296c0bf",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-no-link",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/e65030211116aa2fd22d14f3358bc87bc6927da9",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-link-rooted",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/1ef21d5fe823c7a155f32cda3fbf10b25d3a2178",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-link-absolute",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/3bd079fb409c96c6440c6e6ba2299db48acdb0da",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-link-padded",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/227f0e6028e8e2ac4383d430963d9ab6e9bfae9d",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-link-second",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/0ffc8f6a1bae3fbd0e9b64080f3830513d89377c",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-magnet-link",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/181390660112631dbb3caf3c1dd067be46002e09",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-details-404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/c5b605ed85813a302bfd749e246c187e64f71845",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-details-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/ebb79c12e772469c2c36da7ace733079d4a9b503",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-details-redirect",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/d92563c75652c3a96a30c84d7628446b6831ae62",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e400",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/b5e01a887d5e1a69ca4347a68e28f969dc326c54",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/3dec3389cdb867342e817653ba8c2f8aeac7fec5",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/9cea2ecbc80a03d508041bbb7bc22c3d596fabf5",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/eda9ea276d889fe9d9ff1564cb0b1bc80d009c64",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/0efaaba6cf527dafcf5f259207d1fbade04f4b7c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500-rows",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/ff165517a22759b13a51872194442b3cfb8d168b",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/7a59b3f7dec488dea1b6ec592785cb93b6c3b06e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/04c62072d01e726a528105cf9801be8c9465a299",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-other",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/94e70a7cebb87acb38a85b296a1683a78174ddbf",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "refresh-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/0efe8c8c1540ac86369ddd2050744ce7282052d4",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "logged-out",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/5f7d1faa369e656250fb31e72a6db523810fe73b",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "maintenance",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/f90d9cfeca97e19cf463a1f829123e79adefc52c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-body",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/191f0c5b28badbf3a3262cb1300541de0c035819",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "data-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/75c050f57be41f9bc185b2b2251721793001bcc3",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "data-null",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/4e0a39c524cca7c9c633b8875275fdc13e809423",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "data-missing",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/7a9177b64cef9b899277c8e3e14d54dbc697304d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "data-object",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/20821a598074dd2d9fc4763594110dea6985ae69",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "data-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/9111ca75d422a8f444e84233a817c280fab767d8",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "error-json",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/51b2c0e68a75c9dc4d4b7a2e0813211ff125a8cc",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "list",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/40702d26caf6f10443bc726b58d3895b9a4bc53c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "null",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/1f6cd8bb09f6dd4f70fcfc9d3b1d8716f95205f9",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bom",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/3ce7d3c826679e9f9db8bc77bb613ee3367ce943",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "comment",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/b9db095e49f53451f0a0b241625775fc18fe0e79",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "trailing-comma",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/895cf0a941115c5b51816965271cc8b62ed8d714",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "data-twice",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/ba50e6de502a2d5a96bcca556f17198111901dcd",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-type",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/7f9062b0ce2440831e9c539293c72905d2446d59",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html-type",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/08b14784e83c841716fa2e71760cc32d16e64e36",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cloudflare",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/38465c4e424511e4765acc666048a4a4b66e9284",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Anime"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/1718abe88b4ca4afbedd7f2195b90e70a20c28ca",
+          "step": "site"
+        },
+        {
+          "case": "details-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-rooted",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/900c2dc304f8d425705a18f9d5a1c99b645984be",
+          "step": "site"
+        },
+        {
+          "case": "details-rooted",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-absolute",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/0fb7dc420c7ab32f0f4cf6603b18be93894d6b8d",
+          "step": "site"
+        },
+        {
+          "case": "details-absolute",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-entities",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/75a6bea0d491da424abd52a535a24920d036e6b4",
+          "step": "site"
+        },
+        {
+          "case": "details-entities",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-second-link",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/580d4d0588c8daa45ebd868a2dea80c5cd5fe771",
+          "step": "site"
+        },
+        {
+          "case": "details-second-link",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-two-links",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/f1fc6b6a0ccd4c94e7677f90ae45132cc21c1aa2",
+          "step": "site"
+        },
+        {
+          "case": "details-two-links",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-no-id",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/d743d11205b69f39de5bf25aa1ca1fcf6cd381a0",
+          "step": "site"
+        },
+        {
+          "case": "details-no-id",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-upper",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/cdcf5e72ceafca15ea45d1de13bbd7a1bfad338a",
+          "step": "site"
+        },
+        {
+          "case": "details-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/baf33c5a6ad7b7cac16b987f8d65b007fd97883d",
+          "step": "site"
+        },
+        {
+          "case": "title-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-nested",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/9805c95c3d4d68b3a986da02939431a8e4cdf6cd",
+          "step": "site"
+        },
+        {
+          "case": "title-nested",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-entities",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/428f30d39ae315c43875c6aa639f95907e920e56",
+          "step": "site"
+        },
+        {
+          "case": "title-entities",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-spaces",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/4fe46f5c6a79a6418b7a42c6bbe16eebbb6dcf53",
+          "step": "site"
+        },
+        {
+          "case": "title-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-newline",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/ccecb96b58949231fb998002d1b72b563c0956ab",
+          "step": "site"
+        },
+        {
+          "case": "title-newline",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-brackets",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/6a913114a351bf011735cf8e177ebc0b2ef080f5",
+          "step": "site"
+        },
+        {
+          "case": "title-brackets",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "group-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/9b069ebf32a08c3160781edc908b0f79228279be",
+          "step": "site"
+        },
+        {
+          "case": "group-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "group-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/5035f073c6743c29d7f9945ff0c1d2f35e27e970",
+          "step": "site"
+        },
+        {
+          "case": "group-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "group-padded",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/e6ee305c9a82ac6be1cdc1908119e808729031a1",
+          "step": "site"
+        },
+        {
+          "case": "group-padded",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "group-text-only",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/a3796f3c45dc6d336fa8f1c3db6f6c281ad0fc5a",
+          "step": "site"
+        },
+        {
+          "case": "group-text-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "group-two",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/7ae5d76ab3e59902617e6feb36c5dbdabd272cd0",
+          "step": "site"
+        },
+        {
+          "case": "group-two",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "group-entities",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/899619039b208b0627f2b491c13922a07f456b58",
+          "step": "site"
+        },
+        {
+          "case": "group-entities",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "group-null",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/00aeb956851d7699221aabff636dd786627a8948",
+          "step": "site"
+        },
+        {
+          "case": "group-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "group-number",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/d36a5cd9e66148316936387380ad0652bd506afc",
+          "step": "site"
+        },
+        {
+          "case": "group-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "group-missing",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/e7863ba857165de92ecaf56fe6758b38fb59b65b",
+          "step": "site"
+        },
+        {
+          "case": "group-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-title-group",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/1718abe88b4ca4afbedd7f2195b90e70a20c28ca",
+          "step": "site"
+        },
+        {
+          "case": "no-title-group",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/ab072fa68b365383465b1bd7bcf6a08527401149",
+          "step": "site"
+        },
+        {
+          "case": "cat-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-no-alt",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/5cfae2994ba5ec7cc4205e022c5a91fbfd7249c2",
+          "step": "site"
+        },
+        {
+          "case": "cat-no-alt",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-blank-alt",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/2d2285f39982d16190543bb36cbd24edecc0574b",
+          "step": "site"
+        },
+        {
+          "case": "cat-blank-alt",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-upper",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/8729943c8981086068c6f896110b80602f687e60",
+          "step": "site"
+        },
+        {
+          "case": "cat-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-lower",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/98000e087e12375d41614f7ca687c356d239eafa",
+          "step": "site"
+        },
+        {
+          "case": "cat-lower",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-unaccented",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/8460eb9a7b8a8b0ae983dbb8fa4f5f4809811f69",
+          "step": "site"
+        },
+        {
+          "case": "cat-unaccented",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-padded",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/e8ac44055ffe8ddb501c95443f011ebde96d3f87",
+          "step": "site"
+        },
+        {
+          "case": "cat-padded",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-unknown",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/2e52dcadc26afbac46b7e03b32505d125cbd8643",
+          "step": "site"
+        },
+        {
+          "case": "cat-unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-two-imgs",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/6c9976ad8511b0e9fd09b65f251247b810c56c6d",
+          "step": "site"
+        },
+        {
+          "case": "cat-two-imgs",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-entity",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/23be5bc46e62c4d7b5309e9bcc27613e63781601",
+          "step": "site"
+        },
+        {
+          "case": "cat-entity",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-null",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/7f8730518e71f664bc89a6b6a85484e0233724bc",
+          "step": "site"
+        },
+        {
+          "case": "cat-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/8e4ff9b3ec82748050281d0312da292afbf5ef74",
+          "step": "site"
+        },
+        {
+          "case": "cat-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "free-and-silver",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/1737235a5fb646d4b2a79b2173ceb7a7adc65422",
+          "step": "site"
+        },
+        {
+          "case": "free-and-silver",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "silver",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/341d3ee6b02ba27699843115683678d872f5d1f3",
+          "step": "site"
+        },
+        {
+          "case": "silver",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "free-elsewhere",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/b5eb86ce41906c9bf8ae08b21ad223f6cfc8e91e",
+          "step": "site"
+        },
+        {
+          "case": "free-elsewhere",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "free-path",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/6f450d07269c5caf8b09a153ed2073544bc93d5e",
+          "step": "site"
+        },
+        {
+          "case": "free-path",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "free-upper",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/1af48c06a975fcffe0fa59244315bee0e93adcd1",
+          "step": "site"
+        },
+        {
+          "case": "free-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-number",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/58105d3c7a1fd3355a52e672ee3f876d6835b7e9",
+          "step": "site"
+        },
+        {
+          "case": "seeders-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/4e9dbb46bd92d48e301d8714d8c437a57a605e02",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/9c7c76d17bcc89ebdb790c1b32c3d11bd121a0ee",
+          "step": "site"
+        },
+        {
+          "case": "seeders-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-null",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/19fe0b702877cca1ff580790abd98401dd230444",
+          "step": "site"
+        },
+        {
+          "case": "seeders-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-float",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/ea354f951fe1b43517af4f75e7d65a444057fe38",
+          "step": "site"
+        },
+        {
+          "case": "seeders-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-float-number",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/2466ba01282cd61f6b1699900ed91a5377cf495a",
+          "step": "site"
+        },
+        {
+          "case": "seeders-float-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-big",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/85b4ee2127996795bbc1075d4c9a7caf5e7ea37b",
+          "step": "site"
+        },
+        {
+          "case": "seeders-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-neg",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/5f4b46bf869a7e314fd7a1616596a88aee404a69",
+          "step": "site"
+        },
+        {
+          "case": "seeders-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-padded",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/9f51639e6396b23180c0a865b52a68ffbedc9f9d",
+          "step": "site"
+        },
+        {
+          "case": "seeders-padded",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-commas",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/47d48a4c6afa5e419213b711863e05b561a1140c",
+          "step": "site"
+        },
+        {
+          "case": "seeders-commas",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-html",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/324adc154572b970785e7685e5d24d2d371353c8",
+          "step": "site"
+        },
+        {
+          "case": "seeders-html",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-bool",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/f51a1a2427c9c5af0c45f9f8f2b1ff0d0c8150c5",
+          "step": "site"
+        },
+        {
+          "case": "seeders-bool",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-null",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/4efab90e6d187eb9dd1c52ad0ca844586867c89f",
+          "step": "site"
+        },
+        {
+          "case": "leechers-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/1cd987342c3d2bb0f2b3cb7dc0ef8df8c197d23e",
+          "step": "site"
+        },
+        {
+          "case": "leechers-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "counts-sum-big",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/aefb29ac3e4149eaeabb4dcad5a19106364ef04a",
+          "step": "site"
+        },
+        {
+          "case": "counts-sum-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-null",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/c46a3b39f162fc8a931009ed408fc34d1d1dcdc3",
+          "step": "site"
+        },
+        {
+          "case": "grabs-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/7dba8dac4c8c37fabf5d0663ee00a4a050c2c9b0",
+          "step": "site"
+        },
+        {
+          "case": "grabs-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-number",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/10d9b07e5033dfa498c5bcd2bbceac4466134643",
+          "step": "site"
+        },
+        {
+          "case": "grabs-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-mib",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/0df5a1e2eeaa868077d95a754976107803777921",
+          "step": "site"
+        },
+        {
+          "case": "size-mib",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-comma-decimal",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/c7b149172f2f7a767350d6a25e159942a17c5eea",
+          "step": "site"
+        },
+        {
+          "case": "size-comma-decimal",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-tb",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/60176288253e7b34e883f3061e5371a342b6d477",
+          "step": "site"
+        },
+        {
+          "case": "size-tb",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-kb",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/182e0633b1391621a9fd49f6cca25343b989e835",
+          "step": "site"
+        },
+        {
+          "case": "size-kb",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-bytes",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/188fa1c4a03245ae83ec6c1fc1c3f4c53ecbaecc",
+          "step": "site"
+        },
+        {
+          "case": "size-bytes",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-no-unit",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/8d0d58811b80c747c7c3ba5ae80daa921db1f422",
+          "step": "site"
+        },
+        {
+          "case": "size-no-unit",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/67c5019f93fca21577041e412aa215800034f800",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/ba2d2341491644e69ad900599336c701c5f499e4",
+          "step": "site"
+        },
+        {
+          "case": "size-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-null",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/268699abe112a031d14898cd4d91fecd35f77099",
+          "step": "site"
+        },
+        {
+          "case": "size-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-number",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/eaae6f35ce6cf20f338acb8c17b5b024823ee4d4",
+          "step": "site"
+        },
+        {
+          "case": "size-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-html",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/6bef0360ac276e38ba3c80607b0184dcde2bf57a",
+          "step": "site"
+        },
+        {
+          "case": "size-html",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cells-seven",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/e7863ba857165de92ecaf56fe6758b38fb59b65b",
+          "step": "site"
+        },
+        {
+          "case": "cells-seven",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cells-six",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/d6be06394d719d81bb65138d92b2491c30ae87b4",
+          "step": "site"
+        },
+        {
+          "case": "cells-six",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cells-three",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/7cae0b94eaf74c27aac12c0b2e64c0b7c9727ca0",
+          "step": "site"
+        },
+        {
+          "case": "cells-three",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cells-two",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/2787ae2e6b96440456b853dbfebdafffdebc265c",
+          "step": "site"
+        },
+        {
+          "case": "cells-two",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cells-extra",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/b68dba70973e113a2e7bbba8c0b9bbdb96ce928c",
+          "step": "site"
+        },
+        {
+          "case": "cells-extra",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-null",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/105709b6298b755c64903170017f6950eba52bbb",
+          "step": "site"
+        },
+        {
+          "case": "details-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-number",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/1cd9366e56be03a34cb8691e558a5e16ca231735",
+          "step": "site"
+        },
+        {
+          "case": "details-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-twice",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/7b13a6e7b30c1afe8edd9bcd3cfdcb97b62dd3cf",
+          "step": "site"
+        },
+        {
+          "case": "row-twice",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-same-link",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/94dae52e77d689c9730f5cb7e502a8a35e06427a",
+          "step": "site"
+        },
+        {
+          "case": "row-same-link",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-null",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/d963ef58bfe3e0cbd1d337b73532e97ef57e8190",
+          "step": "site"
+        },
+        {
+          "case": "row-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-object",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/b2640ba662b36b7208e21a43f25465b98b430410",
+          "step": "site"
+        },
+        {
+          "case": "row-object",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/39e24d7fcc79cbcff0fc241a60f9e98a1bbb098c",
+          "step": "site"
+        },
+        {
+          "case": "row-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/ca34af038a9e378c86b0fb13319704526a988f79",
+          "step": "site"
+        },
+        {
+          "case": "row-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "two-no-link",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0015"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "uniotaku/87ec4301f4478bce6be588d3b846cc5d454f125d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "uniotaku/dccf3043a29c0f617952f2c35c4de9472de9af9c",
+          "step": "site"
+        },
+        {
+          "case": "two-no-link",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "61709c57817211dbd3c94aee9acbda9936c6f583",
   "groups": [
     {

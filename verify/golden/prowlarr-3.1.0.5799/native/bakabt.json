@@ -1,4 +1,6133 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100% (x) [y]"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-episode",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show 12"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-episode-e",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show E12"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "q-episode-lower",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show e05"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-two-numbers",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Show 2 12"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-number-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "12"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-episode-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show E12a"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-episode-space",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show 12 "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-episode-wide",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show ١٢"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-ep-two-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some  Show  12"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-season-word",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show S01"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "ep",
+              "12"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q-episode",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show 12"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-daily",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "11/05"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-d",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Your Name: The Movie (2016)"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt5311514"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Soundtrack"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-rss",
+          "params": [
+            [
+              "t",
+              "music"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Manga: Part 2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-rss",
+          "params": [
+            [
+              "t",
+              "book"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "season",
+              "3"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "filter",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/431af844476cd3b4ce127c6b199d8c743864c091",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "none",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "zzz"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "one",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "zzz"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "zzz"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-a",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/431af844476cd3b4ce127c6b199d8c743864c091",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "anime",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "books",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "cat",
+              "7000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/431af844476cd3b4ce127c6b199d8c743864c091",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100001"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-ova",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100002"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "unmapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "6010"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "part-mapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "6010,7030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-cat",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "show"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/431af844476cd3b4ce127c6b199d8c743864c091",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "limit-offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "20"
+            ],
+            [
+              "offset",
+              "40"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-small",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "100"
+            ],
+            [
+              "offset",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-small",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "show"
+            ],
+            [
+              "limit",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-0",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "0"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/431af844476cd3b4ce127c6b199d8c743864c091",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 2,
+          "step": "grab"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "romaji",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ],
+        [
+          "addRomajiTitle",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/431af844476cd3b4ce127c6b199d8c743864c091",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "season",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ],
+        [
+          "appendSeason",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/431af844476cd3b4ce127c6b199d8c743864c091",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "romaji-season",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ],
+        [
+          "addRomajiTitle",
+          true
+        ],
+        [
+          "appendSeason",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/431af844476cd3b4ce127c6b199d8c743864c091",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "freeleech",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ],
+        [
+          "freeleechOnly",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/431af844476cd3b4ce127c6b199d8c743864c091",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "your name"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "freeleech-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ],
+        [
+          "freeleechOnly",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/53a4b5a21c1d4306be1f6abbfe988e67201e10d8",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "adult",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ],
+        [
+          "adultContent",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/431af844476cd3b4ce127c6b199d8c743864c091",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Hentai Show 3"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "second",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/ae117ab5feeff90f10149dd93363ed060f493c90",
+          "step": "site"
+        },
+        {
+          "case": "renewed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "login-grab",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/ae117ab5feeff90f10149dd93363ed060f493c90",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "login-200",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/402c0fdf4be6d8f24e0501e6e5920b2b50b77938",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-no-key",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/9c9d91e2d6445c2f7cfb1959b4b9d6082293b05b",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-page-fails",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/f3ea5b09d584b40f70a6846b0ab6779e35d13371",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "creds-escape",
+      "settings": [
+        [
+          "username",
+          " dredgr user&=+é "
+        ],
+        [
+          "password",
+          "p@ss w&rd=+%;é"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-wrong",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/351b746549740a85c5bc5708ee82cc04e104c285",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "site": "bakabt/552afa418438a588c56c7aea41350766e74feaf1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "login-wrong-force",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/351b746549740a85c5bc5708ee82cc04e104c285",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/7ef743b9d44903e748792b432715dd4146017a1a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-user-only",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "username",
+          "  "
+        ],
+        [
+          "password",
+          "  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "login-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/6bb6eb211638de3e6aa4b61777d974671d3a1f1d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/b894fbe5b680ae8714921b390a32f81fad32d0d8",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/012e0edf9351041eaa5ac9c86e4188ab1b5e0be7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-error-class",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/1fb01985b9b660686f3c4c8d60d5cea554794214",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-form-no-error",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/2c691fe7f1a84e32d2d7ea74726a0880795fd59c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-no-cookie",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/e9ebe62aca37bc4827d8554701aef4ed23f7624c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-no-link",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/0c54a27d7fc1e6a8b20fabd96f8f77312623baf8",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-link-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/486db4cee959ab422e3bce90f390db9e575751c4",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-link-slash",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/181a7cf79fa32efaf1c39ecd593ce8809fd868b2",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-link-entities",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/da1a980ca6f0c7794beac74c504646e29573ea49",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-details-404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/3e70f961262548de023205793d9e13b03155548b",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-details-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/2c5e595a624ed6d843f33c9bff1e862e55e411ac",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-details-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/0559671812dc9a5c3d8968106c11e712c1fc89fa",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-file-404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/0d04dd91af584c355bee705bd53241953c12f55f",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-file-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/caca00f06ecda4289d3342ba96a87c0566f6dddd",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-file-html",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/849ec2436ded2c5ecb63ae5d0476d9f056fb4887",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-file-bad",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/e060f081f86aad658cf72557d4f62582fd7c252f",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-file-magnet",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/f6884d108285d8e95af516adfc68ac8f983ae034",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-file-redirect",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/aef0304cb4d460351880f5e5be4d41ebb3aa856a",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-details-redirect",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/52db5c3fe5176fac0a545b175a984f17b386026f",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e400",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/aee909940a007afa36a356f78f9106278e2f453b",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e401",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/f5ac0fa7c9584e292bff9784e4b511a06391a237",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/3b0ee142fde32dda4f8eeb13e774baea02335d2d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403-rows",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/86920316a17f40ed06b168229a80f4c46c165f1a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/5b3bcbacca95b376cf3a8aa5cdf0439aff58969a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/30ed7f6c1afd826446d153287a75bed87531b9cf",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/f1eb7c11d238e1dcad0e87d2828d8525ac04b0f1",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/4d74aa99e89bc58869b366f84f36c88ef3ff5857",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-page",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/0befa57cf67230f5735e1521817861fee88f2535",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-word",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/eaed2875c15dc2acf1acff2e9d4f3716e0baa2fd",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/dc09d3c75cfa50c0c75c59b6cb065a23aa9c1f4e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-page",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/f8aa089964ea7c8db45da993e0010b8d6978615a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-table",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/f64214e210c67a3eb195697cf17a3c97208708cc",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-rows",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/7ef743b9d44903e748792b432715dd4146017a1a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-body",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/b82fd86c00d5e55196a42fca8de98cda2b1f0274",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/3b556586695bf04c939a7ac3341a5b72667681ba",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "latin1",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/07971ad5b82f484ff95a27f1629f0c802e181320",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-charset",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/240b3951ec2d93a68a026745de2a68628a8155ad",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/9080f1835f16e752d7209a8b1e4cfeb2dc3e60b3",
+          "step": "site"
+        },
+        {
+          "case": "cat-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-cell-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/21eb88aaacddec93171df97eb7f6f961dbe669ad",
+          "step": "site"
+        },
+        {
+          "case": "cat-cell-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/cf1ea1663ce4788484842a57ef4b96d6d86788a7",
+          "step": "site"
+        },
+        {
+          "case": "cat-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-spaces",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/df4f29f789fcd5dd404b857a04011adb19c0a207",
+          "step": "site"
+        },
+        {
+          "case": "cat-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-upper",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/2c8f9d6a9d29592846b92a97f409c0932264d55f",
+          "step": "site"
+        },
+        {
+          "case": "cat-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/583b4ea8d6a31d509e3ccd3595f654c763471632",
+          "step": "site"
+        },
+        {
+          "case": "title-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-bars",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/5550c927a06e3c8876c29c309508cb183e738d02",
+          "step": "site"
+        },
+        {
+          "case": "title-bars",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-bar-tight",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/12671b43a9bebe5a63dd29d08300844f8d3a9452",
+          "step": "site"
+        },
+        {
+          "case": "title-bar-tight",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-bar-double",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/6456b341bb1bdb21745ac423daed3977951e7670",
+          "step": "site"
+        },
+        {
+          "case": "title-bar-double",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-bracket-in-name",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/c46231bf3c3284e5e9d2c84612c5f3092d74f336",
+          "step": "site"
+        },
+        {
+          "case": "title-bracket-in-name",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-html",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/c4df25fbc40e0dbe6c51ec1b2e16f7efeaaa7127",
+          "step": "site"
+        },
+        {
+          "case": "title-html",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-wide",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/0472ef09a5b4be1b218366eb4bf70f6115d571b2",
+          "step": "site"
+        },
+        {
+          "case": "title-wide",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-newline",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/1ce82bf0dda5002a05978d48b10b8d88448990d7",
+          "step": "site"
+        },
+        {
+          "case": "title-newline",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-season-lower",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/6f044083a4cc8985222cb7713478e9ae9d1fa54b",
+          "step": "site"
+        },
+        {
+          "case": "title-season-lower",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-del",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/d193d33a356bddf075cf9dde00f1131351391f57",
+          "step": "site"
+        },
+        {
+          "case": "title-del",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tags-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/180910306f2b04617049ee3c6b1a2e09ee0bc12d",
+          "step": "site"
+        },
+        {
+          "case": "tags-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tags-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/a0934a5c80eac622d39c6f9a68e9232edb0cf870",
+          "step": "site"
+        },
+        {
+          "case": "tags-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/8eee064fdcb8f746f1f4a9afa88c39e47f4be8e1",
+          "step": "site"
+        },
+        {
+          "case": "added-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/bd1808ca2ecd18c8359dbcd557b1863b442a3fc6",
+          "step": "site"
+        },
+        {
+          "case": "added-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-spaces",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/cd45045cce05ba6a9b40847f36f4e2bec8e4c7d9",
+          "step": "site"
+        },
+        {
+          "case": "added-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-two-spaces",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/4e8b1788a7eaa4333bd4ed2a23b82a3848a0c930",
+          "step": "site"
+        },
+        {
+          "case": "added-two-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-no-quote",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/7e98847ca146c3bb01fd37b166fc303aed43efbd",
+          "step": "site"
+        },
+        {
+          "case": "added-no-quote",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-year4",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/4020be8ac16f01ab205bc641fd910f28506eecc9",
+          "step": "site"
+        },
+        {
+          "case": "added-year4",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-lower",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/1338100a8ef8cbda4d6ad11ecededcf3e0fc04c0",
+          "step": "site"
+        },
+        {
+          "case": "added-lower",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-long-month",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/8ce605df2ad60f4750bbcde09b4fe2942a7376ea",
+          "step": "site"
+        },
+        {
+          "case": "added-long-month",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-iso",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/fbc27b59073158005af207f2e91bc2768c655f0c",
+          "step": "site"
+        },
+        {
+          "case": "added-iso",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-today-upper",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/9f3dab5979d0f4bdad5f18bd070dffa6b8f2d05a",
+          "step": "site"
+        },
+        {
+          "case": "added-today-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-today-space",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/80833f7ef98fc35fd6fc18bc28657065e2040fd6",
+          "step": "site"
+        },
+        {
+          "case": "added-today-space",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-ago",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/b023cd11fc4059d38c1c472af6a8d0d45e51c3e7",
+          "step": "site"
+        },
+        {
+          "case": "added-ago",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-bad-day",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/07ceaba11bb53b8298106ba0a8034a9f23a5aee9",
+          "step": "site"
+        },
+        {
+          "case": "added-bad-day",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-html",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/b6bed53f715c1cfb11a622f08fd39368518a73fc",
+          "step": "site"
+        },
+        {
+          "case": "added-html",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/70693bc994befdef5d8e1ff9e85edc79b188785a",
+          "step": "site"
+        },
+        {
+          "case": "size-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/66be5d657e9245dd8775a6c38101da29af580cb6",
+          "step": "site"
+        },
+        {
+          "case": "size-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/95be66eb9c403467d3f43ae7f74a5a48fc07d346",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-comma",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/bbfeb928740b2c13fe4111b5a5988087054f93dd",
+          "step": "site"
+        },
+        {
+          "case": "size-comma",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-gib",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/5059bcc407e6757a32b01260b04a62e7eac513c7",
+          "step": "site"
+        },
+        {
+          "case": "size-gib",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-comma",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/6938d4badf37f1229d30da56a391b4210638e2b8",
+          "step": "site"
+        },
+        {
+          "case": "grabs-comma",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-k-decimal",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/f9a1e93ac0aaa6b9eaec9f21ed11014a16881f8d",
+          "step": "site"
+        },
+        {
+          "case": "grabs-k-decimal",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/ef52fd2f51e0cf89fc14e94da5e92c1e18b087b7",
+          "step": "site"
+        },
+        {
+          "case": "grabs-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/cbde03fc4172dd53dc8850d92c1fdee2e1a4192c",
+          "step": "site"
+        },
+        {
+          "case": "grabs-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-neg",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/86647f2cbf019b13d30b516c0c517e409e9bdbb7",
+          "step": "site"
+        },
+        {
+          "case": "grabs-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-big",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/c065d1a0f5515c321490da8a6101cbfd3907de98",
+          "step": "site"
+        },
+        {
+          "case": "grabs-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-spaces",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/565fe33f188515bcb2a216884b81221e2d20c51b",
+          "step": "site"
+        },
+        {
+          "case": "grabs-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-upper-k",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/0f23c436d929ddec02c249fc9976ba7b1744ed1b",
+          "step": "site"
+        },
+        {
+          "case": "grabs-upper-k",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-comma",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/54d252ebaac2135c4f6930e00938eb874f9292eb",
+          "step": "site"
+        },
+        {
+          "case": "seeders-comma",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/78f69b0368cc012ca9d20170c58ac2a84fb8bdd4",
+          "step": "site"
+        },
+        {
+          "case": "seeders-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-neg",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/eb1ce22aa5512b45022c86c19833c873fda432fe",
+          "step": "site"
+        },
+        {
+          "case": "seeders-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-spaces",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/12e0d396b8877ab4e3c360f2145f1bca0d8a6e79",
+          "step": "site"
+        },
+        {
+          "case": "seeders-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/5fed60d0a92f08a691e110711d6bea92bed9d3c7",
+          "step": "site"
+        },
+        {
+          "case": "leechers-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "peers-element-first",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/6fdc2ef0e4cc78f1608cac40992a51aacf707a4c",
+          "step": "site"
+        },
+        {
+          "case": "peers-element-first",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "peers-one-link",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/27d735300f20aa3e9d3b8282609e513aee4cc0a1",
+          "step": "site"
+        },
+        {
+          "case": "peers-one-link",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "peers-no-link",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/194637486d73d7321079efc387ec81f047df956f",
+          "step": "site"
+        },
+        {
+          "case": "peers-no-link",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "href-slash",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/f5d441a53d50ffa08b2c27ab5fccf01bacd0e57c",
+          "step": "site"
+        },
+        {
+          "case": "href-slash",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "href-absolute",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/78db57efa04703097af66207def8622ec6407c8f",
+          "step": "site"
+        },
+        {
+          "case": "href-absolute",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "href-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/fb49df5f7fb389fc3f918e30719052741aeae6a9",
+          "step": "site"
+        },
+        {
+          "case": "href-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "peers-href-slash",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/ec0fc3dea9c4372af75807f066a61581a9ecd4a0",
+          "step": "site"
+        },
+        {
+          "case": "peers-href-slash",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "peers-href-fragment",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/f6d7e5bbd39441b9bce613a1de1e52dae0138568",
+          "step": "site"
+        },
+        {
+          "case": "peers-href-fragment",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "free-and-alt",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/429eacb26a15e0d4ceec32eb03b8ea3f149f6bff",
+          "step": "site"
+        },
+        {
+          "case": "free-and-alt",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "alt-first",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/346f70c24965844c1553d1908effeba5cc2e0f3b",
+          "step": "site"
+        },
+        {
+          "case": "alt-first",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "alt-own-cat",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/46d996fb477ee0ec920da91e602fb2e37b6ad565",
+          "step": "site"
+        },
+        {
+          "case": "alt-own-cat",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-unclassed",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/497ac9472d507d224892ed3e59b174766caf8622",
+          "step": "site"
+        },
+        {
+          "case": "row-unclassed",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "outside-table",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/fdac046948f8c619922cf55ea54138fa9fd97495",
+          "step": "site"
+        },
+        {
+          "case": "outside-table",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "two-tables",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bakabt/4441971e8762f7e4118ab700edc8d72e4e37155d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bakabt/cf4f64231edbe52370aec8a2957ba4c3c9e2df5f",
+          "step": "site"
+        },
+        {
+          "case": "two-tables",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "f0dca702444d0dbc641c6d324307fc75ae4afb9c",
   "groups": [
     {

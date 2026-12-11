@@ -1,4 +1,564 @@
 {
+  "cases": [
+    {
+      "name": "c-refused",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd-clock/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd-clock/7188a1a24f672df1d97ce994f4cfd722576f4445",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "scenehd-clock/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd-clock/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd-clock/d663a4adc5a05904c6162cec88711197b5145ffc",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "scenehd-clock/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-after",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd-clock/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd-clock/62e354be6123a9abedebbef5074effb6266ab916",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "scenehd-clock/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-503",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd-clock/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd-clock/7dc70f2f32d107fea376af0fdc8216a470b4a477",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "scenehd-clock/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-html",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd-clock/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd-clock/2b165d3be8d55e5453aeb86f30c612ab63189735",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "scenehd-clock/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-row-bad",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd-clock/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd-clock/8c9eadb351cb946a6e8454064cb91fe0586f074e",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "scenehd-clock/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "clock_offset_s": 226800,
   "digest": "8ca8e056d7eda5e0c95bf3e50d771bb46ce7639b",
   "groups": [

@@ -1,4 +1,588 @@
 {
+  "cases": [
+    {
+      "name": "c-403",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato-clock/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato-clock/8da94a4cec9091376cc953a6ab4c0d9b052153b8",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "site": "torrentpotato-clock/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato-clock/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato-clock/05dcf1a829339d0033568d456ab09079ba9dd794",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "site": "torrentpotato-clock/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-after",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato-clock/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato-clock/08b12b29887fd77f27f9ed9d3cfec8f8243ded11",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "site": "torrentpotato-clock/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-503",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato-clock/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato-clock/7cb704957e9472be5de7c52883efc7acb65def1c",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "site": "torrentpotato-clock/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-error",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato-clock/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato-clock/5f1a84827f31fe6aae469d39e57c0f376fda52f8",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "site": "torrentpotato-clock/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-bad-row",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato-clock/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato-clock/73e1816868e092f2827c364d6917ee79a37d6f2f",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "site": "torrentpotato-clock/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "clock_offset_s": 226800,
   "digest": "fcca8007c6c042e7136f3438a22f1b666f217151",
   "groups": [

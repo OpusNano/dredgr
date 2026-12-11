@@ -1,4 +1,612 @@
 {
+  "cases": [
+    {
+      "name": "c-403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome-clock/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome-clock/a0f11ef22cbf946d68c0684e1533f6ea1e964954",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "pretome-clock/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome-clock/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome-clock/c23446767caf0ede123f5d96c2b5d8ba2e91f085",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "pretome-clock/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-after",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome-clock/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome-clock/05e42c0593525f1e2f4c3b1f68e72817c34272ee",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "pretome-clock/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-503",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome-clock/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome-clock/1f09b41da9407fbbba1f85b59010a75536159683",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "pretome-clock/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-login-wrong",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome-clock/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome-clock/44de2ce3e651fed4dd2c4529176ae48346821ac8",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "pretome-clock/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-date-bad",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome-clock/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome-clock/d4eadf665228021a42109ac271a2a1260c6a9377",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "pretome-clock/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "clock_offset_s": 226800,
   "digest": "2e760198bf5a8f2d2862cfdc44472b40f68c4c87",
   "groups": [

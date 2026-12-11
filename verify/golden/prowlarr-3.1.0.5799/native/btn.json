@@ -1,4 +1,3780 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100%"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-episode",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show S01E02"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-100",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "3"
+            ],
+            [
+              "ep",
+              "100"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-12",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "season",
+              "12"
+            ],
+            [
+              "ep",
+              "7"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season0",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "0"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season0-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "0"
+            ],
+            [
+              "ep",
+              "3"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-daily",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "11/05"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-daily-bad",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "13/45"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-text",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "E2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "71998"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb-bare",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "320037"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-rid",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "rid",
+              "4055"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-d",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "tv-ids",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "71998"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ],
+            [
+              "rid",
+              "4055"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-abs-id",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "12"
+            ],
+            [
+              "tvdbid",
+              "71998"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-abs",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "12"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb-0",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "0"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Book"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-cats",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/e99a4d15e848c329d339140719860a3e95e21091",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss-tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "rss-hd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "rss-sd",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "cat",
+              "5030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "rss-custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100720"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "rss-movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword-uhd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "5045"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "limit-offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "20"
+            ],
+            [
+              "offset",
+              "40"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "offset",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-0",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "0"
+            ],
+            [
+              "offset",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-1000",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "1000"
+            ],
+            [
+              "offset",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-paged",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "season",
+              "2"
+            ],
+            [
+              "limit",
+              "10"
+            ],
+            [
+              "offset",
+              "30"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/e99a4d15e848c329d339140719860a3e95e21091",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 2,
+          "step": "grab"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "key-spaces",
+      "settings": [
+        [
+          "apiKey",
+          "  dredgrkey  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "test-fails",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/df3414eac26a70e6f45337557616969c16747147",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "force-fails",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/df3414eac26a70e6f45337557616969c16747147",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/38fa861ba5b3045ebcb9ae5f4f2665740e217158",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "key-revoked",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/df3414eac26a70e6f45337557616969c16747147",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "apiKey",
+          "  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "grab-403",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/6592ca687ab10ea96b31060cecd979630ca3b634",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/d081ccc692dea1c614e80b63834efc789077a0cd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-500",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/cb3e641eef0b612f9076f3bf623ea73b7f952619",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-html",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/1ff0ffdca44e077d055fb1fc2f012d004f69dffc",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-bad",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/3dee272423cc4efe37395211c76157e44615e0cc",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-magnet",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/d095d7ea54e1a3ba59e4bd4e5f66c9243b0c7e85",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-redirect",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/c8455d21d47740b0cdb30816134762b8a8181d2e",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e401",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/2ebc6d9addf31ff0cd3c109821eacbc767e37160",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/0818602401874e8d042f1600e6d9017c94bebb00",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/975a6e35251235d5333f1ec201bab2da12ea6858",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/176e28650a06c4f2aea5948d3743134ad9765c96",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/4969004817f128b97620a7b30b171425177ced26",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/9f0fc2c873cb8563ce14d266aa58766ace7e0c61",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/ded9c0225afa94937dd8bbaa933b30d7ca05d004",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "call-limit",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/78d8bfa42efeeef781dd14ba44486a4a1bea8794",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "call-limit-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/ccf5f5077a554fb5615f174a13c4fc640292b83f",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "interrupted",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/0c4da014690a10312f260c2e1c4e3bbd2ebc6c46",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rpc-error",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/30657fb16598526b1b09d750544e7554e0b5d0ff",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "result-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/8b66778a3edf741d59de67b88e561c25dda9dd5b",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-result",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/e87467a7fab0d3caf3c507ac0f8ad7e369a4cfac",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "notjson",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/e765027e2f50bf840adc2044f9d9d28178265c80",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "charset",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/ec4161d8c7ee5ee021eaf084be94d54bc7d222f9",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "text-plain",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/b9e8beee208ad84b03ee555daf2da379b6d25050",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "results-zero",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/ea2a6ba937f9eff34d6e8cf56a70d401a8ed27c0",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "results-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/299e5d095032c6e7d543d689292b906adf6fb839",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "results-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/fbc2d8d5cbeb4b0b6337b9d4432b07bf8aaa9872",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "torrents-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/bc7d3e6545d42335cd09a3eacda6b100d5679ecf",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "torrents-list",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/5ec2af83e5ffa678e96f8a280ddb82f0ff44ec8d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "torrents-list-counted",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/12d671d7e18a262cc92aefee65992f6e61fd7a5f",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/c39e42baeae95f39477ed15fcb7baa60c293089e",
+          "step": "site"
+        },
+        {
+          "case": "id-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "id-number"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/e3fd0f7f795f03042495ad8574aca3fa5803915f",
+          "step": "site"
+        },
+        {
+          "case": "id-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "id-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "group-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/83707b4c2edc03fc665c170eb91ded6d0d348b47",
+          "step": "site"
+        },
+        {
+          "case": "group-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "group-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "group-empty",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/f76e6991d7451dcff6950364cb5412d046a10183",
+          "step": "site"
+        },
+        {
+          "case": "group-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "group-empty"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/5c27d6aecd3e5b9bd8cbd7a2afa3c6bf6cca8e98",
+          "step": "site"
+        },
+        {
+          "case": "size-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "size-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/8c168d2a34b0c6d26f5e4bab19d6d33740718d6f",
+          "step": "site"
+        },
+        {
+          "case": "size-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "size-number"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/edaa970986d75f6a9c47f95f94c2ed1ecc6e2f9c",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "size-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-float",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/9ce6129503c8c3dd3e3ead945e08e6ccc27dc7fc",
+          "step": "site"
+        },
+        {
+          "case": "size-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "size-float"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/91ea0a2f02691e3df2e5bd3bd34d697315fc5ea8",
+          "step": "site"
+        },
+        {
+          "case": "seeders-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "seeders-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-empty",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/45c87c38bee530e48980cd9500ddbc52d4d3de8d",
+          "step": "site"
+        },
+        {
+          "case": "seeders-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "seeders-empty"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-neg",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/fa0e69596403bfc00bf56e4c6f42c59b5944a415",
+          "step": "site"
+        },
+        {
+          "case": "seeders-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "seeders-neg"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "snatched-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/40209e6433f3e8c45821bacc77f8b782f2ae13b4",
+          "step": "site"
+        },
+        {
+          "case": "snatched-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "snatched-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "time-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/5323a4246b38f0b6a5545462442c6b6b88360c18",
+          "step": "site"
+        },
+        {
+          "case": "time-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "time-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "time-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/a7f5de6eea67f06c497f9b36813b799dbdb52b66",
+          "step": "site"
+        },
+        {
+          "case": "time-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "time-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "time-float",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/53f29a87ca26a2f1be43811955a3a343d21e5edf",
+          "step": "site"
+        },
+        {
+          "case": "time-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "time-float"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tvdb-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/d9c5c598b132a996ebcddba58f3e3a6adf57e3f6",
+          "step": "site"
+        },
+        {
+          "case": "tvdb-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "tvdb-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tvdb-empty",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/872c1bf58f42854001bb152ae919ee672445c7aa",
+          "step": "site"
+        },
+        {
+          "case": "tvdb-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "tvdb-empty"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tvrage-neg",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/4a45ca0f8b42cb20578c9d3541b62880972dd161",
+          "step": "site"
+        },
+        {
+          "case": "tvrage-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "tvrage-neg"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/808d21df5ed2f8ec4709634372b50c2ea5ee7dce",
+          "step": "site"
+        },
+        {
+          "case": "imdb-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "imdb-number"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "origin-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/c029e7fba0acacf3caac634123a102edec296b12",
+          "step": "site"
+        },
+        {
+          "case": "origin-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "origin-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "container-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/99f8c4491cc9092f46ab5857f32fb220743946a0",
+          "step": "site"
+        },
+        {
+          "case": "container-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "container-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "category-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/31eb8cd84933cbe7bafd9d6f921f7145e5ab6dd6",
+          "step": "site"
+        },
+        {
+          "case": "category-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "category-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "release-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/5af84eb956b9d41df72acd93defcf3ced5f9fa5e",
+          "step": "site"
+        },
+        {
+          "case": "release-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "release-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "release-blank",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/6ddb0f41e645147bf2702b3f6337e6869fc959f8",
+          "step": "site"
+        },
+        {
+          "case": "release-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "release-blank"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "resolution-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/33760ee61ce2efbfa738f34e78a8b06d0982e3d0",
+          "step": "site"
+        },
+        {
+          "case": "resolution-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "resolution-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/f1ea682b2d4fa74f78ac9f96f528a3b2223a60cd",
+          "step": "site"
+        },
+        {
+          "case": "download-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "download-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-relative",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/b28ccc16f267fc3748fd043af46a5809a9b27358",
+          "step": "site"
+        },
+        {
+          "case": "download-relative",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "download-relative"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "hash-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/39a61174e92cf85b82f70c6ea42633f2ac53d3fa",
+          "step": "site"
+        },
+        {
+          "case": "hash-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "hash-number"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "series-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/4e778ebc48bee4470ad744c42594856516a76568",
+          "step": "site"
+        },
+        {
+          "case": "series-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "series-number"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/823961fd8dc654f7ac7d191edac81ebf7eef7b85",
+          "step": "site"
+        },
+        {
+          "case": "missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "missing"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "key-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/483333eac6e48137d30e29a01273fe1bffdfab8e",
+          "step": "site"
+        },
+        {
+          "case": "key-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "key-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "key-twice",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "btn/ddeced1becefd3cd3a5c18971b2aa720956cea10",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "btn/3a3dab92ec61128073054d791d67aa1ed37d1963",
+          "step": "site"
+        },
+        {
+          "case": "key-twice",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "key-twice"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "b1ca008b64cb8b3201696a1a73c90885c22ced16",
   "groups": [
     {

@@ -1,4 +1,860 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-simurg-key-fake-0001-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fak"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "simurg/8a387d850266c24149430c019995d158d8aff323",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "step": "test"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-dots",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune.Messiah.1969"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100% 日本"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-simurg-key-fake-0001-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fak"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "simurg/8a387d850266c24149430c019995d158d8aff323",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "book-q",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-author",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "author",
+              "Frank Herbert"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-q",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-simurg-key-fake-0001-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fak"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "simurg/c01b4bfb46acadcdd9c83a8dc1a50c6ffcc19d46",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "ebooks",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audiobooks",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "books",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "comics-mags",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7030,7010"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100003,100008"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "unmapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "part-mapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7020,5000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-simurg-key-fake-0001-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fak"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "simurg/92f7752c5b013d2e107a597962540f924fd13c4d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Many Book"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Many Book"
+            ],
+            [
+              "offset",
+              "50"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-simurg-key-fake-0001-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fak"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "simurg/c01b4bfb46acadcdd9c83a8dc1a50c6ffcc19d46",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 4,
+          "step": "grab"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tokens",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-simurg-key-fake-0001-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fak"
+        ],
+        [
+          "useFreeleechToken",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "simurg/2329f2d254a2a42ccb3e3c25150ad3f58226c400",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        },
+        {
+          "item": 2,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "tokens-none",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-simurg-key-fake-0001-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fak"
+        ],
+        [
+          "useFreeleechToken",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "simurg/bdf6b76078c6cc30169272d80eeca28ae13e00bb",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "unknown-kind",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-simurg-key-fake-0001-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fak"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "simurg/edd1463f3acf0f49a18febf25aedb4da53eaa6ab",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-bad",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-simurg-key-fake-0001-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fak"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "simurg/8a387d850266c24149430c019995d158d8aff323",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "simurg/ca77393ce8af5dcde374d37fd31868469f0818aa",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e401",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-simurg-key-fake-0001-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fak"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "simurg/8a387d850266c24149430c019995d158d8aff323",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "simurg/998e45d0205434c9f012dda605627caa910755bf",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "failure",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-simurg-key-fake-0001-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fak"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "simurg/8a387d850266c24149430c019995d158d8aff323",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "simurg/ebbb81e3e5735d1e9e66c119e71896de26d70f66",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-simurg-key-fake-0001-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fak"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "simurg/8a387d850266c24149430c019995d158d8aff323",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "simurg/3fbb6fa70f6acddb378392c8192f4ae37fcf1153",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-results",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-simurg-key-fake-0001-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fak"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "simurg/8a387d850266c24149430c019995d158d8aff323",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "simurg/967b30fb80a5c9ef8a07d8ac7d0bbb3204b39ab9",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-simurg-key-fake-0001-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fak"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "simurg/8a387d850266c24149430c019995d158d8aff323",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "simurg/e655c392b0a42b2b21aaac4c9fff1d829693fbca",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-simurg-key-fake-0001-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fak"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "simurg/8a387d850266c24149430c019995d158d8aff323",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "simurg/07f74a58792380d5088e001f2443f59c55073389",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-bad-key",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-simurg-key-fake-0002-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fak"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "simurg/8a387d850266c24149430c019995d158d8aff323",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-short-key",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-simurg-key-fake-0001-fake-fake-fa"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "simurg/7ff084b1da10bed9baa6bea4910406f52c313c0c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "apikey",
+          "dredgr-simurg-key-fake-0001-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fake-fak"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "simurg/a54b31bffcb448c0a7fcee5b0faa65ee2bae32b5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    }
+  ],
   "digest": "9532b29981d16f2598f3d49bd2c2680bf5cf0c81",
   "groups": [
     {

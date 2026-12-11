@@ -1,4 +1,3641 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100% (x) [y] <z> \\ / #h ?q=1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-tab",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some\tShow-Name: S.H.I.E.L.D's"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "   "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-two",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "ab"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-three",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "abc"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-two-padded",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  ab  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-two-dots",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "a.b"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-cjk-two",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "日本"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-cjk-three",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "日本語"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-emoji",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "😀a"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-emoji-one",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "😀"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-accent",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "éa"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-tv",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2"
+            ],
+            [
+              "ep",
+              "5"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "ep",
+              "7"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-daily",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "11/05"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "season",
+              "3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-no-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "ep",
+              "3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-short-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Ab"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-big",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "One Piece"
+            ],
+            [
+              "season",
+              "21"
+            ],
+            [
+              "ep",
+              "1123"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Dune Part Two (2024)"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-year",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Dune"
+            ],
+            [
+              "year",
+              "2024"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt15239678"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Ebook"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/faded1bf6d7a1c7486d255e690b3186ab5535876",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "all",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "thing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "other",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "thing"
+            ],
+            [
+              "cat",
+              "8000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "other-misc",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "thing"
+            ],
+            [
+              "cat",
+              "8010"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "thing"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "thing"
+            ],
+            [
+              "cat",
+              "100001"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-and-other",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "thing"
+            ],
+            [
+              "cat",
+              "2000,8000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-other",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "thing"
+            ],
+            [
+              "cat",
+              "8000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/faded1bf6d7a1c7486d255e690b3186ab5535876",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "limit",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "thing"
+            ],
+            [
+              "limit",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "thing"
+            ],
+            [
+              "offset",
+              "3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-past",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "thing"
+            ],
+            [
+              "offset",
+              "100"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/faded1bf6d7a1c7486d255e690b3186ab5535876",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "thing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "shapes",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/ea48c945eac3dd5307b448080a1dcf6e6b1ae048",
+          "step": "site"
+        },
+        {
+          "case": "shapes",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "shapes"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/75816607e22c50945516e9c0a72a96e9dca81c54",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-dead",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/f006285cef5fade45bb8ba26413d0d96dda97d90",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-failing",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/8b7ce685edf78dfa3b74bbee65802bf39991e075",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e400",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/a63b7bbe930a70d59e018be2b5328af9fdd0e320",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/75c2a800f3b45d955d3e4c15caeb8260fbe47809",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/3821949d571d13d4271d6823a2692d21888895b7",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/2eaf36ac293e2bf5e3fe30b98843b118be7bf760",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/8b7ce685edf78dfa3b74bbee65802bf39991e075",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/0de1befffc0c67610d3ff293f61d3e5a4381fef9",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e204",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/76c21241beb086de4605600e950494f04d7957d5",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-away",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/653e0be9ff60b5deec236a9cf5622ffbd9c22357",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-301",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/8206608b953495609778f36e586957137dee91da",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json-as-html",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/52e084c624406fbda1fa3925b20d3258c686642e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json-charset",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/1af20797cb5c4698a51030888ef1bbedbde2b076",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "text-plain",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/c57953aa0c12bb2a9443203a05cce07343b09ecd",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-type",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/7f70c79512831fec26a22e1000b598e53f3de220",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-body",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/dc9bbec891b53e2f8b34a658bb01502262592bb0",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "null-body",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/b648d9a3a3e1fbed4b20e3dec2203b7c76435fe3",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-object",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/ac91378bd04d06b2ab2091b365efd022f3df3353",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "torrents-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/af98a58fd3a6f91c883165dfb2c7f447505399d2",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "torrents-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/aad632cc6ea89297a56b0f99b263766ef866679a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "torrents-object",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/9b56bdb5d9a55126e660793446b9ed42eb69f8f6",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "torrents-upper",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/a9cd57cf1d119a1e379bad3385f24ea9a0ded8b3",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "torrent-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/b7f5458a138b3e142bd0a406fc167d326b948afa",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "torrent-number",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/e42a1eea7efb553db2e7d42816e3d04d0e1b6233",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "array-body",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/0a95d50e58564dfb453ea73cec3866926e9f0382",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/7596e8b1016ec97e60a28c5023908a32ba906d03",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "truncated",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/8f235b877f17443405bebc04cf90090a601dabea",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "trailing-comma",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/7ab5e0da0b2ec73e2b4167176c20c57056743c18",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "comment",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/3c442998fad424c5610b3d98c1c05c09f0147fc8",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bom",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/e6aad83bc61c39531004d4a044424a1abe52ba8c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "trailing-text",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/af0048c08df1899c5009a3d326d587b4a6d1332a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "trailing-html",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/214dd88671962c4bdec3b356f125b6c8ed092093",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "trailing-space",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/ae81980191abad6d5742414601622e999710da04",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "latin1",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/8b598758f367abcba667a0afe715cdbe1dbfe1cf",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "latin1-undeclared",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/e15d01aa3467c5936286cf29b2fdb9fa8fc3e9c1",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/cb16cb33b8dff828ddc8e2658a1b7de9c345ed56",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text-fraction",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/24e4694a953601f8e14f8234d4baf87e1e135f9e",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text-fraction",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/1b1f64a404e0f8ac6f1ff0c0d9fb915aa1795140",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text-space",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/9af47d6a2eac0583923d7d524fdf6d6b00483ad0",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text-space",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text-plus",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/ee728f7d6531f8957fa6d4a2c59bff80c826ea46",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text-plus",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text-zeros",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/e98ccca7657435f8f0bdf99befad3672abece3e8",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text-zeros",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text-exp",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/fd0735189a5b64501081ede519a76138baf2fd31",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text-exp",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text-neg",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/4402dbf761da95d95ba70e8f1a5f572228ad43c9",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text-plus",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/901915429207c1f32f2216643fbad25f03e73e10",
+          "step": "site"
+        },
+        {
+          "case": "size-text-plus",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-float",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/1333a9af02f5097d5fd2233c26636eda3364dcb9",
+          "step": "site"
+        },
+        {
+          "case": "seeders-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-big",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/6a9b61a8dd7bfdcea1a7d6de074eb91d8b46417e",
+          "step": "site"
+        },
+        {
+          "case": "seeders-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-text",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/e40cbe7f33f4d6bdefc496ac983dbbd785b6ee68",
+          "step": "site"
+        },
+        {
+          "case": "leechers-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-neg",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/d15b953c3234537048918f8b146631bbeba8fa61",
+          "step": "site"
+        },
+        {
+          "case": "leechers-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "completed-text",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/c43e1526b84b2c8fcae4e6804c3f49d7e7043c40",
+          "step": "site"
+        },
+        {
+          "case": "completed-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "completed-bool",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/902710732270f0785eb2e8220e4928b6f7d8cb05",
+          "step": "site"
+        },
+        {
+          "case": "completed-bool",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/bf92db5a6aa57ad5f9167ebc67784b4a5156944c",
+          "step": "site"
+        },
+        {
+          "case": "size-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/cd2b3bc3942420bf075a96c1c8c63c0c6c2f48f6",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-float",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/7c7d58c9e3a2099caae39012719eecd5ba99594e",
+          "step": "site"
+        },
+        {
+          "case": "size-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-neg",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/c9ed433f9825843075ffeb6e5d523ab03ed22301",
+          "step": "site"
+        },
+        {
+          "case": "size-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-huge",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/7f5dc3334ac2a182fb013c8be77cb7b5d88c89c8",
+          "step": "site"
+        },
+        {
+          "case": "size-huge",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/cf2bff0f1aa1a17330407105a012432015cee507",
+          "step": "site"
+        },
+        {
+          "case": "created-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-text",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/78dc4b1600d539aa870fe5c32f1874d13b1811ef",
+          "step": "site"
+        },
+        {
+          "case": "created-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-float",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/2a75078ed3272c2e8a9ded43a231fe54942271c5",
+          "step": "site"
+        },
+        {
+          "case": "created-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-ms",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/9fcf1d8345439fd526f70eb13db582d7072faa72",
+          "step": "site"
+        },
+        {
+          "case": "created-ms",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-far",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/5b72bb8897f4c2f18d90e3aac32cff445928b995",
+          "step": "site"
+        },
+        {
+          "case": "created-far",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-last",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/876340dc5a50a304357ccf8d23544a760d1aafa0",
+          "step": "site"
+        },
+        {
+          "case": "created-last",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-before-one",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/8833c5adc0b9d49b7f1cccf69592ed0a6b750668",
+          "step": "site"
+        },
+        {
+          "case": "created-before-one",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-number",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/e2a93c283d6c67bf84323d1c0a172c5ebf1e618b",
+          "step": "site"
+        },
+        {
+          "case": "name-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-missing",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/0c7643ad0924282ed7ff0116dc534398e984f074",
+          "step": "site"
+        },
+        {
+          "case": "name-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "hash-number",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/6ea5217e4c1e712a51921be1a58e23a963b3b83f",
+          "step": "site"
+        },
+        {
+          "case": "hash-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "hash-missing",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/7ccaae87a5d4708d4f58cf520ea48cd8298b63d6",
+          "step": "site"
+        },
+        {
+          "case": "hash-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "key-case",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/06aaed4b864b1f62f1aaaef56b9975c85fef9b21",
+          "step": "site"
+        },
+        {
+          "case": "key-case",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "key-twice",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/ce94ff141f83d6d108c2c0cb26c5dc86617e2e13",
+          "step": "site"
+        },
+        {
+          "case": "key-twice",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "not-object",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentscsv/7fd43592caad92024220ab6f5bfa873bb40d46f9",
+          "step": "site"
+        },
+        {
+          "case": "not-object",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "ac74a9dae6740c3bbc3ea61599769a1585317327",
   "groups": [
     {

@@ -1,4 +1,588 @@
 {
+  "cases": [
+    {
+      "name": "c-logged-out",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker-clock/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker-clock/2ba0807850cf9526688023d88eef10b20f42d682",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "rutracker-clock/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-login-429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker-clock/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker-clock/950d5af5185ed248c0ae259b945d1710b64da70a",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "rutracker-clock/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker-clock/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker-clock/35477d8b04c465d522a1cb7ec99f4648186a7eb5",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "rutracker-clock/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-after",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker-clock/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker-clock/09c1e438524dfe0141c4daa339a79c41292b1655",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "rutracker-clock/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-503",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker-clock/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker-clock/1e56f87adaa9cc2db382f03a5b8ed43bee5a3e49",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "rutracker-clock/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-bad-row",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker-clock/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker-clock/c1e102ed97cad25f8adb5d55915ce31247ef81d2",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "rutracker-clock/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "clock_offset_s": 226800,
   "digest": "cba61dc649541f4f5b16417272a1791e9c7648bd",
   "groups": [

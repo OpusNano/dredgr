@@ -1,4 +1,588 @@
 {
+  "cases": [
+    {
+      "name": "c-401",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "filelist-clock/0dc20864ab5f1112d45629e72e7c44ab089e4c64",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-403",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "filelist-clock/33a08ce1dec3834cc2812bcd36eee656d4f1f53a",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "filelist-clock/7a5ee38410ed92aa797ccbb082af3237b697ab3d",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-after",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "filelist-clock/3580345f0daf126d091e8955ba74381728dab7c5",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-503",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "filelist-clock/00624619f8453e2a9d3697eee7fbacc5d327b468",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-error-200",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "filelist-clock/64fcc1162060c25e38221bd9e108f016aa05dca4",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "filelist-clock/e1427c69f9b2a41e9afeb2ec4afa52b3ea137de0",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "clock_offset_s": 226800,
   "digest": "9eadcb5a0191084b740be0a26d1dc1a078b9b21b",
   "groups": [

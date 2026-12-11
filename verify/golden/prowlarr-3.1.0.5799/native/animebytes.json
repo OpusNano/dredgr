@@ -1,4 +1,7772 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100% (x) [y] ;="
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film: The Return (2019)"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "q",
+              "Some Imdb"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-rss",
+          "params": [
+            [
+              "t",
+              "music"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-artist",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "artist",
+              "Some Artist"
+            ],
+            [
+              "album",
+              "Some Album"
+            ],
+            [
+              "year",
+              "2019"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-va",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Mix"
+            ],
+            [
+              "artist",
+              "VA"
+            ],
+            [
+              "year",
+              "0"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-artist-only",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "artist",
+              "Lone Artist"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Book: Part 2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-rss",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "cat",
+              "7000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q-special",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Café & co: +1 \"quoted\""
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Season Show"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Episode Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-daily",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Daily Show"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "11/05"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Bare Show"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-d",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-tvdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "71998"
+            ],
+            [
+              "q",
+              "Some Tvdb"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season0",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Zero Show"
+            ],
+            [
+              "season",
+              "0"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "season",
+              "3"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-abs",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Abs Show 12"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "search-imdb",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Search Imdb"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "   "
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "terms-a",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "ep-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Term Show 12"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "ep-one",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Term Show 5"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "sxxexx",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Term Show S01E02"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "sxx",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Term Show S01"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "nxnn",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Term Show 1x02"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "dash",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Term Show - 7"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "long-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Term Show 1000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "year",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Term Film 2019"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "terms-b",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "the-movie",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Term Film The Movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "the-movie-case",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Term Film the MOVIE"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "the-movie-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Term Film The Movie 2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "only-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "86"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "hash",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Term Show #5"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "wide-digit",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Term Show ５"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "letters-digits",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Term Show v2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-term-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Term Show 3"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "3"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "by-year",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ],
+        [
+          "searchByYear",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "year",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Year Film 2019"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "no-year",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Year Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "old",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Year Film 1899"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "year-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "2019"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Year Album 2019"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Year Show 2020"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "inside",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Year 2019 Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-a",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/8bf400c80e33cc3e401da38f7b7ce4771fb60b64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "anime",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Cat A"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Cat B"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Cat C"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Cat D"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "games",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Cat E"
+            ],
+            [
+              "cat",
+              "1000,4050"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-b",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/8bf400c80e33cc3e401da38f7b7ce4771fb60b64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "comics",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Cat F"
+            ],
+            [
+              "cat",
+              "7030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Cat G"
+            ],
+            [
+              "season",
+              "2"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "season0",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Cat H"
+            ],
+            [
+              "season",
+              "0"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "unmapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Cat I"
+            ],
+            [
+              "cat",
+              "6000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "lossless",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Cat J"
+            ],
+            [
+              "cat",
+              "3040"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-c",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/8bf400c80e33cc3e401da38f7b7ce4771fb60b64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "custom-series",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Cat K"
+            ],
+            [
+              "cat",
+              "100000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "psp",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Cat L"
+            ],
+            [
+              "cat",
+              "1020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "season-movies",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Cat M"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "mixed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Cat N"
+            ],
+            [
+              "cat",
+              "7030,5070,2000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/8bf400c80e33cc3e401da38f7b7ce4771fb60b64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "limit-offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Page A"
+            ],
+            [
+              "limit",
+              "20"
+            ],
+            [
+              "offset",
+              "40"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Page B"
+            ],
+            [
+              "offset",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-small",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Page C"
+            ],
+            [
+              "limit",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-small",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Page D"
+            ],
+            [
+              "limit",
+              "100"
+            ],
+            [
+              "offset",
+              "1"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/8bf400c80e33cc3e401da38f7b7ce4771fb60b64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 3,
+          "step": "grab"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Rows Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "kept",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Kept Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/4ca75c034d244c0821ab0df33fb16a4e092c0955",
+          "step": "site"
+        },
+        {
+          "case": "again",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Kept Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-same",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Kept Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "other",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Kept Other"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cats",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Kept Film"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Kept Film"
+            ],
+            [
+              "limit",
+              "1"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rss-trim-old",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/88b9fcc983c6a810178dd3eefcd5ab229b66a415",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-artist",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "artist",
+              "Trim Artist"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-year",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "year",
+              "2019"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cats",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rss-trim-new",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/cc6ec9ddfb55c5c516c96488dc74969468826733",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "freeleech",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ],
+        [
+          "freeleechOnly",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/8bf400c80e33cc3e401da38f7b7ce4771fb60b64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Free Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "exclude-raw",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ],
+        [
+          "excludeRaw",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/8bf400c80e33cc3e401da38f7b7ce4771fb60b64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "exclude-hentai",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ],
+        [
+          "excludeHentai",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Hentai Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Hentai Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-sonarr",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ],
+        [
+          "enableSonarrCompatibility",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/8bf400c80e33cc3e401da38f7b7ce4771fb60b64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-filenames",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ],
+        [
+          "useFilenameForSingleEpisodes",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/8bf400c80e33cc3e401da38f7b7ce4771fb60b64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-synonyms",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ],
+        [
+          "addJapaneseTitle",
+          false
+        ],
+        [
+          "addRomajiTitle",
+          false
+        ],
+        [
+          "addAlternativeTitle",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/8bf400c80e33cc3e401da38f7b7ce4771fb60b64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "only-alternative",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ],
+        [
+          "addJapaneseTitle",
+          false
+        ],
+        [
+          "addRomajiTitle",
+          false
+        ],
+        [
+          "enableSonarrCompatibility",
+          false
+        ],
+        [
+          "useFilenameForSingleEpisodes",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/8bf400c80e33cc3e401da38f7b7ce4771fb60b64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "creds-spaces",
+      "settings": [
+        [
+          "username",
+          " dredgruser "
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-0 "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "creds-wide",
+      "settings": [
+        [
+          "username",
+          "dredgr usér&=+"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-é&=+ 0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "test-fails",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/71ed3d0e268bc13ee1ac3cc48b82ef041830ad96",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "force-fails",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/71ed3d0e268bc13ee1ac3cc48b82ef041830ad96",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/97e026595b51a8fd88d4489c178485532ce970be",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "key-revoked",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/71ed3d0e268bc13ee1ac3cc48b82ef041830ad96",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Revoked"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "username",
+          "  "
+        ],
+        [
+          "passkey",
+          "  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-no-passkey",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-no-user",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-passkey-31",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-0"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-passkey-48",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01-fake-0000-00002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-passkey-56",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01-fake-0000-0000-00000003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-passkey-wide",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-é1"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "grab-403",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/62f6c714816d7d538be7b127fb203f97daa1973f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Grab After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/7e0e4fa915443ff051092fdad30f78933a4f9472",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Grab After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-500",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/cc3f4fcbd64a76a3a513eeb8404ec5e06841d421",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Grab After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-html",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/2f3800dbff7da533c52eeecbd0c372347e5cb0be",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Grab After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-bad",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/58c744e12cc6e54d45076a6856b63785d86f2685",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Grab After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-redirect",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/fd225c1352b8f6b75b639771a4bc4cff6dd17d2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Grab After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e400",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/c27be2ad5d39f8a25b65b01c31d15f61f832d0a3",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e401",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/e305fd39432f6e6a3a7350c550bd584e542f9e0a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/c39f5656c3ecd0a8ad92616cfd91770bd8b7a39c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/9d3431e53a321e9fd649777a4db3b5b3e183d59e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/b0e1429ff9b747ec0ca09a953dba470cb14b72a2",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/13f86967cc958dc30bd36a67d5c754a5b2af591c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/8b8de43e72558ecd1bdcb1ee5b55fe14eda3a269",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/c8a1b990d62c52f1cd8fe04ff4aae2582ec3b67c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "notjson",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/6e0007da6bdc7b8ad88811129254f5829980a721",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "error-200",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/71ed3d0e268bc13ee1ac3cc48b82ef041830ad96",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "error-200-case",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/09f42d3f78305c4e7f370eaf93f7fa0d7457c9f8",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "error-200-blank",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/ddebae64ea5ab36ef1cef1e0596526a9141e9272",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "error-200-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/ce971d0b21a3270804ad222f7f4f71739a69493e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "error-200-number",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/69c977e8e794b03d1d95208a09e59ee6ebcbf695",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "matches-0",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/2be9848ed55b6163dfa8a984a4f6cdcfbe56d5f3",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "matches-missing",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/e26f0199e2f5cdf73a84ea5ed237828420b49dad",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "matches-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/bb88b787949db88db98956f4036ff5f9afde2c3c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "matches-more",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/12f4d2860073d640fce83bf1e5f1ef164b519f97",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "groups-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/0b2626eadfea0666d748bac950bff03aac977e4f",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "groups-empty",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/d9ab3d97bff1f3fbe30a3a5e1c292d8d8d06d462",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "groups-object",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/820c38de77130936c5b9cb81ceb558655bd32601",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "keys-lower",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/c3806391765c84b19ad68e7a75382db92663bdd6",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "array",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/abd42b3e9881a8c341795ad1d586088e2a47e13d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-body",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/5a7bccf5dcd2131e9876858a1b21b2854d2ccdfb",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/4b61849f5b6ddf52468368dd898d82a240e79d93",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "charset",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/ba00df7a50819e7db4a1a7773c1caaa413f29ae8",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "text-plain",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/cf7eb3a0e4430153f2447b4a845572c765ab7b21",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json-suffix",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/bd81372c32dc0e834d68002e00c7b473a9e41efe",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json-upper",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/c429a98bcb2281c60435ba8cc7061cac58977667",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-type",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/d9c6fa296b411f0df0f8ce1479efc83ea9b7a4df",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bom",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/c4323fd23ef50b8ff71b133f305158ce865b3542",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "trailing",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/9d2dfb43c234b807483c5d4d723af7df757c4bbd",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Failing After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "year-number",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/16aa9d946e4fcd6a2ea14ff9f30f412313b3a863",
+          "step": "site"
+        },
+        {
+          "case": "year-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "year-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/5dc4b2cc1e5b4566226c71461bc1cc2fb646f4bf",
+          "step": "site"
+        },
+        {
+          "case": "year-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "year-empty",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/32135d0c3ba9614a49577db0e411a431a13525ba",
+          "step": "site"
+        },
+        {
+          "case": "year-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "year-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/efea9c7e06cebbd7d347a12d2031e3ebb29a07df",
+          "step": "site"
+        },
+        {
+          "case": "year-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "year-zero",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/03e4075ecc632a6e4cc54b4c0f316b62ef9f87c7",
+          "step": "site"
+        },
+        {
+          "case": "year-zero",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "year-float",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/5161b924b02da3e2c0d77ae21893074ffa9eb2ed",
+          "step": "site"
+        },
+        {
+          "case": "year-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "series-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/a6d1b7a0a054ee22e50699e03c7341ba713fcfc0",
+          "step": "site"
+        },
+        {
+          "case": "series-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "series-entities",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/b11ce50b03e5de89b985bad9810b92a21dc615df",
+          "step": "site"
+        },
+        {
+          "case": "series-entities",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "full-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/fe6f7e61afea4ed615e53a3f05d78d5c848d4514",
+          "step": "site"
+        },
+        {
+          "case": "full-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "category-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/5565020cee46b8ab961daa50bcf928fe43821b27",
+          "step": "site"
+        },
+        {
+          "case": "category-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "category-other",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/428e6a20c86f3842fa388a122fb48a25593faf9b",
+          "step": "site"
+        },
+        {
+          "case": "category-other",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "groupname-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/31e0f148912775bd21edf50f7b593b354636db2b",
+          "step": "site"
+        },
+        {
+          "case": "groupname-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "groupname-special",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/3d35b6a7ad519213ea41fe74d332781423797a77",
+          "step": "site"
+        },
+        {
+          "case": "groupname-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "groupname-live-movie",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/9bca5755ff647ce730363d08e5204cf2880ee1ed",
+          "step": "site"
+        },
+        {
+          "case": "groupname-live-movie",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "synonyms-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/55d8178c7f3ff42003e62e6d2e352d91715ccd25",
+          "step": "site"
+        },
+        {
+          "case": "synonyms-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "synonyms-list",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/6250a40e4e038be46b36828daa5cc0df09955348",
+          "step": "site"
+        },
+        {
+          "case": "synonyms-list",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "synonyms-values-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/e35f527d18c0b724c14668528d9192c94bc5df60",
+          "step": "site"
+        },
+        {
+          "case": "synonyms-values-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "synonyms-number",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/4a76a2fd480735dc507612dea95462c01daa8e45",
+          "step": "site"
+        },
+        {
+          "case": "synonyms-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "synonyms-case",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/f67133492fc7a98f97e956d10f13c514aa87b11f",
+          "step": "site"
+        },
+        {
+          "case": "synonyms-case",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "synonyms-season",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/45dd6fff4f71bbba8f300dfc82b77a9ff5eaafcb",
+          "step": "site"
+        },
+        {
+          "case": "synonyms-season",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "synonyms-part",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/0b7cdeadbb3c2ebfc447bc29d370afdf00b12cfe",
+          "step": "site"
+        },
+        {
+          "case": "synonyms-part",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "synonyms-roman",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/0407aec4a1e0366d5bb7657ae1fd9a8a75a4507a",
+          "step": "site"
+        },
+        {
+          "case": "synonyms-roman",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "description-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/b51ebbe20117cd2583ee40735dd2b48f1aeda621",
+          "step": "site"
+        },
+        {
+          "case": "description-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "description-number",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/9e447c1e7e8fce0b0b653918cdb607edf1b7b3c2",
+          "step": "site"
+        },
+        {
+          "case": "description-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tags-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/84569db7f319cdbb35d728174069acc9bd9560f1",
+          "step": "site"
+        },
+        {
+          "case": "tags-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "torrents-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/1b482f032433184e0389911d339cbcb833c32eb5",
+          "step": "site"
+        },
+        {
+          "case": "torrents-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "torrents-empty",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/1d7651ff14b6182a54610b9371e14c19b324aebf",
+          "step": "site"
+        },
+        {
+          "case": "torrents-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/0efdce07aa8ab9c0df3d1e44ed6beeb6b5f46a0d",
+          "step": "site"
+        },
+        {
+          "case": "id-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/15f8ade766014fd9488a1301790aeb3c377ad5c4",
+          "step": "site"
+        },
+        {
+          "case": "id-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "down-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/c830fc6fd20a180b4be7ae8554b5f9aaf3f8f7e0",
+          "step": "site"
+        },
+        {
+          "case": "down-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "down-text-fraction",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/6151c3c0bc42bf658f2fe7fd894c1e3b2db3fd3c",
+          "step": "site"
+        },
+        {
+          "case": "down-text-fraction",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "down-text-empty",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/33fd6db00c691ef801f32744eed8adf8ac7d79b1",
+          "step": "site"
+        },
+        {
+          "case": "down-text-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "down-text-space",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/3dd8346c63a97785df0e1236aa9d4401e79908bb",
+          "step": "site"
+        },
+        {
+          "case": "down-text-space",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "down-text-plus",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/6977620f63807fc8027ec69fe2c6c8c149561593",
+          "step": "site"
+        },
+        {
+          "case": "down-text-plus",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "down-text-exp",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/6c33ba7f59ee2b355179410404f6404c02a540e2",
+          "step": "site"
+        },
+        {
+          "case": "down-text-exp",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "down-text-dot",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/0d5c930ab14dceaaf627d97695607e2d5d4a618f",
+          "step": "site"
+        },
+        {
+          "case": "down-text-dot",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "down-text-nan",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/b5d0e875b897500b09c3f6c55f2fc337075cfc96",
+          "step": "site"
+        },
+        {
+          "case": "down-text-nan",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "down-text-inf",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/b45d7eed495409f738b38bd89ce9bb66a693e0a0",
+          "step": "site"
+        },
+        {
+          "case": "down-text-inf",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "down-text-ninf",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/ab258d869fdf6a8b3f0691644630d603ecf9edbb",
+          "step": "site"
+        },
+        {
+          "case": "down-text-ninf",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "down-text-nan-lower",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/36f6c625fdede81d6448c62dac6ff6d5357e175d",
+          "step": "site"
+        },
+        {
+          "case": "down-text-nan-lower",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "up-text-nan",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/e8073c63b7c127b871b040381d32394786a812eb",
+          "step": "site"
+        },
+        {
+          "case": "up-text-nan",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "down-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/3b18550270111558c6c9cc4fe9caf7f205069d41",
+          "step": "site"
+        },
+        {
+          "case": "down-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "down-half",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/1e985b653f96810ce53c2a9749ad330ce2ff54bc",
+          "step": "site"
+        },
+        {
+          "case": "down-half",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "up-float",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/794d8e7e6e55c45a64b656692faf08f70c6a8dd5",
+          "step": "site"
+        },
+        {
+          "case": "up-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "link-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/22528b918b7dd7bea888976af280a46f7f0f99e8",
+          "step": "site"
+        },
+        {
+          "case": "link-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "link-relative",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/c712c0f8b2fb2d32a6c308359496a1f34a47dfdd",
+          "step": "site"
+        },
+        {
+          "case": "link-relative",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "link-spaces",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/2486aeeccd28b4ff9051a1a741c9e95d90ff8076",
+          "step": "site"
+        },
+        {
+          "case": "link-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "link-number",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/8a0fd48c26e9c951b2d59e06c0916c2bd42e4fbb",
+          "step": "site"
+        },
+        {
+          "case": "link-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "property-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/f0590b741fbe43c192df847f134111dde5deaeeb",
+          "step": "site"
+        },
+        {
+          "case": "property-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "property-empty",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/7a2695be19e7d983f6fa3b100ca1b3e9c7d039a2",
+          "step": "site"
+        },
+        {
+          "case": "property-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "property-entities",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/59d53104990d10811318ee03620624fa47ec6815",
+          "step": "site"
+        },
+        {
+          "case": "property-entities",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "property-dupes",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/6b3b4d30f9984df5ecbd951907f62e3e92aa6404",
+          "step": "site"
+        },
+        {
+          "case": "property-dupes",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "property-remux",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/566aaf71b5fc03cd5c5c6d9c1796e0429511cbdc",
+          "step": "site"
+        },
+        {
+          "case": "property-remux",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "snatched-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/40a3fc2ec71af0092b5f65b156c44f2d656610de",
+          "step": "site"
+        },
+        {
+          "case": "snatched-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-neg",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/2dae745d25a52e7ff1afdbce8920b618228c4c75",
+          "step": "site"
+        },
+        {
+          "case": "seeders-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/9b0687f8887afafc22b956733edc84169b7d8e0e",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-sum",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/135e354473d915a0a0ece1160bd59e17e99b86c5",
+          "step": "site"
+        },
+        {
+          "case": "leechers-sum",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/b38879c34054a4008558de6bc12ed76d007c2b42",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-neg",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/6d991b114ee9c600c4c16b493a8c983d52dcf048",
+          "step": "site"
+        },
+        {
+          "case": "size-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-big",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/4edd52f6d7b7b46cca8ca17331df20c9b2ac5c6f",
+          "step": "site"
+        },
+        {
+          "case": "size-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "filecount-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/baacaa670c7ed24e2b5471203d5e4d8d3aa49840",
+          "step": "site"
+        },
+        {
+          "case": "filecount-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/e6d0173221b04f080fa6d154b7a94765f2eefdc1",
+          "step": "site"
+        },
+        {
+          "case": "files-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-empty",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/2fb04996aa6c3fe0e9ec479fdab169534037d048",
+          "step": "site"
+        },
+        {
+          "case": "files-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-one-sub",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/470a5ba0cf5a50bccd3419d63c5b2331b12ab8f7",
+          "step": "site"
+        },
+        {
+          "case": "files-one-sub",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-name-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/7f4c48f202ac32cdcada4bd8c8dabfabe1aab92f",
+          "step": "site"
+        },
+        {
+          "case": "files-name-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "upload-iso",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/1c04097805258293f4d1119b8378d706cb2d94e8",
+          "step": "site"
+        },
+        {
+          "case": "upload-iso",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "upload-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/d749c2dc5e012143ca3ba1e2e59a20e3c8311aa2",
+          "step": "site"
+        },
+        {
+          "case": "upload-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "upload-short",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/b7d95340407938b3fb371f2023358102f178e8af",
+          "step": "site"
+        },
+        {
+          "case": "upload-short",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "upload-space",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/f404058aa92f0692d58ee3697db1120af8d30316",
+          "step": "site"
+        },
+        {
+          "case": "upload-space",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "upload-zone",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/646fee10d65e1c48a7bb72415288b650b931a99a",
+          "step": "site"
+        },
+        {
+          "case": "upload-zone",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "edition-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/a06a0b2bf59a30ba5943f31b64320eb14c6c8a79",
+          "step": "site"
+        },
+        {
+          "case": "edition-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "edition-title-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/8d660cdf4ce92013f947aaac91ad3d2976a2c105",
+          "step": "site"
+        },
+        {
+          "case": "edition-title-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "edition-episode",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/18abe5cd37fab0fd6317748166cd24964b6c24ab",
+          "step": "site"
+        },
+        {
+          "case": "edition-episode",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "edition-season-episode",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/3808d232307cd250adda24fe2dc02a3ad61fca94",
+          "step": "site"
+        },
+        {
+          "case": "edition-season-episode",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "edition-episode-0",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/318f55652d7270ad28aaf022700278f5a9af3ce7",
+          "step": "site"
+        },
+        {
+          "case": "edition-episode-0",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "edition-season-big",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/5e2a79786c515918f7c288bcfeeb85f62bd77ac8",
+          "step": "site"
+        },
+        {
+          "case": "edition-season-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "edition-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animebytes/de7fd43f8651180d8af37822bb59986260bad3ba",
+          "step": "site"
+        },
+        {
+          "case": "edition-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Variant"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "de59f5873246e867cc6abe85639ff92e030d595f",
   "groups": [
     {

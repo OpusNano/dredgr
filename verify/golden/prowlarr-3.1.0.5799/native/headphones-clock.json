@@ -1,4 +1,657 @@
 {
+  "cases": [
+    {
+      "name": "c-401",
+      "settings": [
+        [
+          "username",
+          "dredgr"
+        ],
+        [
+          "password",
+          "hp-pass-0123"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "headphones-clock/db7da78beb7ce2d224ee98965b1de2a63862081f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "headphones-clock/901ec6d692b88d7b30b177f5ec8b54190a72b023",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "site": "headphones-clock/db7da78beb7ce2d224ee98965b1de2a63862081f",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429",
+      "settings": [
+        [
+          "username",
+          "dredgr"
+        ],
+        [
+          "password",
+          "hp-pass-0123"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "headphones-clock/db7da78beb7ce2d224ee98965b1de2a63862081f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "headphones-clock/def3e25a19ad799846289e08e221ac0303072f3b",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "site": "headphones-clock/db7da78beb7ce2d224ee98965b1de2a63862081f",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-after",
+      "settings": [
+        [
+          "username",
+          "dredgr"
+        ],
+        [
+          "password",
+          "hp-pass-0123"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "headphones-clock/db7da78beb7ce2d224ee98965b1de2a63862081f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "headphones-clock/4edddace6420eb77a54879a701bdeefdbf44c544",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "site": "headphones-clock/db7da78beb7ce2d224ee98965b1de2a63862081f",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-503",
+      "settings": [
+        [
+          "username",
+          "dredgr"
+        ],
+        [
+          "password",
+          "hp-pass-0123"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "headphones-clock/db7da78beb7ce2d224ee98965b1de2a63862081f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "headphones-clock/312a3e6e65573438b22b18f0d1735299af3f14a3",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "site": "headphones-clock/db7da78beb7ce2d224ee98965b1de2a63862081f",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-error-100",
+      "settings": [
+        [
+          "username",
+          "dredgr"
+        ],
+        [
+          "password",
+          "hp-pass-0123"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "headphones-clock/db7da78beb7ce2d224ee98965b1de2a63862081f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "headphones-clock/6a717b98390f5335b06ae74cd3b0784349e19ead",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "site": "headphones-clock/db7da78beb7ce2d224ee98965b1de2a63862081f",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-error-limit",
+      "settings": [
+        [
+          "username",
+          "dredgr"
+        ],
+        [
+          "password",
+          "hp-pass-0123"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "headphones-clock/db7da78beb7ce2d224ee98965b1de2a63862081f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "headphones-clock/893cacb3118bc59a390908bbfda939807d1c2590",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "site": "headphones-clock/db7da78beb7ce2d224ee98965b1de2a63862081f",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-error-other",
+      "settings": [
+        [
+          "username",
+          "dredgr"
+        ],
+        [
+          "password",
+          "hp-pass-0123"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "headphones-clock/db7da78beb7ce2d224ee98965b1de2a63862081f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "headphones-clock/e2ca0383ce12d417549307a30b261f1f8eafb023",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "site": "headphones-clock/db7da78beb7ce2d224ee98965b1de2a63862081f",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "clock_offset_s": 226800,
   "digest": "8d3841d620b6f473c4d906115b68ac49f73a2ec8",
   "groups": [

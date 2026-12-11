@@ -17,7 +17,7 @@
 //! Written per tracker to `verify/golden/jackett-<version>/native/<tracker>.json` (bodies and
 //! site models in `native/<tracker>/`), with a digest of its model, table and Jackett's
 //! settings; unchanged digests are not recorded again (`NATIVE_FRESH=1` records them anyway,
-//! `--fill-sites` only writes the site models in, as `compare native`'s does). Jackett's address
+//! `--fill-cases` only writes the table and site models in, as `compare native`'s does). Jackett's address
 //! in its links is written `{JACKETT}`, its key `{APIKEY}`. The replay is
 //! `compare_jackett::replay`. Nothing leaves loopback; the run happens inside the rig namespace.
 
@@ -124,8 +124,13 @@ pub fn golden_dir() -> std::path::PathBuf {
 
 /// The digest of what a tracker's recording sends to Jackett and the mock.
 pub fn digest(r: &Reference) -> String {
+    digest_of(r, &Phase::Cases.groups(tracker(r)))
+}
+
+/// [`digest`] of the table `groups` (a golden's stored one, [`native::stored_groups`]).
+pub fn digest_of(r: &Reference, groups: &[Group]) -> String {
     let t = tracker(r);
-    let doc = json!({"format": FORMAT, "jackett": rig::pin("JACKETT_VERSION"), "name": t.name, "id": r.id, "settings": r.settings, "groups": Phase::Cases.groups(t)});
+    let doc = json!({"format": FORMAT, "jackett": rig::pin("JACKETT_VERSION"), "name": t.name, "id": r.id, "settings": r.settings, "groups": groups});
     hex(&dredgr_engine::sha1::sha1(doc.to_string().as_bytes()))
 }
 
@@ -304,7 +309,7 @@ fn record_group(j: &rig::Jackett, r: &Reference, t: &Tracker, group: &Group, hos
 
 pub fn run() -> bool {
     let mut asked: Vec<String> = std::env::args().skip(3).collect();
-    let fill = asked.first().is_some_and(|a| a == "--fill-sites");
+    let fill = asked.first().is_some_and(|a| a == "--fill-cases");
     if fill {
         asked.remove(0);
     }
@@ -319,7 +324,7 @@ pub fn run() -> bool {
     }
     if fill {
         for r in REFERENCES.iter().filter(|r| asked.is_empty() || asked.iter().any(|a| a == r.tracker)) {
-            native::fill_sites(&dir, r.tracker, &digest(r), &Phase::Cases.groups(tracker(r)));
+            native::fill_cases(&dir, r.tracker, &digest(r), &Phase::Cases.groups(tracker(r)));
         }
         return true;
     }
@@ -393,7 +398,7 @@ pub fn run() -> bool {
                 .collect();
             println!("{}/{:<12} {}", r.tracker, g["name"].as_str().unwrap_or(""), line.join(" "));
         }
-        let doc = json!({"jackett": version, "tracker": r.tracker, "id": r.id, "digest": digest(r), "groups": groups});
+        let doc = json!({"jackett": version, "tracker": r.tracker, "id": r.id, "digest": digest(r), "groups": groups, "cases": native::cases_doc(&Phase::Cases.groups(tracker(r)), &dir.join(r.tracker))});
         std::fs::write(
             dir.join(format!("{}.json", r.tracker)),
             serde_json::to_string_pretty(&doc).expect("json") + "\n",

@@ -1,4 +1,994 @@
 {
+  "cases": [
+    {
+      "name": "modes",
+      "settings": [
+        [
+          "englishTitleOnly",
+          true
+        ],
+        [
+          "addSeasonToTitle",
+          true
+        ],
+        [
+          "addRussianToTitle",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anilibria/7a2fca022756649d1d43c53302c10fb8ee682fc5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "step": "test"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Sousou no Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-dots",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Sousou.no.Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Re:Zero kara & co +1 \"quoted\" a’b–c 100% 日本"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cyrillic",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Фрирен"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Sousou no Frieren"
+            ],
+            [
+              "limit",
+              "1"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-tv",
+      "settings": [
+        [
+          "englishTitleOnly",
+          true
+        ],
+        [
+          "addSeasonToTitle",
+          true
+        ],
+        [
+          "addRussianToTitle",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anilibria/7a2fca022756649d1d43c53302c10fb8ee682fc5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Sousou no Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Sousou no Frieren"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Sousou no Frieren"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats",
+      "settings": [
+        [
+          "englishTitleOnly",
+          true
+        ],
+        [
+          "addSeasonToTitle",
+          true
+        ],
+        [
+          "addRussianToTitle",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anilibria/7a2fca022756649d1d43c53302c10fb8ee682fc5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "anime",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "anime-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Sousou no Frieren"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "titles-off",
+      "settings": [
+        [
+          "englishTitleOnly",
+          false
+        ],
+        [
+          "addSeasonToTitle",
+          false
+        ],
+        [
+          "addRussianToTitle",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anilibria/7a2fca022756649d1d43c53302c10fb8ee682fc5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "titles-english",
+      "settings": [
+        [
+          "englishTitleOnly",
+          true
+        ],
+        [
+          "addSeasonToTitle",
+          false
+        ],
+        [
+          "addRussianToTitle",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anilibria/7a2fca022756649d1d43c53302c10fb8ee682fc5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "titles-season",
+      "settings": [
+        [
+          "englishTitleOnly",
+          false
+        ],
+        [
+          "addSeasonToTitle",
+          true
+        ],
+        [
+          "addRussianToTitle",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anilibria/7a2fca022756649d1d43c53302c10fb8ee682fc5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "titles-russian",
+      "settings": [
+        [
+          "englishTitleOnly",
+          true
+        ],
+        [
+          "addSeasonToTitle",
+          true
+        ],
+        [
+          "addRussianToTitle",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anilibria/7a2fca022756649d1d43c53302c10fb8ee682fc5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "englishTitleOnly",
+          true
+        ],
+        [
+          "addSeasonToTitle",
+          true
+        ],
+        [
+          "addRussianToTitle",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anilibria/7a2fca022756649d1d43c53302c10fb8ee682fc5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 3,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "season",
+      "settings": [
+        [
+          "englishTitleOnly",
+          true
+        ],
+        [
+          "addSeasonToTitle",
+          true
+        ],
+        [
+          "addRussianToTitle",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anilibria/119f67e66d3b01cd00680e167e91ac78e89652ba",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-episodes",
+      "settings": [
+        [
+          "englishTitleOnly",
+          true
+        ],
+        [
+          "addSeasonToTitle",
+          true
+        ],
+        [
+          "addRussianToTitle",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anilibria/ce5d11c22f9e443863db19012981f24d4fe2e933",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-english",
+      "settings": [
+        [
+          "englishTitleOnly",
+          true
+        ],
+        [
+          "addSeasonToTitle",
+          true
+        ],
+        [
+          "addRussianToTitle",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anilibria/bb7a75817a463ebf0d0345d2dd21ecc54c8b3bb5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "unknown-type",
+      "settings": [
+        [
+          "englishTitleOnly",
+          true
+        ],
+        [
+          "addSeasonToTitle",
+          true
+        ],
+        [
+          "addRussianToTitle",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anilibria/730bcc5cbd1c563e43b6137bd0dccb9175f40d61",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "release-404",
+      "settings": [
+        [
+          "englishTitleOnly",
+          true
+        ],
+        [
+          "addSeasonToTitle",
+          true
+        ],
+        [
+          "addRussianToTitle",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anilibria/7a2fca022756649d1d43c53302c10fb8ee682fc5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anilibria/942d1be0172f85ef8fff81618db36cb3eb8fe601",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Sousou no Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "release-500",
+      "settings": [
+        [
+          "englishTitleOnly",
+          true
+        ],
+        [
+          "addSeasonToTitle",
+          true
+        ],
+        [
+          "addRussianToTitle",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anilibria/7a2fca022756649d1d43c53302c10fb8ee682fc5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anilibria/cea5fc855054646cff6936b749f4a64fbeb7dc53",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Sousou no Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-bad",
+      "settings": [
+        [
+          "englishTitleOnly",
+          true
+        ],
+        [
+          "addSeasonToTitle",
+          true
+        ],
+        [
+          "addRussianToTitle",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anilibria/7a2fca022756649d1d43c53302c10fb8ee682fc5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anilibria/295fd75e72fb4b7758e6e9b26a5c3439a5c3ab91",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Sousou no Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "search-500",
+      "settings": [
+        [
+          "englishTitleOnly",
+          true
+        ],
+        [
+          "addSeasonToTitle",
+          true
+        ],
+        [
+          "addRussianToTitle",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anilibria/7a2fca022756649d1d43c53302c10fb8ee682fc5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anilibria/b5254a355ab79c19155986959775e438532e3a3c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Sousou no Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "search-html",
+      "settings": [
+        [
+          "englishTitleOnly",
+          true
+        ],
+        [
+          "addSeasonToTitle",
+          true
+        ],
+        [
+          "addRussianToTitle",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anilibria/7a2fca022756649d1d43c53302c10fb8ee682fc5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anilibria/83db1d3b4f485451d44709c2a13578d03e43b071",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Sousou no Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "search-none",
+      "settings": [
+        [
+          "englishTitleOnly",
+          true
+        ],
+        [
+          "addSeasonToTitle",
+          true
+        ],
+        [
+          "addRussianToTitle",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anilibria/7a2fca022756649d1d43c53302c10fb8ee682fc5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anilibria/754fe105407d6d14ea08c972e424cf1e2b48ae8f",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Sousou no Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "latest-503",
+      "settings": [
+        [
+          "englishTitleOnly",
+          true
+        ],
+        [
+          "addSeasonToTitle",
+          true
+        ],
+        [
+          "addRussianToTitle",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anilibria/7a2fca022756649d1d43c53302c10fb8ee682fc5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anilibria/7e2d84722ea954a86be325e9ec303463dde141b8",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "englishTitleOnly",
+          true
+        ],
+        [
+          "addSeasonToTitle",
+          true
+        ],
+        [
+          "addRussianToTitle",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anilibria/9109b4b8972e09a8009d9a81b26217688d1b1543",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    }
+  ],
   "digest": "b55ce01088514c99928aab6af38de600e9a6d580",
   "groups": [
     {

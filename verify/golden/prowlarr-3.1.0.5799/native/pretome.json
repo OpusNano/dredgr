@@ -1,4 +1,7851 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-dots",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some.Film.2020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-punct",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film (2020) [x] a_b c-d e,f g!h #1 $2 'q' \"r\" *s+ t/u ~v :w"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-a2",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 a’b–c 100% 日本"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "short",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "a"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "only-punct",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              " -._ "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "search-imdb",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b2",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-date",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2026"
+            ],
+            [
+              "ep",
+              "11/28"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-dots",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some.Show.US"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "81189"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb-q-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-short",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-year",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ],
+            [
+              "year",
+              "2020"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-d",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "music-rss",
+          "params": [
+            [
+              "t",
+              "music"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-q",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-artist",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "artist",
+              "Some Artist"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-rss",
+          "params": [
+            [
+              "t",
+              "book"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-q",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Book"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-author",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "author",
+              "Some Author"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-a",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/b1919ae77cf89ad769c162db06355ea9e94175df",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-hd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-uhd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2045"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-sd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-hd-sd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2040,2030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/b1919ae77cf89ad769c162db06355ea9e94175df",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-hd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-uhd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5045"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "uhd-both",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2045,5045"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "sport",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5060"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "lossless",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3040"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-c",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/b1919ae77cf89ad769c162db06355ea9e94175df",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "pc",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "4000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "pc-games",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "4050"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "console",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "1000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "console-other",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "1090"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "books",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "ebooks",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7020"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-d",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/b1919ae77cf89ad769c162db06355ea9e94175df",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "other",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "8000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "xxx",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "6000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "xxx-x264",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "6040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-base",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "147920"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-tag",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "113738"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-hd-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "cat",
+              "5040"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-e",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/b1919ae77cf89ad769c162db06355ea9e94175df",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "custom-two",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "125210,147727"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100099"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "unmapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "6000000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "part-mapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3010,9999"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-and-parent",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "113738,2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-cat-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "cat",
+              "2040"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/114c13e05824825d430db0346ecae8bdfaca6ce5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "page-2",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "50"
+            ],
+            [
+              "limit",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-10",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "10"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/b1919ae77cf89ad769c162db06355ea9e94175df",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "second",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/8a23480b7d2368c9cf87dd86d054e24dd2a88d7c",
+          "step": "site"
+        },
+        {
+          "case": "renewed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "login-200",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/272b9b08beb9282616f1493ba5a2c1195a787ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-no-cookie",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/97b0c4dffe4e90345ea9d90a87405c4c65b34a47",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "creds-escape",
+      "settings": [
+        [
+          "username",
+          " a&b=c d+e "
+        ],
+        [
+          "password",
+          "p%w&x=y ü é"
+        ],
+        [
+          "pin",
+          " 12 34&5 "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "creds-beyond-latin1",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "Ł日本😀-fake"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-wrong",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/431d2fe74887d11667be64aee45afbcd6588b565",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "site": "pretome/44de2ce3e651fed4dd2c4529176ae48346821ac8",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "login-wrong-force",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/431d2fe74887d11667be64aee45afbcd6588b565",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "stored"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/3fa2df03d178652e5b7617da9288959ba2c7e562",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-no-pin",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-pin-only",
+      "settings": [
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "username",
+          "  "
+        ],
+        [
+          "password",
+          "  "
+        ],
+        [
+          "pin",
+          "  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "login-wrong-pin",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/f347be8f1fe62887f5b72017a53ef88b7cadc4e9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-no-message",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/e384a088d5880593a2d5735bde9f113ea6c5f76c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-message-tags",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/9f8197e8460a8555b398de6248840ea2a2b2177e",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/3dbd87be15aba0550198b91781c77017ef2ff613",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-500-marker",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/ad72a082c4cff47bc89ca60a684d253c645bf821",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/d0472436aff223e93fe66fbbecf3823071798bc7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/d8326a0e4f89b694da46febabb124efb4a193976",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/f0440d66ffc99c25e4c0e15b01d60421cbcaf778",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-redirect-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/468d9aee14f72453fb710964fe6d07935ba14841",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-redirect-loop",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/d391d51d63543e8a1aa272058e8f3684e9b4358f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-marker-in-comment",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/65e05a425791bb0f317e7d10a7add52db3746450",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-500-cookie",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/f1633c5c4e92beeedd43a516cf00b5df864aaa0b",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-red-elsewhere",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/eb14fada5b9c321073874c71a9f45cac65022172",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/c131c8b3fe30c671429efdafde3f8e6628acfe93",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/287c76bbf88556b4c45e2bb28ae75867441c4aea",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/96c33556cdd9eaef73bd2a114a67160d8a9aabbc",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-html",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/4f4f72016fc49fec548e502300b6425f39ad2179",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-bad",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/f8f7d5ea2a71779018a733332a7d7fca1ae35440",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-magnet",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/ad04eb34a8cd6979818049e8a8d421782846102f",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-redirect",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/1cf8e0c9f10037542354e5f63e3d3c511da579fe",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/28676f14836139fcac925b135bbf30f8ebd66124",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e400",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/2e0957391aa658f4ce041632eb6db46e95f5d6a4",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/a0f11ef22cbf946d68c0684e1533f6ea1e964954",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/a9f48ddc9ebf6334cad82fc96a4586031aaf9660",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/c23446767caf0ede123f5d96c2b5d8ba2e91f085",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/a5711ae010d4d33f768f4f544fb5ff756fe158d3",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500-page",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/a0b95bb7e34561813692a292d6a89c329f649fe0",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/1f09b41da9407fbbba1f85b59010a75536159683",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/58c5dfe07ed1371ee6737f0e9caaaa8960ccbba3",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-other",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/47d71db7363e8b8d962d05a9afc6bc143dc8dcdb",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-self",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/103884e2b4db35407f52e606bf72c1f0afb8001a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "logged-out",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/9a87f735b925f825d8d8da35e8f640a6a05145a0",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "maintenance",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/248ac3474763515685cf0868cb3854de759fd7c1",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-table",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/05639661083dc2e4842330578c2d58b1a71e5d7a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "header-only",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/3fa2df03d178652e5b7617da9288959ba2c7e562",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows-no-marker",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/2e297efbb717b9badda7a2ef355d14d47adf51e1",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-body",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/9de1752c923f4d04ded079153079bd08e9fa6fe2",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/771ee1e673f199877bc9bb50009e4ee590c942b8",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-type",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/ec89de1b6c02c7279509c6835ea715cefd887d01",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "marker-in-comment",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/956cccd033f0920e3351b24024afe90fc0a2ad9f",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "latin1",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/7a8b1a243387e73c10edc1ce7ab40afd8047eb9c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "utf8-type",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/aa680a235ae80f009934f98ba90e920d2804bcd3",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cloudflare",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/21e685697fbf822fd9114ce7ca10e5ed100af806",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-elsewhere",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/7c6054195587fef4b7b3687513a623f44cd7177e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/501ce897d18b0ec308953d0db27fc7af34641587",
+          "step": "site"
+        },
+        {
+          "case": "cat-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-text-only",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/5e7b3aea5760253dfb5ebbf8665cd269152974bc",
+          "step": "site"
+        },
+        {
+          "case": "cat-text-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-unknown",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/9aea2c2962534706450079c5dbff1aec89b8f239",
+          "step": "site"
+        },
+        {
+          "case": "cat-unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-tag-unknown",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/624b8ef2fb7480122a669c8c90f7279ce3c3c9c7",
+          "step": "site"
+        },
+        {
+          "case": "cat-tag-unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-base",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/2c03bfb380e5d6ce62789a2afe0e077f3973d93d",
+          "step": "site"
+        },
+        {
+          "case": "cat-base",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-upper",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/658cbdb538808afd7032d5344797546551b6d44f",
+          "step": "site"
+        },
+        {
+          "case": "cat-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-encoded",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/c9f64c475e30bbdc4955d9dfd7838c02678f4e3b",
+          "step": "site"
+        },
+        {
+          "case": "cat-encoded",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-order",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/b896fd493258290a8379f141a6b6b3fbf7fbd13a",
+          "step": "site"
+        },
+        {
+          "case": "cat-order",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-extra-arg",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/5a1b7369d6c152d4134afc77dbb1dda99e6f64eb",
+          "step": "site"
+        },
+        {
+          "case": "cat-extra-arg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-no-href",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/d6aa70e047dac070c81f95c7d3f47d07729bc4c5",
+          "step": "site"
+        },
+        {
+          "case": "cat-no-href",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-no-arg",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/070e680df1869f6a4b6c9b03ba5ee30af7ded222",
+          "step": "site"
+        },
+        {
+          "case": "cat-no-arg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-two-marks",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/a2019a0116552aced5c072266145a85378790b32",
+          "step": "site"
+        },
+        {
+          "case": "cat-two-marks",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-absolute",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/8ea911119311c93168ac68e15676d8d7e2fd73fa",
+          "step": "site"
+        },
+        {
+          "case": "cat-absolute",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-other-link-first",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/8d79d2140252bd233dd488742bde11788bad7b76",
+          "step": "site"
+        },
+        {
+          "case": "cat-other-link-first",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-browse-twice",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/75af229a36786489b56fa8e39b966cb58d9c141d",
+          "step": "site"
+        },
+        {
+          "case": "cat-browse-twice",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-padded",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/43ce57de275ccdcbd67a7fa45e2fdbfa5f4eba90",
+          "step": "site"
+        },
+        {
+          "case": "cat-padded",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-fragment",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/edcde70aa90a2222cf614bafd10e3c8365b0815a",
+          "step": "site"
+        },
+        {
+          "case": "cat-fragment",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/aaa235347ea668057b5312768a3700158a5eadf5",
+          "step": "site"
+        },
+        {
+          "case": "title-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/6e72bc30765d0335bcbd7bd82cac894b58157ce5",
+          "step": "site"
+        },
+        {
+          "case": "title-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/d8d426146344b5e9d2c48e1b22e2fc8af92983d6",
+          "step": "site"
+        },
+        {
+          "case": "title-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-spaces",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/9b9e1adf39fe2388d9d694d455c5e78d7c37ab9c",
+          "step": "site"
+        },
+        {
+          "case": "title-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-entities",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/5756f8017214a465223a30bf37eaadbad4ef504a",
+          "step": "site"
+        },
+        {
+          "case": "title-entities",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-latin1",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/b19dbb4ff9f6327216ae1e82be635b7332c4f059",
+          "step": "site"
+        },
+        {
+          "case": "title-latin1",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-two-links",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/3ce8674482abef6825ca9f7724ee368d0ddc6155",
+          "step": "site"
+        },
+        {
+          "case": "title-two-links",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/c5aaa71302383259018b1000ca3b1774cb0e24fe",
+          "step": "site"
+        },
+        {
+          "case": "details-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-rooted",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/ad8b32e8db2a931f9ff68c3381e1224596e0b88f",
+          "step": "site"
+        },
+        {
+          "case": "details-rooted",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-absolute",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/cda4aab433c622894e032c4636dcee043af33b64",
+          "step": "site"
+        },
+        {
+          "case": "details-absolute",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-hit",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/26bfc6c3717c43b1c44ee04fa5c556c99cc0bbb2",
+          "step": "site"
+        },
+        {
+          "case": "details-hit",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-in-download-cell",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/8d19b4d431a76d901f19f04b341443532fdec8ee",
+          "step": "site"
+        },
+        {
+          "case": "details-in-download-cell",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/73c99589d407265aab892fa71360413151bce2d5",
+          "step": "site"
+        },
+        {
+          "case": "download-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-rooted",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/10d48356b6622cae0c7906eb4fc911113667ae3b",
+          "step": "site"
+        },
+        {
+          "case": "download-rooted",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-absolute",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/9eab5052e1e2c58b906d3f483c4fd4dfb4d552ce",
+          "step": "site"
+        },
+        {
+          "case": "download-absolute",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-in-name",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/aeede40b286dd1cbff42612585c323492f658b09",
+          "step": "site"
+        },
+        {
+          "case": "download-in-name",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-path",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/d43f75cad444b7ee26ca0c1dfe8619b0de584e11",
+          "step": "site"
+        },
+        {
+          "case": "download-path",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-magnet-first",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/a897a41aa85e28f5c49cb5a40539c1a8a1a76a0e",
+          "step": "site"
+        },
+        {
+          "case": "download-magnet-first",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-min",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/f6d23457cbcf454e02ce345eaf3e0cd0b269ad61",
+          "step": "site"
+        },
+        {
+          "case": "date-min",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-secs",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/b177b9535cceb0a67c11ff680dfa7deb105578f0",
+          "step": "site"
+        },
+        {
+          "case": "date-secs",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-hour",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/099d6a7ea855c4b47fc4dc076d22fdf63afe8db0",
+          "step": "site"
+        },
+        {
+          "case": "date-hour",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-br-slash",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/e1cc427883edef36d609e11064151b5635ce7dee",
+          "step": "site"
+        },
+        {
+          "case": "date-br-slash",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-br-space",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/4d69799c50c96c86aa66a9aecabd042e9cc8aba5",
+          "step": "site"
+        },
+        {
+          "case": "date-br-space",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-br-upper",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/25c9bf9b82f70fae68a298595036f7978c5b6c6d",
+          "step": "site"
+        },
+        {
+          "case": "date-br-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-br-attr",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/848a9a4595ca95f37ddc0f4fdc2efece4758fedb",
+          "step": "site"
+        },
+        {
+          "case": "date-br-attr",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-plain",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/c1a2e9953fa76370e8f8dfef336af17e8997e746",
+          "step": "site"
+        },
+        {
+          "case": "date-plain",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-two-units",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/422dcc3c53d8f818d8956053da1e9911c50faf04",
+          "step": "site"
+        },
+        {
+          "case": "date-two-units",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-and",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/aceef4039c592021c85fcae2d555dcabe956c09a",
+          "step": "site"
+        },
+        {
+          "case": "date-and",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-fraction",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/3d9b789349e8d4cc592aa60e6e74db744eced523",
+          "step": "site"
+        },
+        {
+          "case": "date-fraction",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-weeks",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/0527a1a3567205fadb8ba33ef9f565aa996b4043",
+          "step": "site"
+        },
+        {
+          "case": "date-weeks",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-just-now",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/920828c0f4e99fd2c74cfa39bd25db06f6bb698f",
+          "step": "site"
+        },
+        {
+          "case": "date-just-now",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-yesterday",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/2d5915bdca97a76384f766bf9b8fb911973288f9",
+          "step": "site"
+        },
+        {
+          "case": "date-yesterday",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-unknown-unit",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/76f83f0d9e45dab34b3be24fca3d6dcf0c6f7c83",
+          "step": "site"
+        },
+        {
+          "case": "date-unknown-unit",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-absolute",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/8c3efe3a4ae160523d6c966751873ee95c033927",
+          "step": "site"
+        },
+        {
+          "case": "date-absolute",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/0fb7eae11284d9a61832b6ccfff1123e6a7c2a6b",
+          "step": "site"
+        },
+        {
+          "case": "date-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-span",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/864a05df6a03ab47f7e02e98196e2169659417ce",
+          "step": "site"
+        },
+        {
+          "case": "date-span",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-span-lt",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/e4d8fb7c19574b85095815ba53a5fea1b2695f51",
+          "step": "site"
+        },
+        {
+          "case": "date-span-lt",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-nbsp",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/2280705440f453caf73e1b725b810e1c6d109ad6",
+          "step": "site"
+        },
+        {
+          "case": "date-nbsp",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-upper",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/c45196f19dfef9eab81afb08594c57e97f579a99",
+          "step": "site"
+        },
+        {
+          "case": "date-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-mib",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/0bbd00cf89f6f8f668b15462376061c95a7d18b2",
+          "step": "site"
+        },
+        {
+          "case": "size-mib",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-tb",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/4983581cf78068dd2125284047334dfcc29b7e0c",
+          "step": "site"
+        },
+        {
+          "case": "size-tb",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-kb",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/ffc02c0c2bf51fded128362730a988ce3c3dd67a",
+          "step": "site"
+        },
+        {
+          "case": "size-kb",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-bytes",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/555a6e9f4a0157d1bacedd38932c8c59bddae2dc",
+          "step": "site"
+        },
+        {
+          "case": "size-bytes",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-comma-decimal",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/57259bbeed0755456e984edff8596c11e5a61dce",
+          "step": "site"
+        },
+        {
+          "case": "size-comma-decimal",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-br",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/95fcab8572f04af74a8b14352dc4bf53f1a6064f",
+          "step": "site"
+        },
+        {
+          "case": "size-br",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/4020f0f3426417747fc2c0818f8a6fb157806a98",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/5e75b149f374cd669589128f32e2e89d69a20d1e",
+          "step": "site"
+        },
+        {
+          "case": "size-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/ca99c526638b07cb9e448962a94b0b7bc100f6db",
+          "step": "site"
+        },
+        {
+          "case": "files-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/649f31401a88ef8873e7745f2dc4318cd911b5f1",
+          "step": "site"
+        },
+        {
+          "case": "files-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-big",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/4f42e8bfbafd45041067f1e1a1078756a3d9434f",
+          "step": "site"
+        },
+        {
+          "case": "files-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/dad460b50e8d3898b84cf71f312b5195f5630fae",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/85caffe5a9408c016951b5dd1991cc663337af48",
+          "step": "site"
+        },
+        {
+          "case": "leechers-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-big",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/77394c4fbe9aa7a84f677e1ad73a40203cdb14cc",
+          "step": "site"
+        },
+        {
+          "case": "seeders-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-neg",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/5a9936867cf2710dc5ce7af9d0751987489f8f5c",
+          "step": "site"
+        },
+        {
+          "case": "seeders-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-link",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/a3c4eea0112561a2e19eb4e15d65af88cc84a3f9",
+          "step": "site"
+        },
+        {
+          "case": "seeders-link",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "counts-commas",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/ff5c586247c6c4929c9cb0fbc0f03b913a2921a1",
+          "step": "site"
+        },
+        {
+          "case": "counts-commas",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/2be79bc3cc53956ca59f37bc798c0f15152a3832",
+          "step": "site"
+        },
+        {
+          "case": "grabs-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/94461c74cbf97aa9aaf4a025ddc4aa2723fc00dd",
+          "step": "site"
+        },
+        {
+          "case": "grabs-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-big",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/ff409540d281c2c40e5d9aa5df7aa060c01e51b7",
+          "step": "site"
+        },
+        {
+          "case": "grabs-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-commas",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/af5ca78cbea0160cc959f009d3c35e4d1cf83d79",
+          "step": "site"
+        },
+        {
+          "case": "grabs-commas",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-times",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/a6ce3e1872796d42711bb03ba09b19014044380c",
+          "step": "site"
+        },
+        {
+          "case": "grabs-times",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-twice",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/1413619f3b227d2b8adf9f4d364555d5d3397aee",
+          "step": "site"
+        },
+        {
+          "case": "row-twice",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-short",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/d7c98031b6818756901d83021cb7986df09348ad",
+          "step": "site"
+        },
+        {
+          "case": "row-short",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-class-upper",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/b0bfb25d5228eeb89feb75404c3e21ad605df43d",
+          "step": "site"
+        },
+        {
+          "case": "row-class-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-classes",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/6004d8634467122b89f34bab763461176e6f5196",
+          "step": "site"
+        },
+        {
+          "case": "row-classes",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-no-class",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/9f0a1205a5ac750bec9ace3815b55f416bc057a6",
+          "step": "site"
+        },
+        {
+          "case": "row-no-class",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-tbody",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/6e490b7ae24fb24fe7bc566d1579820a4abb3c84",
+          "step": "site"
+        },
+        {
+          "case": "no-tbody",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "thead",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/e24d77f40c3017d2f297614a86d4b437170a173f",
+          "step": "site"
+        },
+        {
+          "case": "thead",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "two-tables",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/68d8f92ceef99d894811633f3029a7c9665bc825",
+          "step": "site"
+        },
+        {
+          "case": "two-tables",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "nested-table",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/c8258af7df9098d994e001070976d2974ebfc589",
+          "step": "site"
+        },
+        {
+          "case": "nested-table",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows-outside-table",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/c421f137a3b070664b42467427a3bf37168bdfb9",
+          "step": "site"
+        },
+        {
+          "case": "rows-outside-table",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "th-cells",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0014"
+        ],
+        [
+          "pin",
+          "dredgr-pin-fake-0014"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "pretome/11a420eba5e61af05218864f13f24bf9103a8255",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "pretome/ec191f7ab1bd6bbbfa6b1e20d0839210872c7ed9",
+          "step": "site"
+        },
+        {
+          "case": "th-cells",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "f2764d223fc790140678b86e1bfd19c86f8d6ce5",
   "groups": [
     {

@@ -1,4 +1,266 @@
 {
+  "cases": [
+    {
+      "name": "modes",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "retroflix/bbacb49932f86b4196e8288240054ec712cb515d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q-season-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Show Film"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-tv-hd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "cat",
+              "5040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-books",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "cat",
+              "7000,3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "limit",
+              "20"
+            ],
+            [
+              "offset",
+              "40"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "retroflix/4801644828bccee7baf9af85bdceccc8735e30fe",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "expired",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "retroflix/e4333b3fca3a31e243b439e0ae27c8d4edef168c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "site": "retroflix/c7294d6fb95cbfd5fb393b60617d081536d15898",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "stored"
+        }
+      ]
+    }
+  ],
   "digest": "632b9da9eb6fe82ff92feb4a006d41df0d05750d",
   "groups": [
     {

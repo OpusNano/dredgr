@@ -1,4 +1,5418 @@
 {
+  "cases": [
+    {
+      "name": "modes-tv",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/896e0880aa78eeefcaefd542a8227abcde170a54",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q-season-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Show Film"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Show Film"
+            ],
+            [
+              "ep",
+              "323"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Show Film"
+            ],
+            [
+              "season",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "q",
+              "Show Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-daily",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Show Film"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "05/12"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "81189"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-0",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Show Film"
+            ],
+            [
+              "season",
+              "0"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-movie",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/4129417187fb8fa4fd81f3d8599c2d1a6d21b102",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-bare",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-short",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "12345"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-tmdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "tmdbid",
+              "278"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "search-imdb",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-cats",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/06dd0cff8303cc322c2d25dacf0e0cb36610aac6",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "cat-movies-hd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "cat",
+              "2040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-mixed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "cat",
+              "2040,5040,3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-other",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "cat",
+              "8000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-unmapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "cat",
+              "3030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "cat",
+              "100008"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-tv-mode",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "cat",
+              "5040"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/1a3213df5a1330bc3948c636cdb6faaa890079fb",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "limit-offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "limit",
+              "20"
+            ],
+            [
+              "offset",
+              "40"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "limit",
+              "500"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "offset",
+              "100"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-odd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "limit",
+              "30"
+            ],
+            [
+              "offset",
+              "45"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-one",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "limit",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-zero",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "limit",
+              "0"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "rss-offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "100"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "terms",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/6b37edcf104ea312550c916d1e3013f8747d12e8",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Film & co +1 \"quoted\""
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  film   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-unicode",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-dots",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some.Film.2019"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "   "
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/b9a1b5b598f5eda2b5e56b3b5342024de152440e",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 5,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "filter",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/bfa1abcffdeb5a2a0d336276b3786a05b7099149",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "alpha",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "alpha"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "alpha-beta",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "alpha beta"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "beta",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "beta"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "three",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "alpha beta gamma"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "common",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "the of an"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "short",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "a b"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-alpha",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "alpha"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-alpha",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "alpha"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-bad",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/d3176eeb86cc9da539851d99946c82a829c54dd8",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "grab-401",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/24d6dcbeff9ee56f4c1eb9c4ee33c60b9252e263",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "expired",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/77c8d14ff3dacbf70a0217116f90b0a5357ce5de",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "before",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/cb22cbdc8f6c87482f1bacc329d94903d80a3fa1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        },
+        {
+          "case": "again",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "other"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e401-always",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/7abdc28a8dacd1b34214b303e8249b2a8ee97c56",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/48113b5dd8fd1eb0126c9f9b420c83ba3989c6ce",
+          "step": "site"
+        },
+        {
+          "case": "refused",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/7abdc28a8dacd1b34214b303e8249b2a8ee97c56",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "kept",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/a6bc5cc9a000a272a6b3ba0e8570bcf0cc0a544a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "site": "speedapp/13529aaec9567d4dc3c6b2cefbea1a11c816cff0",
+          "step": "site"
+        },
+        {
+          "step": "test"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "other"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "stored"
+        }
+      ]
+    },
+    {
+      "name": "test-fails",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/d6428ee494bff2f9735ede875bcff90a9ecd933f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/e4aa52156764cc798bacbc58f000bed8ecd5b558",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        }
+      ]
+    },
+    {
+      "name": "force-fails",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/7f6c70048667acc7bae6678ed3f11c24733d0fc2",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/865ff316282d23b4b2a1676d872f81e012f8cde6",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "speedapp/5e0267736fd34750cfdbf70f1dfe016f2c14e1b5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "email",
+          "  "
+        ],
+        [
+          "password",
+          " "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/5e0267736fd34750cfdbf70f1dfe016f2c14e1b5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-nopass",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          ""
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/5e0267736fd34750cfdbf70f1dfe016f2c14e1b5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "speedapp/5e0267736fd34750cfdbf70f1dfe016f2c14e1b5",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-email-odd",
+      "settings": [
+        [
+          "email",
+          " Odd \"user\"@example.test "
+        ],
+        [
+          "password",
+          "p\\a\"ss é"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/5e0267736fd34750cfdbf70f1dfe016f2c14e1b5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "login-401",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/a7cc67bcb125eea633aab2588e1ba842387cb1b4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "search",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/fc799cf7ff7f371b384e915619abf84eef708255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "other"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-403",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/b049bd24f60274f8fadbd030b59d65811c89642c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "search",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/fc799cf7ff7f371b384e915619abf84eef708255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "other"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-html",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/d86ea837bda97d15355a0e10d3edb4de48a00cae",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "search",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/fc799cf7ff7f371b384e915619abf84eef708255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "other"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-no-token",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/0e1bfef7ae382c22d96958d161a79767704662ad",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "search",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/fc799cf7ff7f371b384e915619abf84eef708255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "other"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-null-token",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/e4b8fc7540ae1e9de5fdf50f189dc733ce4d57ec",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "search",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/fc799cf7ff7f371b384e915619abf84eef708255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "other"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-empty-token",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/4890a4e5273b5031c41a3d64bd3586598ca9c3b2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "search",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/fc799cf7ff7f371b384e915619abf84eef708255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "other"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-number-token",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/2ff487671537ada901d9929b6bbffe920f0e1ce8",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "search",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/fc799cf7ff7f371b384e915619abf84eef708255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "other"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-500",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/5d632d37353e540405468c5e6635f1ebb8114c46",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "search",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/fc799cf7ff7f371b384e915619abf84eef708255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "other"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-list",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/8c9fb43c4cec88b8c24b39323fe2b2e009eff41d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "search",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/fc799cf7ff7f371b384e915619abf84eef708255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "other"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-redirect",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/5b04fba2d9a07670073c00a45d8b955e894972f5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "search",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/fc799cf7ff7f371b384e915619abf84eef708255",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "other"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/a593bcde1ffc8acec6d2496fc766d9f23c4a0525",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403-json",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/be5538d84acbb5a032d316ea86977704b1135e89",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/349b4ef9182e75d889dc6d738ef02661d195e5bc",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/35b12bfa06721fa5dc9c13e88672d7ceead3a511",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e400",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/8941c826bab17f67e3c66b2b83f5ec01c95afccf",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html-200",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/d4a75a14ffd45746196aa02e4ec050df56d2aae8",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json-object",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/5b660eb15fc0c385c7168163cbeea4fd5d7af976",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json-empty",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/5cdd36c181c88fab9d94237fdffe86585d0e81a9",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json-bad",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/24e62a95263ec6ebcbd43870917d29981b8a6c37",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json-null",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/e3e985f0e89b59f29d78fac60acf9753c37a98d2",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bom",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/14f6eb99577a65950938441860d7bf1a37951acd",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "comment",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/fd43e43009d35ed7dc8202b3b8c1ce2714a828c1",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "ctype-charset",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/7aa156ccfbdc6b24d8b50f38418eccb721520e08",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "ctype-ld",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/ab737ea877b7d2b7c6ed8d8c77fc550ac2dd04bb",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "ctype-text",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/2a6c4ea13278924db4183e371d10c6f1378210f1",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "ctype-upper",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/28b634eff245e75b2da86dbf68f60d58f5e1ffb3",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-page",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/9e47d35770e54d72669c2ee4341a8db7cb85c0c6",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "list-of-lists",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/35f67bc65c2cc1328aee5fe0539e1f9e09be67f5",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "speedapp/bee72aba84feeffcc6e878cfbeb69afdcac0b5d3",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-missing",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/92586390e910452ab09efaee038d6326f0fe0578",
+          "step": "site"
+        },
+        {
+          "case": "name-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-null",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/5b33406ce4474a0502072f42caee6365a96b53d9",
+          "step": "site"
+        },
+        {
+          "case": "name-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-empty",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/83f98ce5543952e326245e039991a6786d8aa723",
+          "step": "site"
+        },
+        {
+          "case": "name-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-request-only",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/db7adbc4a1156c1fe7a4ae8f334c9d5eb28d8239",
+          "step": "site"
+        },
+        {
+          "case": "name-request-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-number",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/514af50a99ad3181da3db6cd65002286038e1f35",
+          "step": "site"
+        },
+        {
+          "case": "name-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-object",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/d17692bb102c6cc66278baa4b0828d9a5e06b1a6",
+          "step": "site"
+        },
+        {
+          "case": "name-object",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-date",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/2d69649e11a8b553ee5f3108315bf12f034a73f6",
+          "step": "site"
+        },
+        {
+          "case": "name-date",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-tabs",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/ec8c8314bd0ec63faa6a126b0cabc5d7f7c6dd31",
+          "step": "site"
+        },
+        {
+          "case": "name-tabs",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-missing",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/8da4af99a4507c5edbfb09f49de5a0e15bf98b13",
+          "step": "site"
+        },
+        {
+          "case": "id-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-null",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/8b418bfe3e44f9060f6b16c4bb56e08c11f88ea5",
+          "step": "site"
+        },
+        {
+          "case": "id-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-text",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/639e584872270b33022b8c24161a9b8b7b1695ff",
+          "step": "site"
+        },
+        {
+          "case": "id-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-float",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/c8b635029a72e02bb84a13eac589ac3a34bf10e9",
+          "step": "site"
+        },
+        {
+          "case": "id-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-big",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/01e8a635a9310ba32f98070ab8a6fd481852a639",
+          "step": "site"
+        },
+        {
+          "case": "id-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-neg",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/7b797042e43fcb3701f19beea240bd0be3006c56",
+          "step": "site"
+        },
+        {
+          "case": "id-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "url-missing",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/a19a12dedcffa2d41befdca1ce694ba94ce6f84d",
+          "step": "site"
+        },
+        {
+          "case": "url-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "url-null",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/9a5f5c1edf3ba319ea22db6c13457ae8b7ef71a6",
+          "step": "site"
+        },
+        {
+          "case": "url-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "url-relative",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/89dfc62697f253997c67f9c37c434182881dd1ea",
+          "step": "site"
+        },
+        {
+          "case": "url-relative",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "url-number",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/336e55274cfc2de839d4911b636868755878ffc0",
+          "step": "site"
+        },
+        {
+          "case": "url-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-missing",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/e8e2516d16d046f8055e4b15e6b753f6564a6393",
+          "step": "site"
+        },
+        {
+          "case": "cat-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-null",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/893a33cb1a9c7261ce0892ff065a4bc90740c192",
+          "step": "site"
+        },
+        {
+          "case": "cat-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-id-null",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/a559204ee62676bd9535ccf07f1e2096a87687c5",
+          "step": "site"
+        },
+        {
+          "case": "cat-id-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-id-text",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/3de6b57aa7b8f73e5ebc24e5e571e01ca15317c0",
+          "step": "site"
+        },
+        {
+          "case": "cat-id-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-number",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/9d4cf57b878ef57328a44aca9ba1c2e64ff33ad1",
+          "step": "site"
+        },
+        {
+          "case": "cat-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-no-id",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/2a5339a4aa0360aec66a99eeadc6844d203bbb81",
+          "step": "site"
+        },
+        {
+          "case": "cat-no-id",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-null",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/802079aa975e56e01a50263704de8ed0d0659766",
+          "step": "site"
+        },
+        {
+          "case": "size-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-missing",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/5edea2967fb0453d62204ab8ba0b533ba035ef0b",
+          "step": "site"
+        },
+        {
+          "case": "size-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/12c49144b6495421276ed4dd3ee67e272c69f978",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-float",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/969e5460dc5900f6b53c1352c80ac42c4ff6a4b7",
+          "step": "site"
+        },
+        {
+          "case": "size-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-neg",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/2b8486ca7674adbda9ea72f38bb7d9bc473033c2",
+          "step": "site"
+        },
+        {
+          "case": "size-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-missing",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/87fd3c362bff7aa410832ec64eab826ca681ee03",
+          "step": "site"
+        },
+        {
+          "case": "created-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-null",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/d74d2bd8c0d248d41419df3fad3b485ef7d6122d",
+          "step": "site"
+        },
+        {
+          "case": "created-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-date",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/45aba96363ab3cb763837ed210e5c7dad095a23d",
+          "step": "site"
+        },
+        {
+          "case": "created-date",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-bad",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/5a5ef9f1c5f5d8d0c68853920fad399d1e59fc83",
+          "step": "site"
+        },
+        {
+          "case": "created-bad",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-number",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/32576e5627d82b401c239aa4afa196be0b68e973",
+          "step": "site"
+        },
+        {
+          "case": "created-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-us",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/62f71e20e0b3951ccec4375d5872e4b0dea0f86b",
+          "step": "site"
+        },
+        {
+          "case": "created-us",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-offset-half",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/23da31953459b742cd1d90d496f3a91b3d9425aa",
+          "step": "site"
+        },
+        {
+          "case": "created-offset-half",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-nanos",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/cffcf23f5fe0c94f34118c8da5b53de51d062d75",
+          "step": "site"
+        },
+        {
+          "case": "created-nanos",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-null",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/93278fa13a12da0839dbc2b838df82e2c610389e",
+          "step": "site"
+        },
+        {
+          "case": "seeders-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-missing",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/cc83654fbe0f970c2f1bc4ef58b0a85045be7102",
+          "step": "site"
+        },
+        {
+          "case": "seeders-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/98382e6f53c8eac66d6e6adf65a7abb18cb0d7a8",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-neg",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/a758cd77afbd2778dd3847c6112a1e2d2a1fb6ec",
+          "step": "site"
+        },
+        {
+          "case": "seeders-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-float",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/21bb28c58341015a28360b16c297bb9bd5aafc17",
+          "step": "site"
+        },
+        {
+          "case": "seeders-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-null",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/568ec6d476318ea70de14881f4562f399496e871",
+          "step": "site"
+        },
+        {
+          "case": "leechers-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "peers-sum",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/1700e82a3cd478214390b9291149e20bcbd1a322",
+          "step": "site"
+        },
+        {
+          "case": "peers-sum",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-null",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/5d36fff4c374e5bb3ae7e5f5b9695f733bd86032",
+          "step": "site"
+        },
+        {
+          "case": "grabs-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-big",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/c2aef5c8241c9d1fcdb7ae29586f5cc10eac62c6",
+          "step": "site"
+        },
+        {
+          "case": "grabs-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "dvf-null",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/ee085706207978693285614a5d2f79f9986da476",
+          "step": "site"
+        },
+        {
+          "case": "dvf-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "dvf-missing",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/c04831de2498743d28c7540e4815ab95d5d8f81a",
+          "step": "site"
+        },
+        {
+          "case": "dvf-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "dvf-text",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/9132e95a0c16c7a4ec848df9363a90af9dfee114",
+          "step": "site"
+        },
+        {
+          "case": "dvf-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "dvf-big",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/55de2284041eb38baf156701391a01e7bd60c631",
+          "step": "site"
+        },
+        {
+          "case": "dvf-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "uvf-null",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/72cb7b23c8093a521ab1a6166973b2fda2ccc5b1",
+          "step": "site"
+        },
+        {
+          "case": "uvf-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-number",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/a92763a0f3ca41302708ff8d1476a0a061a44423",
+          "step": "site"
+        },
+        {
+          "case": "imdb-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-url",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/6bbc5a165412d7b49872124393029fb29c4eec99",
+          "step": "site"
+        },
+        {
+          "case": "imdb-url",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-spaces",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/6d7b43253943359337702b66a2bbe3348895cf6f",
+          "step": "site"
+        },
+        {
+          "case": "imdb-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "poster-number",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/9519bed374c50b15b8b847a8603a86b97037bcdd",
+          "step": "site"
+        },
+        {
+          "case": "poster-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "desc-number",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/2293d589cdee2cc3e74d0ce49a4ffb9fcf8bc64f",
+          "step": "site"
+        },
+        {
+          "case": "desc-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tags-null",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/52706d78a090153487082e431cfa2fa880152c8e",
+          "step": "site"
+        },
+        {
+          "case": "tags-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tags-bad",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/ea91c5827e9539e62855e18770c573a5607565bc",
+          "step": "site"
+        },
+        {
+          "case": "tags-bad",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "uploader-null",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/11e467ec3fa96e6c8a757d66f4f816e5cf5d67d4",
+          "step": "site"
+        },
+        {
+          "case": "uploader-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "season-text",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/7134f968e88a69c5dcd09d821dfef738f9ee359d",
+          "step": "site"
+        },
+        {
+          "case": "season-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "key-case",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/5150ec02ecf1093186ef7f0b731ffa6ab5d2d009",
+          "step": "site"
+        },
+        {
+          "case": "key-case",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "extra-field",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/00d66d9ae81ea4f8adfbae7a579a7b144e3f6ef2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "speedapp/ccf68669ec4ff4b6f1606d83111f3ada9e252242",
+          "step": "site"
+        },
+        {
+          "case": "extra-field",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "dup-row",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/34a80e8b3a3e9c3ea8f95f35a6e5d04c1357c060",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "dup-url",
+      "settings": [
+        [
+          "email",
+          "dredgr@example.test"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "speedapp/a0c33b46ea0061c2113b02644e072b1f5f797de2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "302c7f1037cc731cbfca98b57db7a2a1cc26cdd2",
   "groups": [
     {

@@ -15,8 +15,9 @@
 //! site models in `native/<tracker>/<sha1>`, emptied when the tracker is recorded again), with a
 //! digest of its model and table: a tracker whose digest is unchanged is not recorded again
 //! (`NATIVE_FRESH=1` records it anyway). Nothing leaves loopback; the run happens inside the rig
-//! namespace. `--fill-sites` first writes the site models into goldens of unchanged digest
-//! instead, from the tables, without a run ([`fill_sites`]).
+//! namespace. A golden stores the table it was recorded from (`cases`, read back by
+//! [`stored_groups`]); `--fill-cases` writes the table and site models into goldens of
+//! unchanged digest instead, without a run ([`fill_cases`]).
 //!
 //! The second phase: a tracker's clocked groups ([`Tracker::clocked`]), what
 //! follows a failure over time (back-off, `Retry-After`, the next search once it ran out), in a
@@ -310,7 +311,12 @@ pub(crate) const SETTLE: Duration = Duration::from_millis(300);
 /// The digest of a tracker's model and table of one phase: what is sent to Prowlarr and the
 /// mock, with the harness's format and the pinned Prowlarr.
 pub fn digest(t: &Tracker, phase: Phase) -> String {
-    let mut doc = json!({"format": FORMAT, "prowlarr": rig::pin("PROWLARR_VERSION"), "name": t.name, "implementation": t.implementation, "groups": phase.groups(t)});
+    digest_of(t, phase, &phase.groups(t))
+}
+
+/// [`digest`] of the table `groups` (a golden's stored one, [`stored_groups`]).
+pub fn digest_of(t: &Tracker, phase: Phase, groups: &[Group]) -> String {
+    let mut doc = json!({"format": FORMAT, "prowlarr": rig::pin("PROWLARR_VERSION"), "name": t.name, "implementation": t.implementation, "groups": groups});
     if phase == Phase::Clocked {
         doc["phase"] = json!({"clocked": CLOCK_FORMAT});
     }
@@ -401,13 +407,70 @@ pub(crate) fn site_step(bodies: &Path, model: &Value) -> Value {
     json!({"step": "site", "site": keep(bodies, model.to_string().as_bytes())})
 }
 
-/// Fills the site models into the golden `<dir>/<stem>.json` from the case table `groups`
-/// without recording: each site step becomes [`site_step`], nothing else in it changes.
+/// A case table as its golden stores it (`cases`): the groups as they serialize, each site
+/// model kept as a body ([`site_step`]).
+pub(crate) fn cases_doc(groups: &[Group], bodies: &Path) -> Value {
+    let mut cases = serde_json::to_value(groups).expect("a table serializes");
+    for g in cases.as_array_mut().expect("groups") {
+        for s in g["steps"].as_array_mut().expect("steps").iter_mut().filter(|s| s["step"] == "site") {
+            *s = site_step(bodies, &s["site"]);
+        }
+    }
+    cases
+}
+
+/// The case table stored in the golden `<dir>/<stem>.json` ([`cases_doc`]), its site models
+/// read from their files: the table it was recorded from, as its builder gave it.
+///
+/// The table's texts are leaked: a [`Group`]'s are `'static`, and a process reads each
+/// golden's table once.
+///
+/// # Panics
+/// When the golden or a model is missing, or its `cases` is not a table.
+pub fn stored_groups(dir: &Path, stem: &str) -> Vec<Group> {
+    let path = dir.join(format!("{stem}.json"));
+    let doc: Value =
+        serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display())))
+            .expect("golden JSON");
+    let leak = |v: &Value| -> &'static str { Box::leak(v.as_str().expect("a table's text").into()) };
+    let list = |v: &Value| v.as_array().cloned().unwrap_or_else(|| panic!("{stem}: not a list: {v}"));
+    let step = |s: &Value| match s["step"].as_str().unwrap_or("") {
+        "site" => {
+            let file = dir.join(s["site"].as_str().expect("the model's file"));
+            Step::Site { site: serde_json::from_slice(&std::fs::read(&file).expect("site model")).expect("model JSON") }
+        }
+        "add" => Step::Add { force: s["force"].as_bool().expect("force") },
+        "retry" => Step::Retry,
+        "force_if_refused" => Step::ForceIfRefused,
+        "test" => Step::Test,
+        "search" => Step::Search {
+            case: leak(&s["case"]),
+            params: list(&s["params"]).iter().map(|kv| (leak(&kv[0]), leak(&kv[1]))).collect(),
+        },
+        "caps" => Step::Caps,
+        "stored" => Step::Stored,
+        "grab" => Step::Grab { item: s["item"].as_u64().expect("item") as usize },
+        "past" => Step::Past,
+        other => panic!("{stem}: a stored step {other:?}"),
+    };
+    list(&doc["cases"])
+        .iter()
+        .map(|g| Group {
+            name: leak(&g["name"]),
+            settings: list(&g["settings"]).iter().map(|kv| (leak(&kv[0]), kv[1].clone())).collect(),
+            steps: list(&g["steps"]).iter().map(step).collect(),
+        })
+        .collect()
+}
+
+/// Fills the golden `<dir>/<stem>.json` recorded from the case table `groups` without
+/// recording again: each site step becomes [`site_step`] and the table is stored
+/// ([`cases_doc`]); nothing else in it changes.
 ///
 /// # Panics
 /// When the golden's digest is not `digest` (its table changed since: it is recorded again
 /// instead), or its groups are not the table's.
-pub(crate) fn fill_sites(dir: &Path, stem: &str, digest: &str, groups: &[Group]) {
+pub(crate) fn fill_cases(dir: &Path, stem: &str, digest: &str, groups: &[Group]) {
     let path = dir.join(format!("{stem}.json"));
     let mut doc: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("golden")).expect("golden JSON");
     assert_eq!(doc["digest"], digest, "{stem}: the golden is of another table: record it again");
@@ -426,6 +489,7 @@ pub(crate) fn fill_sites(dir: &Path, stem: &str, digest: &str, groups: &[Group])
             }
         }
     }
+    doc["cases"] = cases_doc(groups, &bodies);
     std::fs::write(&path, serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write golden");
 }
 
@@ -712,15 +776,20 @@ fn record_group(
     json!({"name": group.name, "host": host, "base": base, "settings": group.settings.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(), "steps": steps})
 }
 
+/// The pinned Prowlarr's native goldens: `verify/golden/prowlarr-<version>/native`.
+pub fn golden_dir() -> std::path::PathBuf {
+    rig::root().join(format!("verify/golden/prowlarr-{}/native", rig::pin("PROWLARR_VERSION")))
+}
+
 pub fn run() -> bool {
     let mut asked: Vec<String> = std::env::args().skip(3).collect();
-    let fill = asked.first().is_some_and(|a| a == "--fill-sites");
+    let fill = asked.first().is_some_and(|a| a == "--fill-cases");
     if fill {
         asked.remove(0);
     }
     let fresh = std::env::var_os("NATIVE_FRESH").is_some_and(|v| v == "1");
     let version = rig::pin("PROWLARR_VERSION");
-    let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/native"));
+    let dir = golden_dir();
     for a in &asked {
         assert!(
             recorded().any(|t| t.name == a),
@@ -733,7 +802,7 @@ pub fn run() -> bool {
             for phase in [Phase::Cases, Phase::Clocked] {
                 let groups = phase.groups(t);
                 if !groups.is_empty() {
-                    fill_sites(&dir, &phase.stem(t), &digest(t, phase), &groups);
+                    fill_cases(&dir, &phase.stem(t), &digest(t, phase), &groups);
                 }
             }
         }
@@ -910,7 +979,7 @@ fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
                 .collect();
             println!("{}/{:<12} {}", t.name, g["name"].as_str().unwrap_or(""), line.join(" "));
         }
-        let mut doc = json!({"prowlarr": version, "tracker": t.name, "implementation": t.implementation, "digest": digest(t, phase), "schema": item, "stored_settings": stored_settings(&data, t.implementation), "groups": groups});
+        let mut doc = json!({"prowlarr": version, "tracker": t.name, "implementation": t.implementation, "digest": digest(t, phase), "schema": item, "stored_settings": stored_settings(&data, t.implementation), "groups": groups, "cases": cases_doc(&phase.groups(t), &dir.join(phase.stem(t)))});
         if let Some(clock) = &clock {
             doc["clock_offset_s"] = json!(clock.offset());
         }
@@ -944,6 +1013,27 @@ fn par_map_apart<T: Sync, R: Send>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every golden's stored table, read back, serializes byte for byte as its builder's table,
+    /// for both phases and for the Jackett goldens.
+    #[test]
+    fn stored_tables_are_the_builders() {
+        let json = |g: &[Group]| serde_json::to_string(g).expect("a table serializes");
+        for t in recorded() {
+            for phase in [Phase::Cases, Phase::Clocked] {
+                let built = phase.groups(t);
+                if !built.is_empty() {
+                    let stored = stored_groups(&golden_dir(), &phase.stem(t));
+                    assert!(json(&stored) == json(&built), "{}: the stored table is not the builder's", phase.stem(t));
+                }
+            }
+        }
+        for r in crate::compare_jackett::REFERENCES {
+            let stored = stored_groups(&crate::compare_jackett::golden_dir(), r.tracker);
+            let built = Phase::Cases.groups(crate::compare_jackett::tracker(r));
+            assert!(json(&stored) == json(&built), "jackett {}: the stored table is not the builder's", r.tracker);
+        }
+    }
 
     #[test]
     fn items_apart_run_alone_after_the_rest() {

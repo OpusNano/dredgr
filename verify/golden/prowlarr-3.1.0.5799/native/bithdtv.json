@@ -1,4 +1,5377 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-dots",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some.Film.2020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-punct",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film (2020) [x] a_b c-d e,f g!h #1 $2 'q' \"r\" *s+ t/u ~v @w"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 a’b–c 100% 日本"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "only-punct",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              " -._ "
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-date",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2026"
+            ],
+            [
+              "ep",
+              "11/28"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "season",
+              "3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-dots",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some.Show.US"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb-bare",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "320037"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb-long",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt12345678"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "71998"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb-bad",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "ttabc"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-d",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q-dots",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some.Film (2020)"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-year",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ],
+            [
+              "year",
+              "2020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-tmdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "tmdbid",
+              "278"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-e",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "music-rss",
+          "params": [
+            [
+              "t",
+              "music"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-q",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-artist",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "artist",
+              "Some Artist"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-q",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Book"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-author",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "author",
+              "Some Author"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "search-imdb",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-a",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/e887f4448a4aa16bab9c75f66288a33d3aaf68f7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-bluray",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2050"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-hd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-hd",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "cat",
+              "5040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "anime",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-b",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/e887f4448a4aa16bab9c75f66288a33d3aaf68f7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "doc",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5080"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "sport",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5060"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "lossless",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-video",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "xxx",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "6000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "xxx-child",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "6010"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-c",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/e887f4448a4aa16bab9c75f66288a33d3aaf68f7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "other",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "8000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100010"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-two",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100010,100012"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100099"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "unmapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "part-mapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7020,3040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-and-parent",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100002,2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-cat",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ],
+            [
+              "cat",
+              "2050"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/9368ab6b55d99fdeb9bf9ac4de49a7194f23cb55",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "page-2",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "50"
+            ],
+            [
+              "limit",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-10",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "10"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/e887f4448a4aa16bab9c75f66288a33d3aaf68f7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "cookie-spaces",
+      "settings": [
+        [
+          "cookie",
+          "  uid=4321 ;  pass=dredgr-pass-fake-0000-0009 ; "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "cookie-one",
+      "settings": [
+        [
+          "cookie",
+          "pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cookie-attrs",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; path=/; pass=dredgr-pass-fake-0000-0009; domain=.bit-hdtv.com; expires=Thu, 01 Jan 2030 00:00:00 GMT"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cookie-equals",
+      "settings": [
+        [
+          "cookie",
+          "cf=a=b==; pass=dredgr-pass-fake-0000-0009; x"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cookie-repeat",
+      "settings": [
+        [
+          "cookie",
+          "pass=old; uid=1; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cookie-refused",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/7fd88131ab47bb3db19bcc474dd765f9f6871288",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "cookie-ended",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/7fd88131ab47bb3db19bcc474dd765f9f6871288",
+          "step": "site"
+        },
+        {
+          "case": "ended",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/c7b9c53f2471baa0567280f4b53f329cc097fd41",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "cookie",
+          "  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "grab-403",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/02f9f0f0267dfb568981f59a1b95263da2698a75",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/08eff2ff1abd58c0d9183bb366e01281ff84ed72",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-500",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/7cf931c5bfcd7861e2b7eacf0a4cb92fb589ca35",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-html",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/657f11bd2a5af248a5623bc6aefa77b481842b1e",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-bad",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/e8cf0ab567b2f7f3ef7246bdac3e16074f21269b",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-magnet",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/abde7c79018a32de68d3d5e5fd3c8d04d715c105",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-redirect",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/60d7008ee911bfb0a4559688876c70b4c5443a98",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-login",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/f42fc876c98c02dc5735882d5a9b942b35bebdd7",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e400",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/cc031bfa4e2ad9dd3c51eb10b7cd516d54f46310",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/724c37d8bdb05493015d6d3d078c2cb344a88773",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/f7d1bc64a11190b8cc0e0b11e73c3b049f2158bd",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/da337953cf4c65e1c8d9d1842e6cba6189340454",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/d00e19581dc88588930cfdb7272bfd173ac3ba1d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500-page",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/129e19109d73f201b004fcf4914291f82764c02d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/04778ac9026cd388b856747a85a53f4c5661e4de",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-login",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/f34f0bd0cb016bc6a73a06272c36d3c519bd56f0",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-other",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/9a1af73e6a342c201361ddfd9b21b3580ea6a979",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "logged-out",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/5b57e72d4a6186876fe9e44ea25b136390ccb0b8",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "maintenance",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/10ae624bc0d21332e9136af8df8c90ff404e128b",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-table",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/0270cc53f882dd2bef345bebc2e8e42c89f4ec69",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "header-only",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/c7b9c53f2471baa0567280f4b53f329cc097fd41",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-body",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/085fedb587c2a9eb312c9f93df1455e117ad1796",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/287a75063b8bb7824d7ddb44756bd9ba3f38bccf",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-type",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/abb0456812ab33eeeb3544f9b097ae6dc9d82edf",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "latin1",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/abfba0401e7969809cef6dd60b849d1f77b3c678",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "utf8",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/a50b6e16378372f70312fd8605eea67f129aa4bb",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "utf8-type-latin1",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/89f4f8e25f3fc437ffc42555be7ac908cb1ca49d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-form-and-table",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/73493ea0eb865d0d1617341d9667335f3b50e69e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bg-free",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/1bd9e1d45f1fe8b21ed07eb306a2f32bcce80696",
+          "step": "site"
+        },
+        {
+          "case": "bg-free",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bg-free-double",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/eb0ba715524d1d07adb9b19ce404017d34cefb44",
+          "step": "site"
+        },
+        {
+          "case": "bg-free-double",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bg-double",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/0d59382d0fa49b8433e8fbd9a0424e097505bbd0",
+          "step": "site"
+        },
+        {
+          "case": "bg-double",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bg-lower",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/501cfdd6f2dc5e449d681badf4eb5bac9bc0592a",
+          "step": "site"
+        },
+        {
+          "case": "bg-lower",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bg-spaces",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/8f392f8ad9e6f873c42af6c1cf4f52c401d24933",
+          "step": "site"
+        },
+        {
+          "case": "bg-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bg-other",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/36cedca74786ee37d6a91c45b5edda9ecf09d186",
+          "step": "site"
+        },
+        {
+          "case": "bg-other",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-none",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/f42d76c03d2bc896def02897040f5f8b9b0104c7",
+          "step": "site"
+        },
+        {
+          "case": "cat-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-text-only",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/40044f579cd2ec3f829b019c6d83aacf7af606ca",
+          "step": "site"
+        },
+        {
+          "case": "cat-text-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-unknown",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/9817438ab59970d66c6c3cdd78c69d813e228446",
+          "step": "site"
+        },
+        {
+          "case": "cat-unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-no-query",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/57074bdaafbd710e287f99b7a3fdf0a6d37df0df",
+          "step": "site"
+        },
+        {
+          "case": "cat-no-query",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-no-href",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/9966f4319e84530ea177cd0430536d638aab9890",
+          "step": "site"
+        },
+        {
+          "case": "cat-no-href",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-span",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/777208a564d7639a0cd38bfd64e7a3fc1fce3eaa",
+          "step": "site"
+        },
+        {
+          "case": "cat-span",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-text",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/6183e2e3a36d8f56192a79d3a9cec86b0f19ec63",
+          "step": "site"
+        },
+        {
+          "case": "cat-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-second-arg",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/19ccc9250959d9a834fdbcb50c478becbe73d111",
+          "step": "site"
+        },
+        {
+          "case": "cat-second-arg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-absolute",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/0dc9f4f948604314576ecd982055abc91e7ecba5",
+          "step": "site"
+        },
+        {
+          "case": "cat-absolute",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-rooted",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/1e39c5d29ecccecf64a9cfe48ac6d78a447c63c3",
+          "step": "site"
+        },
+        {
+          "case": "cat-rooted",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-xxx",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/a695a9b7f234495829bf441e1148ff087e088cea",
+          "step": "site"
+        },
+        {
+          "case": "cat-xxx",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-other",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/fb07dfc0e7adddcc98674c30b1ac6a199d7a725f",
+          "step": "site"
+        },
+        {
+          "case": "cat-other",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-entities",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/2cfacc6ed661759bd160291e7c9a9c06a2860e98",
+          "step": "site"
+        },
+        {
+          "case": "title-entities",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-spaces",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/33a9615c1646098de0c0f95a4fc409a452b8658e",
+          "step": "site"
+        },
+        {
+          "case": "title-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-blank",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/9a22dda9a6d81f6e825dc32ec8310c09bbd84711",
+          "step": "site"
+        },
+        {
+          "case": "title-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-none",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/e353d4997b832b6d0cc0e232ebb690b43f4531a9",
+          "step": "site"
+        },
+        {
+          "case": "title-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-text-differs",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/3916611c8b8da3aa157ab0dd292c726b524a743f",
+          "step": "site"
+        },
+        {
+          "case": "title-text-differs",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-no-link",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/1079b2b3960207b6f26937bbda9d237468210737",
+          "step": "site"
+        },
+        {
+          "case": "title-no-link",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-download-first",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/9b95536ac09892a9a399db5f87bc502114104edb",
+          "step": "site"
+        },
+        {
+          "case": "title-download-first",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-relative",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/75ccf8e5c957708e0f5a28cdbf221a7cd00ad2e7",
+          "step": "site"
+        },
+        {
+          "case": "details-relative",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-rooted",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/8cb3f6552984f3d715192c6111abc00ad7b9de40",
+          "step": "site"
+        },
+        {
+          "case": "details-rooted",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-other-host",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/332db5bc70238b9288db2e638bc1a02069aa2394",
+          "step": "site"
+        },
+        {
+          "case": "details-other-host",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-none",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/3a3589873b033f50c16ede9cf3ad49e378068af5",
+          "step": "site"
+        },
+        {
+          "case": "details-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-none",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/1aa4ff62aa2dd3e8e106407335d104b2e489aebf",
+          "step": "site"
+        },
+        {
+          "case": "download-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-rooted",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/e09fa4334cd5251e6c7f20e7f214bdc62ea41c07",
+          "step": "site"
+        },
+        {
+          "case": "download-rooted",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-absolute",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/617804f08c3ade70fb3f3f94196a63d8b177e78d",
+          "step": "site"
+        },
+        {
+          "case": "download-absolute",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-elsewhere",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/bffe352093ccced24d5f2f6ef6b918b1c6fab781",
+          "step": "site"
+        },
+        {
+          "case": "download-elsewhere",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-case",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/a3fe6c13b2311b6a3839c22d7623621034bb61e5",
+          "step": "site"
+        },
+        {
+          "case": "download-case",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-text",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/c7d4d4e7c12594ee0df9bc80f3585b9cfeb22c15",
+          "step": "site"
+        },
+        {
+          "case": "files-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-big",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/8b15f4ebf0c6bbd799e7eae00428f49416358c4d",
+          "step": "site"
+        },
+        {
+          "case": "files-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-mib",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/d347ed3dd85db7e1cdbc38f58fca76d139237ba7",
+          "step": "site"
+        },
+        {
+          "case": "size-mib",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-tb",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/bdcd8be554cbcc3ece2fba4f7626540cc25164f7",
+          "step": "site"
+        },
+        {
+          "case": "size-tb",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-bytes",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/fe7156e2ea1dafb2d988e561dd8d08071259e20b",
+          "step": "site"
+        },
+        {
+          "case": "size-bytes",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/672a2f1fd52f04e2ba10574c14640ccdef1c2368",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-blank",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/a7e7e6e1fe91402242e343e266266b5ba8ef3133",
+          "step": "site"
+        },
+        {
+          "case": "size-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-space",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/a0b37809bffaa7e90a7867f7ca7a5f6caa8433e7",
+          "step": "site"
+        },
+        {
+          "case": "size-space",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-space",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/b3a8b196118652f2ad9703cffd4aeeb4e49f7669",
+          "step": "site"
+        },
+        {
+          "case": "date-space",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-none",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/0609524a10e285b533433fe81260ce0674edac6a",
+          "step": "site"
+        },
+        {
+          "case": "date-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-no-seconds",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/cec8d48c36578aa019baf552c8d82263aa7578ac",
+          "step": "site"
+        },
+        {
+          "case": "date-no-seconds",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-padded",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/6182c77b626c93d1e4efba31723c27b6ec5f9605",
+          "step": "site"
+        },
+        {
+          "case": "date-padded",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-feb-30",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/d4641aaf6bef245755240a2eea68094eef320c77",
+          "step": "site"
+        },
+        {
+          "case": "date-feb-30",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-hour-24",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/767d76b5250c055950c16918ed28ca496663dce3",
+          "step": "site"
+        },
+        {
+          "case": "date-hour-24",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-dmy",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/07e01fcb0bcf524cb20f77a9cde366e9c6956590",
+          "step": "site"
+        },
+        {
+          "case": "date-dmy",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-nested",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/29914c23e128c3441b88bca32f07d75121fe33c0",
+          "step": "site"
+        },
+        {
+          "case": "date-nested",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/0872d696b1e2a19528dabb83aa96716899739245",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-text",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/23e48728e5e224e26d32bfc36f103620695bb818",
+          "step": "site"
+        },
+        {
+          "case": "leechers-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-text",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/762c4ca33f7e4540ab37bf9a084db8a790aaf65d",
+          "step": "site"
+        },
+        {
+          "case": "grabs-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "counts-commas",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/406a789f9bb9bfdf905cd4ddfeb1c074b04fabda",
+          "step": "site"
+        },
+        {
+          "case": "counts-commas",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "counts-dots",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/5c899c2835af53d111819a1aa438d78f2adee242",
+          "step": "site"
+        },
+        {
+          "case": "counts-dots",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "counts-linked",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/e3a63881364a23e0afa34c0d3b47039c4434ccf1",
+          "step": "site"
+        },
+        {
+          "case": "counts-linked",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-big",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/f9380bb8b6bff5bcde0d61977d16914a567b7ace",
+          "step": "site"
+        },
+        {
+          "case": "seeders-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-neg",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/4f4aa54d6803803642c23e17aac4f0b0952f345f",
+          "step": "site"
+        },
+        {
+          "case": "seeders-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-twice",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/6803d85073af833df8779cfbb01ca7c595f63c2b",
+          "step": "site"
+        },
+        {
+          "case": "row-twice",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-short",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/ea9a126cc1680857a757f34fdd1445cc034d4392",
+          "step": "site"
+        },
+        {
+          "case": "row-short",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-spacer",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/2a1b66434f1080a8e2f3b56303b7113685ab921c",
+          "step": "site"
+        },
+        {
+          "case": "row-spacer",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-header",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/4e3e585e75e328dd9fac7dcee3cf4eb139afb195",
+          "step": "site"
+        },
+        {
+          "case": "no-header",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "thead",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/fd909ccd0e6838d54151404f8c89960e8a5508ba",
+          "step": "site"
+        },
+        {
+          "case": "thead",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "two-tbodies",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/35366b86d76822b9cadb2115f752e1f3ef71b3a5",
+          "step": "site"
+        },
+        {
+          "case": "two-tbodies",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "th-header",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/4b58fc49cfe5d4f522a2849ce7664020f598a4a2",
+          "step": "site"
+        },
+        {
+          "case": "th-header",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "needseed-inside",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/9509f50f9831f1989549017623f99f5b75db51cb",
+          "step": "site"
+        },
+        {
+          "case": "needseed-inside",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "needseed-between",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/2873c00d50b6aad46d51a96f86102f3fab50d5d6",
+          "step": "site"
+        },
+        {
+          "case": "needseed-between",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "needseed-row",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/e97cfe59905b9fd476492394079c57f4364aabb7",
+          "step": "site"
+        },
+        {
+          "case": "needseed-row",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-break",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/6d5270aebbdb809cf55eba70ccbf28d1ee1a76ba",
+          "step": "site"
+        },
+        {
+          "case": "no-break",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "text-break",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/a8280694af282c432415ad1a67f65ae0a8c95bb2",
+          "step": "site"
+        },
+        {
+          "case": "text-break",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "align-upper",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/93188a6e5d134b9e8e250cb7796a5f40a7f6bbdf",
+          "step": "site"
+        },
+        {
+          "case": "align-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "two-forms",
+      "settings": [
+        [
+          "cookie",
+          "uid=4321; pass=dredgr-pass-fake-0000-0009"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "bithdtv/2ad8bddb78d7456bf25b11b456da2e6fd5313579",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "bithdtv/ec56639b4c4484514a9f28c62ac5a4717835eee1",
+          "step": "site"
+        },
+        {
+          "case": "two-forms",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "9fd33320aa6dd46afb36747c245236a57b9bc31e",
   "groups": [
     {

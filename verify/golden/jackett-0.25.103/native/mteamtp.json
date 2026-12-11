@@ -1,4 +1,6183 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100%"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "wide",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "日本 映画"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "111161"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Book"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-d",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-daily",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "11/05"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "season",
+              "3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "71998"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb-bare",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "320037"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-tmdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "tmdbid",
+              "278"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-a",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/b42715952bf79f4f241a8a35f80816b41ca464c1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-hd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "xxx",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "6000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "mixed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2040,6000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-b",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/b42715952bf79f4f241a8a35f80816b41ca464c1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-xxx",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "cat",
+              "6000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-anime",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100419"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "unmapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7010"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-mixed",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "cat",
+              "2040,6000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "limit-offset",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ],
+            [
+              "limit",
+              "20"
+            ],
+            [
+              "offset",
+              "40"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-only",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ],
+            [
+              "offset",
+              "100"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-small",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ],
+            [
+              "limit",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-big",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "limit",
+              "500"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/b42715952bf79f4f241a8a35f80816b41ca464c1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 2,
+          "step": "grab"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "filter",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/b42715952bf79f4f241a8a35f80816b41ca464c1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "none",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "zzz"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "zzz"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "freeleech",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ],
+        [
+          "freeleechOnly",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/b42715952bf79f4f241a8a35f80816b41ca464c1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "key-spaces",
+      "settings": [
+        [
+          "apiKey",
+          " dredgr-apikey-fake-0000-0002 "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "key-wide",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-é&=+ 1"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "test-fails",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/5cb28c74d96b3d3d051a22854d09da7bcaefacf6",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "force-fails",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/5cb28c74d96b3d3d051a22854d09da7bcaefacf6",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/ec5013871314443882d90fb50418a9530ef8f309",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-adult-only",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/1bd052c201bb7272c37a1ec93b4d33a8edbaba92",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "key-revoked",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/5cb28c74d96b3d3d051a22854d09da7bcaefacf6",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "apiKey",
+          "  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "token-html",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/548f6a59f7c10747e9766045aefb8a0abda6cd83",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "token-error",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/b56275bd4679800666703fa079570f75c8626010",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "token-empty",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/1217995ac412f85f2558615574910c4cf6fd90a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "token-spaces",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/7ae8a7e5d2ea93247b1cd6dfa10fa4d8239b0f15",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "token-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/a31bc09992da639c00265d86fceca781486d0678",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "token-object",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/d4c2dd063e53b0ce689063ab2dfc1a3012f0dc84",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "token-relative",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/1ec580cbb49faa6fdc8ebe69d866d0adfcc858f8",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "token-401",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/e632dda4009934b864fa93de8bcc68c924dc370b",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "token-500",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/8e1443af0dfa44090fd8ee2d518a4403ed7ccea2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "token-upper",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/b9cb72fd484a55c9b390329157077e8fc941fe37",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "file-403",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/ee0bebf37bf413630a96b8abd877eff9fe6c27c3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "file-404",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/3dcfbf12baf9aae162df59a4693e5eda500d5db1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "file-500",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/428d3310778f57ce338603e9ac37f2b2f0cd33c4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "file-html",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/7319e89aefc94bcbf919592e24a9a80be0dcf743",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "file-bad",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/c186a5985c8e01a4730c6428f9173e8dfb46564f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "file-magnet",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/e8c78ac29962d7541dfebd75c1ee02ee07c09c30",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "file-redirect",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/b7a19e2540df76cf6d977af3e444a7ff328e9f52",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e400",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/f2a106bd4143a2c09a7b80bcac0004510eec41eb",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e401",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/30c032f9c93aebf76967024013f7d7066a0174b7",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/5d4e1817b655309f139f82d755bd6a8eab85c15c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403-html",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/cbe8d55cc610d790e6acf3592bf34c9efed7149c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/41d373181ed302c84ede2299cde71ac28e18b770",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/d73e221eba2b7e7547dc2bb99502dcbd84e01151",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/7d3f49ebdfc29518a36cbc30ff10750d6245a008",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/f6ceb0c049bcdbc8b60eec8269a18c69012983f8",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/29eaf253486aa6af918d8f3d17bc381c9ca5b202",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "text-plain",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/f7d65e663b973283844fc8d2479c6561dec6b1f8",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-type",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/d811c00a2152b09421cbd9cb580bde1165c8a71d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "charset",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/a2d2c47bab121730e6e84efb05e4afecda634ceb",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "type-upper",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/550d61404afbdac26ef9fc3814649682a97e70c7",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "type-problem",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/398e15fa8b58873c526e449dac3e98ce61320d82",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "notjson",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/cc978adcab815dc01b2ff352e34c6efe2c83dd77",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "message-error",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/a183bb353830d0410c681c5c546201644c61064e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "message-success-lower",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/347bef746b91bc4278aa65d3f591406994b2af3d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "message-empty",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/69574b3e890670a57f0e710552e247477f303132",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "message-spaces",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/7cb1a0391f82fc8051ad9e6edd87229fedc58329",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "message-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/74da2bf73af0cb52f745ee8261a946385750d07f",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "message-none",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/845492aca8fea9544eb554827b8beda303a96099",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "message-error-rows",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/2881e66b9a767336c38d859d66f6281601684475",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "message-error-empty-rows",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/48b61ffac27fcfce99fd520f616bc98810934354",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "data-data-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/e7f01a8326f5722df61ee86a780c22836922888d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "data-error-inner",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/afb116d396efddd5e7dfa43e3c19a4867e793ebb",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "data-list",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/e26198910f2b97d619185d985d277f15f2bed567",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "data-data-object",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/3e16ec82459fc2e2436560e0c1bea824c7abaf2b",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "object",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/fdd2083d533645a25752975379baf00f69636db9",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "list",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/026c1573ee039fbb3cdea4c179af2740ece41ecb",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-body",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/d2076354c61acaea885a1a075afdbbb2a2b2e29d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/7100b904d0a78444fb6ccc984c19091987de322d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "total-zero",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/798da9d7eddcd2603dfa6cdc7917eff00542419b",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "trailing-comma",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/9643ad3899716b1dcac29bfb0b7ef52956a043f9",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "comment",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/6048065d08ad3bd9cd2b27cdf0a6106f1c59ce4e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bom",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/4eaf14090f1e613500ad93f4005504ba46d4c265",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "keys-upper-top",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/699057604b701b587f73acff4c2ee8f93d144614",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "code-error-success",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/0dfef6886190fab75522df20fb13f241cbccb098",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "utf16-escape",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/1f60e391b2d1b9638976f280de313fe923b47ee7",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "adult-fails",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/cf9894a76c803a2dd9b03b359a6ad082ecc143c9",
+          "step": "site"
+        },
+        {
+          "case": "basic",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ],
+            [
+              "cat",
+              "2040,6000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "normal-fails",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/5768ef81af16b75a07ec74d198ac348730417d6b",
+          "step": "site"
+        },
+        {
+          "case": "basic",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ],
+            [
+              "cat",
+              "2040,6000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "adult-error",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/22743d7605ca470dec19cc45bd8fd51bddcee06e",
+          "step": "site"
+        },
+        {
+          "case": "basic",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ],
+            [
+              "cat",
+              "2040,6000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/9c4d3422014a658976d6a079c3cf659ec1371195",
+          "step": "site"
+        },
+        {
+          "case": "id-number",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-padded",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/78caf70eba5dbd664264dac22bc4ccd533f87ffa",
+          "step": "site"
+        },
+        {
+          "case": "id-padded",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-spaces",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/1b483c9871a26a0d8c41d41d96778a32d6656789",
+          "step": "site"
+        },
+        {
+          "case": "id-spaces",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-plus",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/3a5d5fad29ab2de14f42f72437f6ba9a23430f6f",
+          "step": "site"
+        },
+        {
+          "case": "id-plus",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-neg",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/685d9711b84ad6f1b87c842dd4b7ac5d047c1e26",
+          "step": "site"
+        },
+        {
+          "case": "id-neg",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-big",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/e8229b2a559c0fe1fd8d57e3fc44e2033e3fe96d",
+          "step": "site"
+        },
+        {
+          "case": "id-big",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-float",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/4d793f518d810d8b7734574fd51ea7a17e44efbb",
+          "step": "site"
+        },
+        {
+          "case": "id-float",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/6bd09d61e0deab99503d1ab1d69dc5180802a049",
+          "step": "site"
+        },
+        {
+          "case": "id-text",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/f3bc0033dd94b0bce5091acda51b4274650a8544",
+          "step": "site"
+        },
+        {
+          "case": "id-null",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/1680bbd5b8ec992caf350688ba281b3d05f61d7d",
+          "step": "site"
+        },
+        {
+          "case": "id-missing",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/e530fdeb416011117769199ec71bfcece6b2e1d3",
+          "step": "site"
+        },
+        {
+          "case": "name-null",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/b97d0d9ac605f4c8ba4ecdc02a19e480f6c551f5",
+          "step": "site"
+        },
+        {
+          "case": "name-number",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-empty",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/7fe6b3366443ecbaed078d78bcf7e2fad287424f",
+          "step": "site"
+        },
+        {
+          "case": "name-empty",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-blank",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/5aade0f0473b718edc3e16a5d5d65f698777ecae",
+          "step": "site"
+        },
+        {
+          "case": "name-blank",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/d28cfcad76f09b84675a8add12fcff80185927fe",
+          "step": "site"
+        },
+        {
+          "case": "name-missing",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "descr-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/cef14be0373719178d4a79cf45b5e7d71841e012",
+          "step": "site"
+        },
+        {
+          "case": "descr-number",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "descr-missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/1872dad2b75cb0687bbd01fd3fc6cb3cb1804aca",
+          "step": "site"
+        },
+        {
+          "case": "descr-missing",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "descr-html",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/d38747746a7890dd69984581bfc73a6d3a843f37",
+          "step": "site"
+        },
+        {
+          "case": "descr-html",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/6d73147864287f42b75c3b318e72265fde128d26",
+          "step": "site"
+        },
+        {
+          "case": "cat-null",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/21911e58392449a0d05733ac1bbc81d49379924a",
+          "step": "site"
+        },
+        {
+          "case": "cat-number",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-padded",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/0e892dd4a14a3e199ad02f12cc5657690ab2594c",
+          "step": "site"
+        },
+        {
+          "case": "cat-padded",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-empty",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/84dfb4a17a7c4621ba74ddbe9193b87cef941e92",
+          "step": "site"
+        },
+        {
+          "case": "cat-empty",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/bfff1747703cde10eeafbdc84f5937705c099809",
+          "step": "site"
+        },
+        {
+          "case": "cat-missing",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/5c056155fa8f0609fc1c28817e904b8c0d0bd8f3",
+          "step": "site"
+        },
+        {
+          "case": "files-null",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/82f01a0954f978bcf3e67c2bfe67ed64ba9f00de",
+          "step": "site"
+        },
+        {
+          "case": "files-number",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-neg",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/3ca20cf259d5464a040501534222f7771a199a4f",
+          "step": "site"
+        },
+        {
+          "case": "files-neg",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-big",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/86b765f3c71df5c789992e91d87a6eef36b42026",
+          "step": "site"
+        },
+        {
+          "case": "files-big",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/1b1a1202fb1cd1fa214ffdcdbb0db18ba900d323",
+          "step": "site"
+        },
+        {
+          "case": "files-missing",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/3e9f8ea28cead8478e5cfd89eb720497dd2682c7",
+          "step": "site"
+        },
+        {
+          "case": "size-number",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-neg",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/472c264f250f26e68af85cf41dce741bddfbe816",
+          "step": "site"
+        },
+        {
+          "case": "size-neg",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-float",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/0f503136e293aba08a1e68e4b074425d44e0f800",
+          "step": "site"
+        },
+        {
+          "case": "size-float",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-big",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/817e78e059f4d69b0e7b439a7ed62d6573947a11",
+          "step": "site"
+        },
+        {
+          "case": "size-big",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-spaces",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/f3f47bf725fa92ea0de1265fe431812e2b0fedbf",
+          "step": "site"
+        },
+        {
+          "case": "size-spaces",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/3f8560d7c13cd02a67ffd1d542208c459f6c1159",
+          "step": "site"
+        },
+        {
+          "case": "size-null",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "status-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/5449e169d3acbd8a2d6dc623820ce05a55393989",
+          "step": "site"
+        },
+        {
+          "case": "status-null",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "status-missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/cd0c0c8c21fb00adc8487f95e8b4c9fc2a6ad09d",
+          "step": "site"
+        },
+        {
+          "case": "status-missing",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "discount-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/20c04a704ed298d1abecf1006d86b73d8d6bb935",
+          "step": "site"
+        },
+        {
+          "case": "discount-null",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "discount-missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/1146e592913b99e984760f36daee4fd3f6fab94f",
+          "step": "site"
+        },
+        {
+          "case": "discount-missing",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "discount-spaces",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/1cee5f8d2cd54e309670067e9bde9f996a9d0ea5",
+          "step": "site"
+        },
+        {
+          "case": "discount-spaces",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "times-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/9397ee1b610ae58eda6fd406e447f4688d14a38a",
+          "step": "site"
+        },
+        {
+          "case": "times-null",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "times-neg",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/87558c494c8c4d7508888c6aa15caad415cbb57a",
+          "step": "site"
+        },
+        {
+          "case": "times-neg",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "times-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/865fd1e30dada4ed9392c4996a8c3e40efb96446",
+          "step": "site"
+        },
+        {
+          "case": "times-number",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/0a33a2959827f52c7e4a030cb41143a41fa91b8b",
+          "step": "site"
+        },
+        {
+          "case": "seeders-null",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-neg",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/757381768df5bce0f192433357e9a583f5e14237",
+          "step": "site"
+        },
+        {
+          "case": "seeders-neg",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/a7a3ed49f8bbda6887daf07080c2c7896ac95df9",
+          "step": "site"
+        },
+        {
+          "case": "seeders-number",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-big",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/58a084568b3e7dc3d333cd8de37ceaa0c268874c",
+          "step": "site"
+        },
+        {
+          "case": "seeders-big",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/6da720c13de2d79bf7c64d6f9b6be3bb1c9386f6",
+          "step": "site"
+        },
+        {
+          "case": "leechers-null",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-sum",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/b4310261430af75ba416d153ac90ee13655eb062",
+          "step": "site"
+        },
+        {
+          "case": "leechers-sum",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/b3fa0f2bdd1990bf253a7c9f3181ae619a8b5894",
+          "step": "site"
+        },
+        {
+          "case": "leechers-missing",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/dfbcd3060581cf2dddaa1ac902da9673403f660a",
+          "step": "site"
+        },
+        {
+          "case": "date-null",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/b365d15f58cfa75a0fbc0c429df64ca183338649",
+          "step": "site"
+        },
+        {
+          "case": "date-missing",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-iso",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/6e07d24951cb03c69e4fa0e3198e40874879e016",
+          "step": "site"
+        },
+        {
+          "case": "date-iso",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-z",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/a9f535aa233e31e98291998102e04c2bd929da96",
+          "step": "site"
+        },
+        {
+          "case": "date-z",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-fraction",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/7ceac1615db4c653129243a67858594c960506e2",
+          "step": "site"
+        },
+        {
+          "case": "date-fraction",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-short",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/e36bf10a35b8c79462f4d211be68448c5d36b674",
+          "step": "site"
+        },
+        {
+          "case": "date-short",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-digits",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/9a130f6b05f80e18821d9e023dfaa4c2961ef66e",
+          "step": "site"
+        },
+        {
+          "case": "date-digits",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-spaces",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/76f4c631033b3ab275cc4135ee7d77f775d72db5",
+          "step": "site"
+        },
+        {
+          "case": "date-spaces",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/488e273777b9c8adbf82e186e3833a925ea5cb86",
+          "step": "site"
+        },
+        {
+          "case": "date-text",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/b841425170dd6aab818947d3563030008fd60cd2",
+          "step": "site"
+        },
+        {
+          "case": "date-number",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-offset",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/f14f5537852397df3753cc661799438cdc5c52f9",
+          "step": "site"
+        },
+        {
+          "case": "date-offset",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "extra-object",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/d7578d6243b9df6ae010bd2e62582e5fc424c6ee",
+          "step": "site"
+        },
+        {
+          "case": "extra-object",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "keys-upper",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/6af40bff6017eb58f31cdd7e29fca5e29ae47eab",
+          "step": "site"
+        },
+        {
+          "case": "keys-upper",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "key-twice",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/7a9866067044765db58a9052dd9c9d8b6730939e",
+          "step": "site"
+        },
+        {
+          "case": "key-twice",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "status-keys-upper",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0002"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mteamtp/6257805583b9fdc21af5812733ad05c5be8a7ef7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mteamtp/f2e828fa26aa7080bb0188afe7959522607087d5",
+          "step": "site"
+        },
+        {
+          "case": "status-keys-upper",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "40ecf4aea388a06abf5e702fa6dd71b37affc622",
   "groups": [
     {

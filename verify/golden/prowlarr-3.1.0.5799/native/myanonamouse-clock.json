@@ -1,4 +1,564 @@
 {
+  "cases": [
+    {
+      "name": "c-logged-out",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse-clock/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse-clock/61a758f27796dd85f48ecc91131271dd787f8b33",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "myanonamouse-clock/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse-clock/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse-clock/2bf8797a1712e6d8e0f2f691236d7df05c379cd3",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "myanonamouse-clock/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-after",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse-clock/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse-clock/0c18f7cf7377b07b6e862d6f783542fbb198606f",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "myanonamouse-clock/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-503",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse-clock/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse-clock/ee24a40cce04c285f1df78b37619dbde6304e907",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "myanonamouse-clock/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-html",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse-clock/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse-clock/23d53cc05b94d4936d645a1da3f76ba864de0748",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "myanonamouse-clock/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-row-bad",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse-clock/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse-clock/548b0202f534fcde14e71e6f329c453d3d1be9db",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "myanonamouse-clock/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "clock_offset_s": 226800,
   "digest": "54d720cb03715751aa74b49c6b5061c89544e7a5",
   "groups": [

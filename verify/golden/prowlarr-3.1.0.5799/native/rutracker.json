@@ -1,4 +1,5476 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100% (x) [y]"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-cyrillic",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Во все тяжкие"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "q-yo",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Ёлки ёж"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-other-cyrillic",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Україна їжак ґ"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-underscore",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "snake_case-name.2020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-punct-ends",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "!Show!"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-digits",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "1917 ١٢"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-dashes",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Re—Zero – Starting"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ],
+            [
+              "season",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ],
+            [
+              "season",
+              "2"
+            ],
+            [
+              "ep",
+              "5"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ],
+            [
+              "ep",
+              "5"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "season",
+              "3"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-d",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-daily",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Show"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "11/05"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season0",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Show"
+            ],
+            [
+              "season",
+              "0"
+            ],
+            [
+              "ep",
+              "3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0903747"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Inception (2010)"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt1375666"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-e",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Verdi Aida"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-artist",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "artist",
+              "Verdi"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Война и мир"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-author",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "author",
+              "Толстой"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ],
+            [
+              "offset",
+              "100"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ],
+            [
+              "limit",
+              "1"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-a",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/2ec408a07195277047a45034d147b4ec89777a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "anime",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Naruto"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Dune"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ],
+            [
+              "cat",
+              "100189"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "two",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "100189,2045"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/2ec408a07195277047a45034d147b4ec89777a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Verdi"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "none-mapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "6000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "999999"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-all",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/2ec408a07195277047a45034d147b4ec89777a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 3,
+          "step": "grab"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tags",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/2373eeceac8104cd81856d157443209c997de001",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "russian-letters",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ],
+        [
+          "russianLetters",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/2ec408a07195277047a45034d147b4ec89777a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tags-russian-letters",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ],
+        [
+          "russianLetters",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/2373eeceac8104cd81856d157443209c997de001",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-rus",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ],
+        [
+          "addRussianToTitle",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/2ec408a07195277047a45034d147b4ec89777a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tags-add-rus",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ],
+        [
+          "addRussianToTitle",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/2373eeceac8104cd81856d157443209c997de001",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "move-first",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ],
+        [
+          "moveFirstTagsToEndOfReleaseTitle",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/2ec408a07195277047a45034d147b4ec89777a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tags-move-first",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ],
+        [
+          "moveFirstTagsToEndOfReleaseTitle",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/2373eeceac8104cd81856d157443209c997de001",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "move-all",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ],
+        [
+          "moveAllTagsToEndOfReleaseTitle",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/2ec408a07195277047a45034d147b4ec89777a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tags-move-all",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ],
+        [
+          "moveAllTagsToEndOfReleaseTitle",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/2373eeceac8104cd81856d157443209c997de001",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "move-both",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ],
+        [
+          "moveFirstTagsToEndOfReleaseTitle",
+          true
+        ],
+        [
+          "moveAllTagsToEndOfReleaseTitle",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/2ec408a07195277047a45034d147b4ec89777a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tags-move-both",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ],
+        [
+          "moveFirstTagsToEndOfReleaseTitle",
+          true
+        ],
+        [
+          "moveAllTagsToEndOfReleaseTitle",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/2373eeceac8104cd81856d157443209c997de001",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "all-on",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ],
+        [
+          "russianLetters",
+          true
+        ],
+        [
+          "addRussianToTitle",
+          true
+        ],
+        [
+          "moveFirstTagsToEndOfReleaseTitle",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/2ec408a07195277047a45034d147b4ec89777a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tags-all-on",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ],
+        [
+          "russianLetters",
+          true
+        ],
+        [
+          "addRussianToTitle",
+          true
+        ],
+        [
+          "moveFirstTagsToEndOfReleaseTitle",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/2373eeceac8104cd81856d157443209c997de001",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "magnet",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ],
+        [
+          "useMagnetLinks",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "magnet-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ],
+        [
+          "useMagnetLinks",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/e6f89bd3a81e0365ab435918ec3743ec1cab2e81",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "magnet-outside",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ],
+        [
+          "useMagnetLinks",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/03962588e306cccde601609e0b8ac8d843d0772d",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "magnet-other-href",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ],
+        [
+          "useMagnetLinks",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/753eed79cf08952766b248b6d4955f89dc143c55",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "magnet-404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ],
+        [
+          "useMagnetLinks",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/e0a418b3276d100e7ed70e109662b5d83ad8c445",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "magnet-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ],
+        [
+          "useMagnetLinks",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/90f7132e5ae76ee8231b8c00a22facbc28b7fb3e",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/cdd1a1a155474d908aec49cba8fe387e54605e23",
+          "step": "site"
+        },
+        {
+          "case": "renewed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "login-grab",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/cdd1a1a155474d908aec49cba8fe387e54605e23",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "login-200",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/c059b9d03ae0a7fc44ac0d84c4659e1da094510b",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-wrong",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/f03f0159ee77f7ea095906fc327338b7cc19d2b3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "site": "rutracker/2ba0807850cf9526688023d88eef10b20f42d682",
+          "step": "site"
+        },
+        {
+          "case": "refused",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "login-wrong-force",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/f03f0159ee77f7ea095906fc327338b7cc19d2b3",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/a8ce89116e731540d1ccb4fdd1a33c4d880348e7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "creds-cyrillic",
+      "settings": [
+        [
+          "username",
+          "Пользователь Ё"
+        ],
+        [
+          "password",
+          "пароль&=+ %"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/6687ff7a363036aa9997e3f552f060acaa4e58c0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-user-only",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "username",
+          "  "
+        ],
+        [
+          "password",
+          "  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "login-msg-main",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/666740a5e7168d18d5f63974c8f3ac06fe445900",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-captcha",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/f9e4fca06dbef76ef98c631ad38945ac38b795b6",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-no-message",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/250d37ab747678978ead14ced8c4f2326744f44a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-message-spaces",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/1cf8c28766ede13f813be1e76ac658d15d7726c6",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/57a1e1ee3794d57faeaf69256bc08b340f4ccfb2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/72d7f7c513a8fbbeb9c954cd17b41c34b5064e04",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/936ede775383d29037ac58e9c822274e1996756c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-no-cookie",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/7b8e133fc8f640ded56f2ed9ab012e5ce8a8f34a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-to-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/ed0f8d7fcb3fb95eac29a523d4789a9c3828b02f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-marker-elsewhere",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/53d218bc08fb98a5124ac9b5f3e7d1727eb499b1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/e88701d8163132dd79152bbfe01efc14756d158f",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/0326b15396e554fefb351ebba382fc4212ff5f1f",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-html",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/f7447b010f9172ad76eeb3f097889ce832084f18",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-bad",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/4e6e8dc36e370188aadc644ef73d9481828a3ac4",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-magnet",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/3b1dc5092b7ebef0b4c2990d89069dad2873d494",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-redirect",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/f79a57afe8efd3855f69583256c053f55583c8fa",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-to-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/c738cfed7ab527f4f41163c0aec9ea891878b643",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e400",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/181174a8b44e17ccb5a4b4a0a3c8432277a89166",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/ebde8fe3acc67924d54e4ccfc2ee6d581eca037a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403-logged",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/98a10d35194901a185a49cf1a969ead22dd008a8",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/abe5b68bb5f19230fbb0a842b5b6668638bc555c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/35477d8b04c465d522a1cb7ec99f4648186a7eb5",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/57e341af5ceb59df7915562615222a05bb9c2e42",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500-logged",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/b5e7524aea03793bb1d7d75fa47996d28d5b9d30",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/1e56f87adaa9cc2db382f03a5b8ed43bee5a3e49",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "guest",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/9e6cb3ee4483bdbf32393d1003f5c85e69aaf616",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "to-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/227a06afb78c558e08337b5ef94a89797e0bef0d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "to-elsewhere",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/091867240a093f59c73068e5c74eb65f5963fa8a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "to-elsewhere-logged",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/7340cdfadaa4606e48081af8ea83b19c943ebe4c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-results",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/a8ce89116e731540d1ccb4fdd1a33c4d880348e7",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-table",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/5c3c416be1716a1d6b84fd33f6f0ddae581b95cf",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-body",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/136a702e612f73548313bdf63efd181e14ffb682",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/6fece32a59a02a6af8a430aa4fa707353b568363",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-charset",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/7481f3fe2e7b6e4185cfff8b8fe1ff131c8c56c4",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "utf8-page",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/7741b6d9df94076f5f43e23b409888b617c71f39",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-dl",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/b3ce255ba9d763c3188bd48adff87ba0f9227e43",
+          "step": "site"
+        },
+        {
+          "case": "no-dl",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "dl-other-class",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/183fd1ba3b27fdf1edc0fdd63d5ccf6899914b13",
+          "step": "site"
+        },
+        {
+          "case": "dl-other-class",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-title-link",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/ff1609f0a3b696725cb03d98fc5a3a112cf54abc",
+          "step": "site"
+        },
+        {
+          "case": "no-title-link",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/097c22226d914995c0e776d11f1478d5348972ef",
+          "step": "site"
+        },
+        {
+          "case": "title-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-only-trimmed",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/7cc9ccba80cd40a3dd07e8988889f6a30353d90c",
+          "step": "site"
+        },
+        {
+          "case": "title-only-trimmed",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-no-href",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/228445686a7cbb72d70f7bfe608d9fa272de45e2",
+          "step": "site"
+        },
+        {
+          "case": "title-no-href",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-abs-href",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/3e571877c50e7b825e43912868eb6422f9cdf4db",
+          "step": "site"
+        },
+        {
+          "case": "title-abs-href",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "forum-unknown",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/853a02e97e4c1e37a47c4afa80bcf7c0bee7ea56",
+          "step": "site"
+        },
+        {
+          "case": "forum-unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "forum-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/6a77a440aeb5b70d6fabe2c925c28742f8784193",
+          "step": "site"
+        },
+        {
+          "case": "forum-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "forum-no-href",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/c91db73683651d2c3cbd7ea5076b0f9c9f936013",
+          "step": "site"
+        },
+        {
+          "case": "forum-no-href",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "forum-no-f",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/2509a4c5de3e6b4390b8358b47b5962480a766e4",
+          "step": "site"
+        },
+        {
+          "case": "forum-no-f",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "forum-second-f",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/5dfa750ba687fda0aa9e1493d161a1d0e14a8e59",
+          "step": "site"
+        },
+        {
+          "case": "forum-second-f",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "forum-no-cell",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/9c2cc51291eac51230f7e6716230564ae039fa84",
+          "step": "site"
+        },
+        {
+          "case": "forum-no-cell",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/95cc88f68a50dfc293a43f9efb519a0947d755ef",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/9c4b6570a410833e7cbee9f5649ea9b6f78e6b2b",
+          "step": "site"
+        },
+        {
+          "case": "size-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-no-attr",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/1789dce44d1dd8fabbfa427cae6691e03f016d89",
+          "step": "site"
+        },
+        {
+          "case": "size-no-attr",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-negative",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/4ccaec782e50b0b636b4fe12727220104dc159bf",
+          "step": "site"
+        },
+        {
+          "case": "size-negative",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-days",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/640a251cb5366567b1514441538aa23683885c5f",
+          "step": "site"
+        },
+        {
+          "case": "seeders-days",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-no-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/c7b7e433de73deefafc5aae40baa8d1872b38bdf",
+          "step": "site"
+        },
+        {
+          "case": "seeders-no-b",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-empty-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/72a221c7eb2f77313bd936b446ea59e2b74a08f2",
+          "step": "site"
+        },
+        {
+          "case": "seeders-empty-b",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/57703f9be325a331dc0b1235da146b8439b064e2",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-comma",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/a776df579870472735b4637179874a52048da14b",
+          "step": "site"
+        },
+        {
+          "case": "seeders-comma",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-spaces",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/d04fc0d434e3de466142fa3879c73e6e3680bca3",
+          "step": "site"
+        },
+        {
+          "case": "seeders-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-negative",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/111502a0a70e41655c401e4adcfcb45625acc6b1",
+          "step": "site"
+        },
+        {
+          "case": "seeders-negative",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-float",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/828c9033f0b1fc9702a383dfa6fc306a9544882a",
+          "step": "site"
+        },
+        {
+          "case": "seeders-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/a3e7561ce6a6193d43177c3bb3d8f92eda699fa7",
+          "step": "site"
+        },
+        {
+          "case": "leechers-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/3f18326efdcce8f79a28a61c0df294e61f731910",
+          "step": "site"
+        },
+        {
+          "case": "leechers-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-big",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/755d497b7cbafdcef354deb6971ff72865041c90",
+          "step": "site"
+        },
+        {
+          "case": "grabs-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-comma",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/bf21da82e8a7aa421b0edef1b469e4218fc0f0ea",
+          "step": "site"
+        },
+        {
+          "case": "grabs-comma",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-spaced",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/7227ddb72531b22715b0582159eb1322185de579",
+          "step": "site"
+        },
+        {
+          "case": "grabs-spaced",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/e57289bb87a0aee19e5e486c5c53bed7a1ae26d4",
+          "step": "site"
+        },
+        {
+          "case": "date-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/e06efffc594c0828ea60db9fd37487d6bbf0a9bb",
+          "step": "site"
+        },
+        {
+          "case": "date-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-ms",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/8f5e6ea71145e2c195688011ce9f0db9fa7c6857",
+          "step": "site"
+        },
+        {
+          "case": "date-ms",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-negative",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/1081acc04a3918815cd3d4e3cb2fff2a9b55ad28",
+          "step": "site"
+        },
+        {
+          "case": "date-negative",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-spaces",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/ab2968f7ceef8e33cb7302d870da0cac9e2e42ae",
+          "step": "site"
+        },
+        {
+          "case": "date-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-no-attr",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/a98facd4936e2548f1e262761638533db31fd593",
+          "step": "site"
+        },
+        {
+          "case": "date-no-attr",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "nine-cells",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/080bdb1f1d8469af58ac8c2a6ea7d29613f6bed7",
+          "step": "site"
+        },
+        {
+          "case": "nine-cells",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "extra-cell",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/0bdb233fc7a162d7e13872ca74e886bd83771b53",
+          "step": "site"
+        },
+        {
+          "case": "extra-cell",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-in-thead",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/6f477688a2a35ad507b8a2f056345907ccaf0ed9",
+          "step": "site"
+        },
+        {
+          "case": "row-in-thead",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-tbody",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/ee4faf9fb58e0dbcb9a1f46cd1081995ec0830bd",
+          "step": "site"
+        },
+        {
+          "case": "no-tbody",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "nested-table",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/318e8a99d47c36225fac64277d09999313046634",
+          "step": "site"
+        },
+        {
+          "case": "nested-table",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "same-row-twice",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0007"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "rutracker/4aa6ab47c4b3a4a73aa82f1ce236d83e406c6e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "rutracker/102f92f5b5eddd5deb961795bd0a39c1539cac1a",
+          "step": "site"
+        },
+        {
+          "case": "same-row-twice",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "21594c3fe6942f6ebccf4ea41aecdc0c5e23f9c8",
   "groups": [
     {

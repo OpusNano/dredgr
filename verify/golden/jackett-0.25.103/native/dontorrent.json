@@ -1,4 +1,816 @@
 {
+  "cases": [
+    {
+      "name": "modes",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "dontorrent/ca1cbd47307a836a33952aa5d6375eb5d6ffc399",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "step": "test"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune: Parte Dos"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-spanish",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Oppenheimer castellano 2023"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-accents",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Cafe con aroma"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-short",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "page-two",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "sociedad nieve"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "The Mandalorian"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "The Mandalorian"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "The Mandalorian"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-range",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "The Mandalorian"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "4"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-pair",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "The Mandalorian"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "6"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "season",
+              "2"
+            ],
+            [
+              "ep",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "The Mandalorian"
+            ],
+            [
+              "limit",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "newest",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "dontorrent/ca1cbd47307a836a33952aa5d6375eb5d6ffc399",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "dontorrent/ca1cbd47307a836a33952aa5d6375eb5d6ffc399",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "docs",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5080"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "titles",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "dontorrent/252ba617278e8b5bf78f6a8f966759ad00855790",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "words-off",
+      "settings": [
+        [
+          "matchWords",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "dontorrent/ca1cbd47307a836a33952aa5d6375eb5d6ffc399",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "dontorrent/ca1cbd47307a836a33952aa5d6375eb5d6ffc399",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        },
+        {
+          "item": 6,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "grab-refused",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "dontorrent/ca1cbd47307a836a33952aa5d6375eb5d6ffc399",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "dontorrent/568de6640970bf5a3e30c1d58f130414b2bfaf62",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "dontorrent/ca1cbd47307a836a33952aa5d6375eb5d6ffc399",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "dontorrent/696cc476e6f5c1da193d14a26f8b02a3d1188ad3",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "details-500",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "dontorrent/ca1cbd47307a836a33952aa5d6375eb5d6ffc399",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "dontorrent/48c7322123d7934fb30d2020be17bcae3ccfdcfc",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-404",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "dontorrent/ca1cbd47307a836a33952aa5d6375eb5d6ffc399",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "dontorrent/fe92ffa4561a4b36ef249a712dea67da46251584",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "search-500",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "dontorrent/ca1cbd47307a836a33952aa5d6375eb5d6ffc399",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "dontorrent/668ce4d6ee8bcac47a42a10f19e8ce41a7135024",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "search-503",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "dontorrent/ca1cbd47307a836a33952aa5d6375eb5d6ffc399",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "dontorrent/539576628959bbfb17a40e0c9d4fef3edcec3edd",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "newest-500",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "dontorrent/ca1cbd47307a836a33952aa5d6375eb5d6ffc399",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "dontorrent/591d0aab393907304b22a865b09ceb917e4dbc8b",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "newest-other",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "dontorrent/ca1cbd47307a836a33952aa5d6375eb5d6ffc399",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "dontorrent/e43322bf7c6c885992024788518bfc8aa715dc07",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "search-none",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "dontorrent/ca1cbd47307a836a33952aa5d6375eb5d6ffc399",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "dontorrent/501b94b6508ed221d8a130a095ac21eb935d94d0",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "dontorrent/aba0efde386afab5329bec01a86b6c326cba5c91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    }
+  ],
   "digest": "13894814137cf65f913eb210189c8fa3873703a7",
   "groups": [
     {

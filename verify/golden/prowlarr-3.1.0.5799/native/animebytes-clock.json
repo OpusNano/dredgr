@@ -1,4 +1,588 @@
 {
+  "cases": [
+    {
+      "name": "c-refused",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes-clock/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock First"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes-clock/71ed3d0e268bc13ee1ac3cc48b82ef041830ad96",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock Limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock Held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "animebytes-clock/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-401",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes-clock/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock First"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes-clock/e305fd39432f6e6a3a7350c550bd584e542f9e0a",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock Limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock Held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "animebytes-clock/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-403",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes-clock/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock First"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes-clock/c39f5656c3ecd0a8ad92616cfd91770bd8b7a39c",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock Limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock Held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "animebytes-clock/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes-clock/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock First"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes-clock/b0e1429ff9b747ec0ca09a953dba470cb14b72a2",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock Limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock Held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "animebytes-clock/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-after",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes-clock/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock First"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes-clock/33362b9daab762ea4a8ead9fcd10bfd514d19f64",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock Limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock Held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "animebytes-clock/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-503",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "passkey",
+          "dredgr-passkey-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animebytes-clock/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock First"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animebytes-clock/8b8de43e72558ecd1bdcb1ee5b55fe14eda3a269",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock Limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock Held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "animebytes-clock/e263d7837888a6690f9ecf9b3c88189da2af0216",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Clock After"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "clock_offset_s": 226800,
   "digest": "d1161279a4f70a0508963a867f84d5b29ced90f6",
   "groups": [

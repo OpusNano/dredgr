@@ -1,4 +1,7194 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-dots",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some.Film.2020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-punct",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film (2020) [x] a_b c-d e,f g!h #1 $2 'q' \"r\" *s+ t/u ~v :w"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 a’b–c 100% 日本 æøå ÆØÅ"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "short",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "a"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "only-punct",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              " -._ "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "search-imdb",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-date",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2026"
+            ],
+            [
+              "ep",
+              "11/28"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-dots",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some.Show.US"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb-q-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-short",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "1234"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-long",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt123456789"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-bad",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "ttabc"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q-dots",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some.Film (2020)"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-year",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ],
+            [
+              "year",
+              "2020"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-d",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "music-rss",
+          "params": [
+            [
+              "t",
+              "music"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-q",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-artist",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "artist",
+              "Some Artist"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-rss",
+          "params": [
+            [
+              "t",
+              "book"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-q",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Book"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-author",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "author",
+              "Some Author"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-a",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/0bd054d1d79165bdaed7b6004016f5324aeba681",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-hd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-hd",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "cat",
+              "5040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-and-movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000,2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audiobook",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3030"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/0bd054d1d79165bdaed7b6004016f5324aeba681",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "pc",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "4000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "console",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "1000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "books",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "102084"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-two",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "102084,156273"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100099"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "unmapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "6000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "part-mapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3050,6000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-cat",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ],
+            [
+              "cat",
+              "2030"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/3215c44b71fe4806d31e04f4c8fe9bd7f032447c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "page-2",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "50"
+            ],
+            [
+              "limit",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-10",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "10"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/0bd054d1d79165bdaed7b6004016f5324aeba681",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "full-search",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ],
+        [
+          "useFullSearch",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/0bd054d1d79165bdaed7b6004016f5324aeba681",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "freeleech",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ],
+        [
+          "freeLeechOnly",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/0bd054d1d79165bdaed7b6004016f5324aeba681",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "two-factor",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ],
+        [
+          "twoFactorAuthCode",
+          "123456"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/5c86b5520b7d308d857f438bbd584c836ad59482",
+          "step": "site"
+        },
+        {
+          "case": "renewed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "second",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/5c86b5520b7d308d857f438bbd584c836ad59482",
+          "step": "site"
+        },
+        {
+          "case": "renewed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "login-200",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/e0d1dc4cf28404ae48b91de97517050e2262e288",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-cookie-after",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/8f88f9515938942b337deccd8970599837550088",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-no-uid",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/5423af468f868e66f99363b7ef7729d46aaa3891",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-uid-elsewhere",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/7f6f0c7ea8bb89989b329e1b2a98df6a003cee87",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "creds-escape",
+      "settings": [
+        [
+          "username",
+          " a&b=c d+e "
+        ],
+        [
+          "password",
+          "p%w&x=y ü é ø 日本😀"
+        ],
+        [
+          "twoFactorAuthCode",
+          " 12 34 "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-wrong",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/47fd0af25df694f27006156d7e78c3204205d1b4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "site": "norbits/837d5f3035c3844024ecff4ce77f5feb74bcb993",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "login-wrong-force",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/47fd0af25df694f27006156d7e78c3204205d1b4",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/e6441a5f1c41e786feff21befa4277b996cbfc3b",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-user-only",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "username",
+          "  "
+        ],
+        [
+          "password",
+          "  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "login-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/b5e28572812e06768887fa2ac42de008521a48be",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/1bd391658ad4e8f70fa2070bcb18cb60740a2eff",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/a0c6de1f75054af7a3f37395258b68df0580339e",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-500-cookie",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/a86873f983f60b13e6bf2c9450808bbd2a08b210",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/5a559359121f39bbd22fab70032d86b39b02827b",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-redirect-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/2df0dd44f40b5e6a044236534b27db84df684a17",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-logout-link",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/55c04ad3a2623c1cd48e6e6c6aa780dc0e93b8c0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "landing-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/29778700a469f28c9b93ecd3cb5be282281ddfe8",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "landing-404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/a2672c7d19eb7cccda2e0a4d101b54e7bacbd410",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "landing-redirect",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/88050978bb3f9128acba87c4a761642a826e93ac",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-page-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/a1bd84176db53306d580cdc75c4444ca57b36601",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-page-404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/06bfa1468710404d59032402a977049b231cb2ff",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-page-cookie",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/8d73bc45ec283eda46262fc63d5af961979cf648",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/b0545c9f84e774ec78edfe363f6913812f2f884b",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/6374d0d874e2456ac5a94c68ac36cb38cb123631",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/629312ee017e0cc7aeff649ef08071077623ef9e",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-html",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/b79e98d75beaac2b745b5a1362bb5a3f9efdceee",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-bad",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/bf1780ae8a57dd85bef662b528cfc9527d79921e",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-magnet",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/8fab27008bcb9e03780559346b0336eeddc2b5cf",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-redirect",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/2223c5559a06baa9d28a0c19ffcfe943bd6a1349",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ead2a4d8bd7aab59b0dd48098ab3c793fe3e1a05",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e400",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/e45a99ab5bf33137d95c6843c9e8f108678e28cc",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/c4941de75c76e2ff4131ae3716e372b6efa00ca3",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/cd6cdf5ca28afea4b02ea802ee454d4756d64655",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/dc311d625a1671cab475509feba8c5c50f423c69",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/91b627899b2cbb7d17b74fe24120eec8aac67cab",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500-page",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/51131f0097b8973143c682028c7ca7bda542da77",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/4668ef1d37bf1d8b009b94bcb78d3baecea5b185",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/07a4f38a1085f4296d09f980f2d8bbc98441fc74",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-other",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/1aadec81fd8b4b0c02fd0c5f799e2953bd06d6b4",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "logged-out",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/867c3806eb27b837fedcd09fe629ca67413db978",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "maintenance",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/f37959faef2e24c5af4fbaa7b3698712bf3f71e4",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-table",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/3aa2d2493cb58f7ecb80d96308a6a73921d71507",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "header-only",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/e6441a5f1c41e786feff21befa4277b996cbfc3b",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows-no-logout",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/9fdee57ba4e3488700ca1bcdb2fac542f3e88a8a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-body",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/61a02712102df46f6af37b8f51ef36c6fd41a366",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/609762e33917df58207b3cf6a7983d4d7e3e1503",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-type",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/d77505735a63bed7bcfb79853edf04d95f2f9962",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "logout-in-comment",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/dfed2e48b3cfd13d700a33c88deb17c4f7e4f236",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "utf8",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/16a67fb2dbdebe8aa216876ce0cb2e283dd65a06",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "latin1-type",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/13e63072f5a6f00a040cdcf3a7bf7ec50449a670",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cloudflare",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/d743e45229117bbaeab4b11214fd641cf33f73ad",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/75af7a807e9e99a732b5a73b6fa966f10ef82b3a",
+          "step": "site"
+        },
+        {
+          "case": "cat-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-text-only",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/7b0020cc073aedc63e89c68031a19246825f5433",
+          "step": "site"
+        },
+        {
+          "case": "cat-text-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-unknown",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/0ce9afeda2d05b19a3a807d1f026c4e4aa04f78f",
+          "step": "site"
+        },
+        {
+          "case": "cat-unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/0ef4950ddf4e54b092d6d0cf3cae6c0d55466c08",
+          "step": "site"
+        },
+        {
+          "case": "cat-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-sub-after",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/d6da95157b2792a4507e4d1ccb344089b8618471",
+          "step": "site"
+        },
+        {
+          "case": "cat-sub-after",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-sub-before",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/4d7505e888d7b182dfd80b3060cae8ab4bd9c9b3",
+          "step": "site"
+        },
+        {
+          "case": "cat-sub-before",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-two-mains",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/ef4e2a28b1d99edbf3587a4154151c5ddf944c9b",
+          "step": "site"
+        },
+        {
+          "case": "cat-two-mains",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-encoded",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/50077aca18cba533ea387d3e549ff51b9aeb55c5",
+          "step": "site"
+        },
+        {
+          "case": "cat-encoded",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-upper",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/555ab5a2bf15a5693f6d2699b463cd2b38df5292",
+          "step": "site"
+        },
+        {
+          "case": "cat-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-rooted",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/f90bc06b752db45a68eead672c61c16e65ea1f0a",
+          "step": "site"
+        },
+        {
+          "case": "cat-rooted",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-absolute",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/6aca072b1052d67b91c24a4b449e27b373e4875b",
+          "step": "site"
+        },
+        {
+          "case": "cat-absolute",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-fragment",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/391cd5bec64641046fc188a6a020cac3bb74b246",
+          "step": "site"
+        },
+        {
+          "case": "cat-fragment",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-second-link",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/2593aed9bfaec45963f93f25de5af3ab03dbf32e",
+          "step": "site"
+        },
+        {
+          "case": "cat-second-link",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/ceac4b03453fa6cfe0d1348a628edcdf748afddf",
+          "step": "site"
+        },
+        {
+          "case": "title-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/33e364b9a802b615551d6f19772fb637b779d4b5",
+          "step": "site"
+        },
+        {
+          "case": "title-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-spaces",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/bfcb8765d827c84c9e1724553dd472644c72d3a1",
+          "step": "site"
+        },
+        {
+          "case": "title-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-nbsp",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/7eaadade25c5658f13747ad1b8753b02cd7c66db",
+          "step": "site"
+        },
+        {
+          "case": "title-nbsp",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-entities",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/f61e99433640033be40e525570dc1b4dd24c70c2",
+          "step": "site"
+        },
+        {
+          "case": "title-entities",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-norwegian",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/046d9a11c7ce1ec30c5517c82606115734989180",
+          "step": "site"
+        },
+        {
+          "case": "title-norwegian",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/99e705457a15052fc1066c46faf07438cd0aa8fa",
+          "step": "site"
+        },
+        {
+          "case": "details-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-nested",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/439b9f3600595fe32cccff5398ecf6fc22bbc669",
+          "step": "site"
+        },
+        {
+          "case": "details-nested",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-rooted",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/772025cc4405dbc195478d8c8ffe23e10965ee26",
+          "step": "site"
+        },
+        {
+          "case": "details-rooted",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-absolute",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/b18b7f2a29091d18e8e9a17153a563db59d88800",
+          "step": "site"
+        },
+        {
+          "case": "details-absolute",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-hit",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/bac2d2d17d73e9c7dab0b479ee673ac971515ec1",
+          "step": "site"
+        },
+        {
+          "case": "details-hit",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/3bbb931bb38d4f48a18c0a51872d57071b4ebc52",
+          "step": "site"
+        },
+        {
+          "case": "download-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-rooted",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/9eb82fe5a013f99d2a5ab15d2aba2634250ceace",
+          "step": "site"
+        },
+        {
+          "case": "download-rooted",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-absolute",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/b4f71aab1b53ae0b13407a05e5238eccf76bc050",
+          "step": "site"
+        },
+        {
+          "case": "download-absolute",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-first",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/8e8acf1fc07aca61769692aeb73f209a7639b143",
+          "step": "site"
+        },
+        {
+          "case": "download-first",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "fl-100",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/ae75be8051d6a59d4b7a8ac6346b0515875b71cc",
+          "step": "site"
+        },
+        {
+          "case": "fl-100",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "fl-half",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/f7ced56e3cb4897c9931f926721d7cf3f7deedfa",
+          "step": "site"
+        },
+        {
+          "case": "fl-half",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "fl-90",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/040d92097fd838a2054720d08f04a68ccac44841",
+          "step": "site"
+        },
+        {
+          "case": "fl-90",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "fl-case",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/c94ee9507d3f6a4689f3a638f11d050a1f77f691",
+          "step": "site"
+        },
+        {
+          "case": "fl-case",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "fl-two",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/cee81e80c42e6bd238c70a53703fc6c76b78199e",
+          "step": "site"
+        },
+        {
+          "case": "fl-two",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "fl-other-cell",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/0a07f4c4a9287e275023846a0283d1d9e8702900",
+          "step": "site"
+        },
+        {
+          "case": "fl-other-cell",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "fl-alt-only",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/52dc3c95e7722cb51342485bbee3a5719ab1133c",
+          "step": "site"
+        },
+        {
+          "case": "fl-alt-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "genres-one",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/b17f30d6bf5b057d907b2b9011af53ff63244677",
+          "step": "site"
+        },
+        {
+          "case": "genres-one",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "genres-bare",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/f0b42bcf6d7b39d5055d8b4cee7c5017a9de0fd9",
+          "step": "site"
+        },
+        {
+          "case": "genres-bare",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "genres-nbsp",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/3e6ed9d2430b237505ca61e4100752ef11868dc0",
+          "step": "site"
+        },
+        {
+          "case": "genres-nbsp",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "genres-commas",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/7caa2831e146fd160ce35879be503b7719da59cd",
+          "step": "site"
+        },
+        {
+          "case": "genres-commas",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "genres-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/d7c861fe5edb534761019754dfab3e95de0f8da6",
+          "step": "site"
+        },
+        {
+          "case": "genres-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "genres-empty-parens",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/f1148c543a15be9e443a46e8a134924f50f8e3bc",
+          "step": "site"
+        },
+        {
+          "case": "genres-empty-parens",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "genres-two",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/3f207b77c06108283a8686ed3b7817e3a87844dd",
+          "step": "site"
+        },
+        {
+          "case": "genres-two",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "genres-other-cell",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/7a9377bf87bc54f1a083a15934fe2d408fa73ea9",
+          "step": "site"
+        },
+        {
+          "case": "genres-other-cell",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-plain",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/c52e3e6c19ebbd98692eb589ecee29c6899ed525",
+          "step": "site"
+        },
+        {
+          "case": "imdb-plain",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-no-slash",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/ae489e523e560b8e465e369ca3b0ae28ddb0a51f",
+          "step": "site"
+        },
+        {
+          "case": "imdb-no-slash",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-query",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/94a819d9c742633a4090a968536440e1632a4e8f",
+          "step": "site"
+        },
+        {
+          "case": "imdb-query",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-sub-page",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/37763a022d43c463defe48fa19e710c82e331529",
+          "step": "site"
+        },
+        {
+          "case": "imdb-sub-page",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-long",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/0fe676872e66d706ae68f97cda8215207de739a8",
+          "step": "site"
+        },
+        {
+          "case": "imdb-long",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-too-long",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/5d500e71f63aa87f5c3db7391896865a7245a0d2",
+          "step": "site"
+        },
+        {
+          "case": "imdb-too-long",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-short",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/5e942ae6b583e9a7210caa23151fa69fc880cfab",
+          "step": "site"
+        },
+        {
+          "case": "imdb-short",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-http-mobile",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/4da6b0568b160c72a9d366efbe403e188bd294e5",
+          "step": "site"
+        },
+        {
+          "case": "imdb-http-mobile",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-two",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/e6a1b595365bb49cb66462d8599c416ab7dd00f4",
+          "step": "site"
+        },
+        {
+          "case": "imdb-two",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-padded",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/133fb5954166492cf6fb6de05989ce6a411cb8b1",
+          "step": "site"
+        },
+        {
+          "case": "date-padded",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-space",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/fe10b295c405297eeb4bcc4b8180b11f1113c5fa",
+          "step": "site"
+        },
+        {
+          "case": "date-space",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/160f54de8b64e96cd70bdd58744a024b22b2c23c",
+          "step": "site"
+        },
+        {
+          "case": "date-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-no-seconds",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/37bba6394288838d538528fccc2175082084fc50",
+          "step": "site"
+        },
+        {
+          "case": "date-no-seconds",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-feb-30",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/3840aa929c66a59ffa4f9101c9c21085ee483250",
+          "step": "site"
+        },
+        {
+          "case": "date-feb-30",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-hour-24",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/6f2569b1a0264e2bb155a57647d18a6e09f39272",
+          "step": "site"
+        },
+        {
+          "case": "date-hour-24",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-dmy",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/4232253edaa2926e1225e9ecff408e9843b97eb0",
+          "step": "site"
+        },
+        {
+          "case": "date-dmy",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-words",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/7ccc6da9d73085a36dabbc669cd7fe230d48d1ae",
+          "step": "site"
+        },
+        {
+          "case": "date-words",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-mib",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/cda0d2898faa33d570701252247e1fecf5dd7fc2",
+          "step": "site"
+        },
+        {
+          "case": "size-mib",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-tb",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/dda63eb28a6fe601a6a36c06ed0cd7391aa86cad",
+          "step": "site"
+        },
+        {
+          "case": "size-tb",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-kb",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/b5da6686d64e9d35acee4d49fabc4a9bc174a065",
+          "step": "site"
+        },
+        {
+          "case": "size-kb",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-comma-decimal",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/62a26df946d86f613b46d59d05608b6ee75c4118",
+          "step": "site"
+        },
+        {
+          "case": "size-comma-decimal",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-space",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/01e7a9b083d55e32c2269872431a038c0a91664e",
+          "step": "site"
+        },
+        {
+          "case": "size-space",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/f3688cfbe7f48bd3660baf9ac1151d5f8dfed8d6",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/a3be5ee0b69f771f8111fffc8556c380fdeb3fe5",
+          "step": "site"
+        },
+        {
+          "case": "size-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/5b0d3ba3903563758c99558cf0c26ee463ecd368",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/2d8764c31e2de565ae0930212008dbe14885c996",
+          "step": "site"
+        },
+        {
+          "case": "leechers-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-big",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/956027be8da2dd61f3bcb90fc9c705575175c65f",
+          "step": "site"
+        },
+        {
+          "case": "seeders-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-neg",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/a1202edd82b6878c594ac209d83dab79db870d30",
+          "step": "site"
+        },
+        {
+          "case": "seeders-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "counts-commas",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/cfbafa6399d28af6515a333146d8836b332383cc",
+          "step": "site"
+        },
+        {
+          "case": "counts-commas",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-bold",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/fbcad2c079eee560ab2c47c317906d3eeeb41bd5",
+          "step": "site"
+        },
+        {
+          "case": "grabs-bold",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-padded",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/721fcfe1ca7c084c4cadec21995d745fe15c0cf3",
+          "step": "site"
+        },
+        {
+          "case": "grabs-padded",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-commas",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/95ed324831df7e32fb92812a49f991e7f532fe1f",
+          "step": "site"
+        },
+        {
+          "case": "grabs-commas",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/d35ec33077f78b66e3fd7be7ba0848d521a7f850",
+          "step": "site"
+        },
+        {
+          "case": "grabs-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/1e194923a57ce5cb152c675e3d9420d3352c4794",
+          "step": "site"
+        },
+        {
+          "case": "grabs-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-big",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/8b3963a578908440573e8e4f111120e15b87e16f",
+          "step": "site"
+        },
+        {
+          "case": "grabs-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/cc3f68186a039767faa8c7a85c2bdc900f2e8fbc",
+          "step": "site"
+        },
+        {
+          "case": "files-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-no-link",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/3f78260978962cb714e415912d52ce645fba05cc",
+          "step": "site"
+        },
+        {
+          "case": "files-no-link",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-big",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/543590ef1cb3817f4e371cc055f14619a76c67d4",
+          "step": "site"
+        },
+        {
+          "case": "files-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/349dee597cf9bc99cb43904ee9068c6078667074",
+          "step": "site"
+        },
+        {
+          "case": "files-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-twice",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/68cffc6d949c0bed5c00a99981b8ff287f2e9a4a",
+          "step": "site"
+        },
+        {
+          "case": "row-twice",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-short",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/dd84caadf345bc97f0e64ab8886747fa5ca294be",
+          "step": "site"
+        },
+        {
+          "case": "row-short",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-header",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/032c3db2e2b6aca4aade9e076810d824aff684eb",
+          "step": "site"
+        },
+        {
+          "case": "no-header",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-tbody",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/e7612dfe874c03e4b981ff089e3f2591715689f4",
+          "step": "site"
+        },
+        {
+          "case": "no-tbody",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "thead",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/40890af6ced6f0b478d91e8a78ffb3a4fa60bbe5",
+          "step": "site"
+        },
+        {
+          "case": "thead",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "two-tbodies",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/499ed56cf94c016338f8fcfd0fd8f1b884dca373",
+          "step": "site"
+        },
+        {
+          "case": "two-tbodies",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "nested-table",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/6676011e0e589db4d4bf53a56790d86e83e23f00",
+          "step": "site"
+        },
+        {
+          "case": "nested-table",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "other-table-first",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/a30d9025fbf9cf83743ccb0642d03b1e7a85bb8e",
+          "step": "site"
+        },
+        {
+          "case": "other-table-first",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "table-id-upper",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "norbits/ccc9c7ca5bf9826b95e31e925b1f5f6d252c16c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "norbits/7accd8c75e43a4c96fe3a8e907c67d9e11210887",
+          "step": "site"
+        },
+        {
+          "case": "table-id-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "42e6e015b02402ada485e5ec7131602cd693f20f",
   "groups": [
     {

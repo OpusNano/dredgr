@@ -1,4 +1,2786 @@
 {
+  "cases": [
+    {
+      "name": "modes-tv",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/49fe77aec3fe8a9ae4de6b76aabed4ee14c6d296",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q-season-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Running Man"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Running Man"
+            ],
+            [
+              "ep",
+              "323"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Old Show"
+            ],
+            [
+              "season",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt1234567"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "81189"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "81189"
+            ],
+            [
+              "q",
+              "ignored"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-genre",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Drama Show"
+            ],
+            [
+              "genre",
+              "Drama"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-movie",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/11d053cfae79f82e75b90e8d1525629073480bf3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-bare",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-tmdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "tmdbid",
+              "278"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-tmdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "tmdbid",
+              "278"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "The Host"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-genre",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "The Host"
+            ],
+            [
+              "genre",
+              "Horror"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Book"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-cats",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/f93d8bf019b268ed12aa1d404699201f5df7f5dd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "cat-movies-hd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "2040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-uhd-tvhd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "2045,5040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-movies-sd-tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "2030,5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-tv-sd",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "5030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-other",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "8000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "20"
+            ],
+            [
+              "offset",
+              "40"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "100"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\""
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/3cb0395c68338d82b7c3e3728ee1362ab3461f3e",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 5,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "grab-bad",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/b3d1bee48d7de92c1e7c930034ccbf96648131f7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "nulls",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/57d82999dac6e4a1f75ebeee41db8f4cf9bd2aae",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/b972723d461c26d82e1267b9f5a181ff0172da16",
+          "step": "site"
+        },
+        {
+          "case": "movie_tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "movie_tv"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz/3889f94ebeda746f16e1194f5aca7019abf01960",
+          "step": "site"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "audio"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz/a67e1796d0139a271c5516dbce0a459bfa82d910",
+          "step": "site"
+        },
+        {
+          "case": "subtitle",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "subtitle"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz/58a4e9bd819b44b67c31a6dff3c570a7ffa6c968",
+          "step": "site"
+        },
+        {
+          "case": "file_size",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "file_size"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz/ef9f294426227a55b0375fe3f9d82eec147faa2c",
+          "step": "site"
+        },
+        {
+          "case": "file_count",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "file_count"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz/12187c96c6e7d578abaf653af5a920d916aefce4",
+          "step": "site"
+        },
+        {
+          "case": "seed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "seed"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz/2d20841a3a822618404da3066346a95773374ef9",
+          "step": "site"
+        },
+        {
+          "case": "leech",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "leech"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz/ef776d5353bd80daa9ad8750bd58dd079f3b68c7",
+          "step": "site"
+        },
+        {
+          "case": "completed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "completed"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz/818766b1ef41d2e5a408ab0b4a11870a28aeb5be",
+          "step": "site"
+        },
+        {
+          "case": "info_hash",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "info_hash"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz/f15bd78d7dd586cd95962298b44256293b4f024b",
+          "step": "site"
+        },
+        {
+          "case": "download_multiply",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "download_multiply"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-type",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/297e4aa2272c643898171d2f797b9159d6253132",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/7c8348779e8b1784230405721136a29b06764d87",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "freeleech",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ],
+        [
+          "freeleechOnly",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/ad6225c1f940ebee81f6292b614f09fbdf8b3dd2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "5040"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "pid-spaces",
+      "settings": [
+        [
+          "username",
+          " spaced user "
+        ],
+        [
+          "password",
+          " spaced pass "
+        ],
+        [
+          "pid",
+          "  pid123  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/29fe7a10a14251f10916236506ee2ae89c0d7859",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "expired",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/62fa8521900c55466f75599a4ea2e9d8988600b1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "before",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz/626f89ee0bbe4a81ebe02fdde79b2e0456a7d969",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        },
+        {
+          "case": "again",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "y"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "expired412",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/eb72d8caa86edd187a8b247b9950843f72117e7e",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/302d860929d7242575720c56772e2aee73227dd7",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "kept",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/1803e6cbddc28b66b6bc87842ee633196214d0b1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "site": "avistaz/626b43ed6007c81ecdf367a9dfc289f0d5e4b043",
+          "step": "site"
+        },
+        {
+          "step": "test"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "y"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "stored"
+        }
+      ]
+    },
+    {
+      "name": "test-fails",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/554f6940cf4edb9fb612f3bbb01012e7a082323a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/a0df2547f341b2496af20bddca0e9839c6401c3a",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        }
+      ]
+    },
+    {
+      "name": "force-fails",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/2231c02da2a8d169e4bc631e9e2434cdf23af3aa",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ],
+        [
+          "freeleechOnly",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/5abe5fccd14a99e92fd3efcc680f9f2aafdfc609",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "avistaz/e930b5929c3b9fc469e777745e357e4d1b69a64c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "username",
+          "  "
+        ],
+        [
+          "password",
+          " "
+        ],
+        [
+          "pid",
+          "   "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/1d3b9494e36b41d55e5922c762bdf4e9cb698b61",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-nopid",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          ""
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/ad1bc5da2dac90714e475d6a68f32e3a729556ea",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "avistaz/718d05e51ab762c04ff1261cc137e70d42b3c385",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "terms-a",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/72cfb34827c6bd02bc4537f4728902d7103cc000",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "punct",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "a!b#c$d%e'f(g)h*i,j-k.l/m:n;o<p=q>r?s@t[u\\v]w^x_y`z{1|2}3~4"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "unicode",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Ünïcödé 日本語 ٣５ ß"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-20",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "20"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-0",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "0"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-daily",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Show"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "01/15"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season0",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Show"
+            ],
+            [
+              "season",
+              "0"
+            ],
+            [
+              "ep",
+              "5"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season0-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Show"
+            ],
+            [
+              "season",
+              "0"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "terms-b",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/52f263c4606d4b6c7b65e54c5499a1e9b307b4f3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "music-extras",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some"
+            ],
+            [
+              "artist",
+              "Artist"
+            ],
+            [
+              "album",
+              "Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-year",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "The Host"
+            ],
+            [
+              "year",
+              "2006"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-bad",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "abc"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-tmdb-bad",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "tmdbid",
+              "12x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb-bad",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "x1"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-text",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2a"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-text",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Show"
+            ],
+            [
+              "season",
+              "one"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "terms-c",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/6ee3cff7e56418a91d7a9e9169cc8eab5bea21ec",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "unicode-punct",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "a’b–c…d«e»f¿g¡h·i©j€k§l°m×n†o"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "controls",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "a\tbc d"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/4468be02d3900fc5ba7cf038b68011590895b7ee",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/9e587c146de453d1479bfbb5684044dd2d026c1b",
+          "step": "site"
+        },
+        {
+          "case": "date-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "date-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-garbage",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/c6925d03ae6f2a9c76aaf01e9e5ab16910e1cf3b",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/dc78e2f28ffa822f0e0a0bc93a3a58d1be7366ae",
+          "step": "site"
+        },
+        {
+          "case": "date-garbage",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "date-garbage"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-only",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/62186600f7c14235aebece7663023c5a5ce86a9e",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/0f47fa2e3807f6820cb9f21c494c1caa6266a61e",
+          "step": "site"
+        },
+        {
+          "case": "date-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "date-only"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-nozone-t",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/caf4486ceb11fcdf376a599b4db3b6a020930067",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/8e141f0179c166e3692a75d7d6157eca676513bd",
+          "step": "site"
+        },
+        {
+          "case": "date-nozone-t",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "date-nozone-t"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-offset",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/85040647f10595201e23d640c53868517105dc43",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/acbfb77dd2b157f72fe8a085e687e6da5dffae26",
+          "step": "site"
+        },
+        {
+          "case": "date-offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "date-offset"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-us",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/a230b0459418e761e3c146c403eadb3cc4bab795",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/ab56a5abf8d8189d6c67a48f3168eb58f3549982",
+          "step": "site"
+        },
+        {
+          "case": "date-us",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "date-us"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "type-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/c5f760f0b817e2d74e4bb0a53381d09d3fdce370",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/d952d32c78259062c6fd8895c1ac555bb3f607fe",
+          "step": "site"
+        },
+        {
+          "case": "type-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "type-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "quality-upper",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/15d5246a185670474b5f482b04907b0cbd52f083",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/a6fcb3704be3599eedee7b3f511026bdea784756",
+          "step": "site"
+        },
+        {
+          "case": "quality-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "quality-upper"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/4cc0907703994383c6f6bb6bb3edc78fba2e6480",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/7a12dbf7d2fcc0110d7bbab2448fa702ec919971",
+          "step": "site"
+        },
+        {
+          "case": "title-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "title-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "auth401",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/dcf7ba6b0b43527dcc2cc2ecc2f611a605c6d4a3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/66569d5c04bb5ce174e14f640e546c5d3569b6b3",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "auth422",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/13e64e192c9a7b4ef2417a249674913097d4be1d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/6ca33ecb4d32e4b6943142938efbae67c0440aeb",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "auth401-bare",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/69e3886bdbf0576c4d6fb9de7068a9e8c19864b9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/a4b9421fc12c5cef8b6e4d8921efd32c5736b182",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "auth500",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/ebcc7a4e4d6a046cd4e9e90d1d3620629bf58545",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/0af9b1232710bc7e9517bf0a62a7da15ae61daa8",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "auth-notjson",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/692fc3dcaab4b699fb7176517c063e34ec82e958",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/5896817a2a29fbe606ac01d005f445e5e761610e",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "auth-notoken",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/19781c3ea2991e1831cd0f55927c118886ac1689",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/7f0da9489cf3c9ac86fe7cf8c921a9a14ed0f189",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/b921a94231c4d7dcc7dd5b5cb05386cc088f2528",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/ca8b8d4ddf19d111e122fc9f133c18f9a5774183",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/c4ee673b583591bae1a6d1ca427a8bdff1ed7e56",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/2f39422f11f7c4dbe9d4dc02e543615923deebbf",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/1447783c63f22ada760662b34a7de9425a5d4cf0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/29022b4acdba36d5f97dee128dd3914e2ab40869",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503-html",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/8e93b484cf4db942ef29bef1cb50f172b82ec7be",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/67c84f5419a3eddf214ae50ca83b6ce1f8df5fc9",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/d665366a3111bcebb08703029372dd3a7f7e9511",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/9fdc3f3441e895356b329ec883fa0985fa28eb41",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "notjson",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/8170f2d20eb260f1359f6d298fbe4206fc102026",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/4d17ec9874f1567b8c7f6f3b41c3b24e0d8de177",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "nodata",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/f08ee7cfba78e3d470e00b4b7e74e4a6422e8863",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/c7c2a3872854c9baae28e03c146de34e727e9678",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/5190f7f5ff6eb2e6b60c70be01041d9bd9098258",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/071fd0efdf93c40c729f6496490c569b4cce3c2d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json-upper",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz/5f28eb3ab60f88919ac0469b5055b38090ac96b2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz/32b2fd8b3f0b214f1bcbe68099353942cd02ed0e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "73ae01e0b29288341b89319f38aed56f0202c67f",
   "groups": [
     {

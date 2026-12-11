@@ -1,4 +1,6410 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Ender's Game: Part 2 (x) & co +1 \"quoted\" a’b–c 100% [y] ;="
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-symbols",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "!!! ---"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-accent",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café Łódź x_y 2²"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-wild",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dun* ?ne"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "book-rss",
+          "params": [
+            [
+              "t",
+              "book"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-q",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Book: Part 2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-author",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "author",
+              "Frank Herbert"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-title",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "title",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-q-author",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Dune"
+            ],
+            [
+              "author",
+              "Frank Herbert"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-q",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-rss",
+          "params": [
+            [
+              "t",
+              "music"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-a",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "books",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "ebook-comics",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7020,7030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "mixed",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "cat",
+              "7030,3030,7030"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-b",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100041,100013"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "unmapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "unmapped-mixed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000,7010"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-parent",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3000"
+            ],
+            [
+              "q",
+              "tabs"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "limit",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "100"
+            ],
+            [
+              "offset",
+              "100"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "20"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "500"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-zero",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "0"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "size-range",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "minsize",
+              "1000"
+            ],
+            [
+              "maxsize",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/75f455e7ea02e62dd8954d069ed62ad5c6a327bf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 2,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "search-in",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ],
+        [
+          "searchInDescription",
+          true
+        ],
+        [
+          "searchInSeries",
+          true
+        ],
+        [
+          "searchInFilenames",
+          true
+        ],
+        [
+          "searchLanguages",
+          [
+            37,
+            1,
+            52
+          ]
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ],
+            [
+              "cat",
+              "7020"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "search-in-one",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ],
+        [
+          "searchInSeries",
+          true
+        ],
+        [
+          "searchLanguages",
+          [
+            1
+          ]
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "wedge",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ],
+        [
+          "useFreeleechWedge",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/3145ee5afe8c92ae7bacff169a9a0aff00517946",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "wedge-vip",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ],
+        [
+          "useFreeleechWedge",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/75a40421dfa53c74bddca45346df6364389c75f4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 3,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "cookie-rotated",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/8dd0ce1d3ef11d0b099a713fc75b9fcd13d0070e",
+          "step": "site"
+        },
+        {
+          "case": "rotating",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "site": "myanonamouse/7373490b91f03ab0ac24ee73463b4b24003b83ee",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "cookie-none",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/95152c20adb3ea42574df680f0f3d2f171483aa4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "again",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cookie-spaces",
+      "settings": [
+        [
+          "mamId",
+          "  dredgr-mam-fake-0000-0001  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "cookie-named",
+      "settings": [
+        [
+          "mamId",
+          "mam_id=dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "test-fails",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/61a758f27796dd85f48ecc91131271dd787f8b33",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "force-fails",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/61a758f27796dd85f48ecc91131271dd787f8b33",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/27527a03b78c750d24d145c3ec1353c790c447c0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "cookie-revoked",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/61a758f27796dd85f48ecc91131271dd787f8b33",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "mamId",
+          "  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "type-0",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ],
+        [
+          "searchType",
+          0
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "type-1",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ],
+        [
+          "searchType",
+          1
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "type-2",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ],
+        [
+          "searchType",
+          2
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "type-3",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ],
+        [
+          "searchType",
+          3
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "type-4",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ],
+        [
+          "searchType",
+          4
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "type-5",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ],
+        [
+          "searchType",
+          5
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-sort-bad",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ],
+        [
+          "searchType",
+          9
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "class-vip",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/75a40421dfa53c74bddca45346df6364389c75f4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "again",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Book"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "class-elite",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/31990d6160affdca5e63e39167e4d5a8e802226e",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "again",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Book"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "class-case",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/b11ed5939a9bb2c7a8ee406da4b6522325fa1426",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "again",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Book"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "class-other",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/3145ee5afe8c92ae7bacff169a9a0aff00517946",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "again",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Book"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "class-none",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/eeab17a8a33a39c4f67767ccc856a2874d088703",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "again",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Book"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "class-403",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/1f5bb6d084fcdec73a3941551f0e21f9a05464b3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "class-500",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/f980c22b79e7614676aa1544c2d6b203dd734602",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "class-html",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/d44b64e1a06966cb14f00ec6d62ec9280a2b7b83",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "class-number",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/413344860501e623e7ab1755d633041173e00fd4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "class-list",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/b40db37f986e09170273c769ce533f3485565f13",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "grab-403",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/2b2cf01dd68082bdb740f10cbd93c17f5b3b8b4c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/c6c19a5a0c0d972d2a1a46db02988a7984fe8111",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-500",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/67f7e48d9d586d2ffe5643ef44fd9e5fc6d57dec",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-html",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/807cc34da5297fa77219805e79cb4bd4f82f0a2d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-bad",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/a07d0eef01248ad155a8d6385a0c9c66f04c81c2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-magnet",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/ef7409bc4782b75958c742693fcd2626b4f4f96f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-redirect",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/8ee252fa394a642836ee2cdd1e9b3b08ba6459cd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-login",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/6c7c866fb498564548895302cf9ebf9e9a4c7e5d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e401",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/12a06e890100975aca2091270d0f0339de17c3de",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/b13491d3a2d74f7c00afa17275153fe5efb39db8",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403-json",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/c88942c153a5ce45c8fe38169454f4f706193de9",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/ac9086e3b2614d954b7b4a17f9052fc40f81e4d5",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404-json",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/918a17a36e4a4395faf0dc2b1025248ff2029311",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/f95e2b1877d43d5fcc99f30b244c5f9db4d8dae7",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/461385ec06314214a8ce483da3e58f0e5ca46d33",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/3ccf3b0d0291ff066c46d6b373ebea0139a62b4e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-page",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/23d53cc05b94d4936d645a1da3f76ba864de0748",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html-json",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/fed9805124bb98a5d2ecab6c47068dc81be66143",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "text-json",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/0930997f3adbfb56e956e0b93c159ccc612aae0a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json-charset",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/a33eb9910ff2e25b1cf6d18975505d89c4095675",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json-upper",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/570d43e88290bf0a3481d86f63744dfb7ad9576f",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-body",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/b52dd2bec449231fdd868e8ab3d4e6e913bd644c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "null",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/b9aeb114eb60df8aa9e3e238931196220c2108d4",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "object-empty",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/f918ff48ea0ea216b6996fcb86539d192b22658c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "list",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/cadeeb84dbbf268286d97b0022581946c4eb3bd9",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "nothing",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/3614939a7b1bf4c95f88943c22226318422ef99b",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "nothing-case",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/d29e2ba382838eeb440eec57eb45db3a36c2170e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "nothing-with-data",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/f981324fd262909b8e977f69248b559a5a578b8d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "error-other",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/cca265088c8c3b33f119fe9b03ad83a126baa599",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "message",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/5434121641b4f2862aa619fca77d84ae3e03b8d8",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "error-with-data",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/69b103e84b344fdb9691ee70f3105e8ab7abc203",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "data-empty",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/c0c5633da8584439c0c66061e801713815dc26cb",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "data-only",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/a7592dc325bede4fa189052fa08941d606380e67",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "data-object",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/bb4a7da93bf9803d3ecd14fe4bdaa4725195201e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "data-numbers",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/8c44b9b6f72e2d14cf172b43b6ff3f8dfa0d3cad",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "data-null-row",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/b6c6fb469e47dd4f396a74da0a9b779d79233365",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "trailing",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/d2bc0812c0f5821052ee6526b4b3e9ac70e6a341",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "trailing-comma",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/b1a10ebeaf344d0165fac64b8c888904b1f5bb0b",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bom",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/3fc2ac814d2a047782d2273e15f5c7fddf31464a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "comment",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/b5df14860254032e5e8bbba42b99afaae6134a00",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "single-quotes",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/3550e4c7f4847ccae3c91d417339443426dbebbe",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "keys-case",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/b42c7ec61953cac83a22ece0c36c51bcff977400",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-login",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/547e6428adcd32be35d206d391950a4fef36fb03",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-page",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/9de36fdebcc35c27228024db760785a3f0c56665",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "latin1",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/deb713a38f22c92796ad6567a2dc9a924b494662",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-missing",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/33c5b85434b0c506089cbab6d8ed20ce371a775d",
+          "step": "site"
+        },
+        {
+          "case": "id-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-string",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/04f74ac43860a97ffff22a2984dc5647f79b729b",
+          "step": "site"
+        },
+        {
+          "case": "id-string",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-float",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/2c90b754205dd25b354948a5fdb8b51dfd2f7344",
+          "step": "site"
+        },
+        {
+          "case": "id-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-text",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/548b0202f534fcde14e71e6f329c453d3d1be9db",
+          "step": "site"
+        },
+        {
+          "case": "id-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-big",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/394d8ae25b4cd83e190fd02bfc840e5f4560d471",
+          "step": "site"
+        },
+        {
+          "case": "id-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-null",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/667fe31e6a54ce78c73fd4ebc11068be46a5fdc1",
+          "step": "site"
+        },
+        {
+          "case": "id-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-missing",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/4b813b7fddab1a667d1e759261168fb78a7cbb0c",
+          "step": "site"
+        },
+        {
+          "case": "title-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-null",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/52241a8aa5908001fd630adb3e1551cfe4a65e24",
+          "step": "site"
+        },
+        {
+          "case": "title-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-empty",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/daf400031e1ef0b1f5126421dfed230288ee91ac",
+          "step": "site"
+        },
+        {
+          "case": "title-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-number",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/98593ad2cea315a80179073039880c4715675fe1",
+          "step": "site"
+        },
+        {
+          "case": "title-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-big",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/02ed69c281d2ba457a5ae135e8cb472d87aae282",
+          "step": "site"
+        },
+        {
+          "case": "title-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-bool",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/fbe0a7c7885c9e7bb41f1447d6da9e2d6d8f11b9",
+          "step": "site"
+        },
+        {
+          "case": "title-bool",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-object",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/631efaa66095b0961abca3f214843103c3e4f3d7",
+          "step": "site"
+        },
+        {
+          "case": "title-object",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-entities",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/4805eb2340102c218cd858a98cd30da07bd34ae8",
+          "step": "site"
+        },
+        {
+          "case": "title-entities",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-spaces",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/29dd15f39999a8150b73a7f5eac263d55fa55ba3",
+          "step": "site"
+        },
+        {
+          "case": "title-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-controls",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/0fa761b18bd70c7b71d5f0d2131e5f1e57d63891",
+          "step": "site"
+        },
+        {
+          "case": "title-controls",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "author-missing",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/06dfc1f3f63284eb2bea63b5b0da77e18b14dd70",
+          "step": "site"
+        },
+        {
+          "case": "author-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "author-null",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/bc063a7428b130536bc64c6a3186fd9389def7ef",
+          "step": "site"
+        },
+        {
+          "case": "author-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "author-empty-list",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/a06112643e80b0308d397c5402e70b4eb53b7394",
+          "step": "site"
+        },
+        {
+          "case": "author-empty-list",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "author-empty-object",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/e149cc2e4181700c5e479ca2c20266c377af4d86",
+          "step": "site"
+        },
+        {
+          "case": "author-empty-object",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "author-not-json",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/0129b176a7035d971133acfdd3fc338445d1d381",
+          "step": "site"
+        },
+        {
+          "case": "author-not-json",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "author-object",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/de57d4a93c09bbabeb2b6c62f85533d3e04672fb",
+          "step": "site"
+        },
+        {
+          "case": "author-object",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "author-number-value",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/5676d8cea47da0b23664c0e6a1b30990d3cf1262",
+          "step": "site"
+        },
+        {
+          "case": "author-number-value",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "author-null-value",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/7df6d1d52ac21a331b92b6e607b911486e72ff57",
+          "step": "site"
+        },
+        {
+          "case": "author-null-value",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "author-list",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/5aa25e10b5493c57d91dd1ec18cbf4ddce81505a",
+          "step": "site"
+        },
+        {
+          "case": "author-list",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "author-blank",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/cd6cd8245f34e02f30c9fa7d63a15a31054dced1",
+          "step": "site"
+        },
+        {
+          "case": "author-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "author-twice",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/d4b11730ebea4f080d90599f0956beab10684cbd",
+          "step": "site"
+        },
+        {
+          "case": "author-twice",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "author-nested",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/be8fbf0cc5ec28f6b6c180c68ac8018897f36787",
+          "step": "site"
+        },
+        {
+          "case": "author-nested",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "lang-number",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/d72c4570b59e6b78eb73aba033f24840af0b3a9b",
+          "step": "site"
+        },
+        {
+          "case": "lang-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "lang-spaces",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/1be82646698a46f5ee86460fa9adb8c4ead03f2f",
+          "step": "site"
+        },
+        {
+          "case": "lang-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "filetype-case",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/d22ac02b5a81e750c87411b7e27705f9a4168fca",
+          "step": "site"
+        },
+        {
+          "case": "filetype-case",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "filetype-blank",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/299c3c986592edf1ce9ff44214c8c6fd7dce4aa0",
+          "step": "site"
+        },
+        {
+          "case": "filetype-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "vip-true",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/35a6c2d7b477301f7213a79724cac5125bf1ae54",
+          "step": "site"
+        },
+        {
+          "case": "vip-true",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "vip-string",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/4f6686e12e2ee04c4bb7edc33260914cd0b73465",
+          "step": "site"
+        },
+        {
+          "case": "vip-string",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "vip-string-true",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/6ba3a2fc9b05e7d042cc21cfeace82118ab263e9",
+          "step": "site"
+        },
+        {
+          "case": "vip-string-true",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "vip-two",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/58df00489662a5e479432f4bbb305366ad6e15e8",
+          "step": "site"
+        },
+        {
+          "case": "vip-two",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "vip-null",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/4d60b13e28678127eefbfb683cac495ec9f706d4",
+          "step": "site"
+        },
+        {
+          "case": "vip-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "vip-text",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/9e9e98e9ec14888a522219014a4f13f1e2e476ea",
+          "step": "site"
+        },
+        {
+          "case": "vip-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "free-float",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/33aa02c5ed89036d042a132a25ed1acc42719db8",
+          "step": "site"
+        },
+        {
+          "case": "free-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "free-string-zero",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/2b17afd75578ee653839330f6230494147949629",
+          "step": "site"
+        },
+        {
+          "case": "free-string-zero",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "free-missing",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/d12a91084ec0a223063dbdf92a78f46efc6ca778",
+          "step": "site"
+        },
+        {
+          "case": "free-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-missing",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/24ff7950c340670f6438b909d468fec2458636da",
+          "step": "site"
+        },
+        {
+          "case": "cat-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-null",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/3e2059504b972a57daf1de024b2ac8807fb5482e",
+          "step": "site"
+        },
+        {
+          "case": "cat-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-unknown",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/a63b0c5be2dde13ff42ca61a32ade2e6754593bd",
+          "step": "site"
+        },
+        {
+          "case": "cat-unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-float",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/54e716650f33762d5daa8319dc7a3f5760014427",
+          "step": "site"
+        },
+        {
+          "case": "cat-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-padded",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/77f5c80a07824d82bffd970abeaf1b3dd0022b96",
+          "step": "site"
+        },
+        {
+          "case": "cat-padded",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-list",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/ef19343633828f5dc2a8dc5d3316914e6718ee30",
+          "step": "site"
+        },
+        {
+          "case": "cat-list",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-missing",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/5ead0ce9846dc2be6096e746b9b3d55f0356c598",
+          "step": "site"
+        },
+        {
+          "case": "added-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-iso",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/966ffe91f48bc8b96c5cbaa64694058261dc70ab",
+          "step": "site"
+        },
+        {
+          "case": "added-iso",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-zone",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/6d62c26e868c89c3d8e77abffb7547cf60c03553",
+          "step": "site"
+        },
+        {
+          "case": "added-zone",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-short",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/f47c778da1ec72816fe7378c31e915435e0a9a63",
+          "step": "site"
+        },
+        {
+          "case": "added-short",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-date",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/04a29713652b244f12bfca14b365893e8f9b08e2",
+          "step": "site"
+        },
+        {
+          "case": "added-date",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-number",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/fca91578589fbcd464f2eb8f5de65f46a6cbe965",
+          "step": "site"
+        },
+        {
+          "case": "added-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-spaces",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/c6c72b5c4c144d3ec6b23a1f2f44b16303379cd5",
+          "step": "site"
+        },
+        {
+          "case": "added-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "completed-string",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/d45fbb9590eb77b1ad12f2b70653743f4957c6ba",
+          "step": "site"
+        },
+        {
+          "case": "completed-string",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "completed-null",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/07d17f35e30abec8a2de3e972dccfb044dcc5190",
+          "step": "site"
+        },
+        {
+          "case": "completed-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "completed-text",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/94aaddcd5cbf4a50ebac5927234544997c5ec161",
+          "step": "site"
+        },
+        {
+          "case": "completed-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-neg",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/5a3660ca826042de7ff3ecf24d18dbea9b47ad85",
+          "step": "site"
+        },
+        {
+          "case": "seeders-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-big",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/1001874213a2a1403af507d6e9b5ca4f75d6f490",
+          "step": "site"
+        },
+        {
+          "case": "seeders-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-empty",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/7d6c6500c261b59a79111e5e0495a14fa444a9b5",
+          "step": "site"
+        },
+        {
+          "case": "seeders-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "peers-sum",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/6993bdc1024fb72cd41819743a68388e471903e1",
+          "step": "site"
+        },
+        {
+          "case": "peers-sum",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-missing",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/bdaee7cca68aa310e094ebf769000d4c636e3fca",
+          "step": "site"
+        },
+        {
+          "case": "files-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-number",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/62f48335c17c13337394eef6c8cf8833f085e647",
+          "step": "site"
+        },
+        {
+          "case": "size-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-empty",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/07739dd0b840e1b24a9d5e986b4666c820cf6e1e",
+          "step": "site"
+        },
+        {
+          "case": "size-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-null",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/d4dfcf8b33f8442becc60cfa3594ba057a0ed82e",
+          "step": "site"
+        },
+        {
+          "case": "size-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/6ed97dbdc6747342a0ca63722fc18a0019b8abb8",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-comma",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/7f14232faef8e1cc137a111b24394c447c923618",
+          "step": "site"
+        },
+        {
+          "case": "size-comma",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-pb",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/460515be3d144d7c1187cbdd3f66f79668c09a64",
+          "step": "site"
+        },
+        {
+          "case": "size-pb",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-neg",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/345b41e1f7cb253943e067ccdaf9cf14071395db",
+          "step": "site"
+        },
+        {
+          "case": "size-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-nospace",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/d188cc5ede4c7087a99dcf36a4f611f97e7249ff",
+          "step": "site"
+        },
+        {
+          "case": "size-nospace",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "description-missing",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/a6da076d0907f416dc219b5d25e8f683d48aba16",
+          "step": "site"
+        },
+        {
+          "case": "description-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "description-number",
+      "settings": [
+        [
+          "mamId",
+          "dredgr-mam-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "myanonamouse/632201331fd9da28fed3bcb63d63cdc00078689c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "myanonamouse/81b690e1a37572eb7c6adf949ea44bd5a087cc29",
+          "step": "site"
+        },
+        {
+          "case": "description-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "2d6d28418efe84ee2373f527fb5012faedc737a9",
   "groups": [
     {

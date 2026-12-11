@@ -1,4 +1,2093 @@
 {
+  "cases": [
+    {
+      "name": "modes-tv",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/0c65e88bbeaf6b12b6a19af9fec0f6f2facb6683",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\""
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q-season-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "One Piece"
+            ],
+            [
+              "ep",
+              "1071"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season0",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Show"
+            ],
+            [
+              "season",
+              "0"
+            ],
+            [
+              "ep",
+              "5"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season0-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Show"
+            ],
+            [
+              "season",
+              "0"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Old Show"
+            ],
+            [
+              "season",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-daily",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Show"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "01/15"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt1234567"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "81189"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-genre",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Drama Show"
+            ],
+            [
+              "genre",
+              "Drama"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-movie",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/2bbcf4a1ff36be13d1c7e8b36dcd64f73fd0ba65",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Your Name"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt5311514"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-tmdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "tmdbid",
+              "372058"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-genre",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Your Name"
+            ],
+            [
+              "genre",
+              "Drama"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Manga"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-author",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Manga"
+            ],
+            [
+              "author",
+              "Someone"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-cats",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/28816acb05536ac6d171f727c16bc013e9711740",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "cat-anime",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-movies-hd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "2040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-comics",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "7030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-foreign",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "7060"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-books",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "7000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-mixed",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "5070,2000,7030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "161606"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-other",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "8000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "20"
+            ],
+            [
+              "offset",
+              "40"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-20",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "20"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "100"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows-all",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/0a32010482e01e257af33bfc2128f1b441735a3f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 3,
+          "step": "grab"
+        },
+        {
+          "case": "cat-anime",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "a"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-books",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "b"
+            ],
+            [
+              "cat",
+              "7000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "c"
+            ],
+            [
+              "cat",
+              "146444"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-expired",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/b83d2ef1605a13e8fa620df01c91f9d1bffd628c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animez/8939ccdcba391a8377db02869044b92308bd566e",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-login-fails",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/b67e3b149d6f7f41adff8372bf9ac06e8be19db7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animez/23d8e0ecd1512cecbe4b4aad0b4693bdf4021d42",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "animez/2c6a0ccc6777272a0899d10d8559d5c6f7d8062e",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-401",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/5969ba12e513dcdd6f85f4b36d4d024b46c79b9c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animez/ee2ace2181932f5584d624e479db90567258b2cd",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-412",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/e12d191eed46bae0a5a2e32147f8893a5d3d3acf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animez/67a7164185c78bfa33f173bdb92af40dd1986f82",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/f7dfc5faca37f3aa126e896a6218ee14d40664f9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animez/dbf34bbc9b93d2995d8698461f937e3c8371bc3d",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-429",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/cf288624d28c2661c8680297fa02d202e80333bc",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animez/c42425df012bf33fcae8ab784955b5bfea8ca763",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-500",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/ef5e8832b751cdd4ff24bccded2ccc6845c75b2e",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animez/a2ea26b79add1550c9d702c698cf832b5a6b957a",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-html",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/b75188a06b5073ed5dcab29458fa4f8b19baadfa",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animez/1a0e71c2e5168e0d5a29e28f2b9ee9c3d968e716",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-json",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/815f80206b044f4a90ce2b1b7d482f203fa930d5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animez/f40362eed390cbdc609331051380f18321eb9869",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-magnet",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/ac605f9b1babf507b4aa2cb72d3549f5b6a37379",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animez/76ee4af52b4315f8ad2760bae2fdd8a21277dfd1",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-redirect",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/127b391f443dece77acef75a7fac6944bc2dab5b",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animez/339a48da76d55939e8d6db44881cee145abed721",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "format-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/8f669867417cfff510bb37f1aec8c48661bd029c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animez/b94b8ed04b4432c76a15de55936740837185ec39",
+          "step": "site"
+        },
+        {
+          "case": "format-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "format-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "format-unknown",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/6ca7d3ef4b8bba3ee3a2ec41c0bd124f99143643",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animez/7242729a64255768e18a0ccf1d8668365518ac21",
+          "step": "site"
+        },
+        {
+          "case": "format-unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "format-unknown"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "format-lower",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/7c1e6a092e8e6fbc1824d352629e26273a31b503",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animez/5a254bf717e94ee07c328c0da32b0a8d9e3ec255",
+          "step": "site"
+        },
+        {
+          "case": "format-lower",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "format-lower"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "format-number",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/1c9ff1b56c1c8e646026ebaf0c140aa4bccb77eb",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animez/a55bc68c4a9b7ee08ff23f670885a035634640ce",
+          "step": "site"
+        },
+        {
+          "case": "format-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "format-number"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-both-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/6b4bda0e07d2d05d49f979c97e8b18087426a35a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animez/256c9a7a27ab2fa03120a9bfd865a63b3fa64018",
+          "step": "site"
+        },
+        {
+          "case": "title-both-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "title-both-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "release-number",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/6c779307bda14d9f6dc16cdb700da2247eed76da",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animez/e70bff2b64222a4d07b3113059044cbd0eb8be35",
+          "step": "site"
+        },
+        {
+          "case": "release-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "release-number"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "type-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/243901d5c02596de2300045e70d0c964b2d73d1b",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animez/182a44792c64faced6ce79a83c1530402a014abb",
+          "step": "site"
+        },
+        {
+          "case": "type-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "type-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "category-list",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/1c68f79cd95a247678e40bb231f9614ff6808ada",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animez/6c72b6d03a61cbd4316c45543764928aecd6dee8",
+          "step": "site"
+        },
+        {
+          "case": "category-list",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "category-list"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/0a32010482e01e257af33bfc2128f1b441735a3f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "expired",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/090544353aea6c5e4b4f2018927f1e2c7adef6d9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "before",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "animez/e954ada2740579e71fa1b74cf1c007a528886fe4",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "auth401",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/dcf7ba6b0b43527dcc2cc2ecc2f611a605c6d4a3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animez/8b442b400ca8b24b60f7f5e9ecaf6a1eaa1f4514",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "animez/f340daa48f86ae3dfdad10484ca0a331378d4cb9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "freeleech",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ],
+        [
+          "freeleechOnly",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/c1360ce8e2bf962c2fedd51ff60549d584402628",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/11b31081a76cb8522587070ea9e9fe85df7b0746",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animez/cad5b88185c81f2e8864951818202a3db1caca21",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/0d9b7bba68579f9856442f6f1473696483b0e150",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animez/2f39422f11f7c4dbe9d4dc02e543615923deebbf",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "animez/6b1d92da29a9c240697fd1ec45140c7803f861f9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "animez/c2a12a38c0b6e48d4e1d283259eb2218648f57ef",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "385e888374ea5cf72c78778b8992dc3a3080df87",
   "groups": [
     {

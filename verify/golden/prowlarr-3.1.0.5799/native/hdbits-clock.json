@@ -1,4 +1,588 @@
 {
+  "cases": [
+    {
+      "name": "c-403",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits-clock/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits-clock/5c12d53aca2bbd582448f6bf2b11f747c43d827e",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "hdbits-clock/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-403-after",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits-clock/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits-clock/6207b08c612550d2f18d4894cdbc43232ceb9b23",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "hdbits-clock/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-after",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits-clock/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits-clock/c8746e211ef1a51b2eebe95d4cdc764736c25ab8",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "hdbits-clock/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-503",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits-clock/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits-clock/be6711fb92fddc3a08790b87bd192e23b9c60e97",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "hdbits-clock/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-status-5",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits-clock/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits-clock/fc50925a97a86a2c5651c6878a58d2ef624bf3f5",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "hdbits-clock/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-status-1",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits-clock/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits-clock/45d36f46c84ba15a498e71e57d1e66b43b164e90",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "hdbits-clock/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "clock_offset_s": 226800,
   "digest": "741bb9db361340ed8094d6e06f958b1b7fea5e1d",
   "groups": [

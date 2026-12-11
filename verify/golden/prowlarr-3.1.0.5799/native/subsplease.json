@@ -1,4 +1,4819 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100% (x) [y]"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-group",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "[SubsPlease] Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-group-plain",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "subsplease  Frieren SUBSPLEASE] x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-res",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren 1080p"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "q-res-twice",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Show 720p x 720p 1080p"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-res-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Show 1080P"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-res-wide",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Show 10800p"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-res-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "1080p"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-group-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "[SubsPlease]"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-episode",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show 12"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-tab",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some\tShow"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-tv",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-2",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2"
+            ],
+            [
+              "ep",
+              "5"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "ep",
+              "7"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-big",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "One Piece"
+            ],
+            [
+              "ep",
+              "1123"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-tv2",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-ep-zero",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "ep",
+              "0"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-text",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "ep",
+              "7a"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-daily",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "11/05"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "season",
+              "3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-no-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "ep",
+              "3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-res",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show 720p"
+            ],
+            [
+              "season",
+              "2"
+            ],
+            [
+              "ep",
+              "1"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Your Name (2016)"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-year",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Your Name"
+            ],
+            [
+              "year",
+              "2016"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt5311514"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Soundtrack"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-rss",
+          "params": [
+            [
+              "t",
+              "music"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Manga"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-rss",
+          "params": [
+            [
+              "t",
+              "book"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/816b4c378cd2911cd7a540b8f9708ee2be0f93bd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "anime",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-other",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-1",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100001"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-2",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100002"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-movies",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/816b4c378cd2911cd7a540b8f9708ee2be0f93bd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "limit",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-past",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "100"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "filter-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "zzz"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "filter-one",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/816b4c378cd2911cd7a540b8f9708ee2be0f93bd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 3,
+          "step": "grab"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/daa369bca6d0f459ba30aea315cc600218058407",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e400",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/1a936b89bf2e5fe2eec92bd4b904b19bf0a0ac83",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/91448f845a712ea29526d6cf512de74d5ed97791",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403-json",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/091605514e3467e63ec3aa93b3cf35196a7816c3",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/9804e3ed489d4a2ade7bc6b41ea201d321595aa6",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/29bc83783de7f8c020956d6cea1d229e3933f6ad",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/b1f323df1cafa13fdcc8c8ce51fbff5b4a914dbe",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/2368dd3fd9811d075f4a45f5aadf60b89480fb02",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e204",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/f5bbe13d2a16e9a0e4c157f779585ee4c65273ff",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-away",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/f607bca47435c47499907dfd6c96e24fea7cd5f9",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-body",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/ec54d75d6f0a60cad90c6ae8041618086d8589d2",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "spaces-body",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/d5b287bc1577a56b4889ba4aa7ac03e246396d71",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-array",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/daa369bca6d0f459ba30aea315cc600218058407",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "array-spaced",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/2566ec2ddf99b023289ac2520624fbe0950937f4",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "array-newline",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/63d9a0d6782b0ee2163876a4436f36a0c8612620",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "array-items",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/6e6ce496a27601e88d81086a1b7e4ac21baaa075",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "null-body",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/4af8e2cd1bd555c440a82644500d88c8c4bc41e0",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-object",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/5dfd0467510ee31cc3a6b29e4b991a39769546a5",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/36a7cd8464e62eaac31b55d19371d717e3d56341",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "truncated",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/cadc5d0f88ce2e3245dcc7a7bb304bb92582a0ae",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "trailing-comma",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/0b089ef3464be1902fda5db8007c2175e309cc42",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "trailing-text",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/a16d12b8a60f5de0d9a43df65655676925148d2f",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "comment",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/214ab62c1c09ffd1b499fe9e4b8718d55105af81",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bom",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/b1e05d20123ba5b593eebca051104a2c004022d7",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "trailing-space",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/f901ef593b3449916d0f7120b41a571dddb6e78e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "latin1",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/748320713ed82a3b8f88cf16c7d06e367549fe1f",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "text-plain",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/efd306dee9264f621bf6ae0fb672bd2187cfd897",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "number-body",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/175487b8a62727ef0079387f5ef1806086c3bfe2",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "dup-key",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/f1bcee1435a7c3df03a8e676e7096b2cc75cc38a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "same-magnet",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/099e3d3d0ccc25c751af911d8d5913f8a5560da6",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "value-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/f78db8a4c8c45bcbe029051ed2cd99c6c5e259f4",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "value-array",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/ef25b60c092fde1a51f7778122c92ed5866bf908",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "value-text",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/cbd445f67998ec182871a4222823b171301e8a75",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "show-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/696d1f3720122e6100981c81dc58f04c687e4a85",
+          "step": "site"
+        },
+        {
+          "case": "show-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "show-missing",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/108a523072232a488f21d2afae934a3ab1265872",
+          "step": "site"
+        },
+        {
+          "case": "show-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "show-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/78661e2713d96400f352282680163871939394f5",
+          "step": "site"
+        },
+        {
+          "case": "show-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "show-spaces",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/e4567bd634906dc4964b7a973c735a71a2069e7f",
+          "step": "site"
+        },
+        {
+          "case": "show-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "show-escapes",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/b857c19f8cf8b6e0404ea0b9abd3d5c7c4914dea",
+          "step": "site"
+        },
+        {
+          "case": "show-escapes",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "show-newline",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/f390e22f8700d3fd7d3e02d1b60a4c58ec787ae8",
+          "step": "site"
+        },
+        {
+          "case": "show-newline",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "show-number",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/c4b97c945dc20c423479d6b1d71b56d090fa38bb",
+          "step": "site"
+        },
+        {
+          "case": "show-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "show-float",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/c95ad5aed4c250d1778bb681ebd463eae48403c5",
+          "step": "site"
+        },
+        {
+          "case": "show-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "show-bool",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/1590cb1e84721ad89eb78a649297db0ea1d1ce20",
+          "step": "site"
+        },
+        {
+          "case": "show-bool",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "show-object",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/e85b65083e804ffad89a4c1f4afe63f05243373a",
+          "step": "site"
+        },
+        {
+          "case": "show-object",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "episode-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/cb634beaddf975c6c7b22cfd4e7b1a504280e5eb",
+          "step": "site"
+        },
+        {
+          "case": "episode-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "episode-missing",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/61410e4763985428516aa524b8319ea69487306d",
+          "step": "site"
+        },
+        {
+          "case": "episode-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "episode-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/2f5f9aa9f83639af86b2d0420da6c2e789b63016",
+          "step": "site"
+        },
+        {
+          "case": "episode-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "episode-number",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/6ec28b83a437082acb38b67cf49d3b064ad1d35d",
+          "step": "site"
+        },
+        {
+          "case": "episode-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "episode-movie-upper",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/e50eadc1280dee9bb5ac7b04a7756bcf6ae77c84",
+          "step": "site"
+        },
+        {
+          "case": "episode-movie-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "episode-movie-spaced",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/9389240625c22b019860118bcb80e37e5eaa49a1",
+          "step": "site"
+        },
+        {
+          "case": "episode-movie-spaced",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "episode-movie-part",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/a335ddcd6d6abff1855cda679dceb883caa967c3",
+          "step": "site"
+        },
+        {
+          "case": "episode-movie-part",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "episode-range",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/3c8941cfbfd9e9240dd8f1ba45c73cbe55d695e2",
+          "step": "site"
+        },
+        {
+          "case": "episode-range",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "downloads-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/e544498595beafa0af2fefd4c01f7e18e7db8651",
+          "step": "site"
+        },
+        {
+          "case": "downloads-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "downloads-missing",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/34100aafa7d3385efceb5d86ea9a3a415e0d26c4",
+          "step": "site"
+        },
+        {
+          "case": "downloads-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "downloads-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/d5c23f944ddb0059c60e587caa9e756c7b30f3f5",
+          "step": "site"
+        },
+        {
+          "case": "downloads-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "downloads-object",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/fe5d54b351688239761b18eba7b4dd831d0bb32d",
+          "step": "site"
+        },
+        {
+          "case": "downloads-object",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/26cfa89dfcab6576ed2f14c16c4c118bd1cd0758",
+          "step": "site"
+        },
+        {
+          "case": "download-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "res-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/3ccbf5bdfbf3a4cc48cafa7a73b95acda7832490",
+          "step": "site"
+        },
+        {
+          "case": "res-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "res-missing",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/cbf71cfedc16af7b64074d50ce6ddef3a9eda32f",
+          "step": "site"
+        },
+        {
+          "case": "res-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "res-number",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/5cd1f6ae836230ad18ebc21a38cedff13c583ee1",
+          "step": "site"
+        },
+        {
+          "case": "res-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "res-p",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/6ebc9ff1e2fbb297b91b70eb7b74f019a84334b6",
+          "step": "site"
+        },
+        {
+          "case": "res-p",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "res-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/c7f67bbad163d7b65cd0dd93726f383bd35d15e5",
+          "step": "site"
+        },
+        {
+          "case": "res-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "res-sizes",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/16798e9b2ec27350141575d857b4c3ca72795353",
+          "step": "site"
+        },
+        {
+          "case": "res-sizes",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "magnet-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/d20cd24c07846b0a1f5ac4d6ebe3d68f1e03e6a4",
+          "step": "site"
+        },
+        {
+          "case": "magnet-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "magnet-missing",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/500e424245fc784897b345aad7794e0838c4a24f",
+          "step": "site"
+        },
+        {
+          "case": "magnet-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "magnet-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/8a48ee97ea8cbc4cf9ad4ee31b010b31825ae0f1",
+          "step": "site"
+        },
+        {
+          "case": "magnet-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "magnet-spaces",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/70c18ab5a7a9ddd003ae5b2f34561c1f33d7c064",
+          "step": "site"
+        },
+        {
+          "case": "magnet-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "magnet-http",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/dfcc1cd3903eefaeb7b24713d5e06ab3b021f759",
+          "step": "site"
+        },
+        {
+          "case": "magnet-http",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "magnet-no-hash",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/8d8dd1881c13d1199b62333fd2ac911b93f079fd",
+          "step": "site"
+        },
+        {
+          "case": "magnet-no-hash",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "xl-zero",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/8024509ca29c2700fa17b5b9e832e3236c61124c",
+          "step": "site"
+        },
+        {
+          "case": "xl-zero",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "xl-neg",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/1f10de45e097fbcd54f7f98be16552c2238f7c31",
+          "step": "site"
+        },
+        {
+          "case": "xl-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "xl-upper",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/600976b177297b2e5a2dc141788e4f5a54ba315a",
+          "step": "site"
+        },
+        {
+          "case": "xl-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "xl-first",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/e4b42964788072036c1c167867cc7cc37b074280",
+          "step": "site"
+        },
+        {
+          "case": "xl-first",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "xl-twice",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/9d8ab3b6b0dbc43047e4cdc6b3504bea891cf063",
+          "step": "site"
+        },
+        {
+          "case": "xl-twice",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "xl-big",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/4fc28f2d38a1ef59e7cd2bddf14aec2f5dede49e",
+          "step": "site"
+        },
+        {
+          "case": "xl-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "xl-max",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/bcebcaa0cefe0a83ba4ca9e21077de60091a58c4",
+          "step": "site"
+        },
+        {
+          "case": "xl-max",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "xl-escaped",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/e152618824218a7bac23070d32ea7213816b466e",
+          "step": "site"
+        },
+        {
+          "case": "xl-escaped",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "xl-wide-digits",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/f9f9d64b5d4982a996005016996ac4cbb7a79129",
+          "step": "site"
+        },
+        {
+          "case": "xl-wide-digits",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "image-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/fe9d8139528c7a11d5237483a7cad80aed010869",
+          "step": "site"
+        },
+        {
+          "case": "image-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "image-missing",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/9567b80f8847901ed442559321b1162fb5cb70c5",
+          "step": "site"
+        },
+        {
+          "case": "image-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "image-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/f93c7a1d1160b3e189e5b24984164bd491d035fd",
+          "step": "site"
+        },
+        {
+          "case": "image-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "image-spaces",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/9dcf1b31dac8218ae165d41a148e850698cb452d",
+          "step": "site"
+        },
+        {
+          "case": "image-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "image-relative",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/6f04792810bc220fde75879e1759ae169055e51e",
+          "step": "site"
+        },
+        {
+          "case": "image-relative",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "image-slashes",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/d9e03498e8461145c1197d1893c527e7afde079d",
+          "step": "site"
+        },
+        {
+          "case": "image-slashes",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "image-absolute",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/9db0fe81baf3f547e6be111bda34fe484ec74fdf",
+          "step": "site"
+        },
+        {
+          "case": "image-absolute",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "image-spaced",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/ce0bc3129f8b5f426010861ef0a7591307f29a76",
+          "step": "site"
+        },
+        {
+          "case": "image-spaced",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "page-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/8b0f027b6b3c1dc0e002846e766eccff9acf3759",
+          "step": "site"
+        },
+        {
+          "case": "page-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "page-missing",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/b8138abacbf1fdb54f7b68cd3a97e897e3c28b70",
+          "step": "site"
+        },
+        {
+          "case": "page-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "page-special",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/0d496838b239e610881ea8a3c51af8fcfe6f54ab",
+          "step": "site"
+        },
+        {
+          "case": "page-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "page-number",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/1d76033f03dc37b52fc6bb7e2c88262454dd5726",
+          "step": "site"
+        },
+        {
+          "case": "page-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/55e91b05a769d4e08203bed45374bc614cbe9e4f",
+          "step": "site"
+        },
+        {
+          "case": "date-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-missing",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/ce8241f1c1c08ec5c0f00bfedf6fd6e614bdcb78",
+          "step": "site"
+        },
+        {
+          "case": "date-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/7e36aece402dfbc1881bf2ada71d3646d4959c63",
+          "step": "site"
+        },
+        {
+          "case": "date-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-text",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/7faf5a73c6051de92c1ce1e859cfbbe58b2cf78e",
+          "step": "site"
+        },
+        {
+          "case": "date-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-number",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/37c929cb13db725181e67f11ea51f30503524159",
+          "step": "site"
+        },
+        {
+          "case": "date-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-iso-z",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/26596ca2b7217a113f828fa5ba4940e289a08459",
+          "step": "site"
+        },
+        {
+          "case": "date-iso-z",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-iso-offset",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/a1023aded1f5b5296edc03ace73b06859cd23b81",
+          "step": "site"
+        },
+        {
+          "case": "date-iso-offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-iso-plain",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/70e3fbbb49c81f9661915e1236372d7e5dbe9e43",
+          "step": "site"
+        },
+        {
+          "case": "date-iso-plain",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-iso-fraction",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/98dec8b97f1709bcef81600b587d38e4ab9b4317",
+          "step": "site"
+        },
+        {
+          "case": "date-iso-fraction",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-space",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/eacef128363cb05c48c683226fa7365842002074",
+          "step": "site"
+        },
+        {
+          "case": "date-space",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-rfc-gmt",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/cf0f87e61a1c18b2f32470d1fe0fa9955f0a580a",
+          "step": "site"
+        },
+        {
+          "case": "date-rfc-gmt",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-rfc-offset",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/d0f61cbd9716694859631e56ccff84857c3cb977",
+          "step": "site"
+        },
+        {
+          "case": "date-rfc-offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-rfc-wrong-day",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/e46b60cb5f35590edc21e45daa50e949e954be93",
+          "step": "site"
+        },
+        {
+          "case": "date-rfc-wrong-day",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-us",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/07a8d9106e1d150ee526ef6fb2653eb22e6feb2b",
+          "step": "site"
+        },
+        {
+          "case": "date-us",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-day-only",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/34351242f00f47db13599abdcf859476e46ace0a",
+          "step": "site"
+        },
+        {
+          "case": "date-day-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-month-name",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/86cf197589f23b3da7ecbfa8ab8d55dc372246c1",
+          "step": "site"
+        },
+        {
+          "case": "date-month-name",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-time-only",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/229140242a8a48b57244fc2c7520d5268b6c695e",
+          "step": "site"
+        },
+        {
+          "case": "date-time-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-bad-day",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/66abd1fbbde541991c0a5d00f1f764c7267eafdc",
+          "step": "site"
+        },
+        {
+          "case": "date-bad-day",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-year-one",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/81198678b6bc7c0dc28168936e22e453dcbadd38",
+          "step": "site"
+        },
+        {
+          "case": "date-year-one",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-future",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/d487b5ba30ae57ea44d1fcf776a68671f1aa6315",
+          "step": "site"
+        },
+        {
+          "case": "date-future",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "time-number",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/2a0be0a8c47da89ff6a254bceca4cde7b0e0945c",
+          "step": "site"
+        },
+        {
+          "case": "time-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "time-object",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/7967969bfa14b92d26b8ce804626068afb29e2bc",
+          "step": "site"
+        },
+        {
+          "case": "time-object",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "xdcc-object",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/a0244b03253db9fa17297e0d2bfe8d1d9e150d48",
+          "step": "site"
+        },
+        {
+          "case": "xdcc-object",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "xdcc-array",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/33a84d62187b3674dcb3208b4cdae57aa5be7a28",
+          "step": "site"
+        },
+        {
+          "case": "xdcc-array",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "extra-field",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/140b380e344976b00f346de2adfeb3653acaab6b",
+          "step": "site"
+        },
+        {
+          "case": "extra-field",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "key-case",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/821cb48bca1b1be519b6f5ebf0eb26ff27ffbbe2",
+          "step": "site"
+        },
+        {
+          "case": "key-case",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "res-key-case",
+      "settings": [],
+      "steps": [
+        {
+          "site": "subsplease/b9fefcabf21568507aa8fbb9d3fda63c85197b03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "subsplease/403bcf8d585aa5261e58ca6ef04adb9709943763",
+          "step": "site"
+        },
+        {
+          "case": "res-key-case",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "65df4032c7b241231e0d855342c71351e16ce502",
   "groups": [
     {

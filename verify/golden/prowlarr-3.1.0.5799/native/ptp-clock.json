@@ -1,4 +1,491 @@
 {
+  "cases": [
+    {
+      "name": "c-403",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp-clock/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "ptp-clock/b60d9cde53bfa9bf4225b7ac33b77e91ae10b20a",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "ptp-clock/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-after",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp-clock/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "ptp-clock/c7dddfae4cad57725f31af2b8ebf86365d3874e6",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "ptp-clock/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-bare",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp-clock/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "ptp-clock/77d475da59f8363ccfd9b2f01ae329f41a39d16f",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "ptp-clock/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-tv",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp-clock/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "ptp-clock/78060f02eec8b66d6298a2fe931060460dd6a7ac",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "ptp-clock/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-401",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp-clock/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "ptp-clock/6fbbaabe3b80cf2caeb6449642dde83b469be8ef",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "ptp-clock/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "clock_offset_s": 226800,
   "digest": "932949a0ccd29ce9e409773a59c0b6fe19a26dde",
   "groups": [

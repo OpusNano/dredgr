@@ -1,4 +1,5463 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-dots",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some.Album.2020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100% 日本"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "short",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "a"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "music-rss",
+          "params": [
+            [
+              "t",
+              "music"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-q",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-artist",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "artist",
+              "Some Artist"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-va",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "artist",
+              "VA"
+            ],
+            [
+              "album",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-va-lower",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "artist",
+              "va"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-album",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "album",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-album-year",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "album",
+              "Some Album 1999"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "music-album-bare-year",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "album",
+              "1999"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-album-year-glued",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "album",
+              "Album1999"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-album-spaces",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "album",
+              "  Some Album  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-label",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "label",
+              "Some Label"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-year",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "year",
+              "2020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-genre",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "genre",
+              "rock"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-all",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ],
+            [
+              "artist",
+              "Some Artist"
+            ],
+            [
+              "album",
+              "Some Album 2020"
+            ],
+            [
+              "label",
+              "Some Label"
+            ],
+            [
+              "year",
+              "2020"
+            ],
+            [
+              "genre",
+              "rock"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-d",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "music-special",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "artist",
+              "Café & Co"
+            ],
+            [
+              "album",
+              "a’b–c 100%"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-artist-q",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Other Words"
+            ],
+            [
+              "artist",
+              "Some Artist"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Book"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-year-text",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "year",
+              "abcd"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-a",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/a692056c24077cc50796eaccfe79b0cbc3c6dc1d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "video",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "mp3",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3010"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-video",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ],
+            [
+              "cat",
+              "3020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/a692056c24077cc50796eaccfe79b0cbc3c6dc1d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100002"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-mix",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100007,3020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100003"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "part-mapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3020,2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "both",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3000,3020"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/b67f3eb2de40a476964f27d8f1c5d77795a87c71",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "page-2",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "50"
+            ],
+            [
+              "limit",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-100",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "100"
+            ],
+            [
+              "limit",
+              "100"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-odd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Album"
+            ],
+            [
+              "offset",
+              "30"
+            ],
+            [
+              "limit",
+              "20"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-10",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "10"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/a692056c24077cc50796eaccfe79b0cbc3c6dc1d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "video",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "second",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/ab65f015bbc512eff351acbb700b7524ab680353",
+          "step": "site"
+        },
+        {
+          "case": "renewed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "login-200",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/96f6ea8c9e90c188b3df54af78ca4ff2ccaa2de7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/4e5e6f9ad1de60b60e89c93a8a7d536389fe971c",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-2fa",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ],
+        [
+          "twoFactorAuthCode",
+          "123456"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/b38ba44db3f91224187d5b65ce54c3139d4324bb",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "creds-escape",
+      "settings": [
+        [
+          "username",
+          " a&b=c d+e "
+        ],
+        [
+          "password",
+          "p%w&x=y ü"
+        ],
+        [
+          "twoFactorAuthCode",
+          " 12 34 "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-wrong",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/b4a10b343f7afff7ed49a9b0f45486d6c7a77446",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "site": "libble/3084b8d9195037732cf646959176b418ba614f1a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "login-wrong-force",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/b4a10b343f7afff7ed49a9b0f45486d6c7a77446",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/8513dce0771afefccc51b510d04e8c144558eeb4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-user-only",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "username",
+          "  "
+        ],
+        [
+          "password",
+          "  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-code-only",
+      "settings": [
+        [
+          "twoFactorAuthCode",
+          "123456"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "login-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/299ab4a6df08e69f812fd0293d2084f6c7f2f783",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/14969954c4846aca74d6c0c4d6097fe6d7e3fdd9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/1247565deb0333c9ad07fbbbb176120a846d7007",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-no-warning",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/537f6c969f025ad9178ec16521c85cb00581828d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-banned",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/35965327d30df3ebfa68ecd8ef9cd36ff7d25faa",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-warning-deep",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/a4ed98b5adf91aaa7cbb816c88adbad3dda2f16b",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-warning-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/254b11020e914098d25960dc2ea77cd1f2602580",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-redirect-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/047a51c4080a4d56a7d2f480e850e8667682f151",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-cookie-no-logout",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/d3f6ca5047fa178c30f6c8c2371b54f79d46b655",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/f7039046d212de0ecbd12660065c783b3f92fb0c",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/8e70228b284f5c1355fce63aa1f1a618ef8b31ee",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/d93577b225d850a0fe727a3816c9f8c9fcf9f6a2",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-html",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/562b779ca6e541cc53e5d1dd87a905c73b9663ae",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-bad",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/dfdc8e7ba6998a7ab4f82396025d5c821cbfb732",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-magnet",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/b9f9cf3228ec938d75826a571340ba8ea61664be",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-redirect",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/9fa6c752f7d59a6e1bc1a4b551b8a0f3b425dda8",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/47fdf94157551e2a51d84410af448616a2b5512f",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e400",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/70146cefa66447de9f62446b232e20eafa421dad",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/58282e1349e8719c126f5e3318f22f5649cc1246",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/b2ab4f4bcf23cdba8fadabeb654152c54490648a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/d4786a22039fe2dacd4fabc9036b0881931920b5",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/d701498490c05ffe4428510fea2f8ba6c49b383f",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500-logged-in",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/493c98eafa5224806a3306ea4e0d164cbce35476",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/d7413ea71ed59db08055ffd0a5469724dc2ff296",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/2753ef5c7c1d9e387973d4ccfbac0d561bbfaa44",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-other",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/876afb1f38ab0b806583edc46b0e455da204f25c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "maintenance",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/686bc2f37dd456a97d244c7e4819c5d0d6f1e0f3",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-table",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/0c2e7d0c7730176fd38bd8f05c76e55ecda2a36e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-tbody",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/e150841268a928ce2af9f0f5212d0fa339e919df",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows-no-logout",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/8aaae6b36ff0551ed01778602e69c012f94fbac1",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "logout-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/8faa55db9f91197c60a0c01aac99d40737703991",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-body",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/3785fbd9e888ef60bbbaf87f55a676a68025d89b",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/b90431700bfdf65fd6e48b2c76207333082a3c52",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-type",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/497f8e5ad4b51fa02a63fe7ad84e2437b270cd86",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "latin1-type",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/0b695472b26d1df6664abecaf6d5efff255ffc36",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "flag-free-bare",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/e707825fb8cbc9070abe31aba68ffbf5cfd38ab9",
+          "step": "site"
+        },
+        {
+          "case": "flag-free-bare",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "flag-free-upper",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/5dd65172f585c12b98d45d836a438ec8db70c2c6",
+          "step": "site"
+        },
+        {
+          "case": "flag-free-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "flag-neutral",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/e05e0ff635265bd240140e8e727a3ce17275663f",
+          "step": "site"
+        },
+        {
+          "case": "flag-neutral",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "flag-other",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/ebbc0d7dbe90f4ea32b5f5f97c48556057924e77",
+          "step": "site"
+        },
+        {
+          "case": "flag-other",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tags-slashes",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/ae02e82f2eba5753c479641424e7aeb92e24935c",
+          "step": "site"
+        },
+        {
+          "case": "tags-slashes",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tags-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/4280889e700b7e17599ec164702a38814d18c749",
+          "step": "site"
+        },
+        {
+          "case": "tags-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tags-entities",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/b3ff606bfcc0970f0ed35e1978dffe7fc0a4a7e3",
+          "step": "site"
+        },
+        {
+          "case": "tags-entities",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/557e0f294f51fff90a585d0eeacf5ec6547de9cd",
+          "step": "site"
+        },
+        {
+          "case": "files-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/ec7ae8a606fe34b237b45ca2089416aea5b1623b",
+          "step": "site"
+        },
+        {
+          "case": "files-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-neg",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/8cc295dcd9ecc84fedfca27af5e41c151489a279",
+          "step": "site"
+        },
+        {
+          "case": "files-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-comma",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/2a1b6d97b607fe28e8d493cea3aa0d0764176d8c",
+          "step": "site"
+        },
+        {
+          "case": "grabs-comma",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seed-neg",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/88c1a9ebb36181c1003e9dc1d1747ff1d9c2864c",
+          "step": "site"
+        },
+        {
+          "case": "seed-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seed-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/736a0b649711d1407c4b87afea46a6a868edd7d7",
+          "step": "site"
+        },
+        {
+          "case": "seed-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seed-float",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/7b20ba9bf51943abea7b7f6c57985174891e6939",
+          "step": "site"
+        },
+        {
+          "case": "seed-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leech-big",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/0a4a1b25a750ca3753c5c683fec93e15bb8f9911",
+          "step": "site"
+        },
+        {
+          "case": "leech-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leech-sum",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/9a589acb9c8c622e17183011a84a670cb2799f2f",
+          "step": "site"
+        },
+        {
+          "case": "leech-sum",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-gb",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/b24168a33d91c7003730b4c6c31b996776f178f0",
+          "step": "site"
+        },
+        {
+          "case": "size-gb",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-comma",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/838f0d0b78ebe50fc0d286eebcf7b5393c591f1f",
+          "step": "site"
+        },
+        {
+          "case": "size-comma",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-bytes",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/7e0678d0baa9c991ca7b74d5c7f165ac87de4632",
+          "step": "site"
+        },
+        {
+          "case": "size-bytes",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-tb",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/01593b2e654034fefb40c02004829f6bd4b9eab1",
+          "step": "site"
+        },
+        {
+          "case": "size-tb",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/64426998719aae04b4ed5afa7b892ac709ff6a4f",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/53e9db2ceab476c2df991bfbbbcf4769073822da",
+          "step": "site"
+        },
+        {
+          "case": "size-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-nospace",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/4391c256d1f4814c166015bc142f5ca782f7f98c",
+          "step": "site"
+        },
+        {
+          "case": "size-nospace",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-one-digit",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/6b937fdb8f38cf4478153c20e117527e123566dd",
+          "step": "site"
+        },
+        {
+          "case": "date-one-digit",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-seconds",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/9bd1820d285d34cb3776c85d852cce320e7d17e9",
+          "step": "site"
+        },
+        {
+          "case": "date-seconds",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-iso",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/a3453d5dd1a9e09696964f42f5434f50be83b100",
+          "step": "site"
+        },
+        {
+          "case": "date-iso",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-lower",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/4c38f8b6d2ee8c29e966bd002a542245ba0ad631",
+          "step": "site"
+        },
+        {
+          "case": "date-lower",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/784221529224be6519bbe3974462f2487da49b21",
+          "step": "site"
+        },
+        {
+          "case": "date-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-ago",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/4bddcc5cb428aa9408865b1487a34d2cbc2f5e26",
+          "step": "site"
+        },
+        {
+          "case": "date-ago",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-ago-mixed",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/bbf33eaa7eed485b2d6bc56b656f2f45bfb98dd0",
+          "step": "site"
+        },
+        {
+          "case": "date-ago-mixed",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-just-now",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/70deb73a2ff4d2aa10f3af7cb9c7ab3033bf06d4",
+          "step": "site"
+        },
+        {
+          "case": "date-just-now",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/ab28c1ed41ac9e0ef53f0c842a7224b6bece4843",
+          "step": "site"
+        },
+        {
+          "case": "date-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-bad-title-ago",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/9a070d0cfedc3f84331d377da20cf0ecebb95fea",
+          "step": "site"
+        },
+        {
+          "case": "date-bad-title-ago",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/114d5eea2295d5356e2d9dcfded2b600eaf0d0e7",
+          "step": "site"
+        },
+        {
+          "case": "date-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/a7b3d52f5210f851dbe8032f6ccaa7be5f353d7a",
+          "step": "site"
+        },
+        {
+          "case": "download-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "year-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/c57a9376c95ced309cd06098aa57dbfc38147190",
+          "step": "site"
+        },
+        {
+          "case": "year-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "year-type",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/ff034b9fe27a92abbe77ffcdfe9cb94f01cdf714",
+          "step": "site"
+        },
+        {
+          "case": "year-type",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "year-short",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/947f760eda7270938b273085d34f55b9e320f73c",
+          "step": "site"
+        },
+        {
+          "case": "year-short",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "year-spaced",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/6276469e321614521f56fc67078abd6fa25e4ea3",
+          "step": "site"
+        },
+        {
+          "case": "year-spaced",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "year-paren",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/36864f3de665a83234f1535f6f89c7b3307bd704",
+          "step": "site"
+        },
+        {
+          "case": "year-paren",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "strong-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/0c3f9854af7a712809c701738b84accc7f94ede8",
+          "step": "site"
+        },
+        {
+          "case": "strong-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "artists-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/a7f3ed619989747cc138d94ce1cedba6e80240bb",
+          "step": "site"
+        },
+        {
+          "case": "artists-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "artists-three",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/9ead15927870e3054e9091cfef1ccb5b64895b7f",
+          "step": "site"
+        },
+        {
+          "case": "artists-three",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "album-entities",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/44227c9c14c8a0a8770916023a8ed214b3fcca64",
+          "step": "site"
+        },
+        {
+          "case": "album-entities",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "album-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/58c4d28bedae9193c167ef6c826b65b8ffb332ea",
+          "step": "site"
+        },
+        {
+          "case": "album-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-video",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/2e29777d905a4de7bb4f2d70d4394a2e50f2ca3c",
+          "step": "site"
+        },
+        {
+          "case": "cat-video",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-mixtapes",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/0f6789c9e87a61286e47f674f25ef7c7b8dc0ff0",
+          "step": "site"
+        },
+        {
+          "case": "cat-mixtapes",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-unknown",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/48f2af5f769c73d9ee05dd9a320d8362f464bcb8",
+          "step": "site"
+        },
+        {
+          "case": "cat-unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-upper",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/e7dd70160bd7a156fb4ed25e56362641d7bdeb46",
+          "step": "site"
+        },
+        {
+          "case": "cat-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-dashed",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/c9d72c3a1e7fb87d3f34449be8f47904ec248cac",
+          "step": "site"
+        },
+        {
+          "case": "cat-dashed",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-none-class",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/5d6e538359695ad6ebde4382633ec339578de821",
+          "step": "site"
+        },
+        {
+          "case": "cat-none-class",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-missing",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/4fbaeba80fc4643e10272dc86b8fbec47dbb5656",
+          "step": "site"
+        },
+        {
+          "case": "cat-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tags-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/c4310d490fadb4a4351f67c0ee8c8cc7e13f9059",
+          "step": "site"
+        },
+        {
+          "case": "tags-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tags-odd",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/cf03b7a1addd99a029da6d97dd46dbd96413b0d9",
+          "step": "site"
+        },
+        {
+          "case": "tags-odd",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "poster-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/dfce3fd68e6c066c726160787aed76479bf310c1",
+          "step": "site"
+        },
+        {
+          "case": "poster-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "poster-relative",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/c609a990934a05781f18a52f3927b57908ef26ac",
+          "step": "site"
+        },
+        {
+          "case": "poster-relative",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "poster-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/57c963150d37493746ccf93680d98843679ff545",
+          "step": "site"
+        },
+        {
+          "case": "poster-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "torrents-first",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/8890bc982535652871e7e494a89b99593a367924",
+          "step": "site"
+        },
+        {
+          "case": "torrents-first",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "orphan",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/0a885216d157ed88e16e86b47d3f9d4b98b6205a",
+          "step": "site"
+        },
+        {
+          "case": "orphan",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "group-twice",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/2b871e254bcd8ff06c3fcd3716de5b9916ad77e1",
+          "step": "site"
+        },
+        {
+          "case": "group-twice",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "group-no-album",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/256c65e9318396e3a718d5c2d45064f83e19febf",
+          "step": "site"
+        },
+        {
+          "case": "group-no-album",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "torrents-only",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/0a89fab950228d2c1f35ecd4d2022f34c145bbba",
+          "step": "site"
+        },
+        {
+          "case": "torrents-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "two-tables",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0005"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "libble/07bd91dcd9e91df2c9d6c9e860c63f8b90e4d7a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "libble/e0e13a5b4e49fa22a9c3ffd95ba8a31998ea9588",
+          "step": "site"
+        },
+        {
+          "case": "two-tables",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "7aa80f52e95aa5eb83539a9c4563f73a2e01d31b",
   "groups": [
     {

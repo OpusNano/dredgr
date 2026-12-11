@@ -1,4 +1,6707 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-dots",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some.Film.2020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-punct",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film (2020) [x] a_b c-d e,f g!h #1 $2 'q' \"r\" *s+ t/u ~v :w"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 a’b–c 100% 日本"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "short",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "a"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "only-punct",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              " -._ "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "search-imdb",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-date",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2026"
+            ],
+            [
+              "ep",
+              "11/28"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-dots",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some.Show.US"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb-q-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-short",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "1234"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-bad",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "ttabc"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q-dots",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some.Film (2020)"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-year",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ],
+            [
+              "year",
+              "2020"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-d",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "music-rss",
+          "params": [
+            [
+              "t",
+              "music"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-q",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-artist",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "artist",
+              "Some Artist"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-rss",
+          "params": [
+            [
+              "t",
+              "book"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-q",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Book"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-author",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "author",
+              "Some Author"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-title",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Book"
+            ],
+            [
+              "title",
+              "Other Title"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-a",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/d49a9f6d31b591d5dd337be9e59b3987794d93c2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-sd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-bluray",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2050"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-other",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5050"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-and-movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000,2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "anime",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/d49a9f6d31b591d5dd337be9e59b3987794d93c2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "books",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "ebook",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "books-and-ebook",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7000,7020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio-lossless",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "pc",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "4000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "pc-games",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "4050"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-c",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/d49a9f6d31b591d5dd337be9e59b3987794d93c2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "console",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "1000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "xxx",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "6000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100012"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "unmapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "8000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "part-mapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2040,8000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-cat",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ],
+            [
+              "cat",
+              "2040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-cat",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ],
+            [
+              "cat",
+              "3040"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/9d8827bdc073399b13f8f8fe17f15e02315b4242",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "page-2",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "50"
+            ],
+            [
+              "limit",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-10",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "10"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/d49a9f6d31b591d5dd337be9e59b3987794d93c2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "books",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "cat",
+              "7020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "second",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/fb77b9bee1dae784e6c0d80821f115ef492a0cfd",
+          "step": "site"
+        },
+        {
+          "case": "renewed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "login-page-200",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/ba5821c3a73fc615edd45c10981213302fbdbd78",
+          "step": "site"
+        },
+        {
+          "case": "renewed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-200",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/275c3d8965b7ab4e8c9cde90dcb1b60fd0e4c205",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-no-cookie",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/fd60e98fcc823a2206b8d20b3fe5400abeb37492",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "creds-escape",
+      "settings": [
+        [
+          "username",
+          " a&b=c d+e "
+        ],
+        [
+          "password",
+          "p%w&x=y ü 日本"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-wrong",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/e3bdb9c1099fc236d5351ef3185766fe38ac1ba7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "site": "revolutiontt/c2e5f307080c0b9c73e115f00925b0669b17b6a4",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "login-wrong-force",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/e3bdb9c1099fc236d5351ef3185766fe38ac1ba7",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/3e4f3c0e6425681e9ab827113187d207ba06e1b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-user-only",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "username",
+          "  "
+        ],
+        [
+          "password",
+          "  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "login-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/bc13113686c68c62803c151a0bda0421b1719882",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-500-logout",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/41d772f5e2f06f8baba64026c7e760d1084007e6",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/e50f87db9c4fd88e454f7c6b5e722f4a778010eb",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/c3388cf582e188bc541d02efcdd03eafa8eede30",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-no-error",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/cb6a5d2ce1ac02a744a961e2234e4eee19718273",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/0ef28531a24ff8a745fc19a48438912dfd9cbda0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-redirect-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/fcaec941fc4db49ecdce694c78aa410a2aa60090",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-logout-relative",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/802ad8d802bcc679ed5d3c247279733223e1c29d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-logout-absolute",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/f99d45ffbceb378df9fac3566b4d17fd5ca0fab5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-logout-in-comment",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/a9f8874b7ee7bce0fa52575384dd8a2aa7b064b4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "landing-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/fe46144740412849cacbab1715a5407a3a92b5db",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "landing-404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/78a6cf8df5d0dcc267c489a14a3df9ef1739bf14",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "landing-redirect",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/a975360569d597fa87a092c9e1b330ec6e7f0c93",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/d08407accba1ecef3d961faf5693be0c9f30823f",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/fcd221c2292eec63648d9ab56b270703840f9aea",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/73822c5a26533dd300350be1c8944a37071be340",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-html",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/076e3f2bce9da44e8d900b350dbacb3abe384b08",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-bad",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/f7cf945162446cfd573914dfa78497d709f78dd6",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-magnet",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/c1d51f3f35fad360249faac2939fb49a3df0176e",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-redirect",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/e7381413605ae29f83b6e630c4ade0ea6fa80f28",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/20f0a75fba296f9eb76e6be6fb8c82c4f41c8e22",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e400",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/9f41a2158d41a5558df5d21ebfbf3384791f97ad",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/2c778376e2d45f73c46e84b16a49ed2b3fbf7d6e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/eafe9eea9f697ec5f44d882d1216688daf720382",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/ed3f6ac4fa700f61e06fccebe267a68e1bfea525",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/e887c860d12df8c503cbd3a5f4b454559a57d480",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500-logged-in",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/9fb8afe604234bc4ed7cacd556ce6d45f0430fd4",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/88b9d799e647e54b98be7731e69fa4062cf1da66",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/de33068313cdd845a36ed5fd2d8e5d7b9b2f9504",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-other",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/5543c9f7dc2683a3a5feb55ac13909bbc5e4e0ad",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/4b641670851dd3b2ff5c038ddf9522cc84489a2d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "logged-out",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/dae84a8a6260cd893d716ea29b10705ff42f5e6c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "maintenance",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/54aff5c082564ae08bb786cea56621b0d31db1fc",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-table",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/fe94c824f565e275b5de80c54fb05a3c24691ff8",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "header-only",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/3e4f3c0e6425681e9ab827113187d207ba06e1b0",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows-no-logout",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/5d763b7fdba8dfe64a0f2762d90243b4fa4c57c1",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "logout-relative",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/fdac9166b40935611ad7f8ba188d166eb7c657a0",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-body",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/8e42414f4f97b9abae840f6791074d76de0416d6",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/40409cf4110e6a9eafb1f6952b2329a11ff31f48",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "latin1-type",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/594cf3070436e9b2cc2c0078d4e3983b9ea57aac",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "logout-in-comment",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/09b5ca6257dd1a557275c2f0d207d5bd1eeef7bc",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/d316ac35fb752c6c86a0340cf13bb3e917359bf6",
+          "step": "site"
+        },
+        {
+          "case": "cat-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-text-only",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/d06317c388cc8db8b5fbbfded007141232fbac39",
+          "step": "site"
+        },
+        {
+          "case": "cat-text-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-unknown",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/53d672fe1c0650256b39a65428036e59b9319351",
+          "step": "site"
+        },
+        {
+          "case": "cat-unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-no-href",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/ee57cfa3a5965ed4a4c07bab52b8195fe83b6c36",
+          "step": "site"
+        },
+        {
+          "case": "cat-no-href",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/4a40417925ad770b65a0c4bb647dd78720484942",
+          "step": "site"
+        },
+        {
+          "case": "cat-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-second-arg",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/dcf1b18263a9b2def978aacbd9a97f3064cccaf6",
+          "step": "site"
+        },
+        {
+          "case": "cat-second-arg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-first-arg",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/e7f247189131eb994159eeedd267793a1644a9fb",
+          "step": "site"
+        },
+        {
+          "case": "cat-first-arg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-rooted",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/3a1745f700d224bb0f66d436cf1885a9676c089b",
+          "step": "site"
+        },
+        {
+          "case": "cat-rooted",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-absolute",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/5f490a4f0a2460350b852fdf5644d46a94e1ef79",
+          "step": "site"
+        },
+        {
+          "case": "cat-absolute",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-books",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/976f2ead2fbbc9e0591c97267afacc1e38515fef",
+          "step": "site"
+        },
+        {
+          "case": "cat-books",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-req",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/b59f0613ceefe930a763f5ed04bbdbb8090ce4c5",
+          "step": "site"
+        },
+        {
+          "case": "title-req",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-req-twice",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/c8d4db2cd1f7f0bd182822d936ef0005f39a200b",
+          "step": "site"
+        },
+        {
+          "case": "title-req-twice",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-req-nospace",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/ce90c17edece9986da03a5e2295a7d85c4f6249c",
+          "step": "site"
+        },
+        {
+          "case": "title-req-nospace",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-req-lower",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/b322477555d37fdb5e30b50bcdd0402819fb6977",
+          "step": "site"
+        },
+        {
+          "case": "title-req-lower",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-req-only",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/515f0f03d6c34c8a2dd52ba44ce9a3d691d2ae42",
+          "step": "site"
+        },
+        {
+          "case": "title-req-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-entities",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/ab7d308a84b701fc8db06a71a07d67d663894cd2",
+          "step": "site"
+        },
+        {
+          "case": "title-entities",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-spaces",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/dc34360334394aa4901fa564cfc17596cc0df6e3",
+          "step": "site"
+        },
+        {
+          "case": "title-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/9ad481c857cfd5f557a0da2f4f9d9c1a8049c4eb",
+          "step": "site"
+        },
+        {
+          "case": "title-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-no-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/c10cfe44e6ad37ac4a08318bda128f0c2afc36e0",
+          "step": "site"
+        },
+        {
+          "case": "title-no-b",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-b-outside",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/11fe365e16a7ddcf1dee75826014fb7d26408687",
+          "step": "site"
+        },
+        {
+          "case": "title-b-outside",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-two-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/781c95a3c630ea375b24cb8a3e61a2c92c43be84",
+          "step": "site"
+        },
+        {
+          "case": "title-two-b",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-span",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/6d698211f2eecea4b34dbd91237e3fc374184a58",
+          "step": "site"
+        },
+        {
+          "case": "title-span",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-rooted",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/8525a1332e71ed598751a5159ec888ac475fb9a0",
+          "step": "site"
+        },
+        {
+          "case": "details-rooted",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-absolute",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/4c99eb0b078c5307776ef91f74697db06288c164",
+          "step": "site"
+        },
+        {
+          "case": "details-absolute",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-no-href",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/4ff3a59f6b909670ba9b077198e4f13f11840b5f",
+          "step": "site"
+        },
+        {
+          "case": "details-no-href",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-slash",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/1d42c91c64b85f06260e452db5655939c31e4781",
+          "step": "site"
+        },
+        {
+          "case": "imdb-slash",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-http",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/5d9468b5d8e183e6a158910464406994e969af5c",
+          "step": "site"
+        },
+        {
+          "case": "imdb-http",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-short",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/e48caefdce10554b2121428574e82232720545d9",
+          "step": "site"
+        },
+        {
+          "case": "imdb-short",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-long",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/64708c887e6d0b004dac683e48b838de29fae726",
+          "step": "site"
+        },
+        {
+          "case": "imdb-long",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-query",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/97d8d761ca4621f81031bdbac7d417c2ea5774f7",
+          "step": "site"
+        },
+        {
+          "case": "imdb-query",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-no-www",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/8ffce1812a388d5db3656487ec1f0dda27108862",
+          "step": "site"
+        },
+        {
+          "case": "imdb-no-www",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/3d7d9a0fa017d2a630365b4d3e30ba43b7e17f30",
+          "step": "site"
+        },
+        {
+          "case": "imdb-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/90646c0ae0fb205f5366fb34379d3b18fdaa0d0e",
+          "step": "site"
+        },
+        {
+          "case": "download-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-rooted",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/9bac8256b951540dc16d30a5550702ed100276b2",
+          "step": "site"
+        },
+        {
+          "case": "download-rooted",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-absolute",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/ff8ae954f9010020e598c30c5b14573d8bf08dd8",
+          "step": "site"
+        },
+        {
+          "case": "download-absolute",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-nested",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/62a61bd8c4f8d7583170e377f32f15362437b9ef",
+          "step": "site"
+        },
+        {
+          "case": "download-nested",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-no-href",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/72bb6ce1f9567920e2d561a5f6383358d44efea2",
+          "step": "site"
+        },
+        {
+          "case": "download-no-href",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-mib",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/fcea3e7dbacb8a45a34301e8dad0444a092d1003",
+          "step": "site"
+        },
+        {
+          "case": "size-mib",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-tb",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/604e575ea3b2e876e38178705bd43cc08cdc4274",
+          "step": "site"
+        },
+        {
+          "case": "size-tb",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-bytes",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/cf12eafdbe4e850c47dd155e99b53886e11ceb91",
+          "step": "site"
+        },
+        {
+          "case": "size-bytes",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/b334c1513e012690f1894459c74fa566bdd0ca51",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-span",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/93c27951813d03a44243f7a5dc0e61e9f835f9f5",
+          "step": "site"
+        },
+        {
+          "case": "size-span",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-entity",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/789022effe5f963991b1b90ebd481a902c4d9332",
+          "step": "site"
+        },
+        {
+          "case": "size-entity",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-no-files",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/42c437cae6465842ce69a52aa9a275455af8cd4c",
+          "step": "site"
+        },
+        {
+          "case": "size-no-files",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/43215381d1d45d4338c5070d678be00e060b7ec9",
+          "step": "site"
+        },
+        {
+          "case": "files-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-commas",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/8aa2b78fb7523d5dbd2354836caafed8b3e2788b",
+          "step": "site"
+        },
+        {
+          "case": "files-commas",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-none-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/1c60661d42b1fb06d4841a96d637aab6e22b8d61",
+          "step": "site"
+        },
+        {
+          "case": "files-none-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-nested",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/860ee881deb508517c86551e82e55a5a375c2b3c",
+          "step": "site"
+        },
+        {
+          "case": "files-nested",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-space",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/a1a1f0a72ea5cd120526947edc99242f4c79027d",
+          "step": "site"
+        },
+        {
+          "case": "date-space",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-no-nobr",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/deff8908d6e41bdbc04474ea767325526378f360",
+          "step": "site"
+        },
+        {
+          "case": "date-no-nobr",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-padded",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/7950f1bf3a033900a097c9482e00436be78fe901",
+          "step": "site"
+        },
+        {
+          "case": "date-padded",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-no-seconds",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/c806c5175e8ac630e38b23665255c9fe2610da97",
+          "step": "site"
+        },
+        {
+          "case": "date-no-seconds",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-one-digit",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/47e3497d3c8c5e00643d722829c1466c0e76168d",
+          "step": "site"
+        },
+        {
+          "case": "date-one-digit",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-feb-30",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/67e3aa0bab6ab7663b4f4ed35d3642336fd2ec46",
+          "step": "site"
+        },
+        {
+          "case": "date-feb-30",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-hour-24",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/51294b9958e90f868324bc4bff9d68739b1b3a2c",
+          "step": "site"
+        },
+        {
+          "case": "date-hour-24",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-dmy",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/92a38b8378a34100ea579b4bb6411b21de025373",
+          "step": "site"
+        },
+        {
+          "case": "date-dmy",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-words",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/e34644daa7f24c2c16b33dd3bc72d0f07b8c3351",
+          "step": "site"
+        },
+        {
+          "case": "date-words",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-nested",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/b132f28d610f48354fe7dab4190f1a1b549548ee",
+          "step": "site"
+        },
+        {
+          "case": "date-nested",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-times",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/8b592ef9b9cd38534eea84c76c415919ad4f3326",
+          "step": "site"
+        },
+        {
+          "case": "grabs-times",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/2d8be8d8f268b4147f107e47f70f8e1ff8a3c69b",
+          "step": "site"
+        },
+        {
+          "case": "grabs-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-commas",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/f154e7bfdc919a2417733c73609f452566fd80ad",
+          "step": "site"
+        },
+        {
+          "case": "grabs-commas",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-linked",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/c4f7de6faf2e00f73781a435679c15dea65b0271",
+          "step": "site"
+        },
+        {
+          "case": "grabs-linked",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/e5eec3c4e849bbea9ab715a3d24cc15dadf28be6",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/87511af27e6a380acf63e825f68fcf710da901d5",
+          "step": "site"
+        },
+        {
+          "case": "leechers-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "counts-commas",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/c00fe62c6fd7e6e8b62ee625451d12c34d33ec59",
+          "step": "site"
+        },
+        {
+          "case": "counts-commas",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "counts-linked",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/72d3bd6bd844b250958808b52f60195b28e55550",
+          "step": "site"
+        },
+        {
+          "case": "counts-linked",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-big",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/4e05279c448f402f8d4d73eef736a12c0a067275",
+          "step": "site"
+        },
+        {
+          "case": "seeders-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-neg",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/2f0872fc9a5d643e5a2dbf1fd913f07dafa42135",
+          "step": "site"
+        },
+        {
+          "case": "seeders-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-twice",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/7786dc52d20367e554342b5121283e51cc595d00",
+          "step": "site"
+        },
+        {
+          "case": "row-twice",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "banner",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/c0b0d0986cfbfe06ee198c718f79a62d2c4afbca",
+          "step": "site"
+        },
+        {
+          "case": "banner",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "banner-plain",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/e76132e53cbba10a3b28e01b959b336c6c662d4f",
+          "step": "site"
+        },
+        {
+          "case": "banner-plain",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "banner-last",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/a89efb7de4739e5193f5d2f0293670f5389566a4",
+          "step": "site"
+        },
+        {
+          "case": "banner-last",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-short",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/2be8ac5021b8ac7b82061191da35aaebb0284b65",
+          "step": "site"
+        },
+        {
+          "case": "row-short",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-header",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/ef99adc84e5946f729f1e1cc9028edada3f335bf",
+          "step": "site"
+        },
+        {
+          "case": "no-header",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "thead",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/567552ad55c2e9b17fa3d2dff85c98a84c613b9a",
+          "step": "site"
+        },
+        {
+          "case": "thead",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-tbody",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/62476b4a2ce4de930d0bd7f088f0009969e8444d",
+          "step": "site"
+        },
+        {
+          "case": "no-tbody",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "two-tbodies",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/00479e7fb3dd904ff98812d37fa1721cd76662e5",
+          "step": "site"
+        },
+        {
+          "case": "two-tbodies",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "nested-table",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/0a466fe8487efa15100a1a06cb168f574eee954f",
+          "step": "site"
+        },
+        {
+          "case": "nested-table",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "other-table",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/fc41132c6746ae0c0c11a6b3b7fb85c5c00deb65",
+          "step": "site"
+        },
+        {
+          "case": "other-table",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "class-not-id",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/6e397c83a2fabe76c2d1124c181aa496e4a2a454",
+          "step": "site"
+        },
+        {
+          "case": "class-not-id",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "th-cells",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/c048e82cb917b121578c773831d121eaa98b7b0e",
+          "step": "site"
+        },
+        {
+          "case": "th-cells",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "two-tables",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0012"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "revolutiontt/826b0ac42d549a02fc3dafb400a71eca8709637d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "revolutiontt/9a28367195b3d6210658eb40af94b21ecc4a093b",
+          "step": "site"
+        },
+        {
+          "case": "two-tables",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "b0902e3064d9cfe3534fdfe64befe08f1462067b",
   "groups": [
     {

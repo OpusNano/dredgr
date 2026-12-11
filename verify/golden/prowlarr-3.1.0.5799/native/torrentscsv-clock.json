@@ -1,4 +1,426 @@
 {
+  "cases": [
+    {
+      "name": "c-403",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv-clock/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv-clock/75c2a800f3b45d955d3e4c15caeb8260fbe47809",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "site": "torrentscsv-clock/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv-clock/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv-clock/2eaf36ac293e2bf5e3fe30b98843b118be7bf760",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "site": "torrentscsv-clock/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-after",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv-clock/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv-clock/c741df562f9257ddb6e2e5ada6133940010d7a27",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "site": "torrentscsv-clock/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-503",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv-clock/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv-clock/0de1befffc0c67610d3ff293f61d3e5a4381fef9",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "site": "torrentscsv-clock/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-bad-row",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentscsv-clock/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentscsv-clock/c5a893cd9eb75d42b06f840573adf2e87a8dcba3",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "site": "torrentscsv-clock/1970fe8dd751f965cb0abb737cf62d2cc22de509",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "clock_offset_s": 226800,
   "digest": "4712db3fe5f82b2e253aa3ac5023452b672cc7dc",
   "groups": [

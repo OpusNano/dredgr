@@ -1,4 +1,6324 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-dots",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some.Film.2020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-parens",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film (2020) [x]"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100% 日本"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "short",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "a"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-date",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2026"
+            ],
+            [
+              "ep",
+              "11/28"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-bare",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q-dots",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some.Film (2020)"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-year",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ],
+            [
+              "year",
+              "2020"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-d",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "music-rss",
+          "params": [
+            [
+              "t",
+              "music"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-q",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-artist",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "artist",
+              "Some Artist"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-q",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Book"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "search-imdb",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-bad",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "abc"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-a",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/31c46a0f1ac0b142030f83c95f2ef68baf5616be",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-hd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-uhd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2045"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-bluray",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2050"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-hd",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "cat",
+              "5040"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/31c46a0f1ac0b142030f83c95f2ef68baf5616be",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio-video",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "xxx",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "6000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-mix",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100044,2045"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100099"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-c",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/31c46a0f1ac0b142030f83c95f2ef68baf5616be",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "unmapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "part-mapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5040,7000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "parent-child",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000,2040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio-q",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-cat",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "cat",
+              "2040"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/abd47b67a4423b230b664bb718e26c715f0bee7a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "page-2",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "50"
+            ],
+            [
+              "limit",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-10",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "10"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/31c46a0f1ac0b142030f83c95f2ef68baf5616be",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "second",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/daf06523f69ceb997032b611dfd6df659b98677a",
+          "step": "site"
+        },
+        {
+          "case": "renewed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "login-302",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/13df95bf10135d4046f5bcb2ff7db6eca179f1dd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-upper",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/5b566652673e4ac79e7a473c441fcdfa357ad6d7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-no-cookie",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/db43ea1468005a6f70aa426ae582bb8b1d8794d1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "creds-escape",
+      "settings": [
+        [
+          "username",
+          " a&b=c d+e "
+        ],
+        [
+          "password",
+          "p%w&x=y ü"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-wrong",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/5ad1094f0868217893632bf6792f309187e297ca",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "site": "hdtorrents/affceab7617b0829b99e4f4376205e0ed48bad37",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "login-wrong-force",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/5ad1094f0868217893632bf6792f309187e297ca",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/527f35c1c6ab5ebec7bb6cdde41b7d4a926924ad",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-user-only",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "username",
+          "  "
+        ],
+        [
+          "password",
+          "  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "login-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/f526fb253368a6d162b0e7c33f7027c74bd2b484",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-500-welcome",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/ab9807ff673ac94a0ec38c47c68f66543047689e",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/e95f03d3fc7696bab84b6d9c13bfee3c47d2a5b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/2f339fa694cc431f5b42076b8521bcac1c63f1bf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-no-error",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/f779538675c742c1044684b0561d73f5bceccdd4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-error-deep",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/5ae15f36d3656e897ffa6df1351b20ee13312dec",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-error-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/30e3905cdde81d6762c3db6c0a942217f225a357",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/a1fec05eae77a30ae81ccb52f7750472cb5414f5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-redirect-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/713f857215b2d9bf95b9d462a615aea5998cf11f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/46d24c8b25256def1a059b93b5e6bf19f189bdbc",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/6e558c27492e1f136e20c08c5b0c5e8da0569626",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/567125ee72a00279e3623229602342d957e3c179",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-html",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/8b14ddaa57ca408e7639865d5352bf12707c6c9f",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-bad",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/6e09f6a3f013c471c097ba3b39a55aaee5aac872",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-magnet",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/45e284b0556c920a0c692f3391c274bf036e65e0",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-redirect",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/5b28f64568e589c51d0959c828f9ead8867fcb45",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/0f7c3a0aa15a7bfe6f21acfbbeebd8bca3881587",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e400",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/b03ae8d039b905fd72436ba7f93f21d5b1645605",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/d3e1fda94bdfde6334dbec33c8c044f96fe4c4f6",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/5842944a946f82c1471a1450e40dec28da7bfa10",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/74e3c6c7c848b6ff404ce0abc7fa9037a165b979",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/633de231945f69a1d8c1861d3ee8deec266109cb",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500-not-authorized",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/e8d0369e053d8d89589cce944cdf6548af41837b",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/bef27f99836ab71f7c4c154e87cbf323f1ee3e2f",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/af0cf600d1fcf2eb91d59e6de5f9b561403039ac",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-other",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/1364580f3fe79987ff9c40598f232cb594a8d75e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "not-authorized",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/66bebc21ff5e0444ac82bec8cd93ce12ea4956db",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "maintenance",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/67eb41e63df4b646bf61ed299ff564f90009f993",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-table",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/53d0b85888a8e04419ea92cd044c18b769718b40",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "header-only",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/527f35c1c6ab5ebec7bb6cdde41b7d4a926924ad",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows-no-navus",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/6771f75cf0b25144e4c40aa20005a367bea0eeae",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-body",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/098751aa34203f55f63a712499c09fe0f1e21936",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/e0469d1f7db29fea1a14a62bf8f4eb9482c2cb81",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-type",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/cd3e7ec762d8b7931151f551c5926423598f1691",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "latin1-type",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/6aef28415113ef97de3a4589fcb58f9a7cd4e918",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "not-authorized-rows",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/0e348885a61cc7c3b4b92cede1efbdac842f904a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/5b702600ba07058068cb932d22a4e2a9d507ede8",
+          "step": "site"
+        },
+        {
+          "case": "cat-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-unknown",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/0bbae9ddef65f4d02abb2bf8c1aaa48061619166",
+          "step": "site"
+        },
+        {
+          "case": "cat-unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-no-query",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/4450f53f8a63a2eefc324185d7bb56aac2a7b3e3",
+          "step": "site"
+        },
+        {
+          "case": "cat-no-query",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/a176f8e32c37e8f80860c9f03d82a4e99febae0a",
+          "step": "site"
+        },
+        {
+          "case": "cat-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-second-arg",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/1af2b188b6fba0c2af544afba599d7654e689ab6",
+          "step": "site"
+        },
+        {
+          "case": "cat-second-arg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-absolute",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/3e9f93978b8b1eaba891d28982a3f4d66c0757cf",
+          "step": "site"
+        },
+        {
+          "case": "cat-absolute",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-entities",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/e90ce7ef9ac9e56f6321a3a035efb1fa275ea7d7",
+          "step": "site"
+        },
+        {
+          "case": "title-entities",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-spaces",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/6b4702dd80b6544efd0564c5783371b6a7836e38",
+          "step": "site"
+        },
+        {
+          "case": "title-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/bee1d562ecc125efd08b5fd6e91af4e75293a896",
+          "step": "site"
+        },
+        {
+          "case": "title-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "hover-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/c0b9f2de183e4aedf19bf21ad14f5d3a68d96191",
+          "step": "site"
+        },
+        {
+          "case": "hover-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "hover-other",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/bb63ab9433b75212c21ac7c199f25e8dee4d91be",
+          "step": "site"
+        },
+        {
+          "case": "hover-other",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "hover-backslash",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/b83727b1fbad145ffddc9ad3daf4f34889907c00",
+          "step": "site"
+        },
+        {
+          "case": "hover-backslash",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "hover-plain-quotes",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/74f73cdb57bd6203c042f807f810091b428062fd",
+          "step": "site"
+        },
+        {
+          "case": "hover-plain-quotes",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "hover-any-dot",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/6ba3a55b374c0153e06b247fcbf1fc5aace006e3",
+          "step": "site"
+        },
+        {
+          "case": "hover-any-dot",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "hover-upper",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/ee85a4467685a51ee1a60c7df471e37fe607fcae",
+          "step": "site"
+        },
+        {
+          "case": "hover-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "genre-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/f2096d4adb419d1b2c7cc0f7185d787a23e21ab4",
+          "step": "site"
+        },
+        {
+          "case": "genre-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "genre-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/502f6f5a26838068a340053dcb91d5f35efcafc3",
+          "step": "site"
+        },
+        {
+          "case": "genre-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "genre-entities",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/296169e533676f55f21ca157df032a63a4dcc3aa",
+          "step": "site"
+        },
+        {
+          "case": "genre-entities",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/1d977254ae56bc50cd74ef337b4bd6d4cc1afd77",
+          "step": "site"
+        },
+        {
+          "case": "imdb-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-no-slash",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/066c9f3e3482eee384903dff2816be9e21bdecdd",
+          "step": "site"
+        },
+        {
+          "case": "imdb-no-slash",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-bare-number",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/a354ed4b5f654f7933d7c421b2275c4e3492f4ea",
+          "step": "site"
+        },
+        {
+          "case": "imdb-bare-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-no-www",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/c5124ac4defe565e06d7c127c53f46f2b6c4758d",
+          "step": "site"
+        },
+        {
+          "case": "imdb-no-www",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-query",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/49a8db3108b7efb73023696f8a6b86694f4d4371",
+          "step": "site"
+        },
+        {
+          "case": "imdb-query",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/4080cc8eda05782376a9ba378115ab773f963bb9",
+          "step": "site"
+        },
+        {
+          "case": "imdb-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/a0a77c671a4e9767ce7d5d9660abeab04a8aa14d",
+          "step": "site"
+        },
+        {
+          "case": "download-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/8fbcd1255c314c7c8becafa9d9e0bc047081f38b",
+          "step": "site"
+        },
+        {
+          "case": "download-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-absolute",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/f62507dffb97f80b254598c9bf1f46350232ac81",
+          "step": "site"
+        },
+        {
+          "case": "download-absolute",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-nolink",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/0a9f03c836296f2ecd47386ced6a0d41235706da",
+          "step": "site"
+        },
+        {
+          "case": "download-nolink",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-mib",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/737c5d550973b4ef963ab2e5926bb2640f5c4231",
+          "step": "site"
+        },
+        {
+          "case": "size-mib",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-tb",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/841cd56337e6ebca058451ed49da2551b5c4fe1d",
+          "step": "site"
+        },
+        {
+          "case": "size-tb",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-bytes",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/e3feddc037a6d5b36b75f8456fa3da0ed38c43ad",
+          "step": "site"
+        },
+        {
+          "case": "size-bytes",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/89fd29685b1eaca10ee4e199ad66da9e68e2d9db",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-blank",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/d06f75c0b50d9f1b20e66aff96f4e5a87da0fad3",
+          "step": "site"
+        },
+        {
+          "case": "size-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-lower",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/b360f6a30c15eab99acf07920ef67085bb031318",
+          "step": "site"
+        },
+        {
+          "case": "date-lower",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-one-digit",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/eef19254a6375fccda3d38359fedbcaac427379a",
+          "step": "site"
+        },
+        {
+          "case": "date-one-digit",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-no-seconds",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/a0b8c505ceaf8d0178f8accab70091bd5cb5a4fb",
+          "step": "site"
+        },
+        {
+          "case": "date-no-seconds",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-long-month",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/a920aa4e0d8e196a44b6b5d01cd82bc204961f9e",
+          "step": "site"
+        },
+        {
+          "case": "date-long-month",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-sept",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/322304e60030e802ecef3b8f8e78497b77419819",
+          "step": "site"
+        },
+        {
+          "case": "date-sept",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/9f8863294a4a186c7066ab0220ea3edb15a565b4",
+          "step": "site"
+        },
+        {
+          "case": "date-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-attr-first",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/c64452458328a04752113a21ee09059808adb301",
+          "step": "site"
+        },
+        {
+          "case": "date-attr-first",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-extra",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/69ccd68871084dd0b1616628020867d5a118cb21",
+          "step": "site"
+        },
+        {
+          "case": "date-extra",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-quoted",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/c97b3ad541884b4b4d053b4134db2d441531bd65",
+          "step": "site"
+        },
+        {
+          "case": "date-quoted",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-twice-token",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/a175c0ad630268121a9491210815869413ad02ba",
+          "step": "site"
+        },
+        {
+          "case": "date-twice-token",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-feb-30",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/692da1b19618f2f0f62eef42ff9a36869d298e35",
+          "step": "site"
+        },
+        {
+          "case": "date-feb-30",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/740287fd4deaaab3f8483aa2f3d5ea6b506593f5",
+          "step": "site"
+        },
+        {
+          "case": "date-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "uploader-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/27c46498a1b6c58e64b7dca6ad64ee357962db5d",
+          "step": "site"
+        },
+        {
+          "case": "uploader-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "edit-one",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/541edcc60197bd33d960af096db9795bd18293e1",
+          "step": "site"
+        },
+        {
+          "case": "edit-one",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "edit-four",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/11c256ef7466c46d051339a0bb43464cdb728b00",
+          "step": "site"
+        },
+        {
+          "case": "edit-four",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "edit-two",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/2ba753f470742ecf3e3324346e88562c61420003",
+          "step": "site"
+        },
+        {
+          "case": "edit-two",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "edit-spaced",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/2804ea1ff8e273e7b03e4618beb583462ef3df7c",
+          "step": "site"
+        },
+        {
+          "case": "edit-spaced",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/5c9617bf1afd90d04785f6640fe51b8c66a2d543",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/346a44ef6a06a018d53f6816bb6c38075115d39b",
+          "step": "site"
+        },
+        {
+          "case": "leechers-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/148e0640c7f827d08133ee8d4042daa43b9b636a",
+          "step": "site"
+        },
+        {
+          "case": "grabs-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "counts-commas",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/8dd5b5e7801ea2e2ae372849673485bcdeda4b38",
+          "step": "site"
+        },
+        {
+          "case": "counts-commas",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "counts-linked",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/f3e02ec88a1538edd903bdd39cb06ab14f3e5f3e",
+          "step": "site"
+        },
+        {
+          "case": "counts-linked",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-big",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/5aa9bc64e240907fe36ee6ee4ec9bcad6fe6e4ce",
+          "step": "site"
+        },
+        {
+          "case": "seeders-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-neg",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/ffd8d5a0ea30607f00f938ee38d275185bab3bca",
+          "step": "site"
+        },
+        {
+          "case": "seeders-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "icon-free",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/3a76c9775ed561904bbfb81e145b2794854289d4",
+          "step": "site"
+        },
+        {
+          "case": "icon-free",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "icon-sign-free",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/3a446e09d27945130c74ef0e8c8f757b94c1dbe3",
+          "step": "site"
+        },
+        {
+          "case": "icon-sign-free",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "icon-no-ratio",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/4c072aa482970fbd7c5b69bff841fe26f0e43bf4",
+          "step": "site"
+        },
+        {
+          "case": "icon-no-ratio",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "icon-free-50",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/9da4f6edcbda304d1338ca5c13038dc73ed7602f",
+          "step": "site"
+        },
+        {
+          "case": "icon-free-50",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "icon-50",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/08aefe4ca7f7691dba2e51d37fda57949a88b123",
+          "step": "site"
+        },
+        {
+          "case": "icon-50",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "icon-25",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/c130683ccc78f2b60e057a9c44d78677b8b49976",
+          "step": "site"
+        },
+        {
+          "case": "icon-25",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "icon-75",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/bfbb487e066ada1d092c7ab881e5f722a2db45a4",
+          "step": "site"
+        },
+        {
+          "case": "icon-75",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "icon-125",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/a5da33417bbcf8846b5dc958908e875c57fd388e",
+          "step": "site"
+        },
+        {
+          "case": "icon-125",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "icon-upper",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/76e1311819e6b33ce3f0d8b26384e3c63f751438",
+          "step": "site"
+        },
+        {
+          "case": "icon-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "icon-query",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/652e256d5b8e136b7555825f5df6f297b5c767b5",
+          "step": "site"
+        },
+        {
+          "case": "icon-query",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "icon-internal",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/8cb590cc641a7a82b716519cd792af387329a001",
+          "step": "site"
+        },
+        {
+          "case": "icon-internal",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rank-vip",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/2b6afb7fffbef8f70a1aabb808f73f4806e1f283",
+          "step": "site"
+        },
+        {
+          "case": "rank-vip",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rank-lower",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/64885ad7b5ad817b5a7caaec41e3fee27db9fc7d",
+          "step": "site"
+        },
+        {
+          "case": "rank-lower",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rank-power",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/61967c7c411ef019b69aaf347e94bce00f86b281",
+          "step": "site"
+        },
+        {
+          "case": "rank-power",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rank-spaced",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/2a716b61f093aa28c6751f25fef96985acb5803c",
+          "step": "site"
+        },
+        {
+          "case": "rank-spaced",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rank-no-label",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/c277c48be68ae7448b36e36bf25bceb5a1a7b4ef",
+          "step": "site"
+        },
+        {
+          "case": "rank-no-label",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "navus-one-cell",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/36c8bb22e3db42a325020b65584e185e032717a4",
+          "step": "site"
+        },
+        {
+          "case": "navus-one-cell",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "navus-none",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/bb30235782b5fa9b19d57b97a9c76645fce7c57c",
+          "step": "site"
+        },
+        {
+          "case": "navus-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "header-plain",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/069209c9eeb02b73670085dc67ad6d54c948dce8",
+          "step": "site"
+        },
+        {
+          "case": "header-plain",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-twice",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/f950c0f82d9414c1e7e06d9c3ae84ebadcd38949",
+          "step": "site"
+        },
+        {
+          "case": "row-twice",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-short",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/3d1a1a51c3bf6ef473de875b66660a725a74530d",
+          "step": "site"
+        },
+        {
+          "case": "row-short",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-note",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/f5480b353270bbbeef344abea7ce1e9b216acd29",
+          "step": "site"
+        },
+        {
+          "case": "row-note",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "two-tables",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/d96e8bee55a8d67692c90d42cd3f8d632f6b1cbc",
+          "step": "site"
+        },
+        {
+          "case": "two-tables",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "nested-table",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/f9105cf0d03a5a7140fca5f751d1f225b5ea2625",
+          "step": "site"
+        },
+        {
+          "case": "nested-table",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "other-rows",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0006"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdtorrents/89b1c509c7b81f618ad767eed95649f4531a2a64",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdtorrents/e58d7eed758c609b307a9d3e6f9a2a03abec8b58",
+          "step": "site"
+        },
+        {
+          "case": "other-rows",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "8344a56608e120b8e0c02c7961f8f714ad815946",
   "groups": [
     {

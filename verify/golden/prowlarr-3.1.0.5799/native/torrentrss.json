@@ -1,4 +1,2889 @@
 {
+  "cases": [
+    {
+      "name": "atom",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/01e461355591b07084678d5bc95d41f12e4f6a4b",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "bad-date",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/c3d75db7e89f6130ce62f99283fffe7fefa0f8b4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "bom",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/a54f9aeed2c55108c52171e10631eaa1d3e990eb",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "cookie",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}rss.php?passkey=dredgrpass&cat=1,2"
+        ],
+        [
+          "cookie",
+          "uid=1; pass=dredgrcookie"
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/46d279c17ee634eda95206bb430c9dc6a7ba198f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "cookie-bad",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          "garbage"
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/be85c03d74cc3f6024b8b181fe7dd7728b3b4f96",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "dates",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/2ce8b806e1cc3a4fc203ecf899824c4721130ecc",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "default-frac",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          true
+        ],
+        [
+          "defaultReleaseSize",
+          0.5
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/b00f8a6a94c87a7d8c552c5ef3dc6e3286f50408",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "default-only",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          512.0
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/b00f8a6a94c87a7d8c552c5ef3dc6e3286f50408",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "default-with-sizes",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          512.0
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/95533c723d15f9e9631f4457b611c669c7036040",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "desc-half",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/05d268e186c7aa7ee36d267df0afe2facfdcc0d3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "desc-most",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/b1b19291c890a6374a0bf03a084c4e8e245799b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "dup-guid",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/e428887869182138a996bb5abd2179471aeef24d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "empty",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/73fc1cfb99790901593135b4d84710242e2919d1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "empty-then",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/73fc1cfb99790901593135b4d84710242e2919d1",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        },
+        {
+          "site": "torrentrss/be85c03d74cc3f6024b8b181fe7dd7728b3b4f96",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "rss-again",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-title",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/23fa702f7571ac2bc3db3e45c2ea8d40b254bf82",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "entities",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/60e7ece2d54f6c384a716a7ef0dd07c0c7321f96",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "ezrss",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/8e94dc0fd6b4ffcf7f688119c20e71a2d96483d2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "ezrss-dtd",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/eed91a8c8c8c3d3bee0f30ee0c1b0f8dc8aefdaa",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "ezrss-no-items",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/80ef386d3451600ff0e3c92a09feff08f3a70f1a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "ezrss-small",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/475cea8ffe62b162ea99de11e0866a208e0f493b",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "ftp-link",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/314277a050088f03c9c5825884a0b97c7da43145",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "garbage",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/669bb92dc8e1f6167e4b0d9fbc56241cef0bca51",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/562d05d76e0a14e125739a137e15acd6b998e7e3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "http-404",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/ca5e7d8d9eaa3b4bff878b809cd718b2872f82ec",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "http-500",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/056b5fa2b20e57f8cde2bb7abaddaa563bd6f4f3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "link-desc",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/67fd4d085c5e57076a5c01ae76fdefb03fe779d6",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "magnet-enc",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/fe9feb64a0d5bdbd531a2dbb4571b7f80e5bbd1b",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "magnet-link",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/10de6330f2807f82959522c6d7da7694ee12f434",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/22c5d3bc9f1905c854b695c2a1d765b03c1b8313",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "rss-again",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "71998"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-rss",
+          "params": [
+            [
+              "t",
+              "music"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-rss",
+          "params": [
+            [
+              "t",
+              "book"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/22c5d3bc9f1905c854b695c2a1d765b03c1b8313",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "cat-other",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "8000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-both",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000,8000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100001"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-cat-tv",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "cat",
+              "5000,5040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 5,
+          "step": "grab"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "no-channel",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/b07a65cb8a7af04816f07b2a243f3559b63f9e74",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "no-guid",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/a78127b862a2053ac228dd352649067e0931b931",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "no-link",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/6f7207cc7e65c1d6c898426185f8ba8178560157",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "no-pubdate",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/e88287354f4f1d4984f2fe59de903c3ed93bab3a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "no-size",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/b00f8a6a94c87a7d8c552c5ef3dc6e3286f50408",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "no-size-default",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          true
+        ],
+        [
+          "defaultReleaseSize",
+          512.0
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/b00f8a6a94c87a7d8c552c5ef3dc6e3286f50408",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "no-size-zero",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          true
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/b00f8a6a94c87a7d8c552c5ef3dc6e3286f50408",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "no-title",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/fd928d46cb099e0e8e5ebe92092082b53c79b508",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/7fff01d8771eb8c4463dec6e0680053eab8ede03",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-10",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "10"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-100",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "100"
+            ],
+            [
+              "offset",
+              "100"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-past",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "200"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "maxage",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "maxage",
+              "1"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "relative",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/4d9d01b895af57edc0d6b8d2bf201923e00fe07d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "rss-as-html",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/019d927fcda3a718b619238225c53ab9a053d457",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rss-as-text",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/516656d169110e0331167dc3c21f3f0c13a237da",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-desc",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/2c1c9bb77c4b919b228ab01394e04d3662b6f8c1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "seeders-none",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/95533c723d15f9e9631f4457b611c669c7036040",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "shape-change",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/95533c723d15f9e9631f4457b611c669c7036040",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentrss/23f3fb8e612b69b51c38d8446102e68ac980e042",
+          "step": "site"
+        },
+        {
+          "case": "changed",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        },
+        {
+          "case": "after-test",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-el",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/a0348c7ff2a6fa990ebac64a24f05e1768c535f6",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "size-el-cap",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/d4e42ca87cd76fc96f82aaa3f110a9b8fa6fd9b6",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "size-formats",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/c19713e66022cf48524c680e89f70cc6d98e85eb",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "slash",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed/"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/3d6c7273999a86850f017e5bdb21ca48ac38e5d3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "small-desc",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/a00c18beb8311742d1c8369469392a24bdf7a774",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "small-enc-desc",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/91b3037cb3fba74795c8547911d97577ffc9866b",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "small-enc-size",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/d68880881b0051a34ef7b13a3a8ea77ac8eb94bf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "spaces",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE} feed.rss  "
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/be85c03d74cc3f6024b8b181fe7dd7728b3b4f96",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "two-enc",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/429d0e055a9fde1f61a25ab8f73c5e15b487005a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "wrong-type",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}feed.rss"
+        ],
+        [
+          "cookie",
+          ""
+        ],
+        [
+          "allowZeroSize",
+          false
+        ],
+        [
+          "defaultReleaseSize",
+          null
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentrss/d1a1ea4b0dcbbcee6314633daed9031002f9ed7c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    }
+  ],
   "digest": "f04b8a65fa478e644b86be038b91fc5b5762b349",
   "groups": [
     {

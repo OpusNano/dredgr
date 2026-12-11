@@ -1,4 +1,6208 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100%"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film: The Return (2019)"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q-special",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100% x_y"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-bare",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-tmdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "tmdbid",
+              "278"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-tmdb-only",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "tmdbid",
+              "278"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-ids",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "tmdbid",
+              "278"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Book"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q-special",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Café & co: +1 \"quoted\""
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-daily",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "11/05"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-d",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "71998"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tmdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tmdbid",
+              "1396"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-daily-bad",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "13/45"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-daily-blank",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "11/05"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season0",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "0"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-abs",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show 12"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "filter-a",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/9589dfcc41b51767099bc0af6a287561639e4d0a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "one",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "common",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "the FILM"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "four",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film 2019 GRP"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "short",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "a b"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "all-common",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "AND of"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "underscore",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x_y"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "dash",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Film-2019"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "filter-b",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/9589dfcc41b51767099bc0af6a287561639e4d0a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "accent-case",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "CAFÉ"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "accent",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "spécial"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "sharp-s",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "straße"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "none",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "zzz"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "two-letters",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Ab"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "q",
+              "zzz"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-tmdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "tmdbid",
+              "278"
+            ],
+            [
+              "q",
+              "zzz"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "filter-c",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/9589dfcc41b51767099bc0af6a287561639e4d0a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "zzz"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "zzz"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "zzz"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "zzz"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-two",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some zzz"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-a",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/9589dfcc41b51767099bc0af6a287561639e4d0a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-hd",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "cat",
+              "2040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-sd",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "cat",
+              "5030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "mixed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000,2000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-b",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/9589dfcc41b51767099bc0af6a287561639e4d0a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100001"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100002"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "unmapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "part-mapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3000,5000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "limit-offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "20"
+            ],
+            [
+              "offset",
+              "40"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-0",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "0"
+            ],
+            [
+              "offset",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-uneven",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "30"
+            ],
+            [
+              "offset",
+              "45"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "5000"
+            ],
+            [
+              "offset",
+              "100"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-small",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "limit",
+              "100"
+            ],
+            [
+              "offset",
+              "1"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/9589dfcc41b51767099bc0af6a287561639e4d0a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 2,
+          "step": "grab"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "filters",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ],
+        [
+          "freeleechOnly",
+          true
+        ],
+        [
+          "refundOnly",
+          true
+        ],
+        [
+          "rewindOnly",
+          true
+        ],
+        [
+          "searchTypes",
+          [
+            8,
+            0,
+            17
+          ]
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/9589dfcc41b51767099bc0af6a287561639e4d0a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "freeleech",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ],
+        [
+          "freeleechOnly",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/9589dfcc41b51767099bc0af6a287561639e4d0a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "limited",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ],
+        [
+          "limitedOnly",
+          true
+        ],
+        [
+          "searchTypes",
+          [
+            3
+          ]
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/9589dfcc41b51767099bc0af6a287561639e4d0a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "creds-spaces",
+      "settings": [
+        [
+          "apiKey",
+          " dredgr-api-key-fake-0000-0000- "
+        ],
+        [
+          "rssKey",
+          " dredgr-rss-key-fake-0000-0000- "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "test-fails",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/2578d762286bf8958cbc6cda3eda68494235a733",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "force-fails",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/2578d762286bf8958cbc6cda3eda68494235a733",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/f7e5da1a379cd45abf6393739ca1e084b75ff319",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "key-revoked",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/2578d762286bf8958cbc6cda3eda68494235a733",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "apiKey",
+          "  "
+        ],
+        [
+          "rssKey",
+          "  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-no-rss",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-key-short",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-0"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-rss-long",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01x"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-key-blank32",
+      "settings": [
+        [
+          "apiKey",
+          "                                "
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-key-wide",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-0é"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-short-force",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-0"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "grab-403",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/c242986b86f6709fca89637947fe23633fd68811",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/32a550afe772f7fded8edb3699643a37fab9b5ac",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-500",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/1bbc3752c8a986542c692ae191ef812c1cc7d88c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-html",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/63bdf3bf76699ff41df55b1e6063a7cc1d76b86c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-bad",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/97719590b4bf9873f8fe46209f826c5cc8172f15",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-magnet",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/d30f14ebdbbed2b483dd7d2d9b9fb3fa39321bf7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-redirect",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/5a7725d56d3fcce46cb618877601afc328c7844b",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e401",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/8db2e48340aeebe3c225aaaf9c42292b5d25ae32",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/a7a6b3e400cc94c3dff3fcd59d58cca25dbbf8ae",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/0619d97ab477c0c5cd1aba4386368e2bb5cb79bf",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/ea11fe47b2750ef7771ff9ed25b84f945788d5a6",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/42cf7c0cd2728fbac51143a9b0f13becbed7919d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/9a4596e36876864a46745e3b126980d9d61ca00c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/abbde84234e070597a39483fd141efd559c980c7",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html-maintenance",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/0e9dbf0ebfa6014adb3481d7d7d64c22ae144db4",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "notjson",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/5b9410ecd78922ca1a555ca8d4a3c5ad4cecb06f",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "invalid-key",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/04ec484b81ef76144f849ab9f162380a40754465",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "invalid-key-case",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/0851016d72e6dd4f39b94f08dd64a49088bf811c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "invalid-key-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/e60059bcc6845693df530f5a59eda7629f53edf4",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "status-0",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/bf760b1c5305029f561545e1306d9a68c820db82",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "status-2",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/edaaee8974be7d82f3458f620c7bb1ded9ad6d6e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "status-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/0648dfe52ee6d820143d701fe909e015bf91c7b6",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "status-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/834a1bb32c7054c7d2a920403a4f7860bc32827e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "status-missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/5d27052dc18debf9c6a80614a59bcf4e13f219ee",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "status-bool",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/5ad3aa4dd3dd728d9e087f3b10b5333a3bb5f45c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "results-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/ca3195b46a284463b709e8867d098db44311212d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "results-missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/9f951a9fa792a4ac61c190955da5b3c74415335e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "results-object",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/ea692bd9f3ef80cf05a35c42ae815695f8f9e4bf",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "results-empty",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/68ab70acc76c3d5514777b7f12c3c1560fdd9bff",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "results-not-objects",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/f0a5d3000caaa01b1f1666318852c3d02a9f606f",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "charset",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/b16567d2cf3950d5e097ffb4d48c708a5b80e97e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "text-plain",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/eb1cb8d41aef8ecada889e612dd252a43ad39fe7",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json-suffix",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/f529cba5d29801d5227fc69fecc9e1f6751c0469",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json-upper",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/a0cfd6b704ee014491c7ee57a77a3e214748b7b8",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "message-ok",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/7e59097728586e4b288a00acdf068a495f64c25f",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "keys-case",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/8be8439fa010080d8ae8395f6c469cfb6c59ec79",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "keys-camel",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/a8e347e5cca24b729e51c4313696f26ff42af18b",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "array",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/4816ceaab5613cdf99da93be9ddf5affe6bc6239",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/7aa7b7025318aad18f61bab920975c314bbd2764",
+          "step": "site"
+        },
+        {
+          "case": "name-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/84182fa80973080d92186f5cc5568f0def6e5c31",
+          "step": "site"
+        },
+        {
+          "case": "name-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-blank",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/f53c08f4b2608642082248bbfd5710d770884df0",
+          "step": "site"
+        },
+        {
+          "case": "name-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "hash-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/ee5c692fd1f13b5bc4a7431a95437abdc3678bf8",
+          "step": "site"
+        },
+        {
+          "case": "hash-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "hash-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/e4e52ccec39cfd8f31e39ab879786a7efb6f1b19",
+          "step": "site"
+        },
+        {
+          "case": "hash-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "category-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/7cb505e5e7cc7401371bcd79910db25174756320",
+          "step": "site"
+        },
+        {
+          "case": "category-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "category-upper",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/8609e7f7daf333595f64d209aed259c7bbf4a121",
+          "step": "site"
+        },
+        {
+          "case": "category-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "category-other",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/b05434695ac3eed43d98f1bd57e995507c1465a1",
+          "step": "site"
+        },
+        {
+          "case": "category-other",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "category-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/eaea8628d18e163abd974602119cecb736cf6fdc",
+          "step": "site"
+        },
+        {
+          "case": "category-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "type-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/e2e525e0cd478c7fea890ef64c8ea1f4c363040d",
+          "step": "site"
+        },
+        {
+          "case": "type-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/1e6e5a8dfbf7b3e27be104fe8a1092391b416401",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-number-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/0762bfbf97d00fb4a06392f9db2d24408d55845d",
+          "step": "site"
+        },
+        {
+          "case": "size-number-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-float",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/0922023181b3f41706345fd6f638d45d4eefae09",
+          "step": "site"
+        },
+        {
+          "case": "size-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/8718c2b88702cde1de7814420dde583063001520",
+          "step": "site"
+        },
+        {
+          "case": "size-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-neg",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/1005c2121b3efe3eb22020c8ef273593121f0ed9",
+          "step": "site"
+        },
+        {
+          "case": "size-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "times-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/761c31351e557a3fc4e25102a0a87efa8a24b7c1",
+          "step": "site"
+        },
+        {
+          "case": "times-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "times-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/e2164a36f1f4e326c04a95395444e171218004f9",
+          "step": "site"
+        },
+        {
+          "case": "times-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "times-neg",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/c2c9f266f204be7709b81f5fc2848bec3321629c",
+          "step": "site"
+        },
+        {
+          "case": "times-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/774e610862676833ff393b0649d66b2b07647985",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/aa289a8c0d4e4df147eaae68ff434976c95b36f2",
+          "step": "site"
+        },
+        {
+          "case": "seeders-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-neg",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/6cee4976ca1a4a09ff4ba98167380a368ac089d2",
+          "step": "site"
+        },
+        {
+          "case": "seeders-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-float",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/a7c8354e9d0e1b8b30a193f63c22f0751684d95e",
+          "step": "site"
+        },
+        {
+          "case": "seeders-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-big",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/0cd0dee7af8c6e3b534b7c421091f5b398ed3387",
+          "step": "site"
+        },
+        {
+          "case": "leechers-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "audios-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/4e6d5cb321e1050142fdfaf40f7d578bc5c2b28f",
+          "step": "site"
+        },
+        {
+          "case": "audios-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "audios-spaces",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/6e3c45643f9f95b18665663c5dd0ef220146ffa8",
+          "step": "site"
+        },
+        {
+          "case": "audios-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "subtitles-list",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/43e7a1ab60225381e5e9400aeb82d0213d0e5c11",
+          "step": "site"
+        },
+        {
+          "case": "subtitles-list",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/21de483e3f3022e96a97fc7125f47b4d4ae203c4",
+          "step": "site"
+        },
+        {
+          "case": "created-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/6e8e0ce941a64ab82f9ca9c4e10b178f6b800e91",
+          "step": "site"
+        },
+        {
+          "case": "created-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-z",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/4b66ada9afaeef5f5113968f30fae5f7e68f67a9",
+          "step": "site"
+        },
+        {
+          "case": "created-z",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-t",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/b7d1ba27c7bd2a02bda6a9eb9a66c934804b4e62",
+          "step": "site"
+        },
+        {
+          "case": "created-t",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-offset",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/22f21974dcf5e7206cb0ac51dc4047dd083853d0",
+          "step": "site"
+        },
+        {
+          "case": "created-offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-micro",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/970a9b02a5736723d31974048d51924a42b591de",
+          "step": "site"
+        },
+        {
+          "case": "created-micro",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-date",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/44c9a2e8a5143bfb55f812b63014058a6b5b7a28",
+          "step": "site"
+        },
+        {
+          "case": "created-date",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/a8536f71eb4e1d6e360fa600ee74040da0a388b8",
+          "step": "site"
+        },
+        {
+          "case": "created-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/b699242c04a55c9ad3b6eb3b743689dbed13a7e7",
+          "step": "site"
+        },
+        {
+          "case": "download-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/885e23a9883cde834cb925c9b93f6ec39ac9d8d6",
+          "step": "site"
+        },
+        {
+          "case": "download-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "url-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/0fa29136073428190e5ab69b5f5ba0055b502d89",
+          "step": "site"
+        },
+        {
+          "case": "url-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/1ee621e7b4e72ef1d7c2b13238bb096653c33027",
+          "step": "site"
+        },
+        {
+          "case": "imdb-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-bare",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/e890a1a1cd033ac7025f93d0a11be395c6ece474",
+          "step": "site"
+        },
+        {
+          "case": "imdb-bare",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/297daad2d4972b114d1134bd2e20a176b05678e9",
+          "step": "site"
+        },
+        {
+          "case": "imdb-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-suffix",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/e3894366e9206faab07ac45f8a96c97eb4d33907",
+          "step": "site"
+        },
+        {
+          "case": "imdb-suffix",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/fc7fefd2125c520b03f1f0d79d168e350e7dcbfa",
+          "step": "site"
+        },
+        {
+          "case": "imdb-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tmdb-bare",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/06ee08050696b876f1647084abe81209fb47e917",
+          "step": "site"
+        },
+        {
+          "case": "tmdb-bare",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tmdb-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/4b32854eef93b59c15daca404dd2f146e9b4d1ba",
+          "step": "site"
+        },
+        {
+          "case": "tmdb-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tmdb-extra",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/8ea8c8e971bc868db9da1287635f3ed3c55515f8",
+          "step": "site"
+        },
+        {
+          "case": "tmdb-extra",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tmdb-partial",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/d16fc80a9ec1f726e1b17a14bed080ea29366af9",
+          "step": "site"
+        },
+        {
+          "case": "tmdb-partial",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tmdb-empty",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/756f10269a95d7b8931de1b1063c3b18b7ab2b8f",
+          "step": "site"
+        },
+        {
+          "case": "tmdb-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tmdb-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/fa3f6191423156625ee12071a3a82f0bfcf9b808",
+          "step": "site"
+        },
+        {
+          "case": "tmdb-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "freeleech-1",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/acb8a694356da25c47d563acd8e1da01cc1da6d7",
+          "step": "site"
+        },
+        {
+          "case": "freeleech-1",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "freeleech-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/1eb8bf602170dfd3256a951c1453394adf77c6aa",
+          "step": "site"
+        },
+        {
+          "case": "freeleech-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "freeleech-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/f2cdcc63f5e7183f4e788f30f9568d39f6a98097",
+          "step": "site"
+        },
+        {
+          "case": "freeleech-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "promo25-0",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/bf9b67949fea5049de4869c72587e31862b15457",
+          "step": "site"
+        },
+        {
+          "case": "promo25-0",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "limited-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/ee42e1a27640ea74292c01efef76fcd1a7a651ff",
+          "step": "site"
+        },
+        {
+          "case": "limited-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "internal-1",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/480d002248688de467955b1c4e723c777afb9828",
+          "step": "site"
+        },
+        {
+          "case": "internal-1",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "exclusive-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/25c3aa1b6b2e4e994ecfc20e3af06c3e55a10fdc",
+          "step": "site"
+        },
+        {
+          "case": "exclusive-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/a99166904290511c967bb463f74f6701eb10f2d0",
+          "step": "site"
+        },
+        {
+          "case": "missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/7eeae3cb49cc0f08447c90f51e67a6c2d0707270",
+          "step": "site"
+        },
+        {
+          "case": "name-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "created-missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/17000c307d63479b65395ceff52533809bdf2ba0",
+          "step": "site"
+        },
+        {
+          "case": "created-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "download-missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/815094d6f51e396c4470c6891f13f4207cf60776",
+          "step": "site"
+        },
+        {
+          "case": "download-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "keys-upper",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-api-key-fake-0000-0000-01"
+        ],
+        [
+          "rssKey",
+          "dredgr-rss-key-fake-0000-0000-01"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "beyondhd/ce63b982811b8eea59770a15b23fefd634277f2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "beyondhd/f05ea7d5c4b68ff8d59d2cef84bf6a0266f2a64e",
+          "step": "site"
+        },
+        {
+          "case": "keys-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "b8ca62907ac4e3425a3b125b291dbf0b55a13db7",
   "groups": [
     {

@@ -1,4 +1,6145 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100%"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "short",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "ab"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "short-wide",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "日本"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "short-cleaned",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "ab!!!"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "season-a",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "q-season",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show S01"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-season-lower",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "some show s01 german"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-season-start",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "S01 Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-season-alone",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "s05"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-season-two",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Show S01 S02 S03"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-season-two-wide",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Show S01  S02"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-season-three",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Show S001"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-season-one",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Show S1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-season-ep",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Show S01E02"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "season-b",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "q-season-dot",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Show.S01"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-season-dash",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Show S01-S02"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-season-star",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Show S01*"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-season-wide",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Show S٠١"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-season-nbsp",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Show S01"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "season",
+              "3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-big",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "123"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-bare",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-tmdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "tmdbid",
+              "278"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-year",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film"
+            ],
+            [
+              "year",
+              "2024"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-artist",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "artist",
+              "Some Artist"
+            ],
+            [
+              "album",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Book"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-author",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "author",
+              "Some Author"
+            ],
+            [
+              "title",
+              "Some Book"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-daily",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "11/05"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "71998"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "71998"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-a",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/a232f29af041598bb1a83d056ac1d4d60ad7dbdd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-hd",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "cat",
+              "2040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-uhd-sd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5045,5030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "pc",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "4000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio-books",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3030,7000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-b",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/a232f29af041598bb1a83d056ac1d4d60ad7dbdd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100009"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "part-mapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "6000,2040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "unmapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "6000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "other",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "8000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "twice",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2040,2040,100020"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "limit-offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "limit",
+              "20"
+            ],
+            [
+              "offset",
+              "40"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "offset",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-small",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "limit",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-small",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "limit",
+              "100"
+            ],
+            [
+              "offset",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "500"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/a232f29af041598bb1a83d056ac1d4d60ad7dbdd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 2,
+          "step": "grab"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "filter",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/a232f29af041598bb1a83d056ac1d4d60ad7dbdd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "none",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "zzz"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "zzz"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "ponly",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ],
+        [
+          "productsOnly",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show S01"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "types-all",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ],
+        [
+          "releaseTypes",
+          [
+            1,
+            2,
+            3
+          ]
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "types-order",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ],
+        [
+          "releaseTypes",
+          [
+            3,
+            1
+          ]
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "types-twice",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ],
+        [
+          "releaseTypes",
+          [
+            2,
+            2
+          ]
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "types-unknown",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ],
+        [
+          "releaseTypes",
+          [
+            7
+          ]
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "types-empty",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ],
+        [
+          "releaseTypes",
+          []
+        ],
+        [
+          "productsOnly",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "key-spaces",
+      "settings": [
+        [
+          "apiKey",
+          " dredgr-apikey-fake-0000-0003 "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "key-wide",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-é&=+ 1"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "test-fails",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/32de527dcd2948a6828a1b953b2e77b4af10deb4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "force-fails",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/32de527dcd2948a6828a1b953b2e77b4af10deb4",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/875b54153088e5a8717f6d918e2da9f78d7e29bd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "key-revoked",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/32de527dcd2948a6828a1b953b2e77b4af10deb4",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "apiKey",
+          "  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "grab-403",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/e4fde964573bffd09be3fb05783d3e1e53304d78",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/edc648c91a7cbd02d6569e8b856ccf0c031ddedf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-500",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/be2477f55339492dca2c85f63a556cdee2960fa9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-html",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/c3d20f895978de6fac24660ec235629fedf30703",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-bad",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/60f1b0e59a3807641e1eeeef02d919604c501edb",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-magnet",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/fe8230af3aff3df5ada50220af6751d4eaf20fc1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-redirect",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/7af4e3ff345f05b4fd2cceab796d3b72416d4b18",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e400",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/11befd152b63600e6831dc400b7a2912cda12d33",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e401",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/c603bea4bc1278db34bef0370d38417916bbe08b",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e401-rows",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/a785d6de15b65e328e9c9f0fa4b4c6f21f945909",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/e1fbab0ac2af946d261d53dc04a3af2c3bb645cb",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403-html",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/def6a5a99a2c7e5501e6db4aae531c10874fe30e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/d4b5dc9e0141486d587033587b26b46270fe8a92",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/53bc6b7276f1d23477d4065179bd9210923cbb38",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/6a2932fac97eaaee758307a7ab7e440006a3c5c7",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/b15deb8b5ddd5483628ce87c4efe289f21ebf8b9",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/b23adbb89cc5278050e977cf6fbb06a919cddd5c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html-json",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/95dc40f760dd6d9d511daff3891b8a7457b0832c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "notjson",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/dc3f1c7afb6e4b0ff9768f9646e48d0f7f1fba36",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "error-200",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/32de527dcd2948a6828a1b953b2e77b4af10deb4",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "error-200-rows",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/cd175338f904949913be877e7e18863afca8687c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "error-200-empty",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/25c66036f02e3081908efad8fafef149ff30aeb1",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "object",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/e7e071e2facb8aca80140133a5798a462f23fb95",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "list",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/46cb5cbed663b5c7fe8967778935655a678f3eb1",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-body",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/9efa068128029f5fd65475f59f97806d3ac1a1a6",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/0fe2ea5480d64a3a7498f87483cc4ab3c6fa201c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/00aec8a6030f346c68b20b824b72ce2c35380ac9",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows-empty",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/875b54153088e5a8717f6d918e2da9f78d7e29bd",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows-object",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/7c17ee57404ca7676dd98a48cb6f8fc5b1b6a4f9",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/3258c5113df670195afb2830abfdb97f60b756f3",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows-null-item",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/9ff5678f24dc3e7c153ae6906d8d6b170c517be7",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows-number-item",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/e6c2d29efad784b5a3052b5370ffd4143834bc77",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "trailing-comma",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/0c2022c8114af4460c3e1824df325d03aa541df3",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "comment",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/23319381286dd81bf69405bc9eeda8eb6e9d3725",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "text-plain",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/37b3443984e8d4c5b9203ab2869c97f74ce28f0b",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-type",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/622e4b2b473f98315fb2117e960f9e0c1fb6cfb3",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bom",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/a65cfa37d5886dd9ad98a7b7c4312359f364efd6",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-page",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/a5e21ab0fb7eb66178689044b8c997750e967011",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-login",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/c41d1915aeaff81555fde67dfde35119f3f64e25",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-301",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/4c1f853a3433d289a7a03feafbae563593bf1672",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/9afefcb800077a8953e283abffe37737cc257898",
+          "step": "site"
+        },
+        {
+          "case": "id-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-word",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/4a73f24f088edaa19f474ff7ee40ad5f8a127da8",
+          "step": "site"
+        },
+        {
+          "case": "id-word",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/e9805fafe7aa0a555cbb3aff63b048cadf0527eb",
+          "step": "site"
+        },
+        {
+          "case": "id-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/cf9e80a947d64e8901b069474b27cc7f93504988",
+          "step": "site"
+        },
+        {
+          "case": "id-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-float",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/27f5a7abfac44cbe898ddcef3acf9d7c9318c894",
+          "step": "site"
+        },
+        {
+          "case": "id-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-spaces",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/ee1b2f394efdc66c269d630190db8f9e34c1e864",
+          "step": "site"
+        },
+        {
+          "case": "id-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/a2a2587efc37f805f9ecaa727af8ee7125b3c553",
+          "step": "site"
+        },
+        {
+          "case": "name-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/add609ddbbbb4ff341ff65a39c09ad933c9633cf",
+          "step": "site"
+        },
+        {
+          "case": "name-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-blank",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/adc2a7657cec9e2e2ebf50e287eec34557bec012",
+          "step": "site"
+        },
+        {
+          "case": "name-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-spaces",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/bebb0141f37e88c6888aad4337b97c62a7b26291",
+          "step": "site"
+        },
+        {
+          "case": "name-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/99a42fa37bf83551d41ee55c904a3372f4ed339c",
+          "step": "site"
+        },
+        {
+          "case": "name-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-controls",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/85dfb55be5bd0e534f329c9836f8c7d7c0f6ffa5",
+          "step": "site"
+        },
+        {
+          "case": "name-controls",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/b35da61d380827f914fa2ca231cf05577652a7c5",
+          "step": "site"
+        },
+        {
+          "case": "cat-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/e5838ed985a23a227942b02583bbddc8b60a49cb",
+          "step": "site"
+        },
+        {
+          "case": "cat-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/3824a04c8f2945697a26ac632cc10482161ed455",
+          "step": "site"
+        },
+        {
+          "case": "cat-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-word",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/f979a0524fd3ff15dcdf53501e67a0eb51453623",
+          "step": "site"
+        },
+        {
+          "case": "cat-word",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-float",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/ff4c6e6edcf1081cf7911eaabc693a10bbd65b80",
+          "step": "site"
+        },
+        {
+          "case": "cat-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-zero",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/fe0c7fe87d216d353eabeda2f5f5840a3a337d0c",
+          "step": "site"
+        },
+        {
+          "case": "cat-zero",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/7e2d03fbc1c332352dbbebdb37407d1ecb915c5c",
+          "step": "site"
+        },
+        {
+          "case": "added-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/d32581a24f8624c63ea813fd3b646c1aca9fd8f9",
+          "step": "site"
+        },
+        {
+          "case": "added-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/2ab49caaf97902ad1031cfce4bc2bf05323d3ada",
+          "step": "site"
+        },
+        {
+          "case": "added-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-date",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/9c694feffb3c2bf401a4e18ac289c780a9f9ff0f",
+          "step": "site"
+        },
+        {
+          "case": "added-date",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-float",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/171e8c3a2dd63c67472b3e80f64e7969e4e874ef",
+          "step": "site"
+        },
+        {
+          "case": "added-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-neg",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/a07aab9d6f19ac8d900bdbd722a98bee8c457051",
+          "step": "site"
+        },
+        {
+          "case": "added-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-ms",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/853531b4d5d1a7706024984bc77abad933e92511",
+          "step": "site"
+        },
+        {
+          "case": "added-ms",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-huge",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/8a886aaa42e9a5fde05e87c49511ae1d1a112273",
+          "step": "site"
+        },
+        {
+          "case": "added-huge",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/d9ae7d214c116b112874c227dd4d717ddeab8e3b",
+          "step": "site"
+        },
+        {
+          "case": "size-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/42859a8601ad511f12beae893558c4264c5d96e0",
+          "step": "site"
+        },
+        {
+          "case": "size-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/8e248fb479e1dafa3e31b3b32de923299861b11d",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-neg",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/ca4d6c11c7f32d3d4805c9058547852be056242a",
+          "step": "site"
+        },
+        {
+          "case": "size-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-float",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/4fb480dba1e229f4a0660b03fd1e48bc643219d1",
+          "step": "site"
+        },
+        {
+          "case": "size-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-big",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/2bd1995ecc65389bb524ab0cb6d71adfa081aef8",
+          "step": "site"
+        },
+        {
+          "case": "size-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/c16c444b3a2c98bec9976d26ae8ba15c53f7cc09",
+          "step": "site"
+        },
+        {
+          "case": "files-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-big",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/50cc99696e36def26fe2db6e4ba071d1473853a6",
+          "step": "site"
+        },
+        {
+          "case": "files-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seed-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/bb814a47f3d2c5791e1e48abb16bbb8f7f33cabf",
+          "step": "site"
+        },
+        {
+          "case": "seed-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seed-missing",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/2227faa19a65584a8eb4a1b2d7a3bf59f6704948",
+          "step": "site"
+        },
+        {
+          "case": "seed-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seed-neg",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/79a9e983c283e7963a21104d15a3458e030e6370",
+          "step": "site"
+        },
+        {
+          "case": "seed-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seed-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/b262b6662d730ff9e71ac694be627547c49592b7",
+          "step": "site"
+        },
+        {
+          "case": "seed-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seed-float",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/05fb7d29ffc940a9342b2db3d11e7b58982a66e6",
+          "step": "site"
+        },
+        {
+          "case": "seed-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seed-big",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/476db7570ee14bbca806960acdce96bde792ce4f",
+          "step": "site"
+        },
+        {
+          "case": "seed-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leech-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/b76e66209becc0556a37c26db1766a5eb12d7c8c",
+          "step": "site"
+        },
+        {
+          "case": "leech-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leech-sum",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/16a9096d9cd040036550e7d673b9cc8d9f7641f5",
+          "step": "site"
+        },
+        {
+          "case": "leech-sum",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "snatch-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/25dc9e299fb2fe1a20f40d9866bc0e4c5d028d5c",
+          "step": "site"
+        },
+        {
+          "case": "snatch-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "snatch-neg",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/7a7e1b524d5debe365558ba45528d7e672a02585",
+          "step": "site"
+        },
+        {
+          "case": "snatch-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/e27962322583c7609310683fce4a85d9be972194",
+          "step": "site"
+        },
+        {
+          "case": "imdb-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-digits",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/bf22b8f501ef563483fff6936e22da835f6dff2a",
+          "step": "site"
+        },
+        {
+          "case": "imdb-digits",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-zero",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/d32ec697f60de4ff958bba198a63839d66b79311",
+          "step": "site"
+        },
+        {
+          "case": "imdb-zero",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-neg",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/ba2f167f892a1d2a1ef2f3754a197b2d0a28c04f",
+          "step": "site"
+        },
+        {
+          "case": "imdb-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-big",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/0829b4cd005021ec794e8627bab874404e46887e",
+          "step": "site"
+        },
+        {
+          "case": "imdb-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-blank",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/ed53444da6f148b1df34cfd2bca0907615ed820d",
+          "step": "site"
+        },
+        {
+          "case": "imdb-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tvdb-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/024a4ddcfab1da8a9912d58ec041306480d95344",
+          "step": "site"
+        },
+        {
+          "case": "tvdb-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tmdb-neg",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/7ebdf12062302459ba8d5527a30b4e8323d41bd8",
+          "step": "site"
+        },
+        {
+          "case": "tmdb-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "poster-absolute",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/9372827e2d40dc09fda57e0bbf59ccf8bb03ded0",
+          "step": "site"
+        },
+        {
+          "case": "poster-absolute",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "poster-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/af5554faeab5c2d4ae1a9ebde79f56d5707f6228",
+          "step": "site"
+        },
+        {
+          "case": "poster-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "poster-space",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/887633404399cd6cfc36637a765dc1630c903c36",
+          "step": "site"
+        },
+        {
+          "case": "poster-space",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/7f37be3b39d6e80f742ab24f2502c6ec5a627f1c",
+          "step": "site"
+        },
+        {
+          "case": "title-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-spaces",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/76668aa5cff8114d89ae5859bfe4852dbe5d416c",
+          "step": "site"
+        },
+        {
+          "case": "title-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "origin-null",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/bc40ffd91bafed5d956a42a15037246c9fa9f88f",
+          "step": "site"
+        },
+        {
+          "case": "origin-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "year-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/3a7b00a2f2479ddacd2d84ff78ffe6b26c8fdbc5",
+          "step": "site"
+        },
+        {
+          "case": "year-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "year-neg",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/d335cd28486d53597b271b0ca3735842cb80d146",
+          "step": "site"
+        },
+        {
+          "case": "year-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "year-word",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/f617b435eb83eb3730233ad0626ef1982d374468",
+          "step": "site"
+        },
+        {
+          "case": "year-word",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "pid-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/8e32fce9b609f09179a7f430650c77a9f4ca2273",
+          "step": "site"
+        },
+        {
+          "case": "pid-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "pid-neg",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/dccbe9e7228dc694500db81cedd44134f5b426eb",
+          "step": "site"
+        },
+        {
+          "case": "pid-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "genres-text",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/c2f9b21ce282a91a46a8c0f40c8eec3feef7b8b6",
+          "step": "site"
+        },
+        {
+          "case": "genres-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "genres-numbers",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/5f627af5d3c517526819bcbca90218c711a00531",
+          "step": "site"
+        },
+        {
+          "case": "genres-numbers",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "genres-null-item",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/1c883bc6b34f32bfbdec9592d9240ea30c8f50e5",
+          "step": "site"
+        },
+        {
+          "case": "genres-null-item",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "genres-object",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/4f9639bd586ca330f4d8307e18b8696512879f89",
+          "step": "site"
+        },
+        {
+          "case": "genres-object",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tags-nested",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/06c003b0350253f861ff5775eaf56a3b932a847a",
+          "step": "site"
+        },
+        {
+          "case": "tags-nested",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "type-number",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/8e65cb7925b82279d667c11e30bd60ded499041f",
+          "step": "site"
+        },
+        {
+          "case": "type-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "type-blank",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/e6dcbc95e551926a89c46a61f40829aaf8f310c2",
+          "step": "site"
+        },
+        {
+          "case": "type-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "keys-upper",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/0091d74a92452ada107bcd9b7ef2a52f97b5a3b4",
+          "step": "site"
+        },
+        {
+          "case": "keys-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "key-twice",
+      "settings": [
+        [
+          "apiKey",
+          "dredgr-apikey-fake-0000-0003"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentsyndikat/646bb5ac518596a6ceaf8737ce965e3cbe453f4f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentsyndikat/668c662f78fbf439c3ceec2dffb9443bda710403",
+          "step": "site"
+        },
+        {
+          "case": "key-twice",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "eb3e6aae2a97f0b02ac38d3b7894e5ed2e21741a",
   "groups": [
     {

@@ -1,4 +1,674 @@
 {
+  "cases": [
+    {
+      "name": "c-429-after",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/374b92cf0189b702240156aa59898271ba020a7a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz-clock/5ef64a75ab42ec33ae9a98162998bff7f79e462b",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "avistaz-clock/374b92cf0189b702240156aa59898271ba020a7a",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-bare",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/2634b35dba99ee36ccf734d4162957868d9e84d4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz-clock/eb9aa5f3cf9bec5606c74c57b0ad733b2c926d4f",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz-clock/2634b35dba99ee36ccf734d4162957868d9e84d4",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-long",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/4fe7dedecf22eed33b2b594f775547df7cdf77f1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz-clock/19505a9e82d93d826e32f17ae6e5606c7e3d53b9",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz-clock/4fe7dedecf22eed33b2b594f775547df7cdf77f1",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-500",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/92089e7411a5f65fa8f347a0845274f2cd65f0ce",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz-clock/8f8310bad23f74ebcc21a7674d3e5c8fd8e55dcc",
+          "step": "site"
+        },
+        {
+          "case": "fail1",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "fail1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "fail2",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "fail2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "fail3",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "fail3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz-clock/92089e7411a5f65fa8f347a0845274f2cd65f0ce",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "works",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "works"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz-clock/8f8310bad23f74ebcc21a7674d3e5c8fd8e55dcc",
+          "step": "site"
+        },
+        {
+          "case": "fail4",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "fail4"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-login-429",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/88ceb741bce24ecc5c8565ac6e28818bd2a2240e",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz-clock/7775b5bf5a82a8d7fa45551ab40b60cf6cb8afbf",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "limited"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz-clock/26047925a930afcd4f05d9fc48b7e7992e92c89d",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-login-401",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/12b5114c587aacd716227db1a216a6c35fb56da7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz-clock/1f6da89239b4df2ea2143470d9d562067ca77ad5",
+          "step": "site"
+        },
+        {
+          "case": "refused",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "refused"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "again",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "again"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz-clock/346813cc9584e1471baf6cdaf2634f880ce2c7c9",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-logged-out",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/a0bc8aab11fe98be5815c3223b953793db6813b8",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "avistaz-clock/75a10ebb34d991f06d641718a0c8186f3409fd2d",
+          "step": "site"
+        },
+        {
+          "case": "turned-away",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "turned-away"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "again",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "again"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-grab-429",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "password",
+          "dredgrpass"
+        ],
+        [
+          "pid",
+          "dredgrpid"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "avistaz-clock/2ea237503022e7b7197b56a5094499728fc60f65",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "first"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "avistaz-clock/cd4a2bdf290f31f55ff5cd87277eb8080ad99885",
+          "step": "site"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "held"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        },
+        {
+          "site": "avistaz-clock/2ea237503022e7b7197b56a5094499728fc60f65",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        }
+      ]
+    }
+  ],
   "clock_offset_s": 226800,
   "digest": "721303f705ff70ccd4515d456e88ce5a0c023780",
   "groups": [

@@ -1,4 +1,3980 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100% (x) [y]"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-episode",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Show 12"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-tab",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some\tShow"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "ep",
+              "12"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-daily",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "11/05"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "season",
+              "3"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Your Name (2016)"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt5311514"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Soundtrack"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-rss",
+          "params": [
+            [
+              "t",
+              "music"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-artist",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "artist",
+              "Some Artist"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Manga: Part 2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-rss",
+          "params": [
+            [
+              "t",
+              "book"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-author",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "author",
+              "Some Author"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-a",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/9a44eba5963eac66446f22359ebbac20d6833d4e",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "anime",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "books",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "comics",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "xxx",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "6000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-b",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/9a44eba5963eac66446f22359ebbac20d6833d4e",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100003"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "two",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3010,5070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "all",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5070,7020,7030,3010,3040,3030,4050,4010,6060,6000,8000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "pc",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "4000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "other",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "8000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-anime",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-and-term",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "titan"
+            ],
+            [
+              "cat",
+              "7000,5070"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/9a44eba5963eac66446f22359ebbac20d6833d4e",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "limit",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-past",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "100"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "filter-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "zzz"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "filter-one",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/9a44eba5963eac66446f22359ebbac20d6833d4e",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 5,
+          "step": "grab"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "authorised",
+      "settings": [
+        [
+          "authorisedOnly",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "titan"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "lang-one",
+      "settings": [
+        [
+          "languagesOnly",
+          [
+            1
+          ]
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "lang-many",
+      "settings": [
+        [
+          "languagesOnly",
+          [
+            30,
+            2,
+            1
+          ]
+        ],
+        [
+          "authorisedOnly",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cats",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x y"
+            ],
+            [
+              "cat",
+              "5070,7020"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/918defc5467e46a75dc336d5fcf9b61d2978e674",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/4947a657d8f092a45d8d1acfeae2db100b99f943",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-500",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/7a1050097816acf7d7d73329e193ad8974243698",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-html",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/aa94fad6848666e808a1ad5af2066c9666d47f54",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-bad-torrent",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/8c230309d45e960fea9654144ab065c6bd6603e3",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-magnet-only",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/8f17bf9f5117a82f8fc0e30efee69c487650dcac",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-no-links",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/e813ee4b9636152ecc8ce8a8d8709eb7026658bc",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-dl-absolute",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/1deca666d30ab7ad9cb48a02e2e6539a6ff57ac1",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e400",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/8d8fdc9dd44809280243d3a01b39f4ed7b6dee43",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/edfc49011b1a2eb1510acddb3ff9b1de5f457dc5",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403-rows",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/dab4fb8df0b04f01123036883c5bb2e313344124",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/50994c89f065e9d4cbe2d58889a6545c5599cbf1",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/3ab688ca71378c62a2ea8d7107f82241147e4ce2",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/b0ef033746b89cb9d811b9d328b4551a56b83fb7",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/09a62f40c131b1cdd7c89aa6895eab38576fdf3f",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e204",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/a3fb0d6952f4e7955620441224fff7443f91a022",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-away",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/0b9c451f506c2c6d916e60eba430e485ddf9e26a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-table",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/c8a4332769993ab188447d48c3ef1c1456f18665",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-rows",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/918defc5467e46a75dc336d5fcf9b61d2978e674",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-body",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/cee56577c46275d559f03ff0ddb842d541f3d963",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/ec5d9f6bc4e457dd63a994f156fed5a213012eca",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "latin1",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/5d1242d1427a182f29ce42a35bffc8f4ffc74303",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-charset",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/8ad1582a4afccc50f4fda8f64e31c7cf0c211636",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Attack on Titan"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/db2c6bd479508e9a871a442c34c6aef5bfbf74ba",
+          "step": "site"
+        },
+        {
+          "case": "cat-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-no-query",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/fba803556a4a8a26ae5ce79f5d24235ed9e16a0d",
+          "step": "site"
+        },
+        {
+          "case": "cat-no-query",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-unknown",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/10c8bcd5ba03e2aacacda8912eac03445ed0e750",
+          "step": "site"
+        },
+        {
+          "case": "cat-unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-empty-id",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/e07cad884efdeeb7dacebf5c2f2dc36319f7d69c",
+          "step": "site"
+        },
+        {
+          "case": "cat-empty-id",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-more-params",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/454dcc9dc2320892b104eee1590cf8d5a6cf7389",
+          "step": "site"
+        },
+        {
+          "case": "cat-more-params",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-list",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/8d6b6cffb1cacf3a54584545586467b8d4257e38",
+          "step": "site"
+        },
+        {
+          "case": "cat-list",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-upper",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/552f493cdb36b68719932318c1c505eca1852915",
+          "step": "site"
+        },
+        {
+          "case": "cat-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-relative",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/947454784203aa614583b6fe9df1d2b325d83d7e",
+          "step": "site"
+        },
+        {
+          "case": "cat-relative",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-absolute",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/6881f08edf394909c95b6243b2aa48f9e040e5f0",
+          "step": "site"
+        },
+        {
+          "case": "cat-absolute",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-spaces",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/a6d2d92457fc1221c479dc5699d6c5a58c9a7e82",
+          "step": "site"
+        },
+        {
+          "case": "cat-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-escaped",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/cc7f002b42edbaffef3d379612fb26d93cba7275",
+          "step": "site"
+        },
+        {
+          "case": "cat-escaped",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "lang-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/dd8b9c5766f4ae84ffbfb2c02a3bc38dd12d596a",
+          "step": "site"
+        },
+        {
+          "case": "lang-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "lang-spaces",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/7c5c383555cb5add524b20a1a6f62d0ead610ff9",
+          "step": "site"
+        },
+        {
+          "case": "lang-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "lang-html",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/b1fe68cd60719e2a973aa63c0338ebe51b176b66",
+          "step": "site"
+        },
+        {
+          "case": "lang-html",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/453834cdac5ac2702f7c1c7fd7d2b070d22a67f1",
+          "step": "site"
+        },
+        {
+          "case": "title-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-none-no-lang",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/33614c3661576561fb5ebeb981087b697eb3b619",
+          "step": "site"
+        },
+        {
+          "case": "title-none-no-lang",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/968f2d464ca3b212d00762b9e9af5e7842f619ae",
+          "step": "site"
+        },
+        {
+          "case": "title-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-empty-no-lang",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/9d916395250cfb18bcac2c11a697ad408d1ae62c",
+          "step": "site"
+        },
+        {
+          "case": "title-empty-no-lang",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-spaces",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/4117699c4bc2b722e08360fb5f6a0eb8b1a3a8a9",
+          "step": "site"
+        },
+        {
+          "case": "title-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-entities",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/69c5af75ba6be84990413e310d4cb3893135602a",
+          "step": "site"
+        },
+        {
+          "case": "title-entities",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-newline",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/24baeef9a2bfff8313dfdadb0a4233f4dbccf86b",
+          "step": "site"
+        },
+        {
+          "case": "title-newline",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-wide",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/9540ae97893e2cbb5acba96ca478b6d61ee2a55d",
+          "step": "site"
+        },
+        {
+          "case": "title-wide",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "href-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/b9da2b4cd34e18fc5f7885b5238c2743b275dfd1",
+          "step": "site"
+        },
+        {
+          "case": "href-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "href-absolute",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/3bc4536a52cc44be6bce8edc92a243355d0b0f75",
+          "step": "site"
+        },
+        {
+          "case": "href-absolute",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "href-relative",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/b112949f55ac9717c42a0ca6e238ba02ed374513",
+          "step": "site"
+        },
+        {
+          "case": "href-relative",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "dl-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/8f17bf9f5117a82f8fc0e30efee69c487650dcac",
+          "step": "site"
+        },
+        {
+          "case": "dl-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "magnet-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/02a23311f47a3973de62ad29450fb62c6cfdeef7",
+          "step": "site"
+        },
+        {
+          "case": "magnet-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "links-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/e813ee4b9636152ecc8ce8a8d8709eb7026658bc",
+          "step": "site"
+        },
+        {
+          "case": "links-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/64b37f1992cf3289505613158d1d0973ec9f1f72",
+          "step": "site"
+        },
+        {
+          "case": "size-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/2c8ea26e6c999d367be5d3b2b385ed7d08f5ba5e",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-mib",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/28fb94809e7cd21ff4e12d9803e8b14c2dc2335a",
+          "step": "site"
+        },
+        {
+          "case": "size-mib",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-comma",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/df3d321ddb3848858af7f7b190c4dab4a53816dd",
+          "step": "site"
+        },
+        {
+          "case": "size-comma",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-bytes",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/fa7664b663348ebdc0c2fce05468c9dfca22334a",
+          "step": "site"
+        },
+        {
+          "case": "size-bytes",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-tb",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/52befc0d81bc613172b15accb0b4a2923a239075",
+          "step": "site"
+        },
+        {
+          "case": "size-tb",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-spaces",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/07752554f7a209481683e384177c7b6ce65d6f5b",
+          "step": "site"
+        },
+        {
+          "case": "size-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/35e78ecff0327c310ff34809f5b1f048c402d295",
+          "step": "site"
+        },
+        {
+          "case": "added-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/bac06c513b086092e4e3389c9a44176aaf5f9b72",
+          "step": "site"
+        },
+        {
+          "case": "added-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-no-utc",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/3c3d1263392abc37e3d4e340f61400011db3ad3f",
+          "step": "site"
+        },
+        {
+          "case": "added-no-utc",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-lower-utc",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/d900b5d3662b402d0a5229d7978ff8a8857ca98c",
+          "step": "site"
+        },
+        {
+          "case": "added-lower-utc",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-spaces",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/68c59af184e18df48aefed499c54a857aa86a693",
+          "step": "site"
+        },
+        {
+          "case": "added-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-two-spaces",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/d4ba660b2ee6254b7b836f72b0cfdb4ba31981b2",
+          "step": "site"
+        },
+        {
+          "case": "added-two-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-iso",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/e2947090253cb377d4aee7495bb0c4f911f3098c",
+          "step": "site"
+        },
+        {
+          "case": "added-iso",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-one-digit",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/594b744a64f711d56617f8d7b2203e620cc0694b",
+          "step": "site"
+        },
+        {
+          "case": "added-one-digit",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-bad-day",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/9e6392afa1751a48040c3f4c51849f75d183303c",
+          "step": "site"
+        },
+        {
+          "case": "added-bad-day",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-gmt",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/0fe5f6dbc45a14d4d5eab3a40d9d6d42a686c036",
+          "step": "site"
+        },
+        {
+          "case": "added-gmt",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-fraction",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/4ac0335faee5967c66b63df9dee34e553ccabb2a",
+          "step": "site"
+        },
+        {
+          "case": "added-fraction",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/111a606cf0ff1c3e9acbe3e82364e73a5add7c0e",
+          "step": "site"
+        },
+        {
+          "case": "seeders-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/718741cc912b4140e0aa48e6ce3eaea5f0e47d09",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-comma",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/ff5cc7eede22a7f97576d12891496b254ced589b",
+          "step": "site"
+        },
+        {
+          "case": "seeders-comma",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-dot",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/963c96a766d0e73c79395363bbb9e929c4063d75",
+          "step": "site"
+        },
+        {
+          "case": "seeders-dot",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-neg",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/a8ef9ddee129f4746a8d28fb95f724df1b034706",
+          "step": "site"
+        },
+        {
+          "case": "seeders-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-big",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/1fe48106b87cc343aae57f363074cf46015586bb",
+          "step": "site"
+        },
+        {
+          "case": "seeders-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-spaces",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/7d41089f1591917e60a2f95d73fdc4c635e3eda8",
+          "step": "site"
+        },
+        {
+          "case": "seeders-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/cd3af7a094d6040293c69f7029b9d213c8940ff3",
+          "step": "site"
+        },
+        {
+          "case": "leechers-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-text",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/631189af4a6a2fa816c142ebf3c27b69cc39caf1",
+          "step": "site"
+        },
+        {
+          "case": "leechers-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-comma",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/c27997315bdb259fad5fd0ec485c788304e9acf0",
+          "step": "site"
+        },
+        {
+          "case": "leechers-comma",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/a910e5afce6071c916d8b42d5a7d44a3a36e0aaf",
+          "step": "site"
+        },
+        {
+          "case": "grabs-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-text",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/b3b10a6547476204301ccc09647a56c09601634c",
+          "step": "site"
+        },
+        {
+          "case": "grabs-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-comma",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/d7399cc725024e65a76cf4f0b0891bae514a7db4",
+          "step": "site"
+        },
+        {
+          "case": "grabs-comma",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-neg",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/a3af3bfad77bcc065dc3199c15eb95d26b058039",
+          "step": "site"
+        },
+        {
+          "case": "grabs-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-big",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/9332cf3f2c8b2d97969fd5d7584903c483a7a8ab",
+          "step": "site"
+        },
+        {
+          "case": "grabs-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cells-ten",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/4b65a1e2b072f8d3a85539bc7e5665ce412f970d",
+          "step": "site"
+        },
+        {
+          "case": "cells-ten",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cells-seven",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/d70ddcc039f2f0336d0a0d4b531cc3f26ddc98b4",
+          "step": "site"
+        },
+        {
+          "case": "cells-seven",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cells-th",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/5bdb2771634240314e216ad09769eb7c4eab1a80",
+          "step": "site"
+        },
+        {
+          "case": "cells-th",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cells-colspan",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/21e04404cbaca8a6a74e9505ad4934cb736c31cb",
+          "step": "site"
+        },
+        {
+          "case": "cells-colspan",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "flag-first-img",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/f1999393d5563bc3e8243756ace4541c6fb76a25",
+          "step": "site"
+        },
+        {
+          "case": "flag-first-img",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-tbody",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/bcdf854d262bc91d755206bb5d474f86bbe1da34",
+          "step": "site"
+        },
+        {
+          "case": "no-tbody",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "header-in-tbody",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/bcaffee8009500f372145e4f4aaf8208f5696708",
+          "step": "site"
+        },
+        {
+          "case": "header-in-tbody",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "outside-content",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/00b5e9877237a0310ed5ef8c3ac62f161161333b",
+          "step": "site"
+        },
+        {
+          "case": "outside-content",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "two-tables",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/de5136548881d62a66426f7a238d33648ca25294",
+          "step": "site"
+        },
+        {
+          "case": "two-tables",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "table-in-table",
+      "settings": [],
+      "steps": [
+        {
+          "site": "anidex/d21fad76f3792804da22af743dfca806f3072bcd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "anidex/aee6775e8178ac58c784bbec78b219160a17b89c",
+          "step": "site"
+        },
+        {
+          "case": "table-in-table",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "be9a6e8288e7f1d45328958ab68faefea644bc74",
   "groups": [
     {

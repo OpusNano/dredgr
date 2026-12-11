@@ -1,4 +1,5206 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100% (x) [y]"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-cyrillic",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Пуститися берега"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "q-ukrainian",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Україна їжак ґанок є"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-hyphens",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Spider-Man: Far-From-Home - 2019"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-underscore",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "snake_case-name.2020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-punct-ends",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "!Show!"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-dashes",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Re—Zero – Starting"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-only-hyphens",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              " - -- "
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ],
+            [
+              "season",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ],
+            [
+              "season",
+              "2"
+            ],
+            [
+              "ep",
+              "5"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ],
+            [
+              "ep",
+              "5"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "season",
+              "3"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-d",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-daily",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Show"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "11/05"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season0",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Show"
+            ],
+            [
+              "season",
+              "0"
+            ],
+            [
+              "ep",
+              "3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0903747"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Inception (2010)"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt1375666"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-e",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Verdi Aida"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-artist",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "artist",
+              "Verdi"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Кобзар"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-author",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "author",
+              "Шевченко"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ],
+            [
+              "offset",
+              "100"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ],
+            [
+              "limit",
+              "1"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-a",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/97d55d1c2835b8ef2ffb18f7a2a1927a77d4b80c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "anime",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Naruto"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-dvd",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Cartoon"
+            ],
+            [
+              "cat",
+              "2070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ],
+            [
+              "cat",
+              "100124"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-137",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "100137"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "two",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "2070,5000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/97d55d1c2835b8ef2ffb18f7a2a1927a77d4b80c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Verdi"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "none-mapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "6000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "999999"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "pc",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "4000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/97d55d1c2835b8ef2ffb18f7a2a1927a77d4b80c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 3,
+          "step": "grab"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "strip-off",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ],
+        [
+          "stripCyrillicLetters",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/97d55d1c2835b8ef2ffb18f7a2a1927a77d4b80c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "freeleech",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ],
+        [
+          "freeleechOnly",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/97d55d1c2835b8ef2ffb18f7a2a1927a77d4b80c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cats",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/c7353ecf34c9ec1f1c0af74fb71170cad7cfcdc9",
+          "step": "site"
+        },
+        {
+          "case": "renewed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "login-grab",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/c7353ecf34c9ec1f1c0af74fb71170cad7cfcdc9",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "login-200",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/75f46f72a3979cf2daa223adc3b58cf9913734c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-wrong",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/2669a56f02fd9c3641f669566016ac07da060f02",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "site": "toloka/d4ad1d23861114c0d658fbbdd64ef2c6da7d994e",
+          "step": "site"
+        },
+        {
+          "case": "refused",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "login-wrong-force",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/2669a56f02fd9c3641f669566016ac07da060f02",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/bcaf40a1d71e4f761b574104f3c7141e3b83e790",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "creds-cyrillic",
+      "settings": [
+        [
+          "username",
+          "Користувач Ї"
+        ],
+        [
+          "password",
+          "пароль&=+ %"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/8dda6fafe1b6a7fe76052f5450669386722b1969",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-user-only",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "username",
+          "  "
+        ],
+        [
+          "password",
+          "  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "login-no-message",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/c7d85610e62ab3a53504f88cd2b21de2de059e16",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-message-tags",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/149ea45ef20aaf4b91f9e9d5bb792fca7d537140",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-message-spaces",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/861d5fecdf2ffa22258ab0b3be1bb96d14da09ef",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-message-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/f58502ca2e741a94d7d276d92a39d9a80c69d7c7",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/dd54055b66744fe165b128f10daec882592c97a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/337333ba1bc48ce85f8c515b72f749850fd1b5c2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/94bcca769f29c97af0b919d6efd6743f07bd9f35",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-no-cookie",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/c598da4aa5b644d77ef5fb896bafbc5d1fe5952d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-to-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/fe6a126d06174c4d89cf8604105378520b967c4e",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-marker-elsewhere",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d357ce3b738aa2d168aee7984a834895486515ea",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/d34678190dfc5a23d2be75b7b1f09adb53e70740",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/5955e2fa1da722ef677cc6daf0d2debf50e7b876",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-html",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/41789e31fc1337a4ef6d4b031fef7f56b6ccb1d8",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-bad",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/ba3a999a6973aa354913cdee176dc136180e8454",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-magnet",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/daac035332facfcb9b65b6a4a87af5e088f6ce73",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-redirect",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/74425a90f4b6995cdc35d138beaa7ef722077972",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-to-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/3e7bd7adea6a395a2b7336ace18ce7f6c4461334",
+          "step": "site"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e400",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/44e8c4c5afe4a1560f24715322d90ce2089ee9bf",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/eee332b174497bdaf36d8893b6eedaf293779e64",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403-logged",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/4a6edc617921b2e6348c18a29ef6343c450648e5",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/5563cc7bb567d488a0921ec2b754576f8fdc6949",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/a22475c2c7badbf8f81c02e62ad2f72a1721fd7e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/a39a1f95f044b1f46b064d3dcf9d4526043bfb74",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500-logged",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/1e8d2bfff9f31527cce91163ef8cd8bc51aee24c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/0aedc26bd5f1eecbeadd6e143e2e04d05b47b870",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "guest",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/40635823ecafb90e033b06c47119eb695fd3d9ce",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "to-login",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/e72ad16945edd44ed2849177dbfecd50c37a42f7",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "to-elsewhere",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/f4d24869408c28c58c5fedad2ad0d918666630da",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "to-elsewhere-logged",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/3fd3301c39366d4b07193d95bb019da0efb04270",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-results",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/bcaf40a1d71e4f761b574104f3c7141e3b83e790",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-table",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/02eb19ca5465c8d8dd95da3c67d3bc0d45a248b0",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-body",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/0cbcc89c11b2849d63e4b22ca4ac4beb82fe312e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/9c76017cf3e1fe35df2ff32a7f2cb3e8bdfd5885",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-charset",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/65c49877f81f871f2269ee33b1a2167fc8be8420",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Breaking Bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-dl",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/be63f53923521e2b880ca8d0b487c91e6cbdbfe3",
+          "step": "site"
+        },
+        {
+          "case": "no-dl",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "dl-no-href",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/728bbcff4d0abb6f15545beb16e35659f0c9ea71",
+          "step": "site"
+        },
+        {
+          "case": "dl-no-href",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "dl-abs-href",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/26ad6f47cb7ef98d189144b4018a0671161b7834",
+          "step": "site"
+        },
+        {
+          "case": "dl-abs-href",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "dl-in-span",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/794ef2eaacbcd173a3972f0436ebe9c744390397",
+          "step": "site"
+        },
+        {
+          "case": "dl-in-span",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-title-link",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/6568fc3ec3a19b1a4e3ccacba14df3066324373a",
+          "step": "site"
+        },
+        {
+          "case": "no-title-link",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/eabf210648bd212518cf1f4ae854849528493bd9",
+          "step": "site"
+        },
+        {
+          "case": "title-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-only-trimmed",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/ff4d9b00baa37d664264a0323a6f3eeb0fd1687a",
+          "step": "site"
+        },
+        {
+          "case": "title-only-trimmed",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-no-href",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/0a6493da67a771f887315347073c906acb7edafc",
+          "step": "site"
+        },
+        {
+          "case": "title-no-href",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-abs-href",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/ad6b7dd9b8c87f3e0e59cb7f8f57e1f3d63a16fd",
+          "step": "site"
+        },
+        {
+          "case": "title-abs-href",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "forum-unknown",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/0f45262299826e0ce73d3f1f2a6734c9beb3e519",
+          "step": "site"
+        },
+        {
+          "case": "forum-unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "forum-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/86d2c137b028cc704a37a9f900ff8716b888e663",
+          "step": "site"
+        },
+        {
+          "case": "forum-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "forum-no-href",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/43d5b86cdb61ad748dfffe4979cb9ca2f0abafa3",
+          "step": "site"
+        },
+        {
+          "case": "forum-no-href",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "forum-no-f",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/2818501254866747ddecc5f050d107ac1cbb77c9",
+          "step": "site"
+        },
+        {
+          "case": "forum-no-f",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "forum-second-f",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/e95014c692d891451b133e397805a1b9d96270f8",
+          "step": "site"
+        },
+        {
+          "case": "forum-second-f",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "forum-no-link",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/76d876957d575097d8f6367e8335ed2f84c9417c",
+          "step": "site"
+        },
+        {
+          "case": "forum-no-link",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-mb",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/afc80c21e4992a8a9e8d5017adf6fd1a4094ec6b",
+          "step": "site"
+        },
+        {
+          "case": "size-mb",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-kb",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/1cf15e3f0456202122242dd5da9546eb82eeb2db",
+          "step": "site"
+        },
+        {
+          "case": "size-kb",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-bytes",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/480b05b7cb10618338bb1ce03e49c8205d1d5a1c",
+          "step": "site"
+        },
+        {
+          "case": "size-bytes",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-comma",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/ce8182af6b90e8ce5d9cc60bf6e801ed2e4356e0",
+          "step": "site"
+        },
+        {
+          "case": "size-comma",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-thousands",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/5a8b6351182cf43cc99bb8bdcdd334c84187e9f9",
+          "step": "site"
+        },
+        {
+          "case": "size-thousands",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-tb",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/b185b4162cd33e5bfd6adc75907dcf1b9b88bca0",
+          "step": "site"
+        },
+        {
+          "case": "size-tb",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-nbsp",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/cc3ae60355584c02d7313a876895b049c1508561",
+          "step": "site"
+        },
+        {
+          "case": "size-nbsp",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-ukrainian",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/d2487505260f1b5d16a0cf87939ada23ffc67629",
+          "step": "site"
+        },
+        {
+          "case": "size-ukrainian",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/9e28283e480b06826a9cfe47b39b440889bf16f6",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/516ca31716d8846daad1ebffa0451052204cf77f",
+          "step": "site"
+        },
+        {
+          "case": "size-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-no-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/3768b4c0d154c504adbe5555d1873627aefc5b80",
+          "step": "site"
+        },
+        {
+          "case": "seeders-no-b",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/da60e41c383a8983a70edf79c7553db9770b661f",
+          "step": "site"
+        },
+        {
+          "case": "seeders-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/cbbcfb5728d5b632309023e1a7c8593abb8fed2a",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-comma",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/d0f68bed42a8a7f6afe71f7cb72137a35a970898",
+          "step": "site"
+        },
+        {
+          "case": "seeders-comma",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-spaces",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/3f96b091713a1f23800d3357f36588153b2fed1e",
+          "step": "site"
+        },
+        {
+          "case": "seeders-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-negative",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/494d6fdcf14ca35961d6e5e915fb369df812e5e7",
+          "step": "site"
+        },
+        {
+          "case": "seeders-negative",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-float",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/2c7b8b0bc20e9680746e8492dbd7e32d5401f948",
+          "step": "site"
+        },
+        {
+          "case": "seeders-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/e23abe357bdbdc5abb5fe142127a8819395917f8",
+          "step": "site"
+        },
+        {
+          "case": "leechers-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/6d487ed104a905e5461af830bc13d52750867168",
+          "step": "site"
+        },
+        {
+          "case": "leechers-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-no-b",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/37ed6b8cc6e2ea50157cd533f984524cd3ad5989",
+          "step": "site"
+        },
+        {
+          "case": "leechers-no-b",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-big",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/30891422bd784426e5ff2f47a4e2b2c3c11260a2",
+          "step": "site"
+        },
+        {
+          "case": "grabs-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-comma",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/d0bf943fa4a90ed80a72faf3e54f8b537812aa81",
+          "step": "site"
+        },
+        {
+          "case": "grabs-comma",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/1886ab2176a24adc6b1673fa5fdf0fd87787a3ea",
+          "step": "site"
+        },
+        {
+          "case": "grabs-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-time",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/65bcbbe35378332fbdf4899dcc63785cd8196a78",
+          "step": "site"
+        },
+        {
+          "case": "date-time",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-dmy",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/4868c1e0d6d3ae41803c426a24471d01667b2220",
+          "step": "site"
+        },
+        {
+          "case": "date-dmy",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-slash",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/c2d69fda76a7a9388ce32d50576554bdf3f0fb5c",
+          "step": "site"
+        },
+        {
+          "case": "date-slash",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-today",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/91064602c96f27e10032497cc1868427d53226b6",
+          "step": "site"
+        },
+        {
+          "case": "date-today",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-yesterday",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/3815f11ffee160977f6365fadcd7ca658e5998bf",
+          "step": "site"
+        },
+        {
+          "case": "date-yesterday",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-ago",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/512513757a029c8926229ff831a605cfc71d79fe",
+          "step": "site"
+        },
+        {
+          "case": "date-ago",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-unix",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/789cdadee292d953185e01e93950fc459bd69f6b",
+          "step": "site"
+        },
+        {
+          "case": "date-unix",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-ukrainian",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/8ca2d1af3b85a0155e9f0de7fd9b74a0e862c480",
+          "step": "site"
+        },
+        {
+          "case": "date-ukrainian",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-month-name",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/1d7a17330d0bcdf35e3c5ce5c934e0e798b0dcca",
+          "step": "site"
+        },
+        {
+          "case": "date-month-name",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-text",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/c424ebcd2dd97588fc5f38690282cb203629e572",
+          "step": "site"
+        },
+        {
+          "case": "date-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-empty",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/143d39c0b443e19a0b153f9542bb095063a0bb2c",
+          "step": "site"
+        },
+        {
+          "case": "date-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "twelve-cells",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/c74b99ea405d17c16fdcf6fd7739e43efd0b3bef",
+          "step": "site"
+        },
+        {
+          "case": "twelve-cells",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-other-class",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/f2f923e35fcaa35cd6248e53c88b47119ae78495",
+          "step": "site"
+        },
+        {
+          "case": "row-other-class",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-in-thead",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/7b657ff61e578e598cda26d662fa787720fb7a86",
+          "step": "site"
+        },
+        {
+          "case": "row-in-thead",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "no-tbody",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/122b869a406d7bdef834fbf51f4fc35604a97c91",
+          "step": "site"
+        },
+        {
+          "case": "no-tbody",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "other-table",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/b2d218dc0f1297e3ea68868bcf9c4cec9ad267e1",
+          "step": "site"
+        },
+        {
+          "case": "other-table",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "nested-table",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/4214a2635bc342fff24021a6c4e1cf3459464029",
+          "step": "site"
+        },
+        {
+          "case": "nested-table",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "same-row-twice",
+      "settings": [
+        [
+          "username",
+          "dredgr-user"
+        ],
+        [
+          "password",
+          "dredgr-pass-fake-0000-0008"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "toloka/d0a2a5188b75b9cfd83487acb9968d75325e9abf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "toloka/bdf43d11cbf26cc014e0d3a5af6790ae07ed6661",
+          "step": "site"
+        },
+        {
+          "case": "same-row-twice",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "651cbbbfbac984355f5964983e462d5b923e14c8",
   "groups": [
     {

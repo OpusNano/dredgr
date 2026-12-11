@@ -3980,13 +3980,9 @@ async fn conversation<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin>(m
     }
 }
 
-fn golden_dir() -> std::path::PathBuf {
-    rig::root().join(format!("verify/golden/prowlarr-{}/native", rig::pin("PROWLARR_VERSION")))
-}
-
 fn golden(t: &Tracker, phase: Phase) -> Value {
     serde_json::from_str(
-        &std::fs::read_to_string(golden_dir().join(format!("{}.json", phase.stem(t)))).expect("golden"),
+        &std::fs::read_to_string(super::golden_dir().join(format!("{}.json", phase.stem(t)))).expect("golden"),
     )
     .expect("JSON")
 }
@@ -5232,7 +5228,7 @@ async fn replay_group(
                 {
                     diffs.push(format!("{label}: Retry-After: prowlarr {theirs_retry:?} | dredgr {retry_after:?}"));
                 } else if status == 200 {
-                    let theirs = std::fs::read(golden_dir().join(s["body_file"].as_str().expect("body_file")))
+                    let theirs = std::fs::read(super::golden_dir().join(s["body_file"].as_str().expect("body_file")))
                         .expect("grabbed file");
                     if theirs != body {
                         diffs.push(format!(
@@ -5288,7 +5284,7 @@ async fn replay_group(
         let their_answer = |u: &Value| {
             u["body_file"]
                 .as_str()
-                .and_then(|f| std::fs::read(golden_dir().join(f)).ok())
+                .and_then(|f| std::fs::read(super::golden_dir().join(f)).ok())
                 .is_some_and(|b| bad_credentials(&String::from_utf8_lossy(&b)))
         };
         let theirs = searches(
@@ -5612,14 +5608,16 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>, Vec<Answer>, Vec<(St
     let mut groups = 0;
     // `REPLAY_ONLY=<tracker>` replays that tracker alone.
     let only = std::env::var("REPLAY_ONLY").ok();
-    for t in
-        super::TRACKERS.iter().filter(|t| !phase.groups(t).is_empty() && only.as_deref().is_none_or(|o| o == t.name))
-    {
+    for t in super::TRACKERS.iter().filter(|t| {
+        super::golden_dir().join(format!("{}.json", phase.stem(t))).exists()
+            && only.as_deref().is_none_or(|o| o == t.name)
+    }) {
         let doc = golden(t, phase);
+        let table = super::stored_groups(&super::golden_dir(), &phase.stem(t));
         assert_eq!(
             doc["digest"],
-            super::digest(t, phase).as_str(),
-            "{}: the golden is of another model: `cargo xt compare native {}`",
+            super::digest_of(t, phase, &table).as_str(),
+            "{}: the golden's table is not the one it was recorded from: `cargo xt compare native {}`",
             t.name,
             t.name
         );
@@ -5678,7 +5676,6 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>, Vec<Answer>, Vec<(St
             | "torrentsyndikat" => "-",
             other => panic!("{other}: its login path"),
         };
-        let table = phase.groups(t);
         groups += table.len();
         let recs = doc["groups"].as_array().expect("groups");
         let jobs = table.into_iter().map(|g| {

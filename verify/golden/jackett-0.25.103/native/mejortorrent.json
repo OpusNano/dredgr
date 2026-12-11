@@ -1,4 +1,839 @@
 {
+  "cases": [
+    {
+      "name": "modes",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mejortorrent/2061f4e6621d40c125cccb6ef91941a89f837b9d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "step": "test"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune: Parte Dos"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-spanish",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Oppenheimer castellano 2023"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-accents",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Cafe con aroma"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-foreign",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "ドラゴン"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "page-two",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "sociedad nieve"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Motomami"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "The Mandalorian"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "The Mandalorian"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "The Mandalorian"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-range",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "The Mandalorian"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "4"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-pair",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "The Mandalorian"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "5"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-year",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "The Mandalorian 2019"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "season",
+              "2"
+            ],
+            [
+              "ep",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "The Mandalorian"
+            ],
+            [
+              "limit",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "newest",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mejortorrent/2061f4e6621d40c125cccb6ef91941a89f837b9d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mejortorrent/2061f4e6621d40c125cccb6ef91941a89f837b9d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-sd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-hd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "books",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "words-off",
+      "settings": [
+        [
+          "matchWords",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mejortorrent/2061f4e6621d40c125cccb6ef91941a89f837b9d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mejortorrent/2061f4e6621d40c125cccb6ef91941a89f837b9d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        },
+        {
+          "item": 9,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "music-grab",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mejortorrent/2061f4e6621d40c125cccb6ef91941a89f837b9d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 5,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "details-500",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mejortorrent/2061f4e6621d40c125cccb6ef91941a89f837b9d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mejortorrent/0ddb736b1fb42ced9733f3d721c588254705416c",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-404",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mejortorrent/2061f4e6621d40c125cccb6ef91941a89f837b9d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mejortorrent/e62573889ea0f9bc3ca18e9c70072d1d84c4f32f",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mejortorrent/2061f4e6621d40c125cccb6ef91941a89f837b9d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mejortorrent/9660cd49fd10994c39718dbb8bcb7636cb7829ee",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "search-500",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mejortorrent/2061f4e6621d40c125cccb6ef91941a89f837b9d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mejortorrent/69f68365b7c72e2a2fefea094e1042ef9a1abbdf",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "newest-500",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mejortorrent/2061f4e6621d40c125cccb6ef91941a89f837b9d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mejortorrent/9bf07450203f0a58816e6dff0f824fe3147d7a30",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "newest-other",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mejortorrent/2061f4e6621d40c125cccb6ef91941a89f837b9d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mejortorrent/d076f88ca4d56697a1e0420d75056675236742cc",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "search-none",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mejortorrent/2061f4e6621d40c125cccb6ef91941a89f837b9d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "mejortorrent/ffa7308b76e9f92ee4749cb9fcbbf93ea8559413",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "episode-text",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mejortorrent/ba7cb331f256de7cf08c6b0322defe30b97e9c05",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "matchWords",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "mejortorrent/85790c63bb65c140045d8d00f9b8c7081bf8a34b",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    }
+  ],
   "digest": "0fc752ca1b97a72facc2e62285e03600ee474d6b",
   "groups": [
     {

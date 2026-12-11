@@ -1,4 +1,3213 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "The Host"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "The Host"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0468492"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-bare",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "468492"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0468492"
+            ],
+            [
+              "q",
+              "ignored"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-tmdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "tmdbid",
+              "1255"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-year",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "The Host"
+            ],
+            [
+              "year",
+              "2006"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-genre",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "The Host"
+            ],
+            [
+              "genre",
+              "Horror"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q-season-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0468492"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Book"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-cats",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss-movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "rss-movies-hd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "rss-custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100002"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "rss-custom-two",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100003,100001"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "rss-tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "rss-mixed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000,100004"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword-custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "100001"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-rss-cat",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "limit-offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "20"
+            ],
+            [
+              "offset",
+              "40"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "page-2",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "50"
+            ],
+            [
+              "offset",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "offset",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-odd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "30"
+            ],
+            [
+              "offset",
+              "45"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "100"
+            ],
+            [
+              "offset",
+              "100"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-0",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "0"
+            ],
+            [
+              "offset",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-20",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "20"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "rss-offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "100"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/c311acd951baaf14499ef24ef9964df1bc6fb61a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 3,
+          "step": "grab"
+        },
+        {
+          "case": "cat-custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "c"
+            ],
+            [
+              "cat",
+              "100003"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cat-movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "m"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "freeleech",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ],
+        [
+          "freeleechOnly",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/c311acd951baaf14499ef24ef9964df1bc6fb61a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "golden",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ],
+        [
+          "goldenPopcornOnly",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/c311acd951baaf14499ef24ef9964df1bc6fb61a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "both",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ],
+        [
+          "freeleechOnly",
+          true
+        ],
+        [
+          "goldenPopcornOnly",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/c311acd951baaf14499ef24ef9964df1bc6fb61a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss-cat",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100001"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "key-spaces",
+      "settings": [
+        [
+          "aPIUser",
+          " spaced user "
+        ],
+        [
+          "aPIKey",
+          "  dredgrkey  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "test-fails",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/6fbbaabe3b80cf2caeb6449642dde83b469be8ef",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "force-fails",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/6fbbaabe3b80cf2caeb6449642dde83b469be8ef",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/bbd3ee2bc31e09cd91edf199a66f6c1785ea71e3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "key-revoked",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/2bd1ed9f3a70027b7573d95512b3622f75d63bd8",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "aPIUser",
+          "  "
+        ],
+        [
+          "aPIKey",
+          " "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-nokey",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          ""
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "grab-401",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/515b12f62e27bb3a335c90b417e6efd52f85c324",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-403",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/e8c4d33b0a7c20f4d775658643cdd52d8f004e9f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/62f739505f7f6453d6aad553c9fe928e8f09fd91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-500",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/c61feb1801265415953d3c0784a276585a0713ce",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-html",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/11ce4bcac88c54494cfda21d445b6caaedbcfdcc",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-bad",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/216f1ee24ddfc40fe3f2ebc0c90d6bb014526583",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-magnet",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/431d073e7112427cafee5d90b9ad8fc27b52c93b",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-redirect",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/194c83490dab4373fd6572879be2b0c43dcc6b36",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e401",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/c8158d914bb48ec5ca32c51f0df1ee958985b2eb",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/198554ddcc54c59d7215fb55f5896627fcb9c49a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/297f277162c1d8ba883a7ba9dc3d5464285a10ef",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/e387a10dc404a5152a994ba4fe7b728c63ab9e7d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429-tv",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/5f650e13f8376f029f93363b5bae41817dac4dc3",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/2e26a1ff748777b59171207eeafa45d98a004754",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/1cd26cbb76222736470ad68509aa85c21d298dba",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "charset",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/901812257e262cb86052d06b51489ff3e59cd9d7",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "notjson",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/0d5464637a19f151c0e08a1690f67d2b0e6fb624",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "total-zero",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/c0e2ccd059ddbb92805eebb8dedcf7928c074968",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "total-null",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/2b5fdca370639cb04c5360b7cec5a4fe93cf78ad",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "total-number",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/6210af4e4ba4a31f605af81a23f8824f5d946a4e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "movies-null",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/9bf86e3121001063a732fc1fc4e0fc219aa67678",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/eee7c0c33ab8a04842bffd79b1b838788e05d5d8",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "year-null",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/25f88e05f861a15fcf73b4971d5a5dea383ff033",
+          "step": "site"
+        },
+        {
+          "case": "year-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "year-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "year-empty",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/a521794c5eb92b4444c35fde67931feba73e40cc",
+          "step": "site"
+        },
+        {
+          "case": "year-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "year-empty"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "year-number",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/f9a51db97d606a99b7a89ded7889b9e96c072814",
+          "step": "site"
+        },
+        {
+          "case": "year-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "year-number"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-tt",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/d39be049987f8d378797807750c173cf49370830",
+          "step": "site"
+        },
+        {
+          "case": "imdb-tt",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "imdb-tt"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-number",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/d785ce2ed0e1c2b5d8b0e9f9c94fec31a6994fe1",
+          "step": "site"
+        },
+        {
+          "case": "imdb-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "imdb-number"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "group-null",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/d9661f6b60df2f6c7c4a2e87be67ca7c54b23e9e",
+          "step": "site"
+        },
+        {
+          "case": "group-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "group-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "category-null",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/8b1b355b783275904d0d4f652c49b231d0495823",
+          "step": "site"
+        },
+        {
+          "case": "category-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "category-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "category-number",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/1728751ad351ae5c7c915cd509ebcc64586e5f8e",
+          "step": "site"
+        },
+        {
+          "case": "category-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "category-number"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "torrents-null",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/6e3c844bba4eb047014e30927dacffa96949262b",
+          "step": "site"
+        },
+        {
+          "case": "torrents-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "torrents-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tags-text",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/a60db6f9f789c2870fd3d2a17cdf618cef2ebd4d",
+          "step": "site"
+        },
+        {
+          "case": "tags-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "tags-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-string",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/37f1601b3be1a849003e69d08bb3903ed4554910",
+          "step": "site"
+        },
+        {
+          "case": "id-string",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "id-string"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-null",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/31fe435271157890d0a8167bb243e9c7dc754ba8",
+          "step": "site"
+        },
+        {
+          "case": "id-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "id-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/cc9039e4451d5a00239e7019b5a6a45e306c5c9c",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "size-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-number",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/531734b3e347ed0505d8fbd8fae6655b8a58b391",
+          "step": "site"
+        },
+        {
+          "case": "size-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "size-number"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-null",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/65a65f24dd7bf8ad801372987890b0c2a4fac2fe",
+          "step": "site"
+        },
+        {
+          "case": "seeders-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "seeders-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "snatched-empty",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/4fe3b15998830a9f7a785c73945c671cd1dfa90f",
+          "step": "site"
+        },
+        {
+          "case": "snatched-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "snatched-empty"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "upload-null",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/c8cfa7d1890a47183c87847c1c88e5011f397e36",
+          "step": "site"
+        },
+        {
+          "case": "upload-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "upload-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "upload-zone",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/de7a5ee2461b7479e1556f8b6234ae2dbec11200",
+          "step": "site"
+        },
+        {
+          "case": "upload-zone",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "upload-zone"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "upload-garbage",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/88194bed8f0a3984e75f46b504ae629a2c9097f5",
+          "step": "site"
+        },
+        {
+          "case": "upload-garbage",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "upload-garbage"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "release-null",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/442dce61b8fb60dd3cc3fab4440eae9a23f8f8f4",
+          "step": "site"
+        },
+        {
+          "case": "release-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "release-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "release-blank",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/68fc1e03c77ada73c839b3d9112a01a5d2f669e9",
+          "step": "site"
+        },
+        {
+          "case": "release-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "release-blank"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "scene-null",
+      "settings": [
+        [
+          "aPIUser",
+          "dredgruser"
+        ],
+        [
+          "aPIKey",
+          "dredgrkey"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "ptp/d3cb99b191230d179439f9b7d23083e1acfa484a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "ptp/13db8fcd91e4e9b33e0884bde23f408c3f3bbc60",
+          "step": "site"
+        },
+        {
+          "case": "scene-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "scene-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "003707f7241eac1a8f4504b7ca68eaa686d988d7",
   "groups": [
     {

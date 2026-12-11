@@ -1,4 +1,5511 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100% (x) [y] ;="
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film: The Return (2019)"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q-special",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100% x_y"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-bare",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-tmdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "tmdbid",
+              "278"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album: Live & Loud"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-rss",
+          "params": [
+            [
+              "t",
+              "music"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Book: Part 2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-rss",
+          "params": [
+            [
+              "t",
+              "book"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q-special",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Café & co: +1 \"quoted\""
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-daily",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "11/05"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-d",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ],
+            [
+              "season",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "71998"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-daily-bad",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "13/45"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season0",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "0"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "season",
+              "3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "season",
+              "3"
+            ],
+            [
+              "ep",
+              "4"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-text",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2a"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "filter-a",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/308b869d4c0472c9b368018467dacc471581cb58",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "one",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "common",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "the FILM"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "four",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film 2019 GRP"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "short",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "a b"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "underscore",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x_y"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "accent-case",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "CAFÉ"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "filter-b",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/308b869d4c0472c9b368018467dacc471581cb58",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "none",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "zzz"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "q",
+              "zzz"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "zzz"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "zzz"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "zzz"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-two",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cleaned",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Lodz"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-a",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/308b869d4c0472c9b368018467dacc471581cb58",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-sd",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "cat",
+              "2030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-foreign",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "cat",
+              "5020"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "mixed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5040,2050,2030"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-b",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/308b869d4c0472c9b368018467dacc471581cb58",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100011"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "unmapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "6010"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "part-mapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "6010,5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-cat",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "limit-offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "20"
+            ],
+            [
+              "offset",
+              "40"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-0",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "0"
+            ],
+            [
+              "offset",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-small",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "limit",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-small",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "limit",
+              "100"
+            ],
+            [
+              "offset",
+              "1"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/308b869d4c0472c9b368018467dacc471581cb58",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 2,
+          "step": "grab"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "freeleech",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ],
+        [
+          "freeLeechOnly",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/308b869d4c0472c9b368018467dacc471581cb58",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cookie-spaces",
+      "settings": [
+        [
+          "cookie",
+          "  uid=1234567 ;  pass=dredgr-pass-fake-0000-0001 ; "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "cookie-one",
+      "settings": [
+        [
+          "cookie",
+          "pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cookie-equals",
+      "settings": [
+        [
+          "cookie",
+          "cf=a=b==; pass=dredgr-pass-fake-0000-0001; x"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cookie-repeat",
+      "settings": [
+        [
+          "cookie",
+          "pass=old; uid=1; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cookie-wide",
+      "settings": [
+        [
+          "cookie",
+          "uid=é1; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "test-fails",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/eabe7c9be97b466361915f720cda7bf0af7e4e3a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "force-fails",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/eabe7c9be97b466361915f720cda7bf0af7e4e3a",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/34e4aba53cc242baa6f245e0c5215ca6ac32b0c9",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "cookie-revoked",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/eabe7c9be97b466361915f720cda7bf0af7e4e3a",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "cookie",
+          "  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "grab-403",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b44bcd10cb6c5b67cc0edbd59d45806337c7f5e0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/e67a989ed3ce3588697b3fb1ef3788a53fb156a6",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-500",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/1c11093d2658780e3c1455c4ea7c829c87f417f0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-html",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/dccf33fbaffd03cc287c711823b7fd5f526f2272",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-bad",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/9c68542301eaf4a5c17657029a0ccf3cb4abde81",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-magnet",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/834b9036f7206652366ea8a4e7102f9f63763e91",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-redirect",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/62b9a4fb1b2df3b98bd9e6fbb4587a0db906106c",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-login",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/c0c72841e20ad8ba0a53b82fe4b9706ed4fec850",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e401",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/d3b8b2b04720afaa3fcd196926e28eb0d2fe73f4",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/aa9307cbd7eebdb4679308c8e79cd6647c0de1b8",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403-json",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/a875ef6f4cc2d40fc1b72658968ec77bb8cf30ea",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/4e2714e0ff1cdb16ecd7ada48de4258fba085f20",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404-json",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/45af2bdbef5ddec6f7b1517b88d5e4621a9bf748",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/4dfbbc4a94344e338deaa81eaeeb37accea83365",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/f19302fad577aa3aacdcee44cc6b60bf62da0627",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/8fa86c696640f1948212906e16153d3b83f52498",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-page",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/54f7adaf880300f0d6dcaa762834f8cdc86fcab0",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html-json",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/90d9d3b55595a9095d6f4892cf6ce191a15c110c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "text-json",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/af7b17c8ca7a6e8923d3ad8eea4c97ff2ac9a934",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-body",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/2c72aac347716d87661427e35d0930d77b241006",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "null",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/338b506ceb1338c84e552020b94f2be8a92e0c31",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "object",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/ed9faacae1f5ef7ac892154cdc5af356d90c3859",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "object-empty",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/2db867f5ef4857fdf22a7b6cd042bbfa3c0d8ae4",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "list-empty",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/34e4aba53cc242baa6f245e0c5215ca6ac32b0c9",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "list-numbers",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/5bdef0be6eb257299d6037d3595924ad9b72d903",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "list-null",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/6364e38e32665e7cfe3a2eb319783f0cc259c8ef",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "list-lists",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/ced61d67624078e861b19a8737b1b0e851f30784",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "string",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/41ccd73837e8dc53fb7b065d7bf60ae6a28270b4",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "trailing",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/f800e4a80e6da6619e0a5dab13b81815a0ca0762",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "two-lists",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/27ba0d33c3b455cc8ac954f166a6d821b45b0f9e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bom",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/4c5912374e2789e7ef126ae8e9c08a380d98a7d4",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "comment",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/9b6f71ba4991d2028bb3865d079b17fc8d2730d7",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "single-quotes",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/4668b4653f0940cf64c8d070c3d33e99db2b30d2",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-login",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/79f6d3f8252e73f981ae758c678bc0389b74be5a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-login-case",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/0cb0394028e125011841a49091c676f7ac3cd3c3",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-page",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/972d20e827b58bb3af1a4a819cfe3b6694245850",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-301",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/ce1ba083281c6a90b3ad8718b8d6de136fee1d18",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "latin1",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/1536806286ce4004b81323aa0308e9508285574d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-missing",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/778251cef0245464c7bc9c10ea31b81e10a8b93a",
+          "step": "site"
+        },
+        {
+          "case": "name-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-null",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/2b40f13bcca760404fd2646c5972088e17a2d0f8",
+          "step": "site"
+        },
+        {
+          "case": "name-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-empty",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/0497e151e507d2fe2b7710c84f23ddd78f073298",
+          "step": "site"
+        },
+        {
+          "case": "name-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-blank",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/6838ef10d5614ea5571653472483ab3b16226d55",
+          "step": "site"
+        },
+        {
+          "case": "name-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-number",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/c1a3020b2bc27de8bde64a3c8c1fa36e6422e294",
+          "step": "site"
+        },
+        {
+          "case": "name-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-float",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/96799ac8bb05c411b7d730734673b26e65a945e5",
+          "step": "site"
+        },
+        {
+          "case": "name-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-bool",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/ca2ecf7ef80d4942c97c59731a519724de8196e6",
+          "step": "site"
+        },
+        {
+          "case": "name-bool",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-object",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/7332cdb49355a7add51ea4c71f90e33314295284",
+          "step": "site"
+        },
+        {
+          "case": "name-object",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-controls",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/31596d1093bd03c5b39f2552b4857f2b9f7a2d38",
+          "step": "site"
+        },
+        {
+          "case": "name-controls",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-spaces",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/548e3ba57fdcfeafd59448b8f2bde8d242ca383c",
+          "step": "site"
+        },
+        {
+          "case": "name-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "t-missing",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/90cb231edc6862e7236d07e445feecec7782ea8a",
+          "step": "site"
+        },
+        {
+          "case": "t-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "t-string",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/11d0eb20ba5d847bae9f4c4fb5611c17696d2b68",
+          "step": "site"
+        },
+        {
+          "case": "t-string",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "t-string-spaces",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/0c1a44bdb6091ffd9deb1f05c56307296e6215ed",
+          "step": "site"
+        },
+        {
+          "case": "t-string-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "t-float",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/435d9781cc2a9013fed769e3c0a419e80bafcfd2",
+          "step": "site"
+        },
+        {
+          "case": "t-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "t-neg",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/d4536225f81f2c95391013ce9b036bb58776d2f5",
+          "step": "site"
+        },
+        {
+          "case": "t-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "t-big",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/eb38aefd15437bdeea2bbe1bdf88a8d0bf5a6229",
+          "step": "site"
+        },
+        {
+          "case": "t-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "t-text",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/de8e216099603f126ddd15e117d402768d1aca4c",
+          "step": "site"
+        },
+        {
+          "case": "t-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-missing",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/b304d014d3c6175597ee1b7e8d30d756f4d50bef",
+          "step": "site"
+        },
+        {
+          "case": "cat-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-null",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/2a590fc9c8fea0dbb6e46f8d2e9056aa070b6ef1",
+          "step": "site"
+        },
+        {
+          "case": "cat-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-string",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/bd1b713feb95c907a8d5ded241d279a466e6dd95",
+          "step": "site"
+        },
+        {
+          "case": "cat-string",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-unknown",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/5efd3f3b46440c44669e4857e68f848d66f47141",
+          "step": "site"
+        },
+        {
+          "case": "cat-unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-float",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/870fb0f3e15f22b17977c3c11db5362724fa844d",
+          "step": "site"
+        },
+        {
+          "case": "cat-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-list",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/76dc6046c7771f41b607c95548c26fa5ee1a9978",
+          "step": "site"
+        },
+        {
+          "case": "cat-list",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-string",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/0502f3960ff29967476073297832058ee120dfa8",
+          "step": "site"
+        },
+        {
+          "case": "size-string",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-float",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/5b396305eb92a91c0809d422e57decddb9bc53e4",
+          "step": "site"
+        },
+        {
+          "case": "size-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-null",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/7793f54fa35fc64c275e29aa8851f9dba471d6ee",
+          "step": "site"
+        },
+        {
+          "case": "size-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-missing",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/eb48af0071e6f869fe4e744e6b0cead8b81251c7",
+          "step": "site"
+        },
+        {
+          "case": "size-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-neg",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/4189553e1b97fa54149ac58eec78f8997ff51d3b",
+          "step": "site"
+        },
+        {
+          "case": "size-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/46a71abccc7c53158964b71707021125a4db9258",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-missing",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/2118f1da5e9a78b1b70e52be0a7519fe3362271c",
+          "step": "site"
+        },
+        {
+          "case": "files-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-string",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/419a761300b83b9da334c412eeaca1046fb00c27",
+          "step": "site"
+        },
+        {
+          "case": "files-string",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-big",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/41d5d9eb84ec3bc886a14b6f14bd4e449da14ca8",
+          "step": "site"
+        },
+        {
+          "case": "files-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "completed-null",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/e447654f3e4cd1f6add89f2fd098c5f3f7e7c71d",
+          "step": "site"
+        },
+        {
+          "case": "completed-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "completed-bool",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/a67785bb0c161dfee1919c2b70a4003b8c697187",
+          "step": "site"
+        },
+        {
+          "case": "completed-bool",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-neg",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/3d1c402c1dd21d0d7a9260e14cdef338ebcebcd0",
+          "step": "site"
+        },
+        {
+          "case": "seeders-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-string",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/f34d9943991d4b6044823930be0ccd6d50cfeb22",
+          "step": "site"
+        },
+        {
+          "case": "seeders-string",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-empty",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/9e81a17c80fbc473aca5659fcc5c7e733ac53320",
+          "step": "site"
+        },
+        {
+          "case": "seeders-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-big",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/9549d2b65314a452c35584797c795bdef32318d5",
+          "step": "site"
+        },
+        {
+          "case": "seeders-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-missing",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/08a7feac6a46a0eea48038c5c47522f296116cc6",
+          "step": "site"
+        },
+        {
+          "case": "leechers-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "peers-sum",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/4b7234a56c6decee97516cc5b732bcaa0fb4e7fc",
+          "step": "site"
+        },
+        {
+          "case": "peers-sum",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "ctime-string",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/53abf4c1b94c89d5e5e110720aa49b6a62fcc84f",
+          "step": "site"
+        },
+        {
+          "case": "ctime-string",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "ctime-float",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/a25c11e7bf59e3a004d8a0e3af68f3c1362663f6",
+          "step": "site"
+        },
+        {
+          "case": "ctime-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "ctime-ms",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/a0b8b9b5a1751b3a6cb37cefa578509339b54181",
+          "step": "site"
+        },
+        {
+          "case": "ctime-ms",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "ctime-neg",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/437539cf1aaec220f6b2e3a7facc373603a7d293",
+          "step": "site"
+        },
+        {
+          "case": "ctime-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "ctime-zero",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/52f874108ae9479ce3288629b8e94e5b6778dc98",
+          "step": "site"
+        },
+        {
+          "case": "ctime-zero",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "ctime-missing",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/f6ed8c26f01df54024cdcf47a31790455ff125d2",
+          "step": "site"
+        },
+        {
+          "case": "ctime-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "ctime-date",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/8288dfbe7e8113ab07bbd749b53a33b71d87cdcf",
+          "step": "site"
+        },
+        {
+          "case": "ctime-date",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-number",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/9de8931f414d7280d4952828551a50226c424bcd",
+          "step": "site"
+        },
+        {
+          "case": "imdb-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-short",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/79c74c83412fdcdcd2b5c5a8f83f03ed7c9e94d5",
+          "step": "site"
+        },
+        {
+          "case": "imdb-short",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-long",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/ad15db3d6172a15f3b6ea5238ff65a01abb7e64d",
+          "step": "site"
+        },
+        {
+          "case": "imdb-long",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-neg",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/5103552a1519abf00484081ee2e636704fd525d6",
+          "step": "site"
+        },
+        {
+          "case": "imdb-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-url",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/4ef6014be59ab5209132c931cf65fe63d7a9cca8",
+          "step": "site"
+        },
+        {
+          "case": "imdb-url",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "factor-string",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/883e187578f0db792a0843bcc3c1bee465d808fc",
+          "step": "site"
+        },
+        {
+          "case": "factor-string",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "factor-empty",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/98238af005f69f0c3c277d56684321f91b4bb77e",
+          "step": "site"
+        },
+        {
+          "case": "factor-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "factor-bool",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/3e8e88ad39f3f73c18a1d29c1860f92e0fa43614",
+          "step": "site"
+        },
+        {
+          "case": "factor-bool",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "factor-text",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/1573d7dc504d3b12f44e05fa94364bdcf4f2a1f9",
+          "step": "site"
+        },
+        {
+          "case": "factor-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "factor-big",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/04b5ddc6c9196e6a9e5ec80848aa05f2f9498919",
+          "step": "site"
+        },
+        {
+          "case": "factor-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "factor-neg",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/7ae0a22af40a59e6ac527f772b3792e91598318a",
+          "step": "site"
+        },
+        {
+          "case": "factor-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "keys-case",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/37face3135f6019bb704bce42688593680d51418",
+          "step": "site"
+        },
+        {
+          "case": "keys-case",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "key-twice",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentday/b0b1c6f76e12d1c83eb87f4124eed6214671f4a0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentday/6b86d6310ec1c23b046cfbe58d507eeb47e0619d",
+          "step": "site"
+        },
+        {
+          "case": "key-twice",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "689d857361c25762d3d81747f2c21f7154f2402c",
   "groups": [
     {

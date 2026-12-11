@@ -1,4 +1,456 @@
 {
+  "cases": [
+    {
+      "name": "modes",
+      "settings": [],
+      "steps": [
+        {
+          "site": "audiobookbay/3bc8f3494f86e77fce435883a0b099c2dc6ae305",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "step": "test"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Brandon Sanderson"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Re:Zero  kara & Co. +1 \"quoted\" O'Brien_x 100% Café"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-dots",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "The.Way.of.Kings"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-q",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "The Way of Kings"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-rss",
+          "params": [
+            [
+              "t",
+              "book"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ],
+            [
+              "limit",
+              "4"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats",
+      "settings": [],
+      "steps": [
+        {
+          "site": "audiobookbay/3bc8f3494f86e77fce435883a0b099c2dc6ae305",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "audiobook",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ],
+            [
+              "cat",
+              "3030"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "few",
+      "settings": [],
+      "steps": [
+        {
+          "site": "audiobookbay/ada7a4bfd31cb07765f4458879a68e49e8cbc2e1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Brandon Sanderson"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [],
+      "steps": [
+        {
+          "site": "audiobookbay/3bc8f3494f86e77fce435883a0b099c2dc6ae305",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        },
+        {
+          "item": 11,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "title-characters",
+      "settings": [],
+      "steps": [
+        {
+          "site": "audiobookbay/f63e1df793856f9e1d6287582cf2f0c0ea81ac5f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "unknown-format",
+      "settings": [],
+      "steps": [
+        {
+          "site": "audiobookbay/b3863df17cb59ac56cd8668613c2c31f167b546e",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "row-bad",
+      "settings": [],
+      "steps": [
+        {
+          "site": "audiobookbay/3bc8f3494f86e77fce435883a0b099c2dc6ae305",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "audiobookbay/8dc6644939663294d1df035d0f530ebdb1d0b40f",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Brandon Sanderson"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-failures",
+      "settings": [],
+      "steps": [
+        {
+          "site": "audiobookbay/3bc8f3494f86e77fce435883a0b099c2dc6ae305",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "audiobookbay/9a73f7d21cd200b48ca803d07facf35d9a175af9",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 2,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "search-500",
+      "settings": [],
+      "steps": [
+        {
+          "site": "audiobookbay/3bc8f3494f86e77fce435883a0b099c2dc6ae305",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "audiobookbay/b3fa0196a885624196d93753bdf4c10933e9e568",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Brandon Sanderson"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "search-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "audiobookbay/3bc8f3494f86e77fce435883a0b099c2dc6ae305",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "audiobookbay/980f6f7a0bdc484d84d7268bc7a468c9a9273f4d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Brandon Sanderson"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "audiobookbay/980f6f7a0bdc484d84d7268bc7a468c9a9273f4d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    }
+  ],
   "digest": "da53863a7afd0f1b81fdae7b60437aafc641ec7b",
   "groups": [
     {

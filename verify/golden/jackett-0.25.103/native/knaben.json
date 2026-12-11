@@ -1,4 +1,3190 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100% (x) [y] <z> \\ /"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-tab",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some\tShow-Name: S.H.I.E.L.D's"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "   "
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-tv",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2"
+            ],
+            [
+              "ep",
+              "5"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "ep",
+              "7"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-daily",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "11/05"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "season",
+              "3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-no-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "ep",
+              "3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-big",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "One Piece"
+            ],
+            [
+              "season",
+              "21"
+            ],
+            [
+              "ep",
+              "1123"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Dune Part Two (2024)"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-year",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Dune"
+            ],
+            [
+              "year",
+              "2024"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt15239678"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-artist",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "artist",
+              "Some Artist"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Ebook"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-author",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "author",
+              "Someone"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/4be83ae87cab75105e1d52aed37bccb1504a11c2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "all",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-hd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-anime",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "console-ps3",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "1080"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2102000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom-and-std",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2102000,3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "9999"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "two",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "5000,1000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "other",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "8000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/4be83ae87cab75105e1d52aed37bccb1504a11c2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "limit",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-past",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "100"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/4be83ae87cab75105e1d52aed37bccb1504a11c2",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "shapes",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/b2139335ea722f84cbf2cca94597ffb0e3a2ab7c",
+          "step": "site"
+        },
+        {
+          "case": "shapes",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/88c593d4ca3cda51a558371e6b244fc75db4d88d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-dead",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/48ac0ae126cad335ede231608b19aaf943b1b939",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e400",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/b34e23ab386676011975e24349dd8ce439ef2bb6",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/a4f33a786450faf718f45f508c1e94fa59732707",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/eabb48932a21729974029cfff648d5546b44fb08",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/00cdbc0aa45682e0b052af8cd377215fea3af596",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/aee5c6419a486dbf1a5bb173811a227d07492bd0",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/867ff3bc9b6b65e993cb61bb73021278396c9a06",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e204",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/44e06dca2971d5604d8a61a178f0446133e0d223",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-away",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/3af37cff9b565c078ab1af490991c4ebbc75f517",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-307",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/47ef165e76a2b322991694775bdb4241ec39a943",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json-as-html",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/a6d13143748e4dc3d6f586f65f155cd86c87c3ce",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json-charset",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/35268a5c70f58cbee3eefd81b0831804b6a19353",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "text-plain",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/845c0efd017bed281a87d51d96b191ee4758c346",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json-upper",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/042b28a3a216a96373fc26ad0018242a11b98cf9",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-body",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/064d15fc6d3e86566af637da4c57d3976a1e87ee",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "null-body",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/f579e28ebb92915c4e7d332ac0487de951568129",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-object",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/7618a35b7bc3eee76b0aafbea969d822764cc17b",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "hits-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/d1658ea788baf755d482c34fe4b926496b738bd0",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "hits-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/8f059729953c584f871e0904a74e344806295d3a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "hits-object",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/4e7455752f9b28a661b7785666dfb26bfffa7fae",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "hit-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/f6e578a5cc1bfac7e14ea2564660fa64855708cd",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "array-body",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/ca5592bf66f6dbdac0167271076aea7e41cfb222",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/cbc5d4124cbc6d2bccabd52b76a285bdc25c233c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "truncated",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/563ce1cfa7d7dc5f0b067c55cf42181e2169e868",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "trailing-comma",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/0ed462cd5a2ae9f420575f16da8c2b8213e8c346",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "comment",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/dacf38deea86ad7e83b3d8eebace903836c7eb3c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bom",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/a82f4d4bff8b2101d192e512d869714403a76dd4",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Frieren"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/44b3794554af3b0aca09c37d2bfa27ab82287d5c",
+          "step": "site"
+        },
+        {
+          "case": "seeders-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-missing",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/67fa724647c2e45f7d75c6e35d06937bca7d9f16",
+          "step": "site"
+        },
+        {
+          "case": "seeders-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/3e1d357f9433f9f9ca426deac2032a8aaf704771",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-float",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/135c269d2514d0c7b3fbdddcedcee0d182d70836",
+          "step": "site"
+        },
+        {
+          "case": "seeders-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-big",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/fa22abc1c92ef2af110f2f4edb5933d4ddaf4a07",
+          "step": "site"
+        },
+        {
+          "case": "seeders-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "peers-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/854013dcca91c75361dfdf16f91d04ba543c2f92",
+          "step": "site"
+        },
+        {
+          "case": "peers-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "peers-missing",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/b9fb31fc678910c4084c1c9f61ef5892499fb986",
+          "step": "site"
+        },
+        {
+          "case": "peers-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "peers-neg",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/ef0909fbdc184f542dfbd8ae7f3e273b146c325c",
+          "step": "site"
+        },
+        {
+          "case": "peers-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bytes-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/ca5a7230290f3b1c52c643d2296a848a5533fb7e",
+          "step": "site"
+        },
+        {
+          "case": "bytes-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bytes-missing",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/bf3e94900d09a5c02249a041aed09b7fbd9eff78",
+          "step": "site"
+        },
+        {
+          "case": "bytes-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bytes-text",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/6aaf06ec1353f3fee41857fe11ecceb084e0d401",
+          "step": "site"
+        },
+        {
+          "case": "bytes-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bytes-float",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/2eefd76de61dcaa5bd2faaffd0cb445b5f415783",
+          "step": "site"
+        },
+        {
+          "case": "bytes-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bytes-neg",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/0c64b756a763fc0983d967fb1539a21eb3f0221b",
+          "step": "site"
+        },
+        {
+          "case": "bytes-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/b2069cbcdeb3c95ccbf548c8571ede94e1188f79",
+          "step": "site"
+        },
+        {
+          "case": "title-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-missing",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/62dd0e91155b53d9a9505541d83026104ced7d12",
+          "step": "site"
+        },
+        {
+          "case": "title-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-number",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/17c6744243cbf94eab359f92379bc982348a6cdd",
+          "step": "site"
+        },
+        {
+          "case": "title-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/f2203d444654b7e65fc44df8e7b416de2255e815",
+          "step": "site"
+        },
+        {
+          "case": "details-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/38c9b3c7b1040bd06c93c8c182636d2369bbc31d",
+          "step": "site"
+        },
+        {
+          "case": "details-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "hash-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/aa7b80814e8d0963b188257d0bdcd7ae46e0501e",
+          "step": "site"
+        },
+        {
+          "case": "hash-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "hash-number",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/9cb9ad48df4164be4389e3ee9329a83d78c3f233",
+          "step": "site"
+        },
+        {
+          "case": "hash-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "link-number",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/b69fa150258d73d91a4cc837aa5d2892805c76e5",
+          "step": "site"
+        },
+        {
+          "case": "link-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "link-relative",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/5b608fa750e2a8d13dce7490051a18156a9939f9",
+          "step": "site"
+        },
+        {
+          "case": "link-relative",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "magnet-relative",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/bdf123b056c42968870363799140f9c91814c79e",
+          "step": "site"
+        },
+        {
+          "case": "magnet-relative",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/14af918628118a738ebfb8ca5b61ecb496463b31",
+          "step": "site"
+        },
+        {
+          "case": "cats-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-number",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/a49f5eb910ceaeb53529cdd5c90f5592009b9686",
+          "step": "site"
+        },
+        {
+          "case": "cats-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-text",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/0486791f38caf90a9f86fe1f1f67bafeff3b4665",
+          "step": "site"
+        },
+        {
+          "case": "cats-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-null-item",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/7ff4f443836ab5e30ee1eaa0f7c8e75378b38ad1",
+          "step": "site"
+        },
+        {
+          "case": "cats-null-item",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-null",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/5ac3b5276b2af9b07d1900e7663a7780a4ac3906",
+          "step": "site"
+        },
+        {
+          "case": "date-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-missing",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/990cab13389d3ab720b036fd80dd9bbafe82edba",
+          "step": "site"
+        },
+        {
+          "case": "date-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-empty",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/89379329da60cf8cafe19ca9e1e441737165ac96",
+          "step": "site"
+        },
+        {
+          "case": "date-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-z",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/5ba976f47ce8c00349939d53e698f1ed7926a96e",
+          "step": "site"
+        },
+        {
+          "case": "date-z",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-text",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/bc58a26e87c45abbd3d744c2d03b23ed32f72044",
+          "step": "site"
+        },
+        {
+          "case": "date-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-number",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/519202867e31012b9f88fd4533cb695782594150",
+          "step": "site"
+        },
+        {
+          "case": "date-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-space",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/eb4776b129c342c13dca0779aff9bf45f3da72a2",
+          "step": "site"
+        },
+        {
+          "case": "date-space",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-day",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/44e6df1711bed2bfd6e743bd869c94b3e8c65b89",
+          "step": "site"
+        },
+        {
+          "case": "date-day",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-short-offset",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/e5d0f6773465d36ea00724fbc3b4e34c8e3d1c12",
+          "step": "site"
+        },
+        {
+          "case": "date-short-offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-rfc",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/79e5aeae8d43ac20eed76f8e1bae663262a89bba",
+          "step": "site"
+        },
+        {
+          "case": "date-rfc",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-us",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/f85bacc2706eab3290a18dcabeda033f383c6966",
+          "step": "site"
+        },
+        {
+          "case": "date-us",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-bad-day",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/c424b7cbf747a6445308f54bcc6b6e7db558e707",
+          "step": "site"
+        },
+        {
+          "case": "date-bad-day",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "key-case",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/d314d73e71e6423d30fe57b877dec51d089d0249",
+          "step": "site"
+        },
+        {
+          "case": "key-case",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "key-twice",
+      "settings": [],
+      "steps": [
+        {
+          "site": "knaben/1b83d4026d48b2f4d8b42cc93b678f605866afbf",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "knaben/99197753f1d78fc8dab2d9afbb93edfa06f7e840",
+          "step": "site"
+        },
+        {
+          "case": "key-twice",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "47a0620c01fab4e69cf3190017b9298bc22d408a",
   "groups": [
     {

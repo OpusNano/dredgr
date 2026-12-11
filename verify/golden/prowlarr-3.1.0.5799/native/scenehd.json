@@ -1,4 +1,5417 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100% (x) [y] ;="
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film: The Return (2019)"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q-special",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100% x_y"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-bare",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-tmdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "tmdbid",
+              "278"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Band: Live & Loud"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music-rss",
+          "params": [
+            [
+              "t",
+              "music"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Book: Part 2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book-rss",
+          "params": [
+            [
+              "t",
+              "book"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q-special",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Café & co: +1 \"quoted\""
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-daily",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "11/05"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-d",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-imdb-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "71998"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season0",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "0"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "season",
+              "3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "season",
+              "3"
+            ],
+            [
+              "ep",
+              "4"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-text",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2a"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "filter",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/9a280c333753096a0bd2ff811bc4d05fd8738ea5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "one",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "four",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film 2019 GRP"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "none",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "zzz"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "q",
+              "zzz"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-two",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "cleaned",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Lodz"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-a",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/9a280c333753096a0bd2ff811bc4d05fd8738ea5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-hd",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "cat",
+              "2040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-uhd",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "cat",
+              "5045"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "mixed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5040,2050,2045"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-b",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/9a280c333753096a0bd2ff811bc4d05fd8738ea5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100001"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "unmapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "part-mapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7000,6000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "other",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "8000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-cat",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "limit-offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "limit",
+              "20"
+            ],
+            [
+              "offset",
+              "40"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "offset",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-small",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ],
+            [
+              "limit",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/9a280c333753096a0bd2ff811bc4d05fd8738ea5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "stored"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 14,
+          "step": "grab"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "passkey-odd",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd key+000/0=1&"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "passkey-padded",
+      "settings": [
+        [
+          "passkey",
+          " dredgr-fake-scenehd-key-000001 "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "test-fails",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/7188a1a24f672df1d97ce994f4cfd722576f4445",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "force-fails",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/7188a1a24f672df1d97ce994f4cfd722576f4445",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/8d7bdc100f1e9ff9ee97a36897ab327508742bee",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "passkey-revoked",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/7188a1a24f672df1d97ce994f4cfd722576f4445",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "passkey",
+          "  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-short",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-0000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-long",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-000000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-short-force",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-0000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "grab-403",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/40f0c9eda1ad6ec7543244a077643e1086d8a03a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/86aa5dbb731abf91640188c4de18829514159096",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-500",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/60b7c6df785835c38e26e793981e9d691881860e",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-html",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/4515e6266e155dc31f430c57b80bbddcf4ba6efd",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-bad",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/c03427620260a2642a2b089786360e46b83f2820",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-magnet",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/593857ea5020f68ab91a78ba5317f83c39889122",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-redirect",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/0eebdce46f8482bc6657574101e2c6b92a5944b5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e401",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/8a41d6c89737c2a9c9040e65533a98f7f8eb441d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/a0a0f71c683e03473b7d66725e5fee1375c14da9",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403-json",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/1609649d6662f06bd9f83314a57fa510d8a71f0d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/b920ee545ddcaa73683ad257c35a87d0ef5c37ed",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/b3a13a291a760d2b2d47951c0b4f5c6381b982ad",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/011dca9114ecd172312f46ec5a1bd43ee73883ec",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/cf2dd98612c2d9b03f9976f0f5a30544754df58e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "refused",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/7188a1a24f672df1d97ce994f4cfd722576f4445",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "refused-json",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/ea677a258fa74d3dbb498dee09e2b8b1cad1ada7",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "refused-in-list",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/e851590af41507db786bf690209d4e5c5935184b",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "login-page",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/2b165d3be8d55e5453aeb86f30c612ab63189735",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html-json",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/8779f6314560ef6d0a69dd59703525ef5fca0c20",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-body",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/3e3fbb3b8236a846b3bfd4c75251f51a3b04f51c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "null",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/03a20619536bf4191db1a3705c37b7951619fca8",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "object",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/7dd248f594eefc5d2801bfd8504f27d01a42eb58",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "object-empty",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/06f5bd90a45c501e5504f3e2cd84786de622b86f",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "list-empty",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/8d7bdc100f1e9ff9ee97a36897ab327508742bee",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "list-numbers",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/f42e5e7a14ca2d50d46f888df0a807cd3e44a639",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "list-null",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/fd7526e8d4091beeea5c881c471196a1df8bf3df",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "list-lists",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/386f9fb6a8456b63620c00b33175f0a4e25cd573",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "string",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/adc57a74c6a1233bfad5815df78b903f432b2888",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "trailing",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/a26eb8a1ca5e86ce0ef28c3befd341982d8ee093",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "two-lists",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/6b1477c6742b424fbc34785d70f4c80471ae54d1",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bom",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/62e00cab4bd0c9e9d72d733bb9135b5ff559b63d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "comment",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/c9f39e17a23c44f8014ce3e785d29868164bae6a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "single-quotes",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/78ea8e8219e4d88e3417039d043f327dd3f3233d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-page",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/fc04cfdb452dbdc10888e208b4056432d4feab67",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-login",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/3acdf044c2983f67998cf715d4910a2e0e864e7d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "latin1",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/aafad301cfdb600e105a0eaf1d71514f8372ba8f",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-missing",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/9ec1ef3f1648041a258c3c53136711273132049f",
+          "step": "site"
+        },
+        {
+          "case": "name-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-null",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/33f7136531990f4d4595847a51d1a47116dbc406",
+          "step": "site"
+        },
+        {
+          "case": "name-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-empty",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/4ffcf820e692f75eb7bb40915ada927e71751f9e",
+          "step": "site"
+        },
+        {
+          "case": "name-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-blank",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/27047be43fbe2eb689e924ed7b05d594197ff798",
+          "step": "site"
+        },
+        {
+          "case": "name-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-number",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/5c8d74465d6ffe566544e60684a21f1fab5c74a3",
+          "step": "site"
+        },
+        {
+          "case": "name-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-float",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/e9f4c8a089175bd0e20ca7451dd2c4e8701b9f8f",
+          "step": "site"
+        },
+        {
+          "case": "name-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-bool",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/6d7a7cdb4b05059477f934c63b4b70efc45e5b0f",
+          "step": "site"
+        },
+        {
+          "case": "name-bool",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-object",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/f58d7d94909a72438e4f757e0110353f9a145363",
+          "step": "site"
+        },
+        {
+          "case": "name-object",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-spaces",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/28f685f9cb281da92f619fdcbbe39ddd18bbdce1",
+          "step": "site"
+        },
+        {
+          "case": "name-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-date",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/0124755c9f3d3a877a8790cb530eade345fdb11d",
+          "step": "site"
+        },
+        {
+          "case": "name-date",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-missing",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/99ccce2c989ec89dfe13a3a16dd25275142276ee",
+          "step": "site"
+        },
+        {
+          "case": "id-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-null",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/dad02bf53c70287674135476ffbb0c1c85240b32",
+          "step": "site"
+        },
+        {
+          "case": "id-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-spaces",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/5986dd96093904bf786bb4acf18567519c641502",
+          "step": "site"
+        },
+        {
+          "case": "id-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-float",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/0581c389c24defc9e0fde51249ab1e266eb54ff3",
+          "step": "site"
+        },
+        {
+          "case": "id-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-neg",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/8ed852f765bfac6d1190307bf23a663961ee4eff",
+          "step": "site"
+        },
+        {
+          "case": "id-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-big",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/f08182e1dfc731d3218e27f30ed22fd1f9a4e695",
+          "step": "site"
+        },
+        {
+          "case": "id-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-text",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/6b9d455b7f6d6de81837687e26b8455889dc51f3",
+          "step": "site"
+        },
+        {
+          "case": "id-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-empty",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/8208b95e50f8dddad9a55d71c0a9b3c869685080",
+          "step": "site"
+        },
+        {
+          "case": "id-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-missing",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/c3ec8d915e582050d5cfa8f5b24690f61b95efdb",
+          "step": "site"
+        },
+        {
+          "case": "added-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-null",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/5bdddb59caa344c27901a14b02129be8a343481c",
+          "step": "site"
+        },
+        {
+          "case": "added-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-iso",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/a3bba3fe8fb52bf6c9cc1d0b0707519f0fb9980e",
+          "step": "site"
+        },
+        {
+          "case": "added-iso",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-iso-z",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/fcb5b683b1dd25570576de2aa573777264f79062",
+          "step": "site"
+        },
+        {
+          "case": "added-iso-z",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-date",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/670aafc1088db9a460c5c123185eebd2e54c22f4",
+          "step": "site"
+        },
+        {
+          "case": "added-date",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-fraction",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/87a1136259a64b954a49b99551403d04bad70b45",
+          "step": "site"
+        },
+        {
+          "case": "added-fraction",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-spaces",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/d93f0e45923fc25b1138eee11df66dafaa4c874d",
+          "step": "site"
+        },
+        {
+          "case": "added-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-one-digit",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/8551c765cf5e6eddc99cef9386c215a3db6b7195",
+          "step": "site"
+        },
+        {
+          "case": "added-one-digit",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-bad-day",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/72583b17d6f60b81fac2374aa7bef4f6678cb0f5",
+          "step": "site"
+        },
+        {
+          "case": "added-bad-day",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-number",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/682783ffb4a7f5a22b916bea26b74e5f14d4ad30",
+          "step": "site"
+        },
+        {
+          "case": "added-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-zero",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/df785b5eb599640fbb5b480ca7fd634353a71800",
+          "step": "site"
+        },
+        {
+          "case": "added-zero",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "free-bool",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/5307410361bda9cdc090a958dd8333a643bb0ca7",
+          "step": "site"
+        },
+        {
+          "case": "free-bool",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "free-two",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/50dc85ba1bbc86a25e050fa79bf81b237d96b878",
+          "step": "site"
+        },
+        {
+          "case": "free-two",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "free-null",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/ee7c625ddedec45fba148a0e1976602e6260cb6a",
+          "step": "site"
+        },
+        {
+          "case": "free-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "free-empty",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/f53a02bbe843fcf286e6ca0fb45e59da87b3ca27",
+          "step": "site"
+        },
+        {
+          "case": "free-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "free-text",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/a228957f44425f2814eac5fc4ff20afa574a0acb",
+          "step": "site"
+        },
+        {
+          "case": "free-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "free-float",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/bc75cad3591907cc3fccec80c147023750f97894",
+          "step": "site"
+        },
+        {
+          "case": "free-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-missing",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/a384abbfdf86c270764769914620aeab70ebb7e8",
+          "step": "site"
+        },
+        {
+          "case": "cat-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-null",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/66953311d6a76acb2a224dc1770543351a0ca650",
+          "step": "site"
+        },
+        {
+          "case": "cat-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-unknown",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/fd066a2e33c7aac3e67cded8c4f63b9015d11c72",
+          "step": "site"
+        },
+        {
+          "case": "cat-unknown",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-float",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/2f707a5df9a648c846ee4aaaef270b3500c956f1",
+          "step": "site"
+        },
+        {
+          "case": "cat-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-spaces",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/fc90ee9030f4495a42acfb4ec8b982d715a6d6fd",
+          "step": "site"
+        },
+        {
+          "case": "cat-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cat-list",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/d5cdfe8cf78ee55edd679d28b52050e865959d5c",
+          "step": "site"
+        },
+        {
+          "case": "cat-list",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-float",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/7acd4e395bae7301b0bfaf04eed5d8d5285601b7",
+          "step": "site"
+        },
+        {
+          "case": "size-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-null",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/ddac557df8833b043791ad019ea422b880302a8f",
+          "step": "site"
+        },
+        {
+          "case": "size-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-missing",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/049c763b7d2bf71b8ecfa135e8b4edddb4dfe340",
+          "step": "site"
+        },
+        {
+          "case": "size-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-neg",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/50d73f285cf569fcda580a99a02bfc65e6531242",
+          "step": "site"
+        },
+        {
+          "case": "size-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/88a45305eb5cebb5d056131c85a7fe9da84dcfc0",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-empty",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/39515ff0ab572a4f54d5add5815ced305e9acb8a",
+          "step": "site"
+        },
+        {
+          "case": "size-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-missing",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/b2a26eee80590392326fae2b813fb2179f5588c8",
+          "step": "site"
+        },
+        {
+          "case": "grabs-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-null",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/d0a6342c7f2da92afe9c47b79658948bea25a0e9",
+          "step": "site"
+        },
+        {
+          "case": "grabs-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-big",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/56664db936a669ea2ccd55efb0b642e90c9e78c5",
+          "step": "site"
+        },
+        {
+          "case": "grabs-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs-neg",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/79c0f49b09e48db536d66143a6e73e5d37557097",
+          "step": "site"
+        },
+        {
+          "case": "grabs-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-missing",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/641f56f09485c7a66853f320f65c8ff08bff6a85",
+          "step": "site"
+        },
+        {
+          "case": "files-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "files-bool",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/d3642eed6abcfb49765e655999510bc14e3f9338",
+          "step": "site"
+        },
+        {
+          "case": "files-bool",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-neg",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/eb80c211e343fb1c4a18bc2d351c791d37554400",
+          "step": "site"
+        },
+        {
+          "case": "seeders-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-empty",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/0bbf04ce29a1bd1fc177c1a66e30d3bd84a679ed",
+          "step": "site"
+        },
+        {
+          "case": "seeders-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-big",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/1982321489247f5c967981d417a4b1bbe81555f0",
+          "step": "site"
+        },
+        {
+          "case": "seeders-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-missing",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/c836bef9e6d32df6157f5d73135e7fc035969d48",
+          "step": "site"
+        },
+        {
+          "case": "leechers-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "peers-sum",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/b4a59d74fd3f08ec98b5da9776809f6fd2e19a7c",
+          "step": "site"
+        },
+        {
+          "case": "peers-sum",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-number",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/414513037322c05c8a2afe22948c6975bcc52104",
+          "step": "site"
+        },
+        {
+          "case": "imdb-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-short",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/dc604446620f9eab389e2751a1763890db861409",
+          "step": "site"
+        },
+        {
+          "case": "imdb-short",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-long",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/2f272a1eb25360f5d2d5c9eb596a1d0b4e689a29",
+          "step": "site"
+        },
+        {
+          "case": "imdb-long",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-upper",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/30071fea0e35ae8b097d372ee3ee3aa5c8b35bfc",
+          "step": "site"
+        },
+        {
+          "case": "imdb-upper",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-url",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/acf19b93eba7a1a3b6446314c66d5492c7338d1b",
+          "step": "site"
+        },
+        {
+          "case": "imdb-url",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-newline",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/254ad8c6648c2564739bff84a4226758975848c5",
+          "step": "site"
+        },
+        {
+          "case": "imdb-newline",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-spaces",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/d4540871232e29d0d866d4e696adca2c9144bac7",
+          "step": "site"
+        },
+        {
+          "case": "imdb-spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-object",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/80f936b878dd785c37ed8a3e5a077bf41619c83e",
+          "step": "site"
+        },
+        {
+          "case": "imdb-object",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "keys-case",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/c56819c12172f477ffe1e913f53fcb0ad4c37051",
+          "step": "site"
+        },
+        {
+          "case": "keys-case",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "key-twice",
+      "settings": [
+        [
+          "passkey",
+          "dredgr-fake-scenehd-key-00000001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "scenehd/b8f3b935854fb5fe21d7347cfddaa4e767105dd1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "scenehd/d3ea6aba2067347f08333fe5691a62b8e2b8042f",
+          "step": "site"
+        },
+        {
+          "case": "key-twice",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "e2483430f1de785a9460b7d9a4928ee857723ce6",
   "groups": [
     {

@@ -27,7 +27,7 @@ use crate::compare::{Item, diff_items, encode, feed_items};
 use crate::compare_native::replay::{
     Answer, Ours, SPACING, Site, sent_line, serve_group, settings, stable_body, take_sent, template_store,
 };
-use crate::compare_native::{self as native, Group, Phase, Step, Tracker};
+use crate::compare_native::{self as native, Group, Step, Tracker};
 use crate::rig;
 
 /// Steps whose outcome differs from Jackett's on purpose: (tracker, group, the search's case or
@@ -1182,20 +1182,21 @@ fn unmet(t: &str, met: &[(&str, &str, &str)], who: &str) -> Vec<String> {
         .collect()
 }
 
-/// A tracker's Jackett golden, checked against its model's digest.
-fn golden(r: &Reference) -> Value {
+/// A tracker's Jackett golden and the table stored in it, checked against its digest.
+fn golden(r: &Reference) -> (Value, Vec<Group>) {
     let path = golden_dir().join(format!("{}.json", r.tracker));
     let doc: Value =
         serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display())))
             .expect("golden JSON");
+    let table = native::stored_groups(&golden_dir(), r.tracker);
     assert_eq!(
         doc["digest"],
-        super::digest(r).as_str(),
-        "{}: the model or table changed since Jackett was recorded: run `cargo xt compare jackett {}`",
+        super::digest_of(r, &table).as_str(),
+        "{}: the golden's table is not the one Jackett was recorded from: run `cargo xt compare jackett {}`",
         r.tracker,
         r.tracker
     );
-    doc
+    (doc, table)
 }
 
 /// One group through dredgr, as Jackett was asked: each compared step's label, Jackett's
@@ -1353,10 +1354,9 @@ async fn every_group_answers_as_jackett() {
     let mut groups = 0;
     for r in REFERENCES {
         let t = tracker(r);
-        let doc = golden(r);
+        let (doc, table) = golden(r);
         let gate = Arc::new(tokio::sync::Semaphore::new(16));
-        let runs: Vec<_> = Phase::Cases
-            .groups(t)
+        let runs: Vec<_> = table
             .into_iter()
             .map(|g| {
                 let rec = doc["groups"]
@@ -1409,7 +1409,7 @@ fn jackett_agrees_with_prowlarr_where_both_record() {
         let Ok(text) = std::fs::read_to_string(prowlarr.join(format!("{}.json", r.tracker))) else { continue };
         checked += 1;
         let theirs: Value = serde_json::from_str(&text).expect("Prowlarr's golden");
-        let jackett = golden(r);
+        let (jackett, _) = golden(r);
         let mut met = Vec::new();
         for g in jackett["groups"].as_array().expect("groups") {
             let name = g["name"].as_str().expect("group name");

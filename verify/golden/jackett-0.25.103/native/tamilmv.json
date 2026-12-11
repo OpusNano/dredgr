@@ -1,4 +1,937 @@
 {
+  "cases": [
+    {
+      "name": "modes",
+      "settings": [
+        [
+          "stripPrefix",
+          true
+        ],
+        [
+          "filterSamples",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "tamilmv/f72ba947d911bf181ec1d3c375e3c16385a04c83",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "step": "test"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Kaathal Kottai"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-year",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Kaathal Kottai 2025"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Kaathal: Kottai!"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Kaathal Kottai 2019"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-malayalam",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Mazhavil Kaalam"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Vettaiyan Returns"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Suzhal The Vortex"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Suzhal The Vortex"
+            ],
+            [
+              "season",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Suzhal The Vortex"
+            ],
+            [
+              "season",
+              "2"
+            ],
+            [
+              "ep",
+              "3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Isaignani Melodies"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Kaathal Kottai"
+            ],
+            [
+              "limit",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "newest",
+      "settings": [
+        [
+          "stripPrefix",
+          true
+        ],
+        [
+          "filterSamples",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "tamilmv/f72ba947d911bf181ec1d3c375e3c16385a04c83",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats",
+      "settings": [
+        [
+          "stripPrefix",
+          true
+        ],
+        [
+          "filterSamples",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "tamilmv/f72ba947d911bf181ec1d3c375e3c16385a04c83",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-hd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-uhd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2045"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "lossless",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3020"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "settings-off",
+      "settings": [
+        [
+          "stripPrefix",
+          false
+        ],
+        [
+          "filterSamples",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "tamilmv/f72ba947d911bf181ec1d3c375e3c16385a04c83",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Kaathal Kottai"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "episodes",
+      "settings": [
+        [
+          "stripPrefix",
+          true
+        ],
+        [
+          "filterSamples",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "tamilmv/809e46e898e5df06e83702825409415730c3e470",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Inspector Rishi"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "3"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "magnets",
+      "settings": [
+        [
+          "stripPrefix",
+          true
+        ],
+        [
+          "filterSamples",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "tamilmv/df1013e2b3f8eb568e6ba05695b899d0c75bfa2a",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "many",
+      "settings": [
+        [
+          "stripPrefix",
+          true
+        ],
+        [
+          "filterSamples",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "tamilmv/7d66fb2dd4d71e2fb0c1a782c149cde4c3dd5017",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Tamil 1080p"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grabs",
+      "settings": [
+        [
+          "stripPrefix",
+          true
+        ],
+        [
+          "filterSamples",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "tamilmv/f72ba947d911bf181ec1d3c375e3c16385a04c83",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 4,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "stripPrefix",
+          true
+        ],
+        [
+          "filterSamples",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "tamilmv/f72ba947d911bf181ec1d3c375e3c16385a04c83",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "tamilmv/38bd5f6e8b702d68fa04549201fb0defbd48fd34",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        }
+      ]
+    },
+    {
+      "name": "topic-500",
+      "settings": [
+        [
+          "stripPrefix",
+          true
+        ],
+        [
+          "filterSamples",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "tamilmv/8fda13cd2d53acaf12aa1bd5f0d563435a537bb8",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Tamil"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "topic-404",
+      "settings": [
+        [
+          "stripPrefix",
+          true
+        ],
+        [
+          "filterSamples",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "tamilmv/e46d80da332ed76bc2dac900e07318e693076c4b",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Tamil"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "topic-moved",
+      "settings": [
+        [
+          "stripPrefix",
+          true
+        ],
+        [
+          "filterSamples",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "tamilmv/a450ede4c55466e905169c30dea37d6d3402dbc0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Mazhavil"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "search-500",
+      "settings": [
+        [
+          "stripPrefix",
+          true
+        ],
+        [
+          "filterSamples",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "tamilmv/f72ba947d911bf181ec1d3c375e3c16385a04c83",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "tamilmv/6353eea85d1368d8d9fced2d02a7352807cd48ef",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Kaathal Kottai"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "search-other",
+      "settings": [
+        [
+          "stripPrefix",
+          true
+        ],
+        [
+          "filterSamples",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "tamilmv/f72ba947d911bf181ec1d3c375e3c16385a04c83",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "tamilmv/54458cc2e454cf8aacdfa2d5b24d1e25db8f6b6e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Kaathal Kottai"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "home-500",
+      "settings": [
+        [
+          "stripPrefix",
+          true
+        ],
+        [
+          "filterSamples",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "tamilmv/f72ba947d911bf181ec1d3c375e3c16385a04c83",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "tamilmv/beece8c907488760c3be4519448048873d674f49",
+          "step": "site"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "search-none",
+      "settings": [
+        [
+          "stripPrefix",
+          true
+        ],
+        [
+          "filterSamples",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "tamilmv/f72ba947d911bf181ec1d3c375e3c16385a04c83",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "tamilmv/6a0aaba00952a48db7392989ad6eea331a714088",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Kaathal Kottai"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "stripPrefix",
+          true
+        ],
+        [
+          "filterSamples",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "tamilmv/bb79a00a07e49f385244fbb0b4fccf390bdae770",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    }
+  ],
   "digest": "1ad59813429d1592a51a4279126274409bea401a",
   "groups": [
     {

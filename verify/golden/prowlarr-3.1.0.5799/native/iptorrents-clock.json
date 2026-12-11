@@ -1,4 +1,588 @@
 {
+  "cases": [
+    {
+      "name": "c-logged-out",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ],
+        [
+          "userAgent",
+          "Mozilla/5.0 (X11; Linux x86_64) dredgr-test/1.0"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "iptorrents-clock/3b8ad29c75b73936a2794e09e56c134a9e1d16a4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "iptorrents-clock/54376c4b46c7de7af504787b61358df4f1a1f494",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "iptorrents-clock/3b8ad29c75b73936a2794e09e56c134a9e1d16a4",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ],
+        [
+          "userAgent",
+          "Mozilla/5.0 (X11; Linux x86_64) dredgr-test/1.0"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "iptorrents-clock/3b8ad29c75b73936a2794e09e56c134a9e1d16a4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "iptorrents-clock/f8eb4784e4458b7f538d569e98d39d5f9b3b1525",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "iptorrents-clock/3b8ad29c75b73936a2794e09e56c134a9e1d16a4",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-lout",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ],
+        [
+          "userAgent",
+          "Mozilla/5.0 (X11; Linux x86_64) dredgr-test/1.0"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "iptorrents-clock/3b8ad29c75b73936a2794e09e56c134a9e1d16a4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "iptorrents-clock/6ac073b8ace27eb206d9be0e8d25ae6eed375b12",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "iptorrents-clock/3b8ad29c75b73936a2794e09e56c134a9e1d16a4",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-429-after",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ],
+        [
+          "userAgent",
+          "Mozilla/5.0 (X11; Linux x86_64) dredgr-test/1.0"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "iptorrents-clock/3b8ad29c75b73936a2794e09e56c134a9e1d16a4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "iptorrents-clock/381e4ab82fc9d3100b2a7629f76a5d6ac417151a",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "iptorrents-clock/3b8ad29c75b73936a2794e09e56c134a9e1d16a4",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-503-lout",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ],
+        [
+          "userAgent",
+          "Mozilla/5.0 (X11; Linux x86_64) dredgr-test/1.0"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "iptorrents-clock/3b8ad29c75b73936a2794e09e56c134a9e1d16a4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "iptorrents-clock/19573dcdd97bb7192cf888f578b8a7083a18b24e",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "iptorrents-clock/3b8ad29c75b73936a2794e09e56c134a9e1d16a4",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "c-cat-text",
+      "settings": [
+        [
+          "cookie",
+          "uid=1234567; pass=dredgr-pass-fake-0000-0001"
+        ],
+        [
+          "userAgent",
+          "Mozilla/5.0 (X11; Linux x86_64) dredgr-test/1.0"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "iptorrents-clock/3b8ad29c75b73936a2794e09e56c134a9e1d16a4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "first",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "iptorrents-clock/a55fada0b456f08d9210550da883e76f46a79a6c",
+          "step": "site"
+        },
+        {
+          "case": "limited",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "held",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "site": "iptorrents-clock/3b8ad29c75b73936a2794e09e56c134a9e1d16a4",
+          "step": "site"
+        },
+        {
+          "step": "past"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "film"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "clock_offset_s": 226800,
   "digest": "a1b199f3985004b4ecdd2353af90d617a0698952",
   "groups": [

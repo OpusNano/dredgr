@@ -1,4 +1,5431 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100% (x) [y] <z> \\ / #h ?q=1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-tab",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some\tMovie-Name: S.H.I.E.L.D's"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "   "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-cjk",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "日本語"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-movie",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Dune Part Two"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-year",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Dune"
+            ],
+            [
+              "year",
+              "2024"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt15239678"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt15239678"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-short",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "1234"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-bare",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "15239678"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-tmdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "tmdbid",
+              "693134"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-other",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Book"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "url-root",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/cbd3adc0b907d5b76c6f594e07aa7271d4a1cc98",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "url-slash",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato/"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/8cea6c1307778dc6c0a401ed3532c14fa4bf1933",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "url-query",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato?format=json"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "url-chars",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "me & you+1/é"
+        ],
+        [
+          "passkey",
+          "pk=fake?&#1"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-no-user",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          ""
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-no-key",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          ""
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "cats",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/856deb99988981daf34c5c62850e8628798bfc65",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "all",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "thing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "thing"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-hd",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "thing"
+            ],
+            [
+              "cat",
+              "2040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "thing"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "thing"
+            ],
+            [
+              "cat",
+              "100001"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movies-and-tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "thing"
+            ],
+            [
+              "cat",
+              "2000,5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-tv-cat",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "thing"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/856deb99988981daf34c5c62850e8628798bfc65",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "limit",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "thing"
+            ],
+            [
+              "limit",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "thing"
+            ],
+            [
+              "offset",
+              "3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-past",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "thing"
+            ],
+            [
+              "offset",
+              "100"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/856deb99988981daf34c5c62850e8628798bfc65",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "thing"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 1,
+          "step": "grab"
+        },
+        {
+          "item": 2,
+          "step": "grab"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "shapes",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/d6f34adf147226e29da9f8f20f24e6adbf710f3a",
+          "step": "site"
+        },
+        {
+          "case": "shapes",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "shapes"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/c33eac8548b4a5f93349938dd6ae195c0ae87d5f",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-error",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/5f1a84827f31fe6aae469d39e57c0f376fda52f8",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "add-failing",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/978424f90412faafdb6caf0eb449323ef7d85a0d",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "force_if_refused"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e400",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/50b5aebf5b6829b8db7ce0fdc2c0787c1836265c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e401",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/3696785b917d972ab90290a085f1112a354cd793",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/8da94a4cec9091376cc953a6ab4c0d9b052153b8",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/d5f89bacc754efa52cdddc719ad7806e6f407fd5",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/05dcf1a829339d0033568d456ab09079ba9dd794",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/978424f90412faafdb6caf0eb449323ef7d85a0d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/7cb704957e9472be5de7c52883efc7acb65def1c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e204",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/30969216beabb176799d2da3c86aada89ce6f13c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "redirect-away",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/2870a35406cd90c8064756b52fd2522326274264",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "json-as-html",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/d3ee989fb516c1914e1404d1bfc87cc3c86a971a",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "text-plain",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/9adea42b7f57a76c5822aff82de60fd02e68f559",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-body",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/8cafb595810bd024b7b376fe06947fbe9f37dd38",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "null-body",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/f8b1e4347744d4cd215cb54aee4646e33277717f",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "empty-object",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/272e6542e362282c126dc873e49222098e7a3a9c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "results-null",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/ed6131a7c12616f6f2b2e0e69b61b3f9b4f14b76",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "results-empty",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/c33eac8548b4a5f93349938dd6ae195c0ae87d5f",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "results-object",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/69c97503bfaf2cc6a929853722997273d784708e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "results-upper",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/c87543c73192a90a03f47a10b95f9d33fed69b38",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "error",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/5f1a84827f31fe6aae469d39e57c0f376fda52f8",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "error-empty",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/09b47dcdc423cd7373f85c3badaa640bead75d17",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "error-null",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/3135df4942d4fa84c203e74a64001c0bd5dbbfe8",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "error-number",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/b43a60548688c1234613592250e1dd7efdc6dcdf",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "error-with-results",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/fe22c41cde5c811e30d5a66137b43c7e8b61776e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "total-text",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/d7699357ae23f83df0eb4c509e4478046fc73cb1",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "result-null",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/aa11b591a1d71c0a4079cfcc168ce25d86b8c464",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "result-number",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/ff9e4230d17e0876ede2d7e22bfad0a87c568b07",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "array-body",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/bd2b0ecf514b5b8da1152d42ed8fab786f613b68",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/4ea254b348ce38042ce4adc45727e08f765c70c7",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "truncated",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/9c1884c954e3216a2bfa94675aa988f9794c06cc",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "trailing-comma",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/89f4689c19502e2a9357f29ea8db9e54df4b9ec9",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "comment",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/5c04fc7400194feaeb45dbd807060884e80b3491",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "bom",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/7190d0757258495378519c265e2d0f71c5d57609",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "trailing-text",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/dc5b93fb0ebcc3c960d1adc7c4e36fbc3585e801",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "trailing-html",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/c55fe9bdf9eb9a15012dcb3f3ee36dd7451da91b",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "trailing-space",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/776fe9367b2d103ba59b722df05672845b684d6d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "latin1",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/cfd229acb089ad3d222de3ed57bb07150d120066",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "charset-unknown",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/74247befdca9dc3ec79661ad8202d5d8b7c1a142",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "latin1-undeclared",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/9390b740974894848b8fc4367c638945dd0e2ed5",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/2c4c0f2ec4dbc2ae0afd55e117c002e883cfc9c2",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text-fraction",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/789bab28962018576af22cac991a40fb8892847a",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text-fraction",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text-empty",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/89170d678659dfe229400a8880db449c0cc72041",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text-space",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/0601aeed362414c783bbfdd065b71d8883d97588",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text-space",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text-plus",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/6ee2a9e9f8b85b3d3305703b3717ad6e635c8296",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text-plus",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-float",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/9bb8222e4e92c7b531c11d60ba360d62a6715b05",
+          "step": "site"
+        },
+        {
+          "case": "seeders-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-null",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/e639cde27095ee2560d4d44e44a16d3089be7dcd",
+          "step": "site"
+        },
+        {
+          "case": "seeders-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-big",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/0830a5871dbef2a1b00e75010cd84cff720dd6e4",
+          "step": "site"
+        },
+        {
+          "case": "seeders-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-text",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/a7c72fe4d4f34bbfe3dc99cb260407929294e5a0",
+          "step": "site"
+        },
+        {
+          "case": "leechers-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/8eac02f95ca47b137313cc9b2cf963761cd8ed4f",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-float",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/228ddc5e018846d06b2e39c4ef6daaf7da934f03",
+          "step": "site"
+        },
+        {
+          "case": "size-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-null",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/1c21a75b3ca525d2fa88105a22bd5b4adb906ae4",
+          "step": "site"
+        },
+        {
+          "case": "size-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-neg",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/db051677ac7adbc88a2bf8e88b3326e469fa6b4a",
+          "step": "site"
+        },
+        {
+          "case": "size-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-huge",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/483c2c29ba55ada650e3fff757a4eaa3e1e1fa42",
+          "step": "site"
+        },
+        {
+          "case": "size-huge",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-missing",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/c521c0ca677c730e82e5a7ba3ee059879cde10fa",
+          "step": "site"
+        },
+        {
+          "case": "size-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-null",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/a56285c03615d35b6fbe40b3b73498f1bbd05344",
+          "step": "site"
+        },
+        {
+          "case": "date-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-missing",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/6def0920b60181eed950898850b12c2740dd610d",
+          "step": "site"
+        },
+        {
+          "case": "date-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-number",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/e93c0901d9d609422f41b0e0a9abf8eff4a8ca6e",
+          "step": "site"
+        },
+        {
+          "case": "date-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-text",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/050f517f9f93769241a37f8ea4fc4d75d7553b97",
+          "step": "site"
+        },
+        {
+          "case": "date-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-empty",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/f5ade96454e79f404c183bdcab00a25b5d4498ef",
+          "step": "site"
+        },
+        {
+          "case": "date-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-iso-ms",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/57788626b8acc88cbbed760d278dd860d5b6c19c",
+          "step": "site"
+        },
+        {
+          "case": "date-iso-ms",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-ms-json",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/93008e5b29cfc33b9f0ce46799d3723d572a5443",
+          "step": "site"
+        },
+        {
+          "case": "date-ms-json",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-us",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/8d723c7ec84a6a78eef26faeb762f1f26688cd83",
+          "step": "site"
+        },
+        {
+          "case": "date-us",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-rfc",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/dd4219835ec3437328f9929b84f0d666add6161f",
+          "step": "site"
+        },
+        {
+          "case": "date-rfc",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "date-only",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/a75a237a6648b36b6e90577bba7b16cac5bc1664",
+          "step": "site"
+        },
+        {
+          "case": "date-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-number",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/ed4c1dbed18691008b18ee296feb027b372e038e",
+          "step": "site"
+        },
+        {
+          "case": "name-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-missing",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/6c1cda85e4a1ca57209568a087880fa85847993f",
+          "step": "site"
+        },
+        {
+          "case": "name-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "link-missing",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/87b25ebedeffdff62dea44554001b905231752f5",
+          "step": "site"
+        },
+        {
+          "case": "link-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "link-null",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/8719537782395e502d20547cd33d5c9d9680a77f",
+          "step": "site"
+        },
+        {
+          "case": "link-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "link-empty",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/20d80df4255faa8dbd93ec3a211ed0cb5d70d3f8",
+          "step": "site"
+        },
+        {
+          "case": "link-empty",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "link-number",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/c3517fe75b4989994e4c2c940f067b7f62ccbee2",
+          "step": "site"
+        },
+        {
+          "case": "link-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "link-relative",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/6c7eb40ed52572bd6e4a1516497e573ffda6fc4d",
+          "step": "site"
+        },
+        {
+          "case": "link-relative",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "details-null",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/149b2af1fb68f13330f9a2180cb72a3e0a07532e",
+          "step": "site"
+        },
+        {
+          "case": "details-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-number",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/8c3ec1a867b6943bf729fee5550e56fe25169c78",
+          "step": "site"
+        },
+        {
+          "case": "imdb-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-null",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/ce15ae7db195d7d7a752a7d2bcf3dc1c2a939ae5",
+          "step": "site"
+        },
+        {
+          "case": "imdb-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "freeleech-text",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/d110cb3df152063682a22606bd11b4bdbbd234d1",
+          "step": "site"
+        },
+        {
+          "case": "freeleech-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "freeleech-number",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/9050c093fa719a6862a7dea9803870e6f5c2b0be",
+          "step": "site"
+        },
+        {
+          "case": "freeleech-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "freeleech-null",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/b6eb0f9e6063ea8c7281acbfe4d78b0fc64b2e34",
+          "step": "site"
+        },
+        {
+          "case": "freeleech-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-number",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/0ce4e459dbd2167283e6ac7675f00eee9f54dee9",
+          "step": "site"
+        },
+        {
+          "case": "id-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-object",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/24294efdcfa7cfc947738f5c8096981bb2b16a05",
+          "step": "site"
+        },
+        {
+          "case": "id-object",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "type-list",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/e22f6b327e5f555e71b60e3fbf1b844d6ac39f02",
+          "step": "site"
+        },
+        {
+          "case": "type-list",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "key-case",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/d6ac825e288b551d374ad8dbaa16bd24dd1b8c2b",
+          "step": "site"
+        },
+        {
+          "case": "key-case",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "key-camel",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/4bda28e4d4d01fedab432feae22b9e7b0d5a36ae",
+          "step": "site"
+        },
+        {
+          "case": "key-camel",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "not-object",
+      "settings": [
+        [
+          "baseUrl",
+          "{BASE}api/potato"
+        ],
+        [
+          "user",
+          "dredgr-user"
+        ],
+        [
+          "passkey",
+          "pk-fake-0001"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "torrentpotato/409cbb98f609d4cc7b047a3e3ce36ea14f7177a1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "torrentpotato/76bf85d4ce412fd7de77428aacdee368b1f88386",
+          "step": "site"
+        },
+        {
+          "case": "not-object",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Dune"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "667da128163115ebd25491cfffd3f0615250d288",
   "groups": [
     {

@@ -1,4 +1,5309 @@
 {
+  "cases": [
+    {
+      "name": "modes-a",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "q-special",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100%"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "spaces",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "  lead  and   trail  "
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-rss",
+          "params": [
+            [
+              "t",
+              "movie"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Some Film: The Return (2019)"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-q-special",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "Café & co +1 \"quoted\" a’b–c 100% x_y"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-b",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movie-imdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-q",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0111161"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-bare",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "111161"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-imdb-0",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "imdbid",
+              "tt0000000"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-tmdb",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "tmdbid",
+              "278"
+            ],
+            [
+              "q",
+              "Some Film"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "music",
+          "params": [
+            [
+              "t",
+              "music"
+            ],
+            [
+              "q",
+              "Some Album"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "book",
+          "params": [
+            [
+              "t",
+              "book"
+            ],
+            [
+              "q",
+              "Some Book"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-c",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "step": "caps"
+        },
+        {
+          "case": "tv-rss",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-q-special",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Café & co: +1 \"quoted\""
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season-ep",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-daily",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "11/05"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ep-only",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-d",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-tvdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "71998"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb-season",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "71998"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb-q",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "71998"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb-daily",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "71998"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "11/05"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb-daily-bad",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "71998"
+            ],
+            [
+              "season",
+              "2024"
+            ],
+            [
+              "ep",
+              "13/45"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb-ep-text",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "71998"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "E2"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb-0",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "0"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "modes-e",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "tv-imdb",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-ids",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "71998"
+            ],
+            [
+              "imdbid",
+              "tt0320037"
+            ],
+            [
+              "rid",
+              "4055"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-rid",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "rid",
+              "4055"
+            ],
+            [
+              "q",
+              "Some Show"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-season0",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "0"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-tvdb-season0",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "tvdbid",
+              "71998"
+            ],
+            [
+              "season",
+              "0"
+            ],
+            [
+              "ep",
+              "3"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-abs",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show 12"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-a",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/a6104504bedc3ccb22808330dc0a2155c0b8fc06",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "movies",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "5000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "tv-doc",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "cat",
+              "5070"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "audio",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "3000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "mixed",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "2000,5040,8000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "cats-b",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/a6104504bedc3ccb22808330dc0a2155c0b8fc06",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "custom",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "100001"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "unmapped",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "cat",
+              "7000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "movie-hd",
+          "params": [
+            [
+              "t",
+              "movie"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "2040"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "xxx",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "6000"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "sport",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "5060"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "paging",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "limit-offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "20"
+            ],
+            [
+              "offset",
+              "40"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-only",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "offset",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-0",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "0"
+            ],
+            [
+              "offset",
+              "50"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-uneven",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "30"
+            ],
+            [
+              "offset",
+              "45"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "limit-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "5000"
+            ],
+            [
+              "offset",
+              "100"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "offset-small",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "limit",
+              "100"
+            ],
+            [
+              "offset",
+              "1"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "rows",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/a6104504bedc3ccb22808330dc0a2155c0b8fc06",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "item": 2,
+          "step": "grab"
+        },
+        {
+          "case": "tv",
+          "params": [
+            [
+              "t",
+              "tvsearch"
+            ],
+            [
+              "q",
+              "Some Show"
+            ],
+            [
+              "season",
+              "1"
+            ],
+            [
+              "ep",
+              "2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "filters",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ],
+        [
+          "codecs",
+          [
+            1,
+            5
+          ]
+        ],
+        [
+          "mediums",
+          [
+            3
+          ]
+        ],
+        [
+          "origins",
+          [
+            0,
+            1
+          ]
+        ],
+        [
+          "freeleechOnly",
+          true
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/a6104504bedc3ccb22808330dc0a2155c0b8fc06",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ],
+            [
+              "cat",
+              "2000"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "filenames-off",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ],
+        [
+          "useFilenames",
+          false
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/a6104504bedc3ccb22808330dc0a2155c0b8fc06",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "creds-spaces",
+      "settings": [
+        [
+          "username",
+          "  dredgr\"user  "
+        ],
+        [
+          "apiKey",
+          "  dredgrpass  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "test-fails",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/fc50925a97a86a2c5651c6878a58d2ef624bf3f5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "step": "retry"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "force-fails",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/fc50925a97a86a2c5651c6878a58d2ef624bf3f5",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-empty",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/c76acb3103fa6a8a53dc2c5210532d40141a1655",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "key-revoked",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/fc50925a97a86a2c5651c6878a58d2ef624bf3f5",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "step": "test"
+        }
+      ]
+    },
+    {
+      "name": "add-none",
+      "settings": [],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-blank",
+      "settings": [
+        [
+          "username",
+          "  "
+        ],
+        [
+          "apiKey",
+          "  "
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-no-user",
+      "settings": [
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "add-none-force",
+      "settings": [],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": true,
+          "step": "add"
+        }
+      ]
+    },
+    {
+      "name": "grab-403",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/02870e9fbd888407254a1a1f05e4de2a61571843",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-404",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/a25e8fef50ac14c1b038a00294c352d0a2b05ce3",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-500",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/462350ae8b75d9984809eb3c32219a722ee92fc5",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-html",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/38222da3877bdefe3defae9b67ecdef89e2136f4",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-bad",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/3a3c15b3bda3fc17a4b0969657c745bb6d862454",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-magnet",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/8603b03fa30709262c03e9983aa79648d22eeeb1",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "grab-redirect",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/f9d26842c956a04d6ca1f8bf64fba867ba3d7468",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "case": "rss",
+          "params": [
+            [
+              "t",
+              "search"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "item": 0,
+          "step": "grab"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e401",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/a030a57dc90f23a288596175e0b419816485270b",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e403",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/5c12d53aca2bbd582448f6bf2b11f747c43d827e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e404",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/85e305324b7a05eacc809277a6e53818a744707b",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e429",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/ceb3779ce090744e04954f2643f9a57b52739053",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e500",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/1afc991ec750036dcd5962201bf8c22382cfe164",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "e503",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/be6711fb92fddc3a08790b87bd192e23b9c60e97",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "html",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/c7ab8fd0217958e426cc649fe3e1803f3265d20c",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "notjson",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/c5f38d9acdd953a4f8469502a59a5fa00f07783e",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "status-1",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/45d36f46c84ba15a498e71e57d1e66b43b164e90",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "status-5",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/9ca56915d2eab6cea7ba3465eb92a9145ebbcb49",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "status-9",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/a693fa038ebddc87b155a04f4dfa7f2eddc98165",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "status-99",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/a84327aff579e1db96b1bedf9f0d8075dd913ca3",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "status-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/04429a510f7eb699c6da545db211d5b63f1e2c1d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "status-name",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/67a2cb03dc78ba83f95d6fa47eab1f5313e32fc3",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "status-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/cbdb642465f4bf2fd583fff0b38c8b5b680da612",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "status-missing",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/aad1ce5450a3e8a8800113c431362d20f05b91a8",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "data-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/1cbe200e90cafbc3e3e4305b2cc08f6cbef6bc2d",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "data-missing",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/12be9dccd41d0820849edc16fc8a29db8d226004",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "data-object",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/76c268f9ab5481a720e22ad56dc8be86a9eb3d87",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "data-empty",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/15d7779807aac4827cecb922c88000ccd457c7de",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "data-not-objects",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/130ace905924a89f507a00e3323f29eb87bc6c05",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "charset",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/9542b083148b85d263e54df18fe57b1fdbe0839f",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "text-plain",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/47cbe568afe6e05aed0f34991e462d1d2b5c59f4",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "message-ok",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/72ab8a56470f0555c2bfb9cba22a4e1e055bd8f4",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "keys-case",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/b03c09761fe552008b78aada950eb21f925eda58",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "array",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/e4f1080f631f9093eef52c52affef3ca01f32440",
+          "step": "site"
+        },
+        {
+          "case": "keyword",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "x"
+            ]
+          ],
+          "step": "search"
+        },
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "case": "after",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "after"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/c08f0e8085bb8ebf25b176dcc3a775bc6fc8a587",
+          "step": "site"
+        },
+        {
+          "case": "id-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "id-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/a6e4b6cb64744aae6085fa9bfb66b440b171c3e0",
+          "step": "site"
+        },
+        {
+          "case": "id-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "id-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "hash-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/82944c70d2e2a133504406f95c5d9e424d2f224e",
+          "step": "site"
+        },
+        {
+          "case": "hash-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "hash-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "hash-number",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/7fa98d116e5514cddcf2ebe9be2e00489e7283b7",
+          "step": "site"
+        },
+        {
+          "case": "hash-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "hash-number"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/69f99d742fec5def9ecd666947deb9f36d67c655",
+          "step": "site"
+        },
+        {
+          "case": "seeders-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "seeders-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-bad",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/7598c56bd4945b3a94791480dd5dd577f81044ee",
+          "step": "site"
+        },
+        {
+          "case": "seeders-bad",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "seeders-bad"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/3e546674ad7ed8142307bbd1a35a74899996496d",
+          "step": "site"
+        },
+        {
+          "case": "seeders-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "seeders-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-neg",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/b31b3ff041932eec16012d3ba3bf8484f1c3e741",
+          "step": "site"
+        },
+        {
+          "case": "seeders-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "seeders-neg"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "seeders-float",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/e413254d74c30efb66fc5cca10ddd36684905601",
+          "step": "site"
+        },
+        {
+          "case": "seeders-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "seeders-float"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "leechers-big",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/642139440613ef0cd43dd8469544790bca6b0bf9",
+          "step": "site"
+        },
+        {
+          "case": "leechers-big",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "leechers-big"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "times-neg",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/8c1604b0288eaad719031d4ebef5d91ab52788e0",
+          "step": "site"
+        },
+        {
+          "case": "times-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "times-neg"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "times-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/7734f0e271b3e722adf8d8d85db26bdbc2a0276d",
+          "step": "site"
+        },
+        {
+          "case": "times-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "times-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/df37161e2254e2e1705caa4e4376ca907637bf50",
+          "step": "site"
+        },
+        {
+          "case": "size-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "size-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-number-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/ae6df8bb5a1a783c177e83d81dbc06df9d8eeb2c",
+          "step": "site"
+        },
+        {
+          "case": "size-number-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "size-number-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-float",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/228aa6ebab4c5fae99186f3486f1bd2b1e89a97c",
+          "step": "site"
+        },
+        {
+          "case": "size-float",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "size-float"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "size-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/061933044f4536852114d180a915941ad62bb6e9",
+          "step": "site"
+        },
+        {
+          "case": "size-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "size-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/e7b1893f8507f6cce70fa37e043235910b922ead",
+          "step": "site"
+        },
+        {
+          "case": "added-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "added-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-z",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/ebe735681dc30e1ef6c567a7237dfb2e66129f1a",
+          "step": "site"
+        },
+        {
+          "case": "added-z",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "added-z"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-local",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/c2a14ddb569db5fb7660e2d3460b3270b943af10",
+          "step": "site"
+        },
+        {
+          "case": "added-local",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "added-local"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-space",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/32e2bce68a111229dd4733cbe330c5042bcf2f79",
+          "step": "site"
+        },
+        {
+          "case": "added-space",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "added-space"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-offset",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/547b57c146e164024341f0e30ee0b6adce4531b3",
+          "step": "site"
+        },
+        {
+          "case": "added-offset",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "added-offset"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/61ee06fc417be6e13b131be4cd36c2e68bb5e178",
+          "step": "site"
+        },
+        {
+          "case": "added-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "added-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "added-number",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/5063c66edbdba750aa0dbdbe11f21ca3cc4dfeaf",
+          "step": "site"
+        },
+        {
+          "case": "added-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "added-number"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "utadded-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/b0fc75a8b42227b6d076476f5854d29cc506a084",
+          "step": "site"
+        },
+        {
+          "case": "utadded-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "utadded-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "comments-neg",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/3ebf957c252ace6b68c19190c38d85d40617b455",
+          "step": "site"
+        },
+        {
+          "case": "comments-neg",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "comments-neg"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "numfiles-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/d2e3df3c8d37e0dd329bd6f765e234797f67f03b",
+          "step": "site"
+        },
+        {
+          "case": "numfiles-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "numfiles-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "filename-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/6dd05a26f0f179b149a2af9c28bd151694701312",
+          "step": "site"
+        },
+        {
+          "case": "filename-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "filename-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "filename-blank",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/464b3383715cd8c6b64f5b8b5221e0f9eb9b7350",
+          "step": "site"
+        },
+        {
+          "case": "filename-blank",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "filename-blank"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "filename-number",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/98b44ae596cf59fd82a4c1af1bc11d65052b123d",
+          "step": "site"
+        },
+        {
+          "case": "filename-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "filename-number"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "name-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/3fa1b1a3c47aa170448a3b1c73b533da61fded8c",
+          "step": "site"
+        },
+        {
+          "case": "name-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "name-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "freeleech-bool",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/36ff638e896a5801e9b960a708bb86d412417c42",
+          "step": "site"
+        },
+        {
+          "case": "freeleech-bool",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "freeleech-bool"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "freeleech-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/aa3f6f0fae5c0f4123f223aefe8c7c8f374d5980",
+          "step": "site"
+        },
+        {
+          "case": "freeleech-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "freeleech-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "category-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/d8125ce84822337515c877e6fe4227260e528d33",
+          "step": "site"
+        },
+        {
+          "case": "category-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "category-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "category-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/cb9e91db91024e1b9a60717fd0fbafec9cbfa571",
+          "step": "site"
+        },
+        {
+          "case": "category-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "category-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "medium-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/96b9fd931267bdfdc87350c9482c908ec65d7a91",
+          "step": "site"
+        },
+        {
+          "case": "medium-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "medium-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "exclusive-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/9f3f4ccc2f875a526b9e3bca5ccff2a5d59eebcd",
+          "step": "site"
+        },
+        {
+          "case": "exclusive-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "exclusive-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "origin-2",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/79488c9b8a01c4e0d549412c260fcbea1bac1a7c",
+          "step": "site"
+        },
+        {
+          "case": "origin-2",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "origin-2"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/c4e2047ac271e9dbc12813c74ad6f8ac6994478e",
+          "step": "site"
+        },
+        {
+          "case": "imdb-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "imdb-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-id-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/15c9b82e86c76bf937518bdc4756880d328eb28a",
+          "step": "site"
+        },
+        {
+          "case": "imdb-id-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "imdb-id-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-id-null",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/2a012d392ac73c99d17f9f761188a45e30193a5b",
+          "step": "site"
+        },
+        {
+          "case": "imdb-id-null",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "imdb-id-null"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-year-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/975662749abc6cce20099cd0334227c7a1fdc262",
+          "step": "site"
+        },
+        {
+          "case": "imdb-year-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "imdb-year-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-genres-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/8f97d61200fadfcdbdbf6a4dd58e3ab878257429",
+          "step": "site"
+        },
+        {
+          "case": "imdb-genres-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "imdb-genres-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "imdb-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/694c111a027df27e37d698787bcb237113255ece",
+          "step": "site"
+        },
+        {
+          "case": "imdb-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "imdb-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tvdb-episode-number",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/6ddf3b62df73bbadeab6926a8e3a8d6015a363ec",
+          "step": "site"
+        },
+        {
+          "case": "tvdb-episode-number",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "tvdb-episode-number"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "tvdb-id-text",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/c696d39605e7d85b241cf4742cc7a56fc561d484",
+          "step": "site"
+        },
+        {
+          "case": "tvdb-id-text",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "tvdb-id-text"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "missing",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/d7fe7ee21b4f055bc87ca13b8bcc5a1103b15521",
+          "step": "site"
+        },
+        {
+          "case": "missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "missing"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "id-missing",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/c825a34ca5b6cb5f67e4e7e0a8aa7d119b9b00f5",
+          "step": "site"
+        },
+        {
+          "case": "id-missing",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "id-missing"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    },
+    {
+      "name": "title-none",
+      "settings": [
+        [
+          "username",
+          "dredgruser"
+        ],
+        [
+          "apiKey",
+          "dredgrpass"
+        ]
+      ],
+      "steps": [
+        {
+          "site": "hdbits/d4cbb4ca124c1c5f5cdb94068b62800200b538b0",
+          "step": "site"
+        },
+        {
+          "force": false,
+          "step": "add"
+        },
+        {
+          "site": "hdbits/b30f048b0ba79b026871f4dbd1142af10fe83545",
+          "step": "site"
+        },
+        {
+          "case": "title-none",
+          "params": [
+            [
+              "t",
+              "search"
+            ],
+            [
+              "q",
+              "title-none"
+            ]
+          ],
+          "step": "search"
+        }
+      ]
+    }
+  ],
   "digest": "75ba0c6b822f7a52b50dbe81baba156271d6f3b7",
   "groups": [
     {

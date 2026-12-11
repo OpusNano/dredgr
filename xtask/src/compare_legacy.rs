@@ -312,7 +312,10 @@ pub fn run() -> bool {
         if legacy.is_empty() {
             continue;
         }
-        let first = (t.groups)().into_iter().next().expect("a group");
+        let first = crate::compare_native::stored_groups(&crate::compare_native::golden_dir(), t.name)
+            .into_iter()
+            .next()
+            .expect("a group");
         let mut item = item;
         for (k, v) in &first.settings {
             set_field(&mut item, k, v.clone());
@@ -593,8 +596,11 @@ mod tests {
         for group in g["groups"].as_array().unwrap().iter().filter(|g| g["group"] != "def") {
             let name = group["group"].as_str().unwrap();
             let spec = dredgr_native::spec(name).expect("a native tracker");
-            let table = crate::compare_native::TRACKERS.iter().find(|t| t.name == name).expect("table");
-            let settings = crate::compare_native::replay::settings(&(table.groups)()[0], spec);
+            let first = crate::compare_native::stored_groups(&crate::compare_native::golden_dir(), name)
+                .into_iter()
+                .next()
+                .expect("a group");
+            let settings = crate::compare_native::replay::settings(&first, spec);
             for c in group["cases"].as_array().unwrap() {
                 let base = c["baseUrl"].as_str().unwrap();
                 let native = dredgr_native::Native::new(spec.id, base, &settings)
