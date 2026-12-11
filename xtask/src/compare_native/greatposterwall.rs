@@ -18,10 +18,7 @@
 //! The credentials and cookies are fake; their dashes keep them from looking like secrets to the
 //! pre-push check.
 
-use serde_json::{Value, json};
-
 use super::Tracker;
-use super::avistaz::TORRENT;
 
 pub const TRACKER: Tracker = Tracker {
     name: "greatposterwall",
@@ -33,62 +30,20 @@ pub const TRACKER: Tracker = Tracker {
     api_host: false,
 };
 
+#[cfg(test)]
 pub(super) const AJAX: &str = "ajax.php";
 
+#[cfg(test)]
 pub(super) const FILES: &str = "torrents.php";
 
+#[cfg(test)]
 pub(super) const LOGIN: &str = "login.php";
 
-/// What the site says on a file asked with a token it cannot spend (one of Prowlarr's four).
-pub(super) const NO_TOKENS: &str =
-    "<html><body><p>You do not have any freeleech tokens left. Please use the regular DL link.</p></body></html>";
-
-/// The session cookie the login hands out, and another for a session renewed.
-pub(super) const SESSION: &str = "session=dredgr-session-fake-0001";
-
-pub(super) const SESSION2: &str = "session=dredgr-session-fake-0002";
-
+#[cfg(test)]
 pub(super) const USER: &str = "dredgr-user";
 
+#[cfg(test)]
 pub(super) const PASS: &str = "dredgr-pass-fake-0000-0003";
-
-/// The settings of a login by username and password, and `extra`.
-pub(super) fn creds(extra: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
-    let mut s = vec![("username", json!(USER)), ("password", json!(PASS))];
-    s.extend(extra.iter().cloned());
-    s
-}
-
-/// The site's answer to a search: `groups` of torrents.
-pub(super) fn answer(groups: &[Value]) -> String {
-    json!({"status": "success", "response": {"currentPage": 1, "pages": 1, "results": groups}}).to_string()
-}
-
-/// The login route: `302` to `index.php` with the session cookie, as Gazelle answers it.
-pub(super) fn login_ok() -> Value {
-    json!({"method": "POST", "path": LOGIN, "status": 302, "content_type": "text/html; charset=UTF-8", "headers": [["Location", "index.php"]], "body": "", "login": true})
-}
-
-/// The login page again: Gazelle's answer to wrong credentials (no cookie).
-pub(super) fn login_wrong() -> Value {
-    json!({"method": "POST", "path": LOGIN, "status": 200, "content_type": "text/html; charset=UTF-8", "body": "<html><body><form action=\"login.php\" method=\"post\"><span class=\"warning\">Your username or password was incorrect.</span></form></body></html>"})
-}
-
-/// The route of every search answered `status` with `body`, needing the session.
-pub(super) fn search_route(status: u16, content_type: &str, body: &str) -> Value {
-    json!({"method": "GET", "path": AJAX, "status": status, "content_type": content_type, "body": body, "needs_session": true})
-}
-
-/// The site with `login` its login route, `cookie` its session, `search` the answer to every
-/// search, a file at `torrents.php` for any torrent (`file`: its route, the session needed),
-/// and pages without the session `302` to `login.php`.
-pub(super) fn site_full(login: Value, cookie: &str, search: Value, file: Option<Value>) -> Value {
-    let file = file.unwrap_or_else(|| json!({"method": "GET", "path": FILES, "status": 200, "content_type": "application/x-bittorrent", "body": TORRENT, "needs_session": true}));
-    let index = json!({"method": "GET", "path": "index.php", "status": 200, "content_type": "text/html; charset=UTF-8", "body": "<html><body>Welcome</body></html>", "needs_session": true});
-    let login_page = json!({"method": "GET", "path": LOGIN, "status": 200, "content_type": "text/html; charset=UTF-8", "body": "<html><body><form action=\"login.php\" method=\"post\"></form></body></html>"});
-    json!({"kind": "json", "total": 0, "routes": [login, login_page, index, file, search],
-        "session": {"cookie": cookie, "logged_out": {"status": 302, "content_type": "text/html; charset=UTF-8", "headers": [["Location", "login.php"]], "body": ""}}})
-}
 
 #[cfg(test)]
 mod tests {
