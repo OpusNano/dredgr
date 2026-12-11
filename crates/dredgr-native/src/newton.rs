@@ -495,3 +495,22 @@ impl<'de, T: Fields> serde::Deserialize<'de> for ListOf<T> {
         d.deserialize_any(V(std::marker::PhantomData))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_text_other_than_true_or_false_is_no_bool() {
+        let rows: [(Newton, Option<bool>); 5] = [
+            (Newton::Text("TRUE".into()), Some(true)),
+            (Newton::Text(" false ".into()), Some(false)),
+            (Newton::Text("1".into()), None),
+            (Newton::Text("yes".into()), None),
+            (Newton::Other, None),
+        ];
+        for (value, want) in rows {
+            assert_eq!(value.boolean("f").ok(), want);
+        }
+    }
+}

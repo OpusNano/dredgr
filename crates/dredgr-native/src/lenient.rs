@@ -125,3 +125,17 @@ impl Lenient {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_bool_is_read_as_the_text_dot_net_writes_and_a_list_is_no_text() {
+        assert!(Lenient::Bad.text::<crate::strict::Kind>("f").is_err());
+        let rows = [(true, "True"), (false, "False")];
+        for (b, want) in rows {
+            assert_eq!(Lenient::Bool(b).text::<crate::strict::Kind>("f").ok().flatten().as_deref(), Some(want));
+        }
+    }
+}

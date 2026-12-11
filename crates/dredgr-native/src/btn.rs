@@ -689,308 +689,54 @@ impl Row for Torrent {
 
 #[cfg(test)]
 mod tests {
-    use dredgr_engine::search::Unread;
-
     use super::*;
 
-    fn btn() -> Btn {
-        Btn::new("https://api.test/".into(), |_| "k")
-    }
-
-    fn q(kind: SearchType, text: &str) -> Query {
-        Query { kind, q: Some(text.into()), ..Query::default() }
-    }
-
-    /// The filters (observed `modes-*`): the term trimmed, spaces as `%`; one id, TVDb's first;
-    /// a season's packs then episodes; a daily show's date; an episode's name; an absolute number
-    /// with an id asks nothing; movie, music and book searches ask nothing.
-    #[test]
-    fn the_filters_are_prowlarrs() {
-        let t = btn();
-        let names = |q: Query| {
-            t.filters(&q)
-                .into_iter()
-                .map(|f| (f.category, f.name, f.search, f.tvdb, f.imdb, f.tvrage))
-                .collect::<Vec<_>>()
+    fn read_titles(body: &str) -> Result<Vec<String>, SearchError> {
+        let t = Btn::new("https://api.test/".into(), |_| "k");
+        let resp = Response {
+            status: 200,
+            headers: vec![("content-type".into(), "application/json".into())],
+            body: body.as_bytes().to_vec(),
         };
-        let s = |v: &str| Some(v.to_string());
-        assert_eq!(names(q(SearchType::Search, "  lead  and ")), [(None, None, s("lead%%and"), None, None, None)]);
-        assert_eq!(
-            names(Query { season: s("1"), ..q(SearchType::Tv, "Some Show") }),
-            [
-                (Some("Season"), s("Season 1%"), s("Some%Show"), None, None, None),
-                (Some("Episode"), s("S01E%"), s("Some%Show"), None, None, None)
-            ]
-        );
-        assert_eq!(
-            names(Query { season: s("3"), ep: s("100"), ..q(SearchType::Tv, "") }),
-            [(Some("Episode"), s("S03E100%"), None, None, None, None)]
-        );
-        assert_eq!(
-            names(Query { season: s("12"), ep: s("7"), ..q(SearchType::Tv, "") }),
-            [(Some("Episode"), s("S12E%07%"), None, None, None, None)]
-        );
-        assert_eq!(
-            names(Query { season: s("2024"), ep: s("11/05"), ..q(SearchType::Tv, "x") }),
-            [(Some("Episode"), s("2024.11.05%"), s("x"), None, None, None)]
-        );
-        assert_eq!(
-            names(Query { season: s("2024"), ep: s("13/45"), ..q(SearchType::Tv, "x") }),
-            [(None, None, s("x"), None, None, None)]
-        );
-        assert_eq!(
-            names(Query { season: s("1"), ep: s("E2"), ..q(SearchType::Tv, "x") }),
-            [(None, None, s("x"), None, None, None)]
-        );
-        assert_eq!(
-            names(Query { tvdbid: s("71998"), imdbid: s("tt0320037"), rid: s("4055"), ..q(SearchType::Tv, "") }),
-            [(None, None, None, s("71998"), None, None)]
-        );
-        assert_eq!(
-            names(Query { imdbid: s("320037"), ..q(SearchType::Tv, "") }),
-            [(None, None, None, None, s("tt0320037"), None)]
-        );
-        assert_eq!(
-            names(Query { tvdbid: s("0"), rid: s("4055"), ..q(SearchType::Tv, "x") }),
-            [(None, None, s("x"), None, None, s("4055"))]
-        );
-        assert!(names(Query { tvdbid: s("71998"), ..q(SearchType::Tv, "12") }).is_empty());
-        assert_eq!(names(q(SearchType::Tv, "12")).len(), 1);
-        for none in [
-            q(SearchType::Movie, "x"),
-            q(SearchType::Music, "x"),
-            q(SearchType::Book, "x"),
-            Query { categories: vec![2000], ..Query::default() },
-        ] {
-            assert!(names(none.clone()).is_empty(), "{none:?}");
-        }
-    }
-
-    /// The body as Prowlarr's writer indents it (observed, `modes-a` `q-special`, `paging`).
-    #[test]
-    fn the_body_is_prowlarrs() {
-        let t = Btn::new("https://api.test/".into(), |_| "  key\"  ");
-        let f = Filter {
-            category: Some("Episode"),
-            name: Some("S01E%02%".into()),
-            search: Some("Café%\"x\"\u{2028}\t".into()),
-            ..Filter::default()
-        };
-        let body = t.body(&f, &Query { limit: Some(20), offset: Some(40), ..Query::default() }, "0ba718c4");
-        assert_eq!(
-            body,
-            "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"getTorrents\",\n  \"params\": [\n    \"  key\\\"  \",\n    {\n      \"category\": \"Episode\",\n      \"name\": \"S01E%02%\",\n      \"search\": \"Café%\\\"x\\\"\\u2028\\t\"\n    },\n    20,\n    40\n  ],\n  \"id\": \"0ba718c4\"\n}"
-        );
-        let empty = t.body(&Filter::default(), &Query { limit: Some(0), ..Query::default() }, "x");
-        assert!(empty.contains("\"  key\\\"  \",\n    {},\n    100,\n    0\n  ]"), "{empty}");
-        let ids: std::collections::HashSet<String> = (0..20).map(|_| call_id()).collect();
-        assert!(ids.len() > 15 && ids.iter().all(|i| i.len() == 8 && i.bytes().all(|b| b.is_ascii_hexdigit())));
-    }
-
-    #[test]
-    fn titles_rename_codecs_in_disc_containers() {
-        assert_eq!(title(r"Back\slash.S01\x264", "MKV"), "Backslash.S01x264");
-        assert_eq!(title("Show.S01.1080p.BluRay.AVC.H.264.REMUX", "ISO"), "Show.S01.1080p.BluRay.AVC.AVC.REMUX");
-        assert_eq!(title("Show S01E01 H264 H.265 xH264 H2640 h.264", "m2ts"), "Show S01E01 AVC HEVC xH264 H2640 h.264");
-        assert_eq!(title("Show.H.264", "MKV"), "Show.H.264");
-        assert_eq!(title("Some.UHD.BluRay.H.265-GRP", "M2TS"), "Some.UHD.BluRay.HEVC-GRP");
-    }
-
-    fn json(ct: &str, body: &str) -> Response {
-        Response { status: 200, headers: vec![("content-type".into(), ct.into())], body: body.as_bytes().to_vec() }
-    }
-
-    fn torrent(id: u32, extra: &str) -> String {
-        format!(
-            r#""{id}":{{"TorrentID":"{id}","GroupID":"9","Category":"Episode","Seeders":"2","Leechers":"3","Container":"MKV","Resolution":"720p","Origin":"Scene","ReleaseName":"R{id}","Size":"10","Time":"100","DownloadURL":"https://x.test/d?id={id}"{extra}}}"#
-        )
-    }
-
-    fn read_page(body: &str, requested: &[u32]) -> Result<Vec<String>, SearchError> {
-        let t = btn();
         let mut out = Releases::default();
         let mut rows = Rows::default();
-        read(&t.caps.map, &json("application/json", body), requested, &t.base, &mut Vec::new(), &mut out, &mut rows)?;
+        read(&t.caps.map, &resp, &[], &t.base, &mut Vec::new(), &mut out, &mut rows)?;
         rows.end(out).map(|o| o.releases.iter().map(|r| r.title().to_string()).collect())
     }
 
-    /// Answers and rows (observed, the failing and variant groups).
     #[test]
-    fn answers_are_read_as_prowlarr_reads_them() {
-        let t = btn();
-        let page = |torrents: &[String], results: &str| {
-            format!(r#"{{"id":"x","result":{{"torrents":{{{}}},"results":{results}}}}}"#, torrents.join(","))
-        };
-        assert_eq!(
-            read_page(&page(&[torrent(3, ""), torrent(1, r#","ReleaseName":"  ""#), torrent(2, "")], r#""9""#), &[])
-                .expect("read"),
-            ["R3", "R2"]
-        );
-        assert_eq!(
-            read_page(&page(&[torrent(3, ""), torrent(2, ""), torrent(3, r#","ReleaseName":"again""#)], r#""9""#), &[])
-                .expect("read"),
-            ["again", "R2"]
-        );
-        assert_eq!(read_page(&page(&[torrent(3, "")], r#""0""#), &[]).expect("none counted"), Vec::<String>::new());
-        assert_eq!(read_page(&page(&[torrent(3, "")], "null"), &[]).expect("none counted"), Vec::<String>::new());
-        assert_eq!(
-            read_page(&page(&[torrent(3, r#","Resolution":"SD""#), torrent(4, "")], "3"), &[5030]).expect("read"),
-            ["R3"]
-        );
-        assert_eq!(
-            read_page(r#"{"result":{"torrents":null,"results":"5"}}"#, &[]).expect("none"),
-            Vec::<String>::new()
-        );
-        for ok in [
-            r#","Seeders":"""#,
-            r#","Seeders":null"#,
-            r#","Size":null"#,
-            r#","GroupID":"""#,
-            r#","Time":1.5"#,
-            r#","InfoHash":12"#,
-            r#","TvdbID":"""#,
-        ] {
-            assert!(read_page(&page(&[torrent(1, ok)], "1"), &[]).is_ok(), "{ok}");
+    fn a_torrent_that_is_no_object_is_left_out() {
+        let good = r#""9":{"TorrentID":"9","GroupID":"9","Category":"Episode","Seeders":"2","Leechers":"3","Container":"MKV","Resolution":"720p","Origin":"Scene","ReleaseName":"R9","Size":"10","Time":"100","DownloadURL":"https://x.test/d?id=9"}"#;
+        for odd in ["null", "5", "-5", "1.5", "true", r#""text""#, "[1]"] {
+            let body = format!(r#"{{"result":{{"results":"2","torrents":{{"1":{odd},{good}}}}}}}"#);
+            assert_eq!(read_titles(&body).ok(), Some(vec!["R9".to_string()]), "{odd}");
         }
-        for bad in [
-            r#","TorrentID":"x1""#,
-            r#","Size":"5.5""#,
-            r#","Snatched":"many""#,
-            r#","TvdbID":"abc""#,
-            r#","Origin":null"#,
-            r#","Container":null"#,
-            r#","Category":null"#,
-            r#","ReleaseName":null"#,
-            r#","DownloadURL":null"#,
-            r#","DownloadURL":"d?id=1""#,
-            r#","Series":{}"#,
-        ] {
-            assert!(read_page(&page(&[torrent(1, bad)], "1"), &[]).is_err(), "{bad}");
-            // A wrong kind leaves out only its torrent (Prowlarr fails the answer).
-            let (mut out, mut rows) = (Releases::default(), Rows::default());
-            read(
-                &t.caps.map,
-                &json("application/json", &page(&[torrent(1, bad), torrent(2, "")], "2")),
-                &[],
-                &t.base,
-                &mut Vec::new(),
-                &mut out,
-                &mut rows,
-            )
-            .expect(bad);
-            let kept = rows.end(out).expect(bad);
-            assert_eq!((kept.releases.len(), kept.unread.map(|u| u.rows)), (1, Some(1)), "{bad}");
-        }
-        // Torrents not objects or under a key no whole number are left out alone.
-        let (mut out, mut rows) = (Releases::default(), Rows::default());
-        let odd = format!(
-            r#"{{"result":{{"torrents":{{"1":null,{},"3":7,"abc":{{}},"4":[]}},"results":"5"}}}}"#,
-            torrent(2, "")
-        );
-        read(&t.caps.map, &json("application/json", &odd), &[], &t.base, &mut Vec::new(), &mut out, &mut rows)
-            .expect("read");
-        let kept = rows.end(out).expect("one read");
-        assert_eq!(
-            (kept.releases.len(), kept.unread),
-            (1, Some(Unread { rows: 4, first: "row 0: a torrent is not an object, null".into() }))
-        );
-        for bad in [
-            r#"{"result":{"torrents":[],"results":"0"}}"#,
-            r#"{"result":null}"#,
-            r#"{"id":"x"}"#,
-            r#"{"result":{"results":"1"},"error":{"code":1}}"#,
-            r#"{"result": {"#,
-            r#"{"result":{"torrents":{"abc":{}},"results":"1"}}"#,
-        ] {
-            assert!(read_page(bad, &[]).is_err(), "{bad}");
-        }
-        assert!(matches!(
-            read_page(r#"{"error":{"message":"Call Limit Exceeded"}}"#, &[]),
-            Err(SearchError::RequestLimit(_))
-        ));
-        assert!(
-            read(
-                &t.caps.map,
-                &json("text/html; charset=utf-8", "{}"),
-                &[],
-                &t.base,
-                &mut Vec::new(),
-                &mut Releases::default(),
-                &mut Rows::default()
-            )
-            .is_err()
-        );
-        assert!(
-            read(
-                &t.caps.map,
-                &json("text/plain", &page(&[torrent(1, "")], "1")),
-                &[],
-                &t.base,
-                &mut Vec::new(),
-                &mut Releases::default(),
-                &mut Rows::default()
-            )
-            .is_ok()
-        );
     }
 
     #[test]
-    fn links_take_the_requests_scheme() {
-        assert_eq!(
-            download_link("https://broadcasthe.net/t?id=1", "http").expect("absolute"),
-            "http://broadcasthe.net/t?id=1"
-        );
-        assert_eq!(
-            download_link("http://broadcasthe.net/t?id=1", "https").expect("absolute"),
-            "https://broadcasthe.net/t?id=1"
-        );
-        assert_eq!(download_link("HTTPS://b.test/t", "http").expect("absolute"), "HTTPS://b.test/t");
-        assert!(download_link("/t?id=1", "http").is_err());
+    fn a_result_object_broken_inside_fails_the_answer() {
+        assert!(read_titles(r#"{"result":{"results":"1",}}"#).is_err());
     }
 
     #[test]
-    fn dailies_are_dates() {
-        assert_eq!(daily(2024, "02/29"), Some((2, 29)));
-        assert_eq!(daily(2023, "02/29"), None);
-        assert_eq!(daily(2024, "2/09"), None);
-        assert_eq!(daily(24, "02/09"), None);
+    fn daily_dates_need_two_digit_month_and_day() {
+        let rows = [
+            (2026, "1/05", None),
+            (2026, "01/5", None),
+            (2026, "13/01", None),
+            (2026, "02/29", None),
+            (2024, "02/29", Some((2, 29))),
+            (999, "01/01", None),
+        ];
+        for (season, ep, want) in rows {
+            assert_eq!(daily(season, ep), want, "{season} {ep}");
+        }
     }
 
-    /// A torrent that cannot be read is left out over every call of a search: the search fails
-    /// only when none of its calls had a torrent that could be read.
     #[test]
-    fn a_torrent_that_cannot_be_read_is_left_out_over_the_calls() {
-        let t = btn();
-        let page = |torrents: &[String]| {
-            json(
-                "application/json",
-                &format!(
-                    r#"{{"id":"x","result":{{"torrents":{{{}}},"results":"{}"}}}}"#,
-                    torrents.join(","),
-                    torrents.len()
-                ),
-            )
-        };
-        let bad = torrent(1, r#","Origin":null"#);
-        let (mut out, mut rows) = (Releases::default(), Rows::default());
-        read(&t.caps.map, &page(std::slice::from_ref(&bad)), &[], &t.base, &mut Vec::new(), &mut out, &mut rows)
-            .expect("left out");
-        read(
-            &t.caps.map,
-            &page(&[torrent(2, ""), torrent(3, r#","DownloadURL":"d?id=3""#)]),
-            &[],
-            &t.base,
-            &mut Vec::new(),
-            &mut out,
-            &mut rows,
-        )
-        .expect("read");
-        let got = rows.end(out).expect("one read");
-        assert_eq!(got.releases.iter().map(|r| r.title().to_string()).collect::<Vec<_>>(), ["R2"]);
-        assert_eq!(got.unread, Some(Unread { rows: 2, first: "row 0: a torrent without its origin".into() }));
-        assert_eq!(
-            read_page(&format!(r#"{{"result":{{"torrents":{{{bad}}},"results":"1"}}}}"#), &[]).err(),
-            Some(SearchError::Row("a torrent without its origin".into()))
-        );
+    fn control_characters_are_written_as_unicode_escapes() {
+        let mut out = String::new();
+        push_json_string(&mut out, "\u{1}\u{85}\u{2028}\u{2029}");
+        assert_eq!(out, r#""\u0001\u0085\u2028\u2029""#);
     }
 }

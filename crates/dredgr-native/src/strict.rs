@@ -609,4 +609,20 @@ mod tests {
             Some(serde_json::json!({"t": "Caf\u{e9}"}))
         );
     }
+
+    #[test]
+    fn comments_outside_strings_are_dropped() {
+        let rows: [(&[u8], Option<&[u8]>); 7] = [
+            (br#"{"a":1}"#, None),
+            (br#"{"a":"x//y /* z */"}"#, None),
+            (br#"{"a":"q\"//"}"#, None),
+            (b"{/*c*/\"a\":1}", Some(b"{ \"a\":1}")),
+            (b"{\"a\":1}// tail\n", Some(b"{\"a\":1} \n")),
+            (b"{\"a\":1}// open", Some(b"{\"a\":1} ")),
+            (b"{\"a\":1}/* open", Some(b"{\"a\":1} ")),
+        ];
+        for (body, want) in rows {
+            assert_eq!(without_comments(body).as_deref(), want, "{}", String::from_utf8_lossy(body));
+        }
+    }
 }

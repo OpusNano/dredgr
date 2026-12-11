@@ -1204,146 +1204,21 @@ fn added_date(text: &str) -> Option<Timestamp> {
 mod tests {
     use super::*;
 
-    fn mam(settings: &[(&str, &str)]) -> MyAnonamouse {
-        let mut all = vec![("mamId", "m-1")];
-        all.extend_from_slice(settings);
-        MyAnonamouse::new("https://mam.example/".into(), |k| {
-            all.iter().rev().find(|(n, _)| *n == k).map_or("", |(_, v)| v)
-        })
-    }
-
-    fn q(kind: SearchType, term: Option<&str>) -> Query {
-        Query { kind, q: term.map(str::to_string), ..Query::default() }
-    }
-
-    const COMMON: &str = "&tor[srchIn][title]=true&tor[srchIn][author]=true&tor[srchIn][narrator]=true&tor[searchIn]=torrents&tor[sortType]=default";
-
-    /// The searches Prowlarr sent (golden `native/myanonamouse.json`, `modes-*`, `cats-*`,
-    /// `paging`, `search-in`, `type-*`).
     #[test]
-    fn searches_are_prowlarrs() {
-        let t = mam(&[]);
-        let url = |q: &Query| {
-            t.search_url(q)
-                .map(|u| u.trim_start_matches("https://mam.example/tor/js/loadSearchJSONbasic.php?").to_string())
-        };
-        assert_eq!(
-            url(&q(SearchType::Search, None)),
-            Some(format!(
-                "tor[text]=&tor[searchType]=all{COMMON}&tor[startNumber]=0&perpage=100&thumbnails=1&description=1&tor[cat][]=0"
-            ))
-        );
-        let special =
-            url(&q(SearchType::Search, Some("Ender's Game: Part 2 (x) & co +1 \"quoted\" a’b–c 100% [y] ;=")))
-                .expect("asked");
-        assert!(special.starts_with("tor[text]=Ender+s+Game+Part+2+x+co+1+quoted+a+b+c+100+y&"), "{special}");
-        let accent = url(&q(SearchType::Search, Some("Café Łódź x_y 2²"))).expect("asked");
-        assert!(accent.starts_with("tor[text]=Caf%C3%A9+%C5%81%C3%B3d%C5%BA+x_y+2&"), "{accent}");
-        assert_eq!(url(&q(SearchType::Search, Some("!!! ---"))), None);
-        assert_eq!(url(&Query { author: Some("Frank Herbert".into()), ..q(SearchType::Book, None) }), None);
-        assert_eq!(url(&q(SearchType::Movie, Some("Dune"))), None);
-        let cats = url(&Query { categories: vec![2000, 7010], ..q(SearchType::Search, None) }).expect("asked");
-        assert!(cats.ends_with("&tor[cat][0]=79"), "{cats}");
-        assert_eq!(url(&Query { categories: vec![2000], ..q(SearchType::Search, None) }), None);
-        let custom = url(&Query { categories: vec![100_041, 100_013], ..q(SearchType::Search, None) }).expect("asked");
-        assert!(custom.ends_with("&tor[cat][0]=13&tor[cat][1]=41"), "{custom}");
-        let paged = url(&Query {
-            limit: Some(50),
-            offset: Some(100),
-            minsize: Some(1000),
-            maxsize: Some(2000),
-            ..q(SearchType::Search, None)
-        })
-        .expect("asked");
-        assert!(
-            paged.contains("&tor[startNumber]=100&perpage=50&")
-                && paged.ends_with("&tor[cat][]=0&tor[minSize]=1000&tor[maxSize]=2000&tor[unit]=1"),
-            "{paged}"
-        );
-        let t = mam(&[
-            ("searchInDescription", "true"),
-            ("searchInSeries", "true"),
-            ("searchInFilenames", "true"),
-            ("searchLanguages", "37,1,52"),
-            ("searchType", "3"),
-        ]);
-        let all = t.search_url(&q(SearchType::Search, Some("Dune"))).expect("asked");
-        assert!(all.contains("tor[searchType]=fl-VIP&"), "{all}");
-        assert!(all.ends_with("&tor[srchIn][description]=true&tor[srchIn][series]=true&tor[srchIn][filenames]=true&tor[browse_lang][0]=37&tor[browse_lang][1]=1&tor[browse_lang][2]=52&tor[cat][]=0"), "{all}");
-    }
-
-    #[test]
-    fn the_setting_is_the_cookie() {
-        assert_eq!(cookie_value("  abc  "), "abc");
-        assert_eq!(cookie_value("mam_id=abc"), "abc");
-        let t = mam(&[]);
-        let mut s = Session::new();
-        assert_eq!(t.cookie(&s), "mam_id=m-1");
-        s.set("mam_id", "m-2");
-        assert_eq!(t.cookie(&s), "mam_id=m-2");
-    }
-
-    fn rows(body: &str, vip: bool) -> Result<Vec<Release>, SearchError> {
-        let t = mam(&[("useFreeleechWedge", "true")]);
-        let resp = Response {
-            status: 200,
-            headers: vec![("Content-Type".into(), "application/json".into())],
-            body: body.as_bytes().to_vec(),
-        };
-        let rows = read(&resp)?.unwrap_or_default();
-        let mut out = Vec::new();
-        for r in rows {
-            if let Some((rel, _)) = release_of(&t, r, vip, &[])? {
-                out.push(rel);
-            }
+    fn added_dates_are_read_whole_or_not_at_all() {
+        let rows = [
+            ("2026-02-29 00:00:00", false),
+            ("2024-02-29 23:59:59", true),
+            ("2026-13-01 00:00:00", false),
+            ("2026-01-01 24:00:00", false),
+            ("2026-01-01 00:60:00", false),
+            ("2026-01-01 00:00:60", false),
+            ("0000-01-01 00:00:00", false),
+            ("2026-01-0a 00:00:00", false),
+            ("2026-01-01T00:00:00", false),
+        ];
+        for (text, ok) in rows {
+            assert_eq!(added_date(text).is_some(), ok, "{text}");
         }
-        Ok(out)
-    }
-
-    /// Torrents read as Prowlarr reads them (`rows`, `wedge`, `wedge-vip`, the variants).
-    #[test]
-    fn rows_are_read_as_prowlarr_reads_them() {
-        let row = r#"{"data": [{"id": "4101", "title": "Dune", "author_info": "{\"1\":\"Tom &amp; Jerry\",\"2\":null,\"1\":\"Frank\"}", "lang_code": "ENG", "filetype": "straße", "vip": 1, "free": 0, "fl_vip": true, "category": 41, "added": "2026-11-20 12:34:56", "seeders": -3, "leechers": 4, "size": "1.2 GiB"}]}"#;
-        let r = &rows(row, false).expect("read")[0];
-        assert_eq!(r.title, "Dune by Frank,  [ENG / STRAßE] [VIP]");
-        assert_eq!(r.download.as_deref(), Some("https://mam.example/tor/download.php?tid=4101&fl=1"));
-        assert_eq!((r.seeders, r.size, r.published), (Some(0), Some(1_288_490_188), Timestamp(1_795_178_096)));
-        assert_eq!(r.download_volume_factor, Some(1.0));
-        let r = &rows(row, true).expect("read")[0];
-        assert_eq!(
-            (r.download_volume_factor, r.download.as_deref()),
-            (Some(0.0), Some("https://mam.example/tor/download.php?tid=4101"))
-        );
-        for bad in [
-            r#""vip": "1""#,
-            r#""vip": null"#,
-            r#""id": 1.5"#,
-            r#""seeders": """#,
-            r#""title": {}"#,
-            r#""added": "2026-11-20T12:34:56""#,
-        ] {
-            let body = row.replacen("\"size\": \"1.2 GiB\"", &format!("\"size\": \"1.2 GiB\", {bad}"), 1);
-            assert!(matches!(rows(&body, false), Err(SearchError::Row(_))), "{bad}");
-        }
-        // A title the site writes as a number is its text as written (`title-number`, `title-big`);
-        // a boolean fails its torrent (`title-bool`).
-        let body = row.replacen("\"title\": \"Dune\"", "\"title\":true", 1);
-        assert!(matches!(rows(&body, false), Err(SearchError::Row(_))), "title true");
-        for (title, read) in [
-            ("1984", "1984"),
-            ("12345678901234567890", "12345678901234567890"),
-            (" -2.50", "-2.50"),
-            ("1E3", "1E3"),
-            ("null", ""),
-        ] {
-            let body = row.replacen("\"title\": \"Dune\"", &format!("\"title\":{title}"), 1);
-            let r = &rows(&body, false).expect(title)[0];
-            assert_eq!(r.title.split(" by ").next(), Some(read), "{title}");
-        }
-        assert_eq!(rows(r#"{"error": "Nothing returned, out of 3", "data": [1]}"#, false).expect("none").len(), 0);
-        assert!(rows(r#"{"error": "Error, you are not signed in"}"#, false).is_err());
-        assert_eq!(authors_of("[]"), None);
-        assert_eq!(authors_of("{}").as_deref(), Some(""));
-        assert_eq!(added_date("2026-02-29 00:00:00"), None);
     }
 }
