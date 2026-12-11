@@ -637,248 +637,31 @@ pub(crate) fn relaxed(text: &str) -> Cow<'_, str> {
 mod tests {
     use super::*;
 
-    fn td(settings: &[(&str, &str)]) -> TorrentDay {
-        let mut all = vec![("cookie", "uid=1; pass=p")];
-        all.extend_from_slice(settings);
-        TorrentDay::new("https://td.example/".into(), |k| all.iter().find(|(n, _)| *n == k).map_or("", |(_, v)| v))
-    }
+    const ROW: &str = r#"'t': 3203, 'name': 'It\'s "a" Film', 'c': 11, 'size': 1, 'files': 1, 'completed': 1, 'seeders': 1, 'leechers': 1, 'ctime': 1"#;
 
-    fn q(kind: SearchType, term: Option<&str>) -> Query {
-        Query { kind, q: term.map(str::to_string), ..Query::default() }
-    }
-
-    const ALL: &str = "25;96;11;5;103;3;21;22;13;44;48;1;24;104;32;31;33;46;82;14;26;7;34;2;10;4;18;8;9;17;27;23;41;16;29;42;20;102;30;95;47;43;45;28;12;19;6;15;";
-
-    /// The searches Prowlarr sent (golden `native/torrentday.json`, `modes-*`, `cats-*`,
-    /// `freeleech`).
+    /// What the replays do not send: single-quoted texts with escapes and double quotes inside,
+    /// comments, a key twice or escaped, a cut answer, and values of a kind the field cannot be.
     #[test]
-    fn searches_are_prowlarrs() {
-        let t = td(&[]);
-        let url = |q: &Query| {
-            t.search_url(q).map(|u| u.trim_start_matches("https://td.example/t.json?").replacen(ALL, "ALL;", 1))
+    fn answers_the_replays_miss() {
+        let t = TorrentDay::new("https://td.example/".into(), |k| if k == "cookie" { "uid=1; pass=p" } else { "" });
+        let rows = |body: String| {
+            let resp = Response {
+                status: 200,
+                headers: vec![("content-type".into(), "application/json".into())],
+                body: body.into_bytes(),
+            };
+            read(&t, &resp, &[]).map(|o| o.releases.iter().map(|r| r.title().to_string()).collect::<Vec<_>>())
         };
-        assert_eq!(url(&q(SearchType::Search, None)).as_deref(), Some("ALL;q="));
+        assert_eq!(rows(format!("/* a */[{{{ROW}}}]")), Ok(vec!["It's \"a\" Film".to_string()]));
         assert_eq!(
-            url(&q(SearchType::Search, Some("  lead  and   trail  "))).as_deref(),
-            Some("ALL;q=lead++and+++trail")
+            rows(format!("[{{\"name\": [1], 't': 'x', {ROW}, \"n\\u0061me\": \"Last\"}}] // b")),
+            Ok(vec!["Last".to_string()])
         );
-        assert_eq!(
-            url(&q(SearchType::Movie, Some("Some Film: The Return (2019)"))).as_deref(),
-            Some("ALL;q=Some+Film%3A+The+Return+(2019)")
-        );
-        assert_eq!(
-            url(&q(SearchType::Tv, Some("Café & co: +1 \"quoted\""))).as_deref(),
-            Some("ALL;q=Caf%C3%A9++co+%2B1+quoted")
-        );
-        let imdb = Query { imdbid: Some("111161".into()), ..q(SearchType::Movie, None) };
-        assert_eq!(url(&imdb).as_deref(), Some("ALL;q=tt0111161+"));
-        let tv = Query {
-            imdbid: Some("tt0320037".into()),
-            season: Some("1".into()),
-            ep: Some("2".into()),
-            ..q(SearchType::Tv, None)
-        };
-        assert_eq!(url(&tv).as_deref(), Some("ALL;q=tt0320037+S01E02"));
-        let season = Query { season: Some("3".into()), ..q(SearchType::Tv, None) };
-        assert_eq!(url(&season).as_deref(), Some("ALL;q=S03"));
-        let music = Query { imdbid: Some("tt0111161".into()), ..q(SearchType::Music, Some("x")) };
-        assert_eq!(url(&music), None);
-        let cats = Query { categories: vec![5040, 2050, 2030], ..q(SearchType::Search, None) };
-        assert_eq!(url(&cats).as_deref(), Some("25;11;5;103;21;44;1;32;7;q="));
-        let free = td(&[("freeLeechOnly", "true")]);
-        let cats = Query { categories: vec![2000], ..q(SearchType::Search, Some("film")) };
-        assert_eq!(
-            free.search_url(&cats).as_deref(),
-            Some("https://td.example/t.json?25;96;11;5;103;3;21;22;13;44;48;1;free;q=film")
-        );
-        assert_eq!(t.search_url(&Query { tmdbid: Some("278".into()), ..q(SearchType::Movie, Some("x")) }), None);
-    }
-
-    fn json(body: &str) -> Response {
-        Response {
-            status: 200,
-            headers: vec![("content-type".into(), "application/json".into())],
-            body: body.as_bytes().to_vec(),
-        }
-    }
-
-    fn rows(body: &str) -> Result<Vec<Release>, SearchError> {
-        read(&td(&[]), &json(body), &[]).map(|r| r.releases.iter().map(|r| r.to_owned()).collect())
-    }
-
-    const ROW: &str = r#"{"t": 3203, "name": "Some Film 2019", "c": 11, "size": 1024, "files": 12, "completed": 140, "seeders": 25, "leechers": 4, "ctime": 1794313296, "imdb-id": "tt0111161", "download-multiplier": 0.5}"#;
-
-    fn with(change: &str) -> String {
-        let mut v: serde_json::Map<String, Value> = serde_json::from_str(ROW).expect("row");
-        let c: serde_json::Map<String, Value> = serde_json::from_str(change).expect("change");
-        for (k, x) in c {
-            if x == Value::String("<gone>".into()) {
-                v.remove(&k);
-            } else {
-                v.insert(k, x);
-            }
-        }
-        format!("[{}]", Value::Object(v))
-    }
-
-    /// Rows (observed `rows` and the variant groups).
-    #[test]
-    fn rows_are_read_as_prowlarr_reads_them() {
-        let r = rows(&format!("[{ROW}]")).expect("read");
-        assert_eq!(r.len(), 1);
-        let x = &r[0];
-        assert_eq!(
-            (x.title.as_str(), x.guid.as_deref(), x.download.as_deref()),
-            (
-                "Some Film 2019",
-                Some("https://td.example/details.php?id=3203"),
-                Some("https://td.example/download.php/3203/3203.torrent")
-            )
-        );
-        assert_eq!(
-            (x.categories.as_slice(), x.size, x.files, x.grabs, x.seeders, x.imdb),
-            (&[2050, 100_011][..], Some(1024), Some(12), Some(140), Some(25), Some(111_161))
-        );
-        assert_eq!(
-            (x.download_volume_factor, x.upload_volume_factor, x.minimum_seed_time, x.published),
-            (Some(0.5), Some(1.0), Some(259_200), Timestamp(1_794_313_296))
-        );
-        let one = |change: &str| rows(&with(change)).map(|r| r.into_iter().next());
-        assert_eq!(one(r#"{"name": 2019}"#).expect("read").map(|r| r.title), Some("2019".into()));
-        assert_eq!(one(r#"{"name": 1.50}"#).expect("read").map(|r| r.title), Some("1.5".into()));
-        assert_eq!(one(r#"{"name": true}"#).expect("read").map(|r| r.title), Some("True".into()));
-        for gone in [
-            r#"{"name": null}"#,
-            r#"{"name": "<gone>"}"#,
-            r#"{"name": " "}"#,
-            r#"{"c": null}"#,
-            r#"{"c": 999}"#,
-            r#"{"c": [11]}"#,
-        ] {
-            assert_eq!(one(gone).expect("read").map(|r| r.title), None, "{gone}");
-        }
-        assert_eq!(
-            one(r#"{"t": 3203.5}"#).expect("read").and_then(|r| r.guid),
-            Some("https://td.example/details.php?id=3204".into())
-        );
-        assert_eq!(
-            one(r#"{"t": " 3203 ", "c": "11", "files": "12"}"#).expect("read").map(|r| (r.files, r.categories)),
-            Some((Some(12), vec![2050, 100_011]))
-        );
-        assert_eq!(
-            one(r#"{"c": 11.0, "size": 1024.5, "completed": true}"#).expect("read").map(|r| (
-                r.size,
-                r.grabs,
-                r.categories
-            )),
-            Some((Some(1024), Some(1), vec![2050, 100_011]))
-        );
-        assert_eq!(
-            one(r#"{"ctime": 1794313296.6}"#).expect("read").map(|r| r.published),
-            Some(Timestamp(1_794_313_297))
-        );
-        for (change, factor) in [
-            (r#"{"download-multiplier": "<gone>"}"#, 1.0),
-            (r#"{"download-multiplier": null}"#, 1.0),
-            (r#"{"download-multiplier": "0.5"}"#, 0.5),
-            (r#"{"download-multiplier": false}"#, 0.0),
-            (r#"{"download-multiplier": -1}"#, -1.0),
-        ] {
-            assert_eq!(one(change).expect("read").and_then(|r| r.download_volume_factor), Some(factor), "{change}");
-        }
-        for fails in [
-            r#"{"t": "abc"}"#,
-            r#"{"t": "<gone>"}"#,
-            r#"{"c": "<gone>"}"#,
-            r#"{"size": null}"#,
-            r#"{"files": 3000000000}"#,
-            r#"{"seeders": ""}"#,
-            r#"{"ctime": 1794313296000}"#,
-            r#"{"download-multiplier": ""}"#,
-            r#"{"download-multiplier": "free"}"#,
-            r#"{"name": {"x": 1}}"#,
-        ] {
-            assert!(one(fails).is_err(), "{fails}");
-        }
-    }
-
-    /// IMDb ids (observed `rows`, `imdb-*`).
-    #[test]
-    fn imdb_ids_are_read_as_prowlarr_reads_them() {
-        for (text, id) in [
-            ("tt0111161", Some(111_161)),
-            ("0111161", Some(111_161)),
-            ("111161", Some(111_161)),
-            ("tt1", Some(1)),
-            ("", None),
-            ("TT0111161", None),
-            ("tt0111161x", None),
-            ("tt-5", None),
-            ("tt12345678901", None),
-            ("https://www.imdb.com/title/tt0111161/", None),
-            ("tt0000000", None),
-        ] {
-            assert_eq!(imdb_id(text), id, "{text:?}");
-        }
-    }
-
-    /// Answers (observed `object*`, `list-*`, `null`, `string`, `comment`, `single-quotes`,
-    /// `bom`, `trailing`).
-    #[test]
-    fn answers_are_read_as_newtonsoft_reads_them() {
-        assert_eq!(rows("{}").map(|r| r.len()), Ok(0));
-        assert_eq!(rows("[]").map(|r| r.len()), Ok(0));
-        assert_eq!(rows(&format!("/* x */[{ROW}] // y")).map(|r| r.len()), Ok(1));
-        let single = rows("[{'t': 3203, 'name': 'It\\'s \"a\" Film', 'c': 11, 'size': 1, 'files': 1, 'completed': 1, 'seeders': 1, 'leechers': 1, 'ctime': 1}]").expect("read");
-        assert_eq!(single[0].title, "It's \"a\" Film");
-        for fails in ["", "null", "\"x\"", "{\"error\": \"x\"}", "[1]", "[null]", "[[1]]", "\u{feff}[]", "[] x", "[][]"]
+        assert!(matches!(rows("[1,".into()), Err(SearchError::Response(_))));
+        for (extra, why) in
+            [(r#"'imdb-id': [1]"#, "`imdb-id` is a list, not a text"), (r#"'size': [1]"#, "`size` is a list")]
         {
-            assert!(rows(fails).is_err(), "{fails:?}");
+            assert_eq!(rows(format!("[{{{ROW}, {extra}}}]")), Err(SearchError::Row(why.into())), "{extra}");
         }
-        assert_eq!(relaxed("[\"a/b\", \"it's\"]"), "[\"a/b\", \"it's\"]");
-    }
-
-    /// A key given twice keeps its last value (an earlier bad one fails nothing), an escaped key
-    /// is its text, and each failure names the value's kind.
-    #[test]
-    fn keys_twice_escaped_keys_and_failures() {
-        let row = ROW.trim_end_matches('}');
-        let twice =
-            rows(&format!("[{{\"name\": [1], \"t\": \"x\", {}, \"name\": \"Last\"}}]", &row[1..])).expect("read");
-        assert_eq!(
-            (twice[0].title.as_str(), twice[0].guid.as_deref()),
-            ("Last", Some("https://td.example/details.php?id=3203"))
-        );
-        let escaped = rows(&format!("[{row}, \"n\\u0061me\": \"Escaped\"}}]")).expect("read");
-        assert_eq!(escaped[0].title, "Escaped");
-        let fails = |body: &str| rows(body).expect_err(body);
-        let response = |m: &str| SearchError::Response(m.into());
-        assert_eq!(fails("{\"a\": 1}"), response("not a list of torrents: an object"));
-        assert_eq!(fails("null"), response("not a list of torrents: null"));
-        assert_eq!(fails("[1]"), SearchError::Row("a torrent that is a number".into()));
-        assert_eq!(fails("[[], {}]"), SearchError::Row("a torrent that is a list".into()));
-        assert!(
-            matches!(fails("[1,"), SearchError::Response(m) if m == "not the site's JSON: EOF while parsing a value at line 1 column 3")
-        );
-        for (change, why) in [
-            (r#"{"name": {"x": 1}}"#, "`name` is an object, not a text"),
-            (r#"{"imdb-id": [1]}"#, "`imdb-id` is a list, not a text"),
-            (r#"{"t": 1e30}"#, "`t` is not a whole number in range"),
-            (r#"{"size": 18446744073709551615}"#, "`size` is not a whole number in range"),
-            (r#"{"size": [1]}"#, "`size` is a list"),
-            (r#"{"seeders": 2147483648}"#, "`seeders` is not a whole number in range"),
-            (r#"{"ctime": null}"#, "`ctime` is null"),
-            (r#"{"download-multiplier": {}}"#, "`download-multiplier` is not a number"),
-        ] {
-            assert_eq!(fails(&with(change)), SearchError::Row(why.into()), "{change}");
-        }
-        assert_eq!(
-            rows(&with(
-                r#"{"seeders": -2147483648, "leechers": -1, "download-multiplier": 2, "size": -9223372036854775808}"#
-            ))
-            .expect("read")[0]
-                .size,
-            Some(i64::MIN)
-        );
     }
 }

@@ -1058,30 +1058,9 @@ fn is_page(resp: &Response) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use dredgr_engine::date::UTC;
-    use dredgr_engine::search::SearchType;
 
-    const BASE: &str = "https://mt.test/";
-
-    fn mt(match_words: bool) -> MejorTorrent {
-        MejorTorrent::new(BASE.into(), move |k| if k == "matchWords" && !match_words { "false" } else { "true" })
-    }
-
-    fn clock() -> Clock<'static> {
-        Clock { now: Timestamp(1_800_000_000), zone: &UTC }
-    }
-
-    fn query(kind: SearchType, q: Option<&str>, season: Option<&str>, ep: Option<&str>, cats: &[u32]) -> Query {
-        Query {
-            kind,
-            q: q.map(str::to_string),
-            season: season.map(str::to_string),
-            ep: ep.map(str::to_string),
-            categories: cats.to_vec(),
-            ..Query::default()
-        }
-    }
+    use super::*;
 
     fn html(status: u16, body: &str) -> Response {
         Response {
@@ -1091,381 +1070,47 @@ mod tests {
         }
     }
 
-    fn link(path: &str, title: &str, quality: &str) -> String {
-        format!("<a href=\"https://mt.test/{path}\"><p>{title} <span>{quality}</span></p></a>")
-    }
-
-    fn newest(rows: &[(&str, &str, &str, &str)]) -> String {
-        let list: String = rows
-            .iter()
-            .map(|(date, path, title, quality)| {
-                format!("<div class=\"flex\"><span>{date}</span>{}</div>", link(path, title, quality))
-            })
-            .collect();
-        format!(
-            "<html><body><div class=\"flex gap-y-3\"><div><div class=\"flex-col\">{list}</div></div><div>side</div></div></body></html>"
-        )
-    }
-
-    fn results(rows: &[(&str, &str, &str, &str)], next: bool) -> String {
-        let list: String = rows
-            .iter()
-            .map(|(cat, path, title, quality)| {
-                format!("<div class=\"flex flex-row\">{}<span>{cat}</span></div>", link(path, title, quality))
-            })
-            .collect();
-        let nav = if next {
-            "<span class=\"relative\"><a class=\"relative\" rel=\"next\" href=\"/busqueda/page/2?q=x\">2</a></span>"
-        } else {
-            ""
+    /// What the replays do not send: a term with an episode and an ñ, a day no month has, a
+    /// release page without its link or answering 503, a grab's page leading to a page again or
+    /// a 503.
+    #[test]
+    fn cases_the_replays_miss() {
+        let t = MejorTorrent::new("https://mt.test/".into(), |_| "true");
+        let words = |term: &str| {
+            let q = Query { q: Some(term.into()), ..Query::default() };
+            t.plan(&q).map(|p| (p.term, p.words))
         };
-        format!("<html><body><div class=\"w-11/12 mx-auto\">{list}</div>{nav}</body></html>")
-    }
-
-    fn movie_page(year: &str, torrent: &str) -> String {
-        format!(
-            "<html><body><div><div class=\"py-4\"><h1>T</h1></div><div class=\"py-4\"><p><b>G:</b> <a>Drama</a></p><p><b>Año:</b> <a href=\"/x\">{year}</a></p></div><a class=\"ml-2\" href=\"{torrent}\">Descargar</a></div></body></html>"
-        )
-    }
-
-    fn series_page(eps: &[(&str, &str, &str)]) -> String {
-        let rows: String = eps.iter().enumerate().map(|(n, (ep, date, href))| format!("<tr class=\"border\">\n<td>{n}</td>\n<td>{ep}</td>\n<td>{date}</td>\n<td><a href=\"{href}\">D</a></td>\n</tr>")).collect();
-        format!("<html><body><table><tr><th>#</th><th>E</th><th>F</th><th>T</th></tr>{rows}</table></body></html>")
-    }
-
-    fn run(
-        t: &MejorTorrent,
-        q: &Query,
-        mut answer: impl FnMut(&str) -> Response,
-    ) -> (Vec<String>, Result<Outcome, SearchError>) {
-        let mut asked = Vec::new();
-        let mut r = t.search(q, clock());
-        loop {
-            match r.step() {
-                Step::Request(req) => {
-                    asked.push(req.url.clone());
-                    let resp = answer(&req.url);
-                    r.feed(resp);
-                }
-                Step::Done(d) => return (asked, d),
-            }
-        }
-    }
-
-    fn titles(out: &Outcome) -> Vec<String> {
-        out.releases.iter().map(|r| r.title().to_string()).collect()
-    }
-
-    #[test]
-    fn asks_the_term_with_wildcards_or_the_newest() {
-        let t = mt(true);
-        let url = |q: &Query| t.plan(q).map(|p| t.list_url(&p, 1));
-        assert_eq!(url(&query(SearchType::Search, None, None, None, &[])).as_deref(), Some("https://mt.test/torrents"));
         assert_eq!(
-            url(&query(SearchType::Search, Some("Dune: Parte Dos"), None, None, &[])).as_deref(),
-            Some("https://mt.test/busqueda/page/1?q=Dune%25Parte%25Dos")
-        );
-        let p = t
-            .plan(&query(SearchType::Tv, Some("La Casa de Papel S02E03 castellano 2017"), Some("2"), Some("3"), &[]))
-            .unwrap();
-        assert_eq!(
-            (p.term.as_deref(), p.year.as_deref(), p.season, p.episode),
-            (Some("La Casa de Papel"), Some("2017"), Some(2), Some(3)),
-            "the year off the end, the Spanish words and an episode out"
-        );
-        assert_eq!(p.words, ["casa", "papel"]);
-        assert_eq!(
-            url(&query(SearchType::Search, Some("Señor de los anillos"), None, None, &[])).as_deref(),
-            Some("https://mt.test/busqueda/page/1?q=Se%C3%B1or%25de%25los%25anillos")
-        );
-        assert_eq!(
-            url(&query(SearchType::Search, Some("\u{30c9}\u{30e9}\u{30b4}\u{30f3}"), None, None, &[])),
-            None,
-            "nothing left"
-        );
-        assert_eq!(url(&query(SearchType::Search, Some("spanish"), None, None, &[])), None, "nothing left");
-        assert_eq!(
-            url(&query(SearchType::Tv, None, Some("1"), Some("2"), &[])).as_deref(),
-            Some("https://mt.test/torrents"),
-            "a season alone asks the newest"
-        );
-        assert_eq!(url(&query(SearchType::Search, Some("x"), None, None, &[7000])), None, "a category the site lacks");
-        assert!(url(&query(SearchType::Search, Some("x"), None, None, &[5000])).is_some());
-    }
-
-    #[test]
-    fn rewrites_episodes_into_scene_form() {
-        let ep = |c: &str| scene_episode(c);
-        assert_eq!(ep("1x02"), ("S01E02".into(), Some((1, 2, 2))));
-        assert_eq!(ep("1x02 -"), ("S01E02".into(), Some((1, 2, 2))));
-        assert_eq!(ep("5x08 al 5x13."), ("S05E08-E13".into(), Some((5, 8, 13))));
-        assert_eq!(ep("2x01 - 2x02 - 2x03."), ("S02E01-E02-E03".into(), Some((2, 1, 3))));
-        assert_eq!(ep("1x04 - 05."), ("S01E04-E05".into(), Some((1, 4, 5))));
-        assert_eq!(ep("10x100 Final"), ("S10E100 Final".into(), Some((10, 100, 100))));
-        assert_eq!(ep(" Especial navidad "), ("Especial navidad".into(), None));
-        assert_eq!(clean_quality("[HDTV 720p]"), "HDTV 720p");
-        assert_eq!(clean_quality("(BluRay-1080p)"), "BluRay 1080p");
-        assert_eq!(clean_quality("(HDRip)"), "BDRip");
-        assert_eq!(clean_quality("MicroHD"), "MicroHD");
-        assert_eq!(
-            site_date("2026-11-30"),
-            Some(Timestamp(days_from_civil(2026, 11, 30) * 86_400 - 3600)),
-            "midnight in Madrid (CET)"
-        );
-        assert_eq!(
-            site_date("2026-07-01"),
-            Some(Timestamp(days_from_civil(2026, 7, 1) * 86_400 - 7200)),
-            "midnight in Madrid (CEST)"
+            words("Señor S02E03 anillos"),
+            Some((Some("Señor anillos".to_string()), vec!["senor".to_string(), "anillos".to_string()]))
         );
         assert_eq!(site_date("2026-02-30"), None);
-        assert_eq!(site_date("30/11/2026"), None);
-    }
 
-    #[test]
-    fn reads_the_newest_rows_and_their_pages() {
-        let t = mt(true);
-        let list = newest(&[
-            ("2026-11-30", "pelicula/1/dune", "Dune: Parte Dos.", "(BluRay-1080p)"),
-            ("2026-11-29", "serie/2/mando", "The Mandalorian - 1ª Temporada", "[HDTV 720p]"),
-            ("2026-11-28", "musica/3/motomami", "Rosalía - Motomami", "(MP3)"),
-            ("2026-11-27", "documental/4/tierra", "Planeta Tierra", "(HDTV)"),
-            ("2026-11-30", "pelicula/1/dune", "Dune: Parte Dos.", "(BluRay-1080p)"),
-        ]);
-        let series = series_page(&[
-            ("1x01", "2026-11-20", "https://mt.test/t/m1.torrent"),
-            ("1x02 al 1x03", "", "/t/m2.torrent"),
-        ]);
-        let (asked, out) = run(&t, &query(SearchType::Search, None, None, None, &[]), |url| match url {
-            "https://mt.test/torrents" => html(200, &list),
-            "https://mt.test/pelicula/1/dune" => html(200, &movie_page(" 2024 ", "/t/dune.torrent")),
-            "https://mt.test/serie/2/mando" => html(200, &series),
-            u => panic!("asked {u}"),
-        });
-        assert_eq!(
-            asked,
-            ["https://mt.test/torrents", "https://mt.test/pelicula/1/dune", "https://mt.test/serie/2/mando"],
-            "each page once; none for the music or the documentary"
-        );
-        let out = out.unwrap();
-        assert_eq!(
-            titles(&out),
-            [
-                "Dune: Parte Dos 2024 SPANISH BluRay 1080p",
-                "The Mandalorian S01E01 SPANISH HDTV 720p",
-                "The Mandalorian S01E02-E03 SPANISH HDTV 720p",
-                "Rosalía - Motomami"
-            ]
-        );
-        let r: Vec<Release> = out.releases.to_vec();
-        assert_eq!(r[0].download.as_deref(), Some("https://mt.test/t/dune.torrent"));
-        assert_eq!(r[0].details.as_deref(), Some("https://mt.test/pelicula/1/dune"));
-        assert_eq!(r[0].categories[0], 2000);
-        assert_eq!(r[0].published, site_date("2026-11-30").unwrap());
-        assert_eq!((r[0].size, r[0].seeders, r[0].leechers), (None, None, None), "the site shows none");
-        assert_eq!(r[1].categories[0], 5040, "720p: TV/HD");
-        assert_eq!(r[1].published, site_date("2026-11-20").unwrap());
-        assert_eq!(r[2].published, site_date("2026-11-29").unwrap(), "no episode date: the list's");
-        assert_eq!(r[2].download.as_deref(), Some("https://mt.test/t/m2.torrent"));
-        assert_eq!((r[3].categories[0], r[3].download.as_deref()), (3000, Some("https://mt.test/musica/3/motomami")));
-    }
-
-    #[test]
-    fn searches_pages_and_filters_by_words_season_and_episode() {
-        let t = mt(true);
-        let first = results(
-            &[
-                ("Serie", "serie/2/mando", "The Mandalorian - 1ª Temporada", "[HDTV]"),
-                ("Película", "pelicula/9/other", "Other Film", "(DVDRip)"),
-            ],
-            true,
-        );
-        let second = results(&[("Serie", "serie/5/mando-2", "The Mandalorian - 2ª Temporada", "[HDTV]")], false);
-        let series = series_page(&[
-            ("1x01", "2026-11-20", "/t/1.torrent"),
-            ("1x03 al 1x05", "2026-11-21", "/t/2.torrent"),
-            ("Especial", "2026-11-22", "/t/3.torrent"),
-        ]);
-        let series2 = series_page(&[("2x01", "2026-11-23", "/t/4.torrent")]);
-        let answer = |url: &str| match url {
-            u if u.starts_with("https://mt.test/busqueda/page/1?") => html(200, &first),
-            u if u.starts_with("https://mt.test/busqueda/page/2?") => html(200, &second),
-            "https://mt.test/serie/2/mando" => html(200, &series),
-            "https://mt.test/serie/5/mando-2" => html(200, &series2),
-            u => panic!("asked {u}"),
-        };
-        let (asked, out) = run(&t, &query(SearchType::Tv, Some("The Mandalorian"), None, None, &[]), answer);
-        assert_eq!(
-            asked,
-            [
-                "https://mt.test/busqueda/page/1?q=The%25Mandalorian",
-                "https://mt.test/serie/2/mando",
-                "https://mt.test/busqueda/page/2?q=The%25Mandalorian",
-                "https://mt.test/serie/5/mando-2"
-            ],
-            "the other film's words differ: its page is not asked"
-        );
-        assert_eq!(
-            titles(&out.unwrap()),
-            [
-                "The Mandalorian S01E01 SPANISH HDTV",
-                "The Mandalorian S01E03-E05 SPANISH HDTV",
-                "The Mandalorian Especial SPANISH HDTV",
-                "The Mandalorian S02E01 SPANISH HDTV"
-            ]
-        );
-        let (_, out) = run(&t, &query(SearchType::Tv, Some("The Mandalorian"), Some("1"), None, &[]), answer);
-        assert_eq!(
-            titles(&out.unwrap()),
-            ["The Mandalorian S01E01 SPANISH HDTV", "The Mandalorian S01E03-E05 SPANISH HDTV"],
-            "a season keeps its episodes"
-        );
-        let (_, out) = run(&t, &query(SearchType::Tv, Some("The Mandalorian 2019"), Some("1"), Some("4"), &[]), answer);
-        assert_eq!(
-            titles(&out.unwrap()),
-            ["The Mandalorian 2019 S01E03-E05 SPANISH HDTV"],
-            "an episode inside a range finds the range"
-        );
-        let (asked, _) = run(&mt(false), &query(SearchType::Search, Some("The Mandalorian"), None, None, &[]), |u| {
-            if u.contains("pelicula/9") { html(200, &movie_page("2001", "/t/o.torrent")) } else { answer(u) }
-        });
-        assert!(
-            asked.contains(&"https://mt.test/pelicula/9/other".to_string()),
-            "without matching words every row's page is asked"
-        );
-        let mut q = query(SearchType::Search, Some("The Mandalorian"), None, None, &[]);
-        q.limit = Some(2);
-        let (asked, out) = run(&mt(true), &q, answer);
-        assert_eq!(asked.len(), 2, "a limit stops asking once it has enough");
-        assert_eq!(out.unwrap().releases.len(), 2);
-    }
-
-    #[test]
-    fn keeps_rows_pages_between_searches() {
-        let t = mt(true);
-        let q = query(SearchType::Search, None, None, None, &[]);
-        let mut list = newest(&[
-            ("2026-11-30", "pelicula/1/a", "Aaa", "(DVD)"),
-            ("2026-11-30", "serie/2/b", "Bbb - 1ª Temporada", "(HDTV)"),
-            ("2026-11-30", "pelicula/3/c", "Ccc", "(DVD)"),
-        ]);
-        let mut episodes = vec![("1x01", "2026-11-30", "/t/b1.torrent")];
-        let at = |now: i64, list: &str, episodes: &[(&str, &str, &str)]| {
-            let mut asked = Vec::new();
-            let mut r = t.search(&q, Clock { now: Timestamp(now), zone: &UTC });
-            loop {
-                match r.step() {
-                    Step::Request(req) => {
-                        asked.push(req.url.trim_start_matches(BASE).to_string());
-                        r.feed(match req.url.trim_start_matches(BASE) {
-                            "torrents" => html(200, list),
-                            "pelicula/3/c" => html(500, "down"),
-                            "serie/2/b" => html(200, &series_page(episodes)),
-                            _ => html(200, &movie_page("2000", "/t/a.torrent")),
-                        });
-                    }
-                    Step::Done(d) => return (asked, titles(&d.unwrap())),
+        let list = "<html><body><div class=\"flex gap-y-3\"><div><div class=\"flex-col\"><div class=\"flex\"><span>2026-11-30</span><a href=\"https://mt.test/pelicula/1/a\"><p>Aaa <span>(DVD)</span></p></a></div><div class=\"flex\"><span>2026-11-30</span><a href=\"https://mt.test/pelicula/2/b\"><p>Bbb <span>(DVD)</span></p></a></div></div></div><div>side</div></div></body></html>";
+        let newest = Query::default();
+        for (status, page, failure) in [(200, "<html>no link</html>", "Row"), (503, "", "Status(503)")] {
+            let mut search = t.search(&newest, Clock { now: Timestamp(1_800_000_000), zone: &UTC });
+            let out = loop {
+                match search.step() {
+                    Step::Request(req) if req.url.ends_with("torrents") => search.feed(html(200, list)),
+                    Step::Request(_) => search.feed(html(status, page)),
+                    Step::Done(d) => break d,
                 }
-            }
-        };
-        let start = 1_764_547_200;
-        let (asked, first) = at(start, &list, &episodes);
-        assert_eq!(asked, ["torrents", "pelicula/1/a", "serie/2/b", "pelicula/3/c"]);
-        assert_eq!(first.len(), 2);
-        let (asked, again) = at(start + 900, &list, &episodes);
-        assert_eq!(
-            (asked, &again),
-            (vec!["torrents".to_string(), "pelicula/3/c".to_string()], &first),
-            "fifteen minutes on, only the page that failed is asked again"
-        );
-        episodes.push(("1x02", "2026-12-01", "/t/b2.torrent"));
-        let (asked, later) = at(start + 3600, &list, &episodes);
-        assert_eq!(
-            asked,
-            ["torrents", "serie/2/b", "pelicula/3/c"],
-            "an hour on, the series' page is read again; the movie's is kept"
-        );
-        assert_eq!(later.len(), 3, "the series' new episode");
-        list = list.replacen("2026-11-30", "2026-12-01", 1);
-        let (asked, _) = at(start + 3700, &list, &episodes);
-        assert_eq!(
-            asked,
-            ["torrents", "pelicula/1/a", "pelicula/3/c"],
-            "a row the list shows differently (its date) is read again at once"
-        );
-        let (asked, _) = at(start + 3700 + 24 * 3600, &list, &episodes);
-        assert_eq!(asked, ["torrents", "pelicula/1/a", "serie/2/b", "pelicula/3/c"], "a day on, the movie's page too");
-    }
-
-    #[test]
-    fn failures() {
-        let q = query(SearchType::Search, None, None, None, &[]);
-        let list = newest(&[
-            ("2026-11-30", "pelicula/1/a", "Aaa", "(DVD)"),
-            ("2026-11-30", "pelicula/2/b", "Bbb", "(DVD)"),
-            ("2026-11-30", "pelicula/3/c", "Ccc", "(DVD)"),
-        ]);
-        let (_, out) = run(&mt(true), &q, |u| match u {
-            "https://mt.test/torrents" => html(200, &list),
-            "https://mt.test/pelicula/1/a" => html(404, "gone"),
-            "https://mt.test/pelicula/2/b" => html(200, "<html>no link</html>"),
-            _ => html(200, &movie_page("2000", "/t/c.torrent")),
-        });
-        let out = out.unwrap();
-        assert_eq!(titles(&out), ["Ccc 2000 SPANISH DVD"]);
-        assert_eq!(out.unread.map(|u| u.rows), Some(2), "a page gone, failing, or without its link leaves its row out");
-        let (_, out) = run(&mt(true), &q, |u| if u.ends_with("torrents") { html(200, &list) } else { html(500, "x") });
-        assert!(matches!(out, Err(SearchError::Row(_))), "every row left out: {out:?}");
-        let (_, out) = run(&mt(true), &q, |u| if u.ends_with("torrents") { html(200, &list) } else { html(503, "x") });
-        assert!(matches!(out, Err(SearchError::Status(503))), "{out:?}");
-        let (_, out) = run(&mt(true), &q, |_| html(200, "<html><p>Mantenimiento</p></html>"));
-        assert!(matches!(out, Err(SearchError::Response(_))), "{out:?}");
-        let (_, out) = run(&mt(true), &q, |_| html(500, "x"));
-        assert!(matches!(out, Err(SearchError::Status(500))), "{out:?}");
-        let (asked, out) = run(&mt(true), &query(SearchType::Search, Some("zzz"), None, None, &[]), |_| {
-            html(200, &results(&[], true))
-        });
-        assert_eq!(asked.len(), 1);
-        assert!(out.unwrap().releases.is_empty(), "a search page without rows is an empty answer");
-    }
-
-    fn grab(link: &str, mut answer: impl FnMut(&str) -> Response) -> (Vec<String>, Result<Outcome, SearchError>) {
-        let mut g = mt(true).grab(link);
-        let mut asked = Vec::new();
-        loop {
-            match g.step() {
-                Step::Request(req) => {
-                    asked.push(req.url.clone());
-                    g.feed(answer(&req.url));
-                }
-                Step::Done(d) => return (asked, d),
-            }
+            };
+            let got = format!("{out:?}");
+            assert!(got.starts_with(&format!("Err({failure}")), "{got}");
         }
-    }
 
-    #[test]
-    fn grabs_the_file_or_reads_a_page_for_it() {
-        let torrent = Response {
-            status: 200,
-            headers: vec![("content-type".into(), "application/x-bittorrent".into())],
-            body: b"d8:announce1:xe".to_vec(),
-        };
-        let (asked, out) = grab("https://mt.test/t/a.torrent", |_| torrent.clone());
-        assert_eq!(asked.len(), 1);
-        assert!(matches!(out.unwrap().grabbed, Some(Grabbed::File(_))));
-        let (asked, out) = grab("https://mt.test/musica/3/m", |u| {
-            if u.ends_with(".torrent") { torrent.clone() } else { html(200, &movie_page("", "/t/m.torrent")) }
-        });
-        assert_eq!(
-            asked,
-            ["https://mt.test/musica/3/m", "https://mt.test/t/m.torrent"],
-            "a music release's page: its `.ml-2` link followed once"
-        );
-        assert!(matches!(out.unwrap().grabbed, Some(Grabbed::File(_))));
-        let (_, out) = grab("https://mt.test/musica/3/m", |_| html(200, &movie_page("", "/musica/3/m")));
-        assert!(matches!(out, Err(SearchError::NoLink(_))), "a page again: {out:?}");
-        let (_, out) = grab("https://mt.test/t/a.torrent", |_| html(404, "gone"));
-        assert!(matches!(out, Err(SearchError::NoLink(_))));
-        let (_, out) = grab("https://mt.test/t/a.torrent", |_| html(503, "down"));
-        assert!(matches!(out, Err(SearchError::Status(503))));
+        let page = "<html><body><a class=\"ml-2\" href=\"/musica/3/m\">Descargar</a></body></html>";
+        for (status, want) in [(200, "NoLink"), (503, "Status(503)")] {
+            let mut grab = t.grab("https://mt.test/musica/3/m");
+            let out = loop {
+                match grab.step() {
+                    Step::Request(_) => grab.feed(html(status, page)),
+                    Step::Done(d) => break d,
+                }
+            };
+            assert!(format!("{out:?}").starts_with(&format!("Err({want}")), "{out:?}");
+        }
     }
 }

@@ -1023,7 +1023,7 @@ what = "torrentday-out-of-range: a TorrentDay torrent whose seeders, files or ti
 prowlarr = "writes the negative count as it is (seeders -3 with peers 1) and the sum cast to a signed 32-bit number (peers -294967296 for 2000000000 and 2000000000; verify/golden/.../native/torrentday.json: `seeders-neg`, `peers-sum`)"
 dredgr = "writes a count below 0 as 0 and the sum as it is (peers 4000000000); peers is never below 0"
 reason = "No torrent has fewer than no seeders, and a negative sum is an overflow in Prowlarr's addition, not a value; as BTN, HDBits, BeyondHD and FileList. Real counts this large do not occur."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seeders-neg`, attr:peers of `peers-sum`, the rest equal); dredgr-native torrentday::tests"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seeders-neg`, attr:peers of `peers-sum`, the rest equal)"
 
 [[difference]]
 what = "nebulance-out-of-range: a Nebulance torrent whose seeders or snatches are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
@@ -1038,7 +1038,7 @@ prowlarr = "writes the negative count as it is (seeders -3 with peers 1, grabs -
 dredgr = "writes a count below 0 as 0 and the sum as it is (peers 2147483665); peers is never below 0"
 reason = "No torrent has fewer than no seeders, completions or files, and a negative sum is an overflow in Prowlarr's addition, not a value; as Nebulance, TorrentDay and the others. Real counts this large do not occur."
 jackett = "writes them as Prowlarr (verify/golden/jackett-0.25.103/native/mteamtp.json: `seeders-neg`, `times-neg`, `leechers-sum`)"
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seeders-neg`, attr:grabs of `times-neg`, attr:files of `files-neg`, attr:peers of `leechers-sum`, the rest equal); xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native mteamtp::tests"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seeders-neg`, attr:grabs of `times-neg`, attr:files of `files-neg`, attr:peers of `leechers-sum`, the rest equal); xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett"
 
 [[difference]]
 what = "greatposterwall-out-of-range: a GreatPosterWall torrent whose seeders, snatches or file count are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
@@ -1073,28 +1073,28 @@ what = "redacted-out-of-range: a Redacted torrent whose seeders, snatches or fil
 prowlarr = "writes the negative count as it is (seeders -3 with peers 1) and the sum cast to a signed 32-bit number (peers -2147483631 for 25 and 2147483640; verify/golden/.../native/redacted.json: `seed-neg`, `leech-sum`)"
 dredgr = "writes a count below 0 as 0 and the sum as it is (peers 2147483665); peers is never below 0"
 reason = "No torrent has fewer than no seeders, snatches or files, and a negative sum is an overflow in Prowlarr's addition, not a value; as GreatPosterWall, M-Team - TP and the others."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seed-neg`, attr:peers of `leech-sum`, the rest equal); dredgr-native redacted::tests"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seed-neg`, attr:peers of `leech-sum`, the rest equal)"
 
 [[difference]]
 what = "redacted-token-retry: a Redacted grab with freeleech tokens \"preferred\" whose file the site refuses with a page saying no token can be spent (\"You do not have any freeleech tokens left.\" and Prowlarr's three other messages)"
 prowlarr = "fails the grab (500) and backs the indexer off: its file request rejects the page as no torrent before its own check, meant to ask again without `usetoken`, runs (`Redacted.Download`; verify/golden/.../native/redacted.json: `token-none-left`, `token-cannot`)"
 dredgr = "asks for the file once more without `usetoken` and hands it out, as Prowlarr's code means to; with tokens \"required\", or a page with none of the four messages (`token-other-page`), the grab fails as Prowlarr's"
 reason = "\"Preferred\" is the user asking for a token if possible and the file anyway; failing the grab and the indexer gives them nothing. As greatposterwall-token-retry."
-compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 200; the rest of the group follows Prowlarr's back-off and is left uncompared); dredgr-native redacted::tests"
+compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 200; the rest of the group follows Prowlarr's back-off and is left uncompared)"
 
 [[difference]]
 what = "orpheus-out-of-range: an Orpheus torrent whose seeders, snatches or file count are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
 prowlarr = "writes the negative count as it is (seeders -3 with peers 1) and the sum cast to a signed 32-bit number (peers -2147483631 for 25 and 2147483640; verify/golden/.../native/orpheus.json: `seed-neg`, `leech-sum`)"
 dredgr = "writes a count below 0 as 0 and the sum as it is (peers 2147483665); peers is never below 0"
 reason = "No torrent has fewer than no seeders, snatches or files, and a negative sum is an overflow in Prowlarr's addition, not a value; as redacted-out-of-range (one reader)."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seed-neg`, attr:peers of `leech-sum`, the rest equal); dredgr-native redacted::tests"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seed-neg`, attr:peers of `leech-sum`, the rest equal)"
 
 [[difference]]
 what = "orpheus-token-retry: an Orpheus grab with freeleech tokens \"preferred\" whose file the site refuses with a page saying no token can be spent (\"You do not have any freeleech tokens left.\" and Prowlarr's three other messages)"
 prowlarr = "fails the grab (500) and backs the indexer off: its file request rejects the page as no torrent before its own check, meant to ask again without `usetoken`, runs (`Orpheus.Download`; verify/golden/.../native/orpheus.json: `token-none-left`, `token-cannot`)"
 dredgr = "asks for the file once more without `usetoken` and hands it out, as Prowlarr's code means to; with tokens \"required\", or a page with none of the four messages (`token-other-page`), the grab fails as Prowlarr's"
 reason = "\"Preferred\" is the user asking for a token if possible and the file anyway; failing the grab and the indexer gives them nothing. As redacted-token-retry (one reader)."
-compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 200; the rest of the group follows Prowlarr's back-off and is left uncompared); dredgr-native redacted::tests"
+compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 200; the rest of the group follows Prowlarr's back-off and is left uncompared)"
 
 [[difference]]
 what = "orpheus-group-time: an Orpheus group of another category than music whose `groupTime` is not seconds (the site's own form) but a date naming its zone (`2026-11-10T12:34:56Z`, `... +05:00`), `Yesterday 12:00`, or a relative time (`yesterday`, `2 hours ago`, `1 hour ago`, `now`)"
@@ -1172,7 +1172,7 @@ prowlarr = "fails the grab (500) and backs the indexer off: its file request fol
 dredgr = "hands the magnet link to the app (301), as for every other tracker's grab that redirects to one (Prowlarr's too: PassThePopcorn `grab-magnet`); no back-off"
 reason = "The site gave the release; failing the grab and the indexer for it gives the user nothing and keeps every other search away for the back-off."
 jackett = "hands the magnet link out, as dredgr (verify/golden/jackett-0.25.103/native/mteamtp.json: `file-magnet`)"
-compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 301; the rest of the group follows Prowlarr's back-off and is left uncompared); xtask compare_jackett::replay (DIFFERENT): jackett_agrees_with_prowlarr_where_both_record; dredgr-native mteamtp::tests"
+compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 301; the rest of the group follows Prowlarr's back-off and is left uncompared); xtask compare_jackett::replay (DIFFERENT): jackett_agrees_with_prowlarr_where_both_record"
 
 [[difference]]
 what = "animebytes-out-of-range: an AnimeBytes torrent whose seeders are below 0, whose seeders and leechers add up beyond 2,147,483,647, or whose size makes a seed time beyond 2,147,483,647 seconds"
@@ -2125,42 +2125,42 @@ what = "mejortorrent-season: a MejorTorrent TV search for a season without an ep
 jackett = "asks the site the term with `S01` added, and keeps only rows whose title holds the word `s01`, which the site's titles (`The Mandalorian - 1ª Temporada`) never do: no releases (verify/golden/jackett-0.25.103/native/mejortorrent.json: `modes`)"
 dredgr = "asks the site the term alone and keeps the episodes of the season asked, read from each series' page (`1x02` is season 1); a movie or music is not a season's"
 reason = "Sonarr searches a whole season this way; the site holds it under the series' title, so the season is a filter on its episodes, not a word to search."
-compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native mejortorrent::tests"
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett"
 
 [[difference]]
 what = "mejortorrent-episode-range: a MejorTorrent TV search for an episode the site publishes in a range (`modes`: `tv-ep-range`, episode 4 of `1x03 al 1x04`)"
 jackett = "keeps an episode only when its title holds `S01E04` as text, so `S01E03-E04` is missed (verify/golden/jackett-0.25.103/native/mejortorrent.json: `modes`)"
 dredgr = "keeps every episode whose range holds the one asked: `S01E03-E04` for episode 4"
 reason = "The release holds the episode asked; Sonarr reads `S01E03-E04` as both episodes and takes it."
-compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native mejortorrent::tests"
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett"
 
 [[difference]]
 what = "mejortorrent-made-up: the size, seeders and peers of a MejorTorrent release (every search)"
 jackett = "writes 1 seeder and 2 peers for every release and a size guessed from the kind and quality (512 MiB an episode, 1 GiB in 720p, 1.5 GiB a movie, 7 GiB MicroHD, 16 GiB BluRay, 50 GiB 2160p, 100 MiB music), none of which the site shows (verify/golden/jackett-0.25.103/native/mejortorrent.json)"
 dredgr = "writes no seeders or peers, and the size as unknown (0)"
 reason = "A made-up number is not read from the site. The apps skip their size limits for a release of unknown size (Sonarr's `AcceptableSizeSpecification`: \"Release has unknown size, skipping size check\") and their minimum seeders for one without a count, where Jackett's guesses reject or accept releases by numbers the site never gave."
-compared = "xtask compare_jackett::replay (MADE_UP): every_group_answers_as_jackett; dredgr-native mejortorrent::tests"
+compared = "xtask compare_jackett::replay (MADE_UP): every_group_answers_as_jackett"
 
 [[difference]]
 what = "mejortorrent-music-grab: grabbing a MejorTorrent music release, whose download link is its page (`music-grab`)"
 jackett = "fetches the page and fails the grab: it is not a torrent (verify/golden/jackett-0.25.103/native/mejortorrent.json: `music-grab`)"
 dredgr = "reads the page for its download link (`.ml-2`, as a movie's page has it) and answers that torrent"
 reason = "The user asked for the album's torrent; the page links to it. Assumed: a music page holds its link as a movie's does (the mock is written so; nothing was read from the site)."
-compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native mejortorrent::tests"
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett"
 
 [[difference]]
 what = "mejortorrent-tv-parent: a MejorTorrent search in TV (5000), the parent of the series' TV/SD and TV/HD (`cats`: `tv`)"
 jackett = "keeps a row only when the categories asked hold its own category itself, so TV finds no series (verify/golden/jackett-0.25.103/native/mejortorrent.json: `cats`)"
 dredgr = "keeps a release whose category is the one asked or a child of it, as for every other indexer"
 reason = "Sonarr asks for TV and its children; a parent category stands for all of them in Torznab."
-compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native mejortorrent::tests"
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett"
 
 [[difference]]
 what = "mejortorrent-title-spaces: a MejorTorrent episode written with a dash after it (`episode-text`: `3x01 -`)"
 jackett = "names it `The Mandalorian S03E01  SPANISH HDTV 720p`, two spaces (verify/golden/jackett-0.25.103/native/mejortorrent.json: `episode-text`)"
 dredgr = "names it with one space: `The Mandalorian S03E01 SPANISH HDTV 720p`"
 reason = "The second space is a leftover of the dash, not part of the name."
-compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native mejortorrent::tests"
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett"
 
 [[difference]]
 what = "dontorrent-season: a DonTorrent TV search for a season or an episode (`modes`: `tv-ep`, `tv-ep-range`, `tv-ep-pair`, `tv-ep-only`), and a series or documentary whose title states no season (`titles`: `Cosmos`, episode `1x01`)"
