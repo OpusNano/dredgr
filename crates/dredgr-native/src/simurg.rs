@@ -599,93 +599,24 @@ impl GrabRun<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use dredgr_engine::search::SearchType;
 
-    fn simurg(tokens: bool) -> Simurg {
-        Simurg::new("https://simurg.test/".into(), |k| match k {
-            "apikey" => " key-1 ",
-            "useFreeleechToken" if tokens => "true",
-            _ => "",
-        })
-        .unwrap()
-    }
-
-    fn clock() -> Clock<'static> {
-        Clock { now: Timestamp(1_800_000_000), zone: &UTC }
-    }
-
-    fn query(q: Option<&str>, cats: &[u32]) -> Query {
-        Query { kind: SearchType::Search, q: q.map(str::to_string), categories: cats.to_vec(), ..Query::default() }
-    }
-
+    /// What the replays do not send: a torrent whose id is a text or missing, a row without a
+    /// time of its own or its group's in a category no name or format tells, a cover link without
+    /// the site, and a request off the site.
     #[test]
-    fn asks_the_term_and_categories() {
-        let t = simurg(false);
-        assert_eq!(
-            t.search_url(&query(Some("Dune.Messiah: 1969!"), &[7000])).unwrap(),
-            "https://simurg.test/ajax.php?action=browse&order_by=time&order_way=desc&searchstr=Dune%20Messiah+1969&filter_cat[3]=1&filter_cat[7]=1&filter_cat[8]=1"
-        );
-        assert_eq!(
-            t.search_url(&query(None, &[])).unwrap(),
-            "https://simurg.test/ajax.php?action=browse&order_by=time&order_way=desc"
-        );
-        assert_eq!(t.search_url(&query(Some("x"), &[2000])), None, "a category the site lacks asks nothing");
-        let req = t.request(&t.search_url(&query(None, &[])).unwrap(), true);
-        assert!(req.headers.contains(&("Authorization".into(), "token key-1".into())));
-        assert!(!t.request("https://elsewhere.test/a", false).headers.iter().any(|(k, _)| k == "Authorization"));
-    }
-
-    #[test]
-    fn reads_groups_and_flat_rows() {
-        let body = serde_json::json!({"status": "success", "response": {"results": [
-            {"groupId": 1, "groupName": "Dune &amp; More", "artist": "Frank Herbert", "groupYear": 1965, "groupTime": "1700000000", "cover": "static/c.jpg", "tags": ["sf"], "category": "Audiobooks",
-             "torrents": [
-                {"torrentId": 11, "format": "EPUB", "encoding": "", "media": "", "time": "2026-11-10 12:00:00", "size": 1000, "seeders": 3, "leechers": 1, "fileCount": 1, "snatches": 9, "isFreeleech": true, "canUseToken": true, "category": "E-Books"},
-                {"torrentId": 12, "format": "M4B", "time": "2026-11-11 12:00:00", "size": "2000", "seeders": 1, "leechers": 0, "fileCount": 2, "snatches": 1, "canUseToken": true},
-                {"torrentId": 13, "format": "TXT", "size": 5, "seeders": -1, "leechers": 0},
-                {"torrentId": "x", "size": 5, "seeders": 0, "leechers": 0}
-             ]},
-            {"groupId": 2, "groupName": "A Magazine", "torrentId": 21, "groupTime": "1600000000", "size": 10, "seeders": 0, "leechers": 0, "format": "PDF", "category": "Magazines", "isNeutralLeech": true}
-        ]}});
-        let out = read(&simurg(true), body.to_string().as_bytes(), &[], false, &clock()).unwrap();
+    fn cases_the_replays_miss() {
+        let t = Simurg::new("https://simurg.test/".into(), |k| if k == "apikey" { "key-1" } else { "" }).unwrap();
+        let clock = Clock { now: Timestamp(1_800_000_000), zone: &UTC };
+        let body = serde_json::json!({"status": "success", "response": {"results": [{"groupName": "Odd", "cover": "static/c.jpg", "torrents": [
+            {"torrentId": "x", "size": 5, "seeders": 0, "leechers": 0},
+            {"size": 5, "seeders": 0, "leechers": 0},
+            {"torrentId": 1, "size": 1, "seeders": 0, "leechers": 0, "format": "TXT", "category": "Podcasts"}
+        ]}]}});
+        let out = read(&t, body.to_string().as_bytes(), &[], false, &clock).unwrap();
         let rs: Vec<Release> = out.releases.iter().map(|r| r.to_owned()).collect();
-        let titles: Vec<&str> = rs.iter().map(|r| r.title.as_str()).collect();
-        assert_eq!(
-            titles,
-            [
-                "Frank Herbert - Dune & More [1965] M4B",
-                "Frank Herbert - Dune & More [1965] EPUB",
-                "Frank Herbert - Dune & More [1965] TXT",
-                "A Magazine PDF"
-            ],
-            "newest first; the group's time for a torrent without one; the unreadable one left out"
-        );
-        assert_eq!(rs[1].categories, [7020, custom_id("3")]);
-        assert_eq!(rs[0].categories, [3030, custom_id("4")], "the group's category where the torrent names none");
-        assert_eq!(rs[3].categories, [7010, custom_id("8")]);
-        assert_eq!(rs[0].download.as_deref(), Some("https://simurg.test/ajax.php?action=download&usetoken=1&id=12"));
-        assert_eq!(
-            rs[1].download.as_deref(),
-            Some("https://simurg.test/ajax.php?action=download&id=11"),
-            "free already: no token spent"
-        );
-        assert_eq!(rs[1].details.as_deref(), Some("https://simurg.test/torrents.php?torrentid=11"));
-        assert_eq!(rs[1].poster.as_deref(), Some("https://simurg.test/static/c.jpg"));
-        assert_eq!(
-            (rs[1].download_volume_factor, rs[3].upload_volume_factor, rs[2].seeders),
-            (Some(0.0), Some(0.0), Some(0))
-        );
-        assert_eq!(rs[0].size, Some(2000));
-        assert!(out.unread.is_some());
-    }
-
-    #[test]
-    fn unknown_kinds_are_books_and_refusals_fail() {
-        let body = serde_json::json!({"status": "success", "response": {"results": [{"groupName": "Odd", "torrentId": 1, "size": 1, "seeders": 0, "leechers": 0, "format": "TXT", "category": "Podcasts"}]}});
-        let out = read(&simurg(false), body.to_string().as_bytes(), &[], false, &clock()).unwrap();
-        assert_eq!(out.releases.iter().next().unwrap().to_owned().categories, [BOOKS]);
-        let refused = read(&simurg(false), br#"{"status":"failure","error":"bad credentials"}"#, &[], false, &clock());
-        assert!(matches!(refused, Err(SearchError::Response(ref m)) if m.contains("bad credentials")), "{refused:?}");
-        assert!(read(&simurg(false), br#"{"status":"success","response":{}}"#, &[], false, &clock()).is_err());
+        assert_eq!((rs.len(), out.unread.map(|u| u.rows)), (1, Some(2)));
+        assert_eq!(rs[0].categories, [BOOKS]);
+        assert_eq!(rs[0].poster.as_deref(), Some("https://simurg.test/static/c.jpg"));
+        assert!(!t.request("https://elsewhere.test/a", false).headers.iter().any(|(k, _)| k == "Authorization"));
     }
 }

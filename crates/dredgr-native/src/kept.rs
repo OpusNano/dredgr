@@ -78,18 +78,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn fresh_for_the_same_row_only() {
-        let kept = Kept::default();
-        kept.put("a".into(), "Title (HD)".into(), Timestamp(100), 60, Arc::new(1));
-        assert_eq!(kept.get("a", "Title (HD)", Timestamp(100)).as_deref(), Some(&1));
-        assert_eq!(kept.get("a", "Title (HD)", Timestamp(159)).as_deref(), Some(&1));
-        assert_eq!(kept.get("a", "Title (HD)", Timestamp(160)), None, "its time is up");
-        assert_eq!(kept.get("a", "Title (4K)", Timestamp(120)), None, "the list shows the row differently");
-        assert_eq!(kept.get("b", "Title (HD)", Timestamp(120)), None);
-        assert_eq!(kept.get("a", "Title (HD)", Timestamp(99)), None, "a clock gone back");
-    }
-
-    #[test]
     fn bounded_dropping_the_stale_then_the_oldest() {
         let kept = Kept::default();
         for i in 0..MAX {

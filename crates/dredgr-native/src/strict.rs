@@ -553,76 +553,17 @@ impl<'de> serde::Deserialize<'de> for Texts {
 mod tests {
     use super::*;
 
-    fn value(json: &str) -> Strict {
-        serde_json::from_str(json).expect("JSON")
-    }
-
-    #[test]
-    fn numbers_are_read_from_text() {
-        assert_eq!(value(r#""50""#).int64::<serde_json::Error>("n").ok(), Some(50));
-        assert_eq!(value(r#""-7""#).int32::<serde_json::Error>("n").ok(), Some(-7));
-        assert_eq!(value(r#""1234""#).double::<serde_json::Error>("n").ok(), Some(1234.0));
-        assert_eq!(value(r#""2.5""#).double::<serde_json::Error>("n").ok(), Some(2.5));
-        for no in [r#""2.5""#, r#"" 41""#, r#""""#, r#""500 MB""#, r#""3000000000""#, "null"] {
-            assert!(value(no).int32::<serde_json::Error>("n").is_err(), "{no}");
-        }
-        assert!(value(r#""NaN""#).double::<serde_json::Error>("n").is_ok_and(f64::is_nan));
-        assert_eq!(value(r#""-Infinity""#).double::<serde_json::Error>("n").ok(), Some(f64::NEG_INFINITY));
-        assert_eq!(value(r#""+0.5""#).double::<serde_json::Error>("n").ok(), Some(0.5));
-        for no in [r#""nan""#, r#""inf""#, r#""+Infinity""#, r#"" 1""#, r#""""#] {
-            assert!(value(no).double::<serde_json::Error>("n").is_err(), "{no}");
-        }
-        assert!(value(r#""1""#).boolean::<serde_json::Error>("b").is_err());
-        assert!(
-            value(r#""x""#).text::<serde_json::Error>("t").is_ok()
-                && value("5").text::<serde_json::Error>("t").is_err()
-        );
-    }
-
-    #[test]
-    fn newtonsoft_skips_a_byte_order_mark() {
-        assert_eq!(
-            from_slice_newtonsoft::<serde_json::Value>(b"\xEF\xBB\xBF{\"a\":1}", "application/json").ok(),
-            Some(serde_json::json!({"a": 1}))
-        );
-        assert!(from_slice_trailing::<serde_json::Value>(b"\xEF\xBB\xBF{\"a\":1}").is_err());
-    }
-
-    #[test]
-    fn newtonsoft_decodes_by_the_charset() {
-        let read = |body: &[u8], ct: &str| from_slice_newtonsoft::<serde_json::Value>(body, ct).ok();
-        assert_eq!(
-            read(b"{\"t\":\"Caf\xE9\"}", "application/json; charset=ISO-8859-1"),
-            Some(serde_json::json!({"t": "Caf\u{e9}"}))
-        );
-        assert_eq!(
-            read(b"{\"t\":\"Caf\xE9\"}", "application/json; charset=\"windows-1251\""),
-            Some(serde_json::json!({"t": "Caf\u{439}"}))
-        );
-        assert_eq!(read(b"{\"t\":\"Caf\xE9\"}", "application/json"), Some(serde_json::json!({"t": "Caf\u{fffd}"})));
-        assert_eq!(
-            read(b"{\"t\":\"Caf\xE9\"}", "application/json; charset=x-none"),
-            Some(serde_json::json!({"t": "Caf\u{fffd}"}))
-        );
-        assert_eq!(
-            read("{\"t\":\"Caf\u{e9}\"}".as_bytes(), "application/json; charset=utf-8"),
-            Some(serde_json::json!({"t": "Caf\u{e9}"}))
-        );
-    }
-
+    /// What the replays do not send: comments, one left open at the end.
     #[test]
     fn comments_outside_strings_are_dropped() {
-        let rows: [(&[u8], Option<&[u8]>); 7] = [
-            (br#"{"a":1}"#, None),
-            (br#"{"a":"x//y /* z */"}"#, None),
-            (br#"{"a":"q\"//"}"#, None),
-            (b"{/*c*/\"a\":1}", Some(b"{ \"a\":1}")),
-            (b"{\"a\":1}// tail\n", Some(b"{\"a\":1} \n")),
-            (b"{\"a\":1}// open", Some(b"{\"a\":1} ")),
-            (b"{\"a\":1}/* open", Some(b"{\"a\":1} ")),
+        let rows: [(&[u8], &[u8]); 4] = [
+            (b"{/*c*/\"a\":1}", b"{ \"a\":1}"),
+            (b"{\"a\":1}// tail\n", b"{\"a\":1} \n"),
+            (b"{\"a\":1}// open", b"{\"a\":1} "),
+            (b"{\"a\":1}/* open", b"{\"a\":1} "),
         ];
         for (body, want) in rows {
-            assert_eq!(without_comments(body).as_deref(), want, "{}", String::from_utf8_lossy(body));
+            assert_eq!(without_comments(body).as_deref(), Some(want), "{}", String::from_utf8_lossy(body));
         }
     }
 }

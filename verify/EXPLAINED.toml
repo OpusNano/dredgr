@@ -68,7 +68,7 @@ what = "json-type-case: an M-Team - TP, Knaben, AnimeBytes, AvistaZ (and its fam
 prowlarr = "fails the search: it looks for `application/json` in lower case (verify/golden/.../native/mteamtp.json: `type-upper`; knaben.json, animebytes.json, avistaz.json and beyondhd.json: `json-upper`: 429)"
 dredgr = "reads the answer as JSON, as Jackett does for M-Team and Knaben (verify/golden/jackett-0.25.103/native/mteamtp.json: `type-upper`, knaben.json: `json-upper`); BeyondHD's check for an HTML answer is without case too"
 reason = "Media types are not case-sensitive (RFC 9110 8.3.1); the answer is the site's JSON. As MyAnonamouse (`myanonamouse-json-type`)."
-compared = "xtask compare_native::replay (DIFFERENT_STATUS: mteamtp `type-upper`, knaben, animebytes, avistaz and beyondhd `json-upper`); xtask compare_jackett::replay (DIFFERENT: the M-Team and Knaben cases, Prowlarr's alone); dredgr-native tests::json_is_named_in_any_case, avistaz::tests::a_search_answer_typed_json_in_any_case_is_read, beyondhd's type test"
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: mteamtp `type-upper`, knaben, animebytes, avistaz and beyondhd `json-upper`); xtask compare_jackett::replay (DIFFERENT: the M-Team and Knaben cases, Prowlarr's alone); dredgr-native avistaz::tests::a_search_answer_typed_json_in_any_case_is_read, beyondhd's type test"
 
 [[difference]]
 what = "headphones-plus-term: a `+` in a Headphones VIP search's term (`AC+DC`)"
@@ -1179,7 +1179,7 @@ what = "animebytes-out-of-range: an AnimeBytes torrent whose seeders are below 0
 prowlarr = "writes the negative count as it is (seeders -3 with peers 1), the sum cast to a signed 32-bit number (peers -2147483631 for 25 and 2147483640) and the seed time cast likewise (minimumseedtime 550657840 for a size of 9000000000000000 bytes; verify/golden/.../native/animebytes.json: `seeders-neg`, `leechers-sum`, `size-big`)"
 dredgr = "writes a count below 0 as 0, the sum as it is (peers 2147483665) and the seed time as the tracker's rule gives it (72 hours and 5 more per whole GiB: 150874257337200)"
 reason = "No torrent has fewer than no seeders, and a negative or wrapped number is an overflow in Prowlarr's arithmetic, not a value; as TorrentDay, FileList and the others. Real values this large do not occur."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seeders-neg`, attr:peers of `leechers-sum`, attr:minimumseedtime of `size-big`, the rest equal); dredgr-native animebytes::tests"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seeders-neg`, attr:peers of `leechers-sum`, attr:minimumseedtime of `size-big`, the rest equal)"
 
 [[difference]]
 what = "native-legacy-address-kept: a native tracker added through the API at exactly one of its legacy addresses (FileList at `https://filelist.ro/`, BTN at `http://api.broadcasthe.net/`, HDBits at `https://hdbits.org`)"
@@ -2013,7 +2013,7 @@ what = "simurg-token-free: a Simurg grab with \"Use Freeleech Tokens when Availa
 jackett = "asks for the file with `usetoken=1` for every torrent: its link is built before the free flags are read and it never reads `canUseToken` (verify/golden/jackett-0.25.103/native/simurg.json: `tokens`)"
 dredgr = "asks with `usetoken=1` only for a torrent that can use a token and is not free; with none left the file is asked again without it, as Jackett"
 reason = "A token spent on a free torrent is lost to the user for nothing, and one asked where the site says none can be used is a refusal waiting to happen."
-compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native simurg::tests"
+compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett"
 
 [[difference]]
 what = "simurg-key-length: adding a Simurg indexer with an API key that is not 116 characters long (`add-short-key`: 40, a key the site takes)"

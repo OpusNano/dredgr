@@ -1942,60 +1942,15 @@ pub(crate) fn names_type(content_type: &str, media: &str) -> bool {
 mod tests {
     use super::*;
 
+    /// What the replays do not reach: an unknown tracker or setting, an error other than a row's
+    /// while rows are counted, and the trackers whose session is a cookie.
     #[test]
-    fn an_unknown_tracker_or_setting_is_refused() {
+    fn cases_the_replays_miss() {
         assert!(Native::new("nope", "https://x.test/", &[]).is_err_and(|e| e.starts_with("no native tracker nope")));
         let setting = [("nope".to_string(), "1".to_string())];
         assert!(Native::new("nebulance", "https://x.test/", &setting).is_err_and(|e| e.ends_with(": no setting nope")));
-    }
-
-    #[test]
-    fn json_is_named_in_any_case() {
-        for ct in
-            ["application/json", "Application/JSON", "application/json; charset=utf-8", "text/plain, APPLICATION/JSON"]
-        {
-            assert!(names_json(ct), "{ct}");
-        }
-        for ct in [
-            "",
-            "text/plain",
-            "application/problem+json",
-            "text/html; charset=utf-8",
-            "application/jso",
-            "application/xml",
-        ] {
-            assert!(!names_json(ct), "{ct}");
-        }
-        assert!(names_type("Text/HTML; charset=utf-8", "text/html") && !names_type("text/plain", "text/html"));
-    }
-
-    /// A torrent that cannot be read is left out and counted; none read fails with the first one's
-    /// error as it was; other errors are the search's.
-    #[test]
-    fn torrents_that_cannot_be_read_are_left_out() {
-        let bad = |why: &str| Err::<u32, _>(SearchError::Row(why.into()));
-        let mut rows = Rows::default();
-        assert_eq!(rows.count(Ok(7)).expect("read"), Some(7));
-        assert_eq!(rows.count(bad("a torrent without its date")).expect("left out"), None);
-        assert_eq!(rows.count(Ok(8)).expect("read"), Some(8));
-        assert_eq!(rows.count(bad("second")).expect("left out"), None);
-        assert_eq!(
-            rows.finish().expect("some read"),
-            Some(Unread { rows: 2, first: "row 1: a torrent without its date".into() })
-        );
-
-        let mut rows = Rows::default();
-        rows.count(bad("first")).expect("left out");
-        rows.count(bad("second")).expect("left out");
-        assert!(matches!(rows.end(Releases::default()), Err(SearchError::Row(m)) if m == "first"));
-
         let mut rows = Rows::default();
         assert!(matches!(rows.count(Err::<u32, _>(SearchError::Response("no".into()))), Err(SearchError::Response(_))));
-        assert_eq!(Rows::default().end(Releases::default()).expect("nothing to read"), Outcome::default());
-    }
-
-    #[test]
-    fn cookie_sessions_are_named() {
         assert!(
             ["alpharatio", "immortalseed", "pretome", "uniotaku", "brokenstones", "desigaane"]
                 .into_iter()
