@@ -1305,7 +1305,7 @@ what = "torrentrss-sizes: sizes in a Torrent RSS Feed's description written in T
 prowlarr = "reads them as 0 (`2.5 TB`, `Size: 1.2345 GB`; verify/golden/prowlarr-3.1.0.5799/native/torrentrss.json: `size-formats`), so a feed of such items is refused as without sizes unless Allow Zero Size"
 dredgr = "reads them (`2.5 TB` is 2748779069440 bytes, 1024 powers as Prowlarr's K, M and G)"
 reason = "A size the feed states is the release's size; 0 makes the apps reject or misjudge it."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS `size-formats`); dredgr-native torrentrss::tests::sizes_are_read_as_prowlarrs"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS `size-formats`); verify/feeds"
 
 [[difference]]
 what = "torrentrss-counts: seeders and peers in a Torrent RSS Feed's description"

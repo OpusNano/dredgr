@@ -953,348 +953,64 @@ mod tests {
 
     const BASE: &str = "https://www.1tamilmv.test/";
 
-    fn tmv(strip: bool, filter: bool) -> TamilMv {
-        TamilMv::new(BASE.into(), |k| match k {
-            "stripPrefix" if !strip => "false",
-            "filterSamples" if !filter => "false",
-            _ => "",
-        })
-    }
-
-    fn clock() -> Clock<'static> {
-        Clock { now: Timestamp(1_800_000_000), zone: &UTC }
-    }
-
-    fn query(kind: SearchType, q: Option<&str>, season: Option<&str>, ep: Option<&str>) -> Query {
-        Query {
-            kind,
-            q: q.map(str::to_string),
-            season: season.map(str::to_string),
-            ep: ep.map(str::to_string),
-            ..Query::default()
+    #[test]
+    fn readers_the_replays_miss() {
+        let t = TamilMv::new(BASE.into(), |_| "");
+        for (season, ep, want) in [
+            ("2", "", "Suzhal S02"),
+            ("2", "3", "Suzhal S02E03"),
+            ("2", "3A", "Suzhal S02E3A"),
+            ("2024", "03/05", "Suzhal 2024.03.05"),
+            ("2024", "02/30", "Suzhal S2024E02/30"),
+        ] {
+            let q = Query {
+                kind: SearchType::Tv,
+                q: Some("Suzhal".into()),
+                season: Some(season.into()),
+                ep: Some(ep.into()).filter(|e: &String| !e.is_empty()),
+                ..Query::default()
+            };
+            assert_eq!(t.term(&q), want, "{season} {ep}");
         }
-    }
-
-    fn answer(status: u16, body: &str) -> Response {
-        Response { status, headers: Vec::new(), body: body.as_bytes().to_vec() }
-    }
-
-    /// A topic page: its date, then `post` as the first post's content.
-    fn topic_page(date: &str, post: &str) -> String {
-        format!(
-            "<html><body><nav class=\"ipsBreadcrumb\"><a href=\"{BASE}index.php?/forums/forum/11-tamil-new-movies/\">Tamil New Movies</a></nav><article><time datetime=\"{date}\">x</time><div class=\"cPost_contentWrap\"><div data-role=\"commentContent\">{post}</div></div></article></body></html>"
-        )
-    }
-
-    fn attachment(id: u32, name: &str) -> String {
-        format!(
-            "<a class=\"ipsAttachLink\" data-fileext=\"torrent\" href=\"{BASE}applications/core/interface/file/attachment.php?id={id}\">{name}</a>"
-        )
-    }
-
-    /// Run a search, answering each request with `answer`; the requests in the order they were
-    /// handed out, each batch (a step and what goes along with it) as one list.
-    fn run(
-        t: &TamilMv,
-        q: &Query,
-        mut respond: impl FnMut(&str) -> Response,
-    ) -> (Vec<Vec<String>>, Result<Outcome, SearchError>) {
-        let mut batches = Vec::new();
-        let mut r = t.search(q, clock());
-        loop {
-            match r.step() {
-                Step::Request(req) => {
-                    let more = r.alongside();
-                    let all: Vec<Request> = std::iter::once(req).chain(more).collect();
-                    batches.push(all.iter().map(|q| q.url.clone()).collect());
-                    for q in &all {
-                        r.feed(respond(&q.url));
-                    }
-                }
-                Step::Done(d) => return (batches, d),
-            }
-        }
-    }
-
-    fn titles(o: &Outcome) -> Vec<String> {
-        o.releases.iter().map(|r| r.title().to_string()).collect()
-    }
-
-    #[test]
-    fn the_term_and_its_episode() {
-        let t = tmv(true, true);
-        let term = |q: Option<&str>, s: Option<&str>, e: Option<&str>| t.term(&query(SearchType::Tv, q, s, e));
-        assert_eq!(term(Some("Vidaamuyarchi"), None, None), "Vidaamuyarchi");
-        assert_eq!(term(Some("Suzhal: The Vortex"), Some("2"), None), "Suzhal The Vortex S02");
-        assert_eq!(term(Some("Suzhal"), Some("2"), Some("3")), "Suzhal S02E03");
-        assert_eq!(term(Some("Suzhal"), Some("2"), Some("3A")), "Suzhal S02E3A");
-        assert_eq!(term(Some("Bigg Boss"), Some("2024"), Some("03/05")), "Bigg Boss 2024.03.05");
-        assert_eq!(
-            term(Some("Bigg Boss"), Some("2024"), Some("02/30")),
-            "Bigg Boss S2024E02/30",
-            "February has no 30th"
-        );
-        assert_eq!(term(None, Some("1"), Some("2")), "S01E02");
-        assert_eq!(query_words("Ponniyin Selvan and the S01E02 - a 2"), ["ponniyin", "selvan", "s01e02"]);
-    }
-
-    #[test]
-    fn asks_the_search_api_and_its_topics_five_at_a_time() {
-        let t = tmv(true, true);
-        let results: Vec<String> = (0..7)
-            .map(|n| {
-                format!(r#"{{"tid": {}, "title": "Movie {n} (2025) Tamil", "starter_role": "Uploader"}}"#, 5000 + n)
-            })
-            .collect();
-        let api = format!(
-            r#"{{"results": [{}, {{"tid": 4999, "title": "No starter", "starter_role": null}}, {{"tid": 0, "title": "No id", "starter_role": "x"}},
-               {{"tid": 4998, "title": "Movie (2025) Official Trailer", "starter_role": "x"}}, {{"tid": 999, "title": "Rules", "starter_role": "x"}},
-               {{"tid": 5000, "title": "Movie 0 (2025) Tamil", "starter_role": "x"}}]}}"#,
-            results.join(",")
-        );
-        let q = query(SearchType::Search, Some("Movie: 2025"), None, None);
-        let (batches, out) = run(&t, &q, |url| {
-            if url.contains("search.php") {
-                return answer(200, &api);
-            }
-            let n = url.split("topic/50").nth(1).and_then(|r| r.get(..2)).unwrap_or("x").to_string();
-            answer(
-                200,
-                &topic_page(
-                    "2025-01-10T10:00:00Z",
-                    &attachment(
-                        100 + n.parse::<u32>().unwrap_or(0),
-                        &format!("www.1TamilMV.test - Movie {n} (2025) Tamil 1080p - 2.5GB.mkv.torrent"),
-                    ),
-                ),
-            )
-        });
-        assert_eq!(batches[0], [format!("{BASE}search/api/search.php?q=Movie%202025&page=1&per_page=100&sort=newest")]);
-        assert_eq!(batches[1].len(), IN_FLIGHT);
-        assert_eq!(batches[1][0], format!("{BASE}index.php?/forums/topic/5000-movie-0-2025-tamil/"));
-        assert_eq!(batches[2].len(), 2);
-        assert_eq!(batches.len(), 3);
-        let out = out.unwrap();
-        assert_eq!(out.releases.len(), 7);
-        let r = out.releases.first().unwrap().to_owned();
-        assert_eq!(r.title, "Movie 00 (2025) Tamil 1080p - 2.5GB.mkv");
-        assert_eq!(r.size, Some(2_684_354_560));
-        assert_eq!(r.categories, [2000, 2010, 2040]);
-        assert_eq!(r.details.as_deref(), Some(&*format!("{BASE}index.php?/forums/topic/5000-movie-0-2025-tamil/")));
-        assert_eq!(r.published, Timestamp(1_736_503_200));
-        assert_eq!(r.seeders, None);
-    }
-
-    #[test]
-    fn reads_a_topics_attachments() {
-        let post = format!(
-            "<p><strong>Kanguva (2024) Tamil TRUE WEB-DL - 4K SDR - HEVC - (DD+5.1 - 640Kbps &amp; AAC) - 14GB - ESub</strong><br>\
-             {}<br><a href=\"magnet:?xt=urn:btih:ABCDEF0123456789ABCDEF0123456789ABCDEF01&amp;dn=k\">MAGNET</a></p>\
-             <p>{}<br><a href=\"magnet:?xt=urn:btih:1111111111111111111111111111111111111111\">MAGNET</a></p>\
-             <p>{}</p><p>{}</p><p>{}</p>",
-            attachment(1, "Kanguva.2024.mkv.torrent"),
-            attachment(2, "www.1TamilMV.test - Kanguva (2024) Tamil HQ HDRip - 720p - x264 - 1.4GB - ESub.mkv.torrent"),
-            attachment(3, "www.1TamilMV.test - Kanguva (2024) Official Trailer 1080p.mkv.torrent"),
-            attachment(4, "Kanguva (2024) Tamil OST - FLAC - 450MB.torrent"),
-            attachment(5, "Kanguva S01 EP (01-08) Tamil 480p 700MB.torrent"),
-        );
-        let page = topic_page("2024-11-14T05:30:00Z", &post);
-        let t = tmv(true, true);
-        let rs = t.read_topic(&page, "d", &clock());
-        let names: Vec<&str> = rs.iter().map(|r| r.title.as_str()).collect();
-        assert_eq!(
-            names,
-            [
-                "Kanguva (2024) Tamil TRUE WEB-DL - 4K SDR - HEVC - (DD+5.1 - 640Kbps & AAC) - 14GB - ESub.mkv",
-                "Kanguva (2024) Tamil HQ HDRip - 720p - x264 - 1.4GB - ESub.mkv",
-                "Kanguva (2024) Tamil OST - FLAC - 450MB",
-                "Kanguva S01 EP (01-08) Tamil 480p 700MB"
-            ]
-        );
-        assert_eq!(rs[0].size, Some(14 * (1 << 30)), "the heading's size, as the name states none; binary units");
-        assert_eq!(rs[0].categories, [2000, 2010, 2045]);
-        assert_eq!(rs[0].infohash.as_deref(), Some("abcdef0123456789abcdef0123456789abcdef01"));
-        assert_eq!(rs[1].infohash.as_deref(), Some("1111111111111111111111111111111111111111"));
-        assert_eq!(rs[1].categories, [2000, 2010, 2040]);
-        assert_eq!(rs[2].magnet, None, "past the magnets: none (Jackett gives the first)");
-        assert_eq!(rs[2].categories, [3000, 3040]);
-        assert_eq!(rs[3].categories, [5000, 5020, 5030]);
-        assert_eq!(rs[3].size, Some(700 << 20));
-        assert_eq!(
-            rs[1].download.as_deref(),
-            Some(&*format!("{BASE}applications/core/interface/file/attachment.php?id=2"))
-        );
-        let off = tmv(false, false).read_topic(&page, "d", &clock());
-        assert_eq!(off.len(), 5, "settings off: the trailer is kept");
-        assert!(off[1].title.starts_with("www.1TamilMV.test - Kanguva"), "settings off: the prefix stays");
-        let songs = page.replace("11-tamil-new-movies", "16-video-songs");
-        assert!(t.read_topic(&songs, "d", &clock()).is_empty(), "a topic of a songs forum holds no releases");
-    }
-
-    #[test]
-    fn the_home_pages_topics_top_releases_first() {
-        let t = tmv(true, true);
         let link = |id: u32| {
             format!(
                 "<a href=\"/index.php?/forums/topic/{id}-x/#comments\">x</a><a href=\"/index.php?/forums/topic/{id}-x/&amp;do=findComment&amp;comment=9\">y</a>"
             )
         };
         let page = format!(
-            "<div class=\"banger-container\"><div class=\"banger-header\">Recently Added</div>{}{}</div>\
-             <div class=\"banger-container\"><div class=\"banger-header\">Top Releases This Week</div>{}{}<a href=\"/index.php?/forums/topic/900-rules/\">r</a>\
-             <a href=\"/index.php?/forums/topic/7000-watch-kanguva-online/\">w</a></div>",
-            link(2001),
+            "<div class=\"banger-container\"><div class=\"banger-header\">Recently Added</div>{}</div>\
+             <div class=\"banger-container\"><div class=\"banger-header\">Top Releases</div>{}{}</div>",
             link(2002),
             link(3001),
-            link(2001)
+            link(2002)
         );
-        assert_eq!(
-            t.home_topics(&page),
-            [
-                format!("{BASE}index.php?/forums/topic/3001-x/"),
-                format!("{BASE}index.php?/forums/topic/2001-x/"),
-                format!("{BASE}index.php?/forums/topic/2002-x/")
-            ]
-        );
-        let many: String = (0..30).map(|n| link(4000 + n)).collect();
-        assert_eq!(t.home_topics(&format!("<div class=\"ipsDataList\">{many}</div>")).len(), MAX_TOPICS);
-    }
-
-    #[test]
-    fn keeps_the_term_newest_first_and_leaves_failing_topics_out() {
-        let t = tmv(true, true);
-        let home = "<div class=\"banger-container\"><div class=\"banger-header\">RECENTLY ADDED</div>\
-                    <a href=\"/index.php?/forums/topic/2001-a/\">a</a><a href=\"/index.php?/forums/topic/2002-b/\">b</a><a href=\"/index.php?/forums/topic/2003-c/\">c</a></div>";
-        let respond = |url: &str| match url {
-            u if u == BASE => answer(200, home),
-            u if u.contains("2001") => {
-                answer(200, &topic_page("2025-01-01T00:00:00Z", &attachment(1, "Older 1080p 1GB.torrent")))
-            }
-            u if u.contains("2002") => answer(302, ""),
-            u if u.ends_with("2003-c/") => Response {
-                status: 301,
-                headers: vec![("location".into(), "/index.php?/forums/topic/2003-c-moved/".into())],
-                body: Vec::new(),
-            },
-            _ => answer(200, &topic_page("2025-02-01T00:00:00Z", &attachment(3, "Newer 1080p 1GB.torrent"))),
-        };
-        let (batches, out) = run(&t, &query(SearchType::Search, None, None, None), respond);
-        assert_eq!(batches.len(), 3, "the home page, its three topics, the one redirected");
-        let out = out.unwrap();
-        assert_eq!(titles(&out), ["Newer 1080p 1GB", "Older 1080p 1GB"]);
-        assert!(out.unread.is_some());
-        let (_, out) = run(&tmv(true, true), &query(SearchType::Search, None, None, None), |url| {
-            if url == BASE { answer(200, home) } else { answer(500, "") }
-        });
-        assert!(matches!(out, Err(SearchError::Row(_))), "every topic failing (an indexer that kept no topic yet)");
-        let (_, out) = run(&t, &query(SearchType::Search, None, None, None), |_| answer(503, ""));
-        assert_eq!(out.unwrap_err(), SearchError::Status(503), "the home page failing");
-        let (_, out) = run(&t, &query(SearchType::Search, Some("x y"), None, None), |_| answer(200, "<html>"));
-        assert!(matches!(out, Err(SearchError::Response(_))));
-    }
-
-    #[test]
-    fn keeps_topics_between_searches() {
-        let t = tmv(true, true);
-        let home = |slug: &str| {
-            format!(
-                "<div class=\"banger-container\"><div class=\"banger-header\">RECENTLY ADDED</div><a href=\"/index.php?/forums/topic/2001-a/\">a</a><a href=\"/index.php?/forums/topic/2002-{slug}/\">b</a><a href=\"/index.php?/forums/topic/2003-c/\">c</a></div>"
-            )
-        };
-        let at = |now: i64, home: &str| {
-            let mut asked = Vec::new();
-            let q = query(SearchType::Search, None, None, None);
-            let mut r = t.search(&q, Clock { now: Timestamp(now), zone: &UTC });
-            loop {
-                match r.step() {
-                    Step::Request(req) => {
-                        for req in std::iter::once(req).chain(r.alongside()) {
-                            let path = req.url.trim_start_matches(BASE).to_string();
-                            r.feed(match path.as_str() {
-                                "" => answer(200, home),
-                                p if p.contains("2003") => answer(500, ""),
-                                p => answer(
-                                    200,
-                                    &topic_page(
-                                        "2025-01-01T00:00:00Z",
-                                        &attachment(
-                                            if p.contains("2001") { 1 } else { 2 },
-                                            &format!("{p} 1080p 1GB.torrent"),
-                                        ),
-                                    ),
-                                ),
-                            });
-                            asked.push(path);
-                        }
-                    }
-                    Step::Done(d) => return (asked, d.unwrap().releases.len()),
-                }
-            }
-        };
-        let topic = |n: &str| format!("index.php?/forums/topic/{n}/");
-        let start = 1_764_547_200;
-        let (asked, found) = at(start, &home("b"));
-        assert_eq!((asked, found), (vec![String::new(), topic("2001-a"), topic("2002-b"), topic("2003-c")], 2));
-        let (asked, found) = at(start + 900, &home("b"));
-        assert_eq!(
-            (asked, found),
-            (vec![String::new(), topic("2003-c")], 2),
-            "fifteen minutes on, only the topic that failed is asked again"
-        );
-        let (asked, _) = at(start + 1000, &home("b-4k"));
-        assert_eq!(
-            asked,
-            [String::new(), topic("2002-b-4k"), topic("2003-c")],
-            "a topic whose title (and so its address) changed is read at once"
-        );
-        let (asked, _) = at(start + 3600, &home("b-4k"));
-        assert_eq!(
-            asked,
-            [String::new(), topic("2001-a"), topic("2003-c")],
-            "an hour on, every topic read at the start; the one read since is still kept"
-        );
-    }
-
-    #[test]
-    fn a_term_keeps_titles_holding_its_words() {
-        let t = tmv(true, true);
-        let api = r#"{"results": [{"tid": 3001, "title": "Suzhal", "starter_role": "x"}]}"#;
-        let post = format!(
-            "{}{}{}",
-            attachment(1, "Suzhal The Vortex S02E03 Tamil 1080p 1GB.torrent"),
-            attachment(2, "Suzhal The Vortex S02E04 Tamil 1080p 1GB.torrent"),
-            attachment(3, "Suzhal Movie 1080p 1GB.torrent")
-        );
-        let respond = |url: &str| {
-            if url.contains("search.php") {
-                answer(200, api)
-            } else {
-                answer(200, &topic_page("2025-01-01T00:00:00Z", &post))
-            }
-        };
-        let (_, out) = run(&t, &query(SearchType::Tv, Some("Suzhal"), Some("2"), Some("3")), respond);
-        assert_eq!(titles(&out.unwrap()), ["Suzhal The Vortex S02E03 Tamil 1080p 1GB"]);
-        assert_eq!(categories("Suzhal The Vortex S02E03 Tamil 1080p"), [5000, 5020, 5040]);
-        assert_eq!(categories("Suzhal S02 E03 4K"), [5000, 5020, 5045]);
-        let (_, out) = run(
-            &t,
-            &Query { categories: vec![2000], ..query(SearchType::Search, Some("Suzhal"), None, None) },
-            respond,
-        );
-        assert_eq!(titles(&out.unwrap()), ["Suzhal Movie 1080p 1GB"]);
-    }
-
-    #[test]
-    fn slugs_as_invision_writes_them() {
-        assert_eq!(
-            slug("Kanguva (2024) Tamil - [1080p &amp; 720p] - DD+5.1 - 1.4GB"),
-            "kanguva-2024-tamil-1080p-720p-dd51-14gb"
-        );
-        assert_eq!(slug("!!!"), "t");
-        assert_eq!(clean_title("  www.1TamilMV.boo -  Name   1080p.mkv.TORRENT ", true), "Name 1080p.mkv");
-        assert_eq!(size_of("a 1.5 GB"), 1_610_612_736);
-        assert_eq!(size_of("x264.5GB"), 0);
-        assert_eq!(size_of("5GBs"), 0);
+        let topic = |id: u32| format!("{BASE}index.php?/forums/topic/{id}-x/");
+        assert_eq!(t.home_topics(&page), [topic(3001), topic(2002)]);
+        let lists = format!("<div class=\"ipsDataList\">{}{}</div>", link(4001), link(4002));
+        assert_eq!(t.home_topics(&lists), [topic(4001), topic(4002)]);
+        let api = r#"{"results": [{"tid": 5000, "title": "!!!", "starter_role": "x"}, {"tid": 0, "title": "No id", "starter_role": "x"},
+            {"tid": 999, "title": "Rules", "starter_role": "x"}, {"tid": "5000", "title": "!!!", "starter_role": "x"}]}"#;
+        assert_eq!(t.api_topics(api.as_bytes()), Ok(vec![format!("{BASE}index.php?/forums/topic/5000-t/")]));
         assert_eq!(size_of("1.9KB"), 1945);
+    }
+
+    #[test]
+    fn every_topic_failing_fails_the_search() {
+        let t = TamilMv::new(BASE.into(), |_| "");
+        let home = "<div class=\"ipsDataList\"><a href=\"/index.php?/forums/topic/2001-a/\">a</a><a href=\"/index.php?/forums/topic/2002-b/\">b</a></div>";
+        let q = Query::default();
+        let mut run = t.search(&q, Clock { now: Timestamp(1_800_000_000), zone: &UTC });
+        let out = loop {
+            match run.step() {
+                Step::Request(req) => {
+                    for req in std::iter::once(req).chain(run.alongside()) {
+                        let (status, body) = if req.url == BASE { (200, home) } else { (500, "") };
+                        run.feed(Response { status, headers: Vec::new(), body: body.as_bytes().to_vec() });
+                    }
+                }
+                Step::Done(d) => break d,
+            }
+        };
+        assert!(matches!(out, Err(SearchError::Row(_))), "{out:?}");
     }
 }

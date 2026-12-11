@@ -659,38 +659,10 @@ fn torrent(t: &TorrentNetwork, row: &Value, requested: &[u32]) -> Result<Option<
 mod tests {
     use super::*;
     use dredgr_engine::date::{Timestamp, UTC};
-    use dredgr_engine::search::SearchType;
     use serde_json::json;
 
-    const BASE: &str = "https://tn.test/";
-
-    fn tn(freeleech: bool) -> TorrentNetwork {
-        TorrentNetwork::new(BASE.into(), |k| match k {
-            "username" => "user",
-            "password" => "pa\"ss",
-            "freeleech" if freeleech => "true",
-            _ => "",
-        })
-    }
-
-    fn clock() -> Clock<'static> {
-        Clock { now: Timestamp(1_800_000_000), zone: &UTC }
-    }
-
-    fn query(kind: SearchType, q: Option<&str>, cats: &[u32]) -> Query {
-        Query { kind, q: q.map(str::to_string), categories: cats.to_vec(), ..Query::default() }
-    }
-
     fn json(status: u16, body: &serde_json::Value) -> Response {
-        Response {
-            status,
-            headers: vec![("content-type".into(), "application/json".into())],
-            body: body.to_string().into_bytes(),
-        }
-    }
-
-    fn row(id: u64, cat: u32, name: &str, free: u32) -> serde_json::Value {
-        json!([cat, name, id, 1_764_000_000, 0, 1000 + id, 5, 2, 70, ",Action,Drama,", free, 9, 1, "up", 0])
+        Response { status, headers: Vec::new(), body: body.to_string().into_bytes() }
     }
 
     fn logged_in() -> Session {
@@ -700,233 +672,51 @@ mod tests {
         s
     }
 
-    fn request(step: Step) -> Request {
-        match step {
-            Step::Request(r) => r,
-            Step::Done(d) => panic!("done early: {:?}", d.map(|o| o.releases.len())),
-        }
+    fn url(step: Step) -> String {
+        let Step::Request(r) = step else { panic!("done early") };
+        r.url
     }
 
     fn done(step: Step) -> Result<Outcome, SearchError> {
-        match step {
-            Step::Done(d) => d,
-            Step::Request(r) => panic!("asked {} instead of ending", r.url),
-        }
-    }
-
-    fn header<'r>(r: &'r Request, name: &str) -> Option<&'r str> {
-        r.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_str())
+        let Step::Done(d) = step else { panic!("asked instead of ending") };
+        d
     }
 
     #[test]
-    fn asks_the_term_episode_genre_and_categories() {
-        let t = tn(false);
-        let all = "cats=24%2C18%2C17%2C20%2C45%2C19%2C34%2C36%2C22%2C35%2C43%2C48%2C46%2C38%2C39%2C27%2C28%2C2%2C16%2C6%2C7%2C29%2C40%2C41%2C42%2C31%2C10%2C12%2C13%2C14%2C4%2C5%2C1%2C8%2C30%2C44%2C25%2C26%2C32%2C33";
-        assert_eq!(
-            t.search_url(&query(SearchType::Search, None, &[])).unwrap(),
-            format!("{BASE}api/browse?orderC=4&orderD=desc&start=0&length=100&{all}")
-        );
-        let mut q = query(SearchType::Tv, Some(" Some Show! "), &[5070]);
-        q.season = Some("1".into());
-        q.ep = Some("2".into());
-        q.genre = Some("Science Fiction".into());
-        assert_eq!(
-            t.search_url(&q).unwrap(),
-            format!(
-                "{BASE}api/browse?orderC=4&orderD=desc&start=0&length=100&genre=Science+Fiction&search=Some+Show+S01E02&cats=34%2C39%2C2%2C41"
-            )
-        );
-        // A category the site lacks asks nothing.
-        assert_eq!(t.search_url(&query(SearchType::Search, Some("x"), &[2010])), None);
-    }
-
-    #[test]
-    fn logs_in_for_the_token_and_passkey_then_searches() {
-        let t = tn(false);
-        let mut session = Session::new();
-        let q = query(SearchType::Search, Some("Some Movie"), &[]);
-        let mut run = t.search(&mut session, &q, clock());
-        assert!(run.login_due() && run.logging_in());
-        let auth = request(run.step());
-        assert_eq!(
-            (auth.method, auth.url.as_str(), auth.body.as_deref()),
-            (Method::Post, "https://tn.test/api/auth", Some(r#"{"username":"user","password":"pa\"ss"}"#))
-        );
-        assert_eq!(header(&auth, "Content-Type"), Some("application/json"));
-        assert_eq!(header(&auth, "Authorization"), None);
-        run.feed(json(200, &json!({"token": "tok-1"})));
-        let user = request(run.step());
-        assert_eq!(
-            (user.url.as_str(), user.body.as_deref(), header(&user, "Authorization")),
-            ("https://tn.test/api/curuser", Some("null"), Some("tok-1"))
-        );
-        run.feed(json(200, &json!({"id": 1, "passkey": "pk-1"})));
-        assert!(!run.logging_in());
-        let search = request(run.step());
-        assert_eq!(
-            (
-                search.method,
-                header(&search, "Authorization"),
-                header(&search, "Content-Type"),
-                header(&search, "Referer")
-            ),
-            (Method::Get, Some("tok-1"), None, Some(BASE))
-        );
-        run.feed(json(200, &json!({"data": [row(1, 17, "A.Movie", 0)]})));
-        assert_eq!(done(run.step()).unwrap().releases.len(), 1);
-        assert_eq!(
-            session.cookies(),
-            &[(TOKEN.to_string(), "tok-1".to_string()), (PASSKEY.to_string(), "pk-1".to_string())]
-        );
-    }
-
-    #[test]
-    fn a_refused_login_says_why() {
-        let t = tn(false);
-        let q = query(SearchType::Search, None, &[]);
-        let cases: [(Response, SearchError); 4] = [
-            (
-                json(200, &json!({"error": "Wrong username or password"})),
-                SearchError::Login(LoginError::Rejected("Wrong username or password".into())),
-            ),
+    fn logins_adopted_sessions_and_grabs_the_replays_miss() {
+        let t = TorrentNetwork::new("https://tn.test/".into(), |k| if k == "username" { "user" } else { "pw" });
+        let q = Query::default();
+        let clock = || Clock { now: Timestamp(1_800_000_000), zone: &UTC };
+        for (resp, want) in [
             (json(401, &json!({"error": "denied"})), SearchError::Login(LoginError::Rejected("denied".into()))),
             (json(503, &json!({"error": "maintenance"})), SearchError::Login(LoginError::Status(503))),
-            (
-                Response { status: 200, headers: Vec::new(), body: b"<html>Login</html>".to_vec() },
-                SearchError::Login(LoginError::Rejected("the site's login answer is not JSON".into())),
-            ),
-        ];
-        for (resp, want) in cases {
+        ] {
             let mut session = Session::new();
             let mut run = t.search(&mut session, &q, clock());
-            request(run.step());
+            url(run.step());
             run.feed(resp);
             assert_eq!(done(run.step()).unwrap_err(), want);
         }
-        // A user without a passkey.
+
         let mut session = Session::new();
         let mut run = t.search(&mut session, &q, clock());
-        request(run.step());
-        run.feed(json(200, &json!({"token": "tok-1"})));
-        request(run.step());
-        run.feed(json(200, &json!({"passkey": ""})));
-        assert!(
-            matches!(done(run.step()), Err(SearchError::Login(LoginError::Rejected(m))) if m.contains("no passkey"))
-        );
-    }
-
-    #[test]
-    fn an_old_token_logs_in_again_once() {
-        let t = tn(false);
-        let q = query(SearchType::Search, Some("x"), &[]);
-        let mut session = logged_in();
-        let mut run = t.search(&mut session, &q, clock());
-        assert!(!run.logging_in());
-        assert_eq!(header(&request(run.step()), "Authorization"), Some("tok-1"));
-        run.feed(json(200, &json!({"error": "no access"})));
-        assert!(run.login_due());
-        request(run.step());
-        run.feed(json(200, &json!({"token": "tok-2"})));
-        request(run.step());
-        run.feed(json(200, &json!({"passkey": "pk-2"})));
-        assert_eq!(header(&request(run.step()), "Authorization"), Some("tok-2"));
-        // Turned away again: the site's message is the answer.
-        run.feed(json(200, &json!({"error": "no access"})));
-        assert_eq!(done(run.step()).unwrap_err(), SearchError::SiteSays("no access".into()));
-
-        // A 403 does the same; an error status without a message is the site's failure.
-        let mut session = logged_in();
-        let mut run = t.search(&mut session, &q, clock());
-        request(run.step());
-        run.feed(Response { status: 403, headers: Vec::new(), body: Vec::new() });
-        assert!(run.login_due());
-        let mut session = logged_in();
-        let mut run = t.search(&mut session, &q, clock());
-        request(run.step());
-        run.feed(Response { status: 500, headers: Vec::new(), body: b"<html>Oops</html>".to_vec() });
-        assert_eq!(done(run.step()).unwrap_err(), SearchError::Status(500));
-    }
-
-    #[test]
-    fn an_adopted_session_is_used_as_it_is() {
-        let t = tn(false);
-        let mut session = Session::new();
-        let q = query(SearchType::Search, None, &[]);
-        let mut run = t.search(&mut session, &q, clock());
-        assert!(run.login_due());
         run.adopt_session(logged_in());
-        assert_eq!(header(&request(run.step()), "Authorization"), Some("tok-1"));
-        // Adopted: a refusal now is the answer, no second login.
+        url(run.step());
         run.feed(json(200, &json!({"error": "no access"})));
-        assert!(run.failed() || matches!(done(run.step()), Err(SearchError::SiteSays(_))));
-    }
-
-    #[test]
-    fn reads_rows_by_position() {
-        let t = tn(false);
-        let mut r6 = row(6, 8, "Some Book", 1);
-        r6[6] = json!("7");
-        r6[9] = json!("");
-        let body = json!({"draw": 0, "data": [row(5, 17, "  A.Movie.1080p  ", 2), r6, row(7, 99, "Unknown", 0), json!([17, "Bad", "x"])]});
-        let out = read(&t, body.to_string().as_bytes(), &[], None).unwrap();
-        // A category the site's list lacks has no category for the apps: left out, as every
-        // tracker's such releases are (and the site is asked for its known categories only).
-        assert_eq!(out.releases.len(), 2);
-        let a = out.releases.get(0).unwrap().to_owned();
-        assert_eq!(
-            (a.title.as_str(), a.categories.as_slice(), a.size, a.seeders, a.grabs),
-            ("A.Movie.1080p", &[2040, 100_017][..], Some(1005), Some(5), Some(9))
-        );
-        assert_eq!(
-            (a.details.as_deref(), a.guid.as_deref(), a.download.as_deref()),
-            (Some("https://tn.test/torrent/5"), Some("https://tn.test/torrent/5"), Some("https://tn.test/sdownload/5"))
-        );
-        assert_eq!(
-            (a.download_volume_factor, a.upload_volume_factor, a.minimum_ratio, a.minimum_seed_time),
-            (Some(0.0), Some(1.0), Some(0.8), Some(172_800))
-        );
-        assert_eq!(
-            (a.description.as_deref(), a.genre.as_deref(), a.published),
-            (Some("Genres: Action,Drama"), Some("Action, Drama"), Timestamp(1_764_000_000))
-        );
-        assert_eq!(out.releases.get(0).unwrap().peers(), Some(7));
-        let b = out.releases.get(1).unwrap().to_owned();
-        assert_eq!((b.download_volume_factor, b.seeders, b.description, b.genre), (Some(0.5), Some(7), None, None));
-        assert!(out.unread.is_some(), "the unreadable row is counted");
-        // Asked categories and the limit cut; freeleech only keeps what costs nothing.
-        assert_eq!(read(&t, body.to_string().as_bytes(), &[7000], None).unwrap().releases.len(), 1);
-        assert_eq!(read(&t, body.to_string().as_bytes(), &[], Some(1)).unwrap().releases.len(), 1);
-        assert_eq!(read(&tn(true), body.to_string().as_bytes(), &[], None).unwrap().releases.len(), 1);
-        // Not the site's answer.
-        assert!(matches!(read(&t, b"{\"draw\":0}", &[], None), Err(SearchError::Response(_))));
-        assert!(matches!(read(&t, b"<html>", &[], None), Err(SearchError::Response(_))));
-    }
-
-    #[test]
-    fn grabs_with_the_passkey_logging_in_for_it() {
-        let t = tn(false);
-        let mut session = logged_in();
-        let mut run = t.grab(&mut session, "https://tn.test/sdownload/5");
-        let r = request(run.step());
-        assert_eq!((r.url.as_str(), header(&r, "Authorization")), ("https://tn.test/sdownload/5/pk-1", None));
-        run.feed(Response {
-            status: 302,
-            headers: vec![("Location".into(), "/files/5.torrent".into())],
-            body: Vec::new(),
-        });
-        assert_eq!(request(run.step()).url, "https://tn.test/files/5.torrent");
-        run.feed(Response { status: 200, headers: Vec::new(), body: b"d4:infod4:name1:xee".to_vec() });
-        assert!(matches!(done(run.step()).unwrap().grabbed, Some(Grabbed::File(_))));
+        assert_eq!(done(run.step()).unwrap_err(), SearchError::SiteSays("no access".into()), "no second login");
 
         let mut session = Session::new();
         let mut run = t.grab(&mut session, "https://tn.test/sdownload/5");
-        assert!(run.login_due());
-        request(run.step());
+        url(run.step());
         run.feed(json(200, &json!({"token": "tok-9"})));
-        request(run.step());
+        url(run.step());
         run.feed(json(200, &json!({"passkey": "pk-9"})));
-        assert_eq!(request(run.step()).url, "https://tn.test/sdownload/5/pk-9");
-        run.feed(Response { status: 404, headers: Vec::new(), body: b"<html>404</html>".to_vec() });
+        assert_eq!(url(run.step()), "https://tn.test/sdownload/5/pk-9");
+        let moved =
+            Response { status: 302, headers: vec![("Location".into(), "/files/5.torrent".into())], body: Vec::new() };
+        run.feed(moved);
+        assert_eq!(url(run.step()), "https://tn.test/files/5.torrent");
+        run.feed(json(404, &json!({})));
         assert_eq!(done(run.step()).unwrap_err(), SearchError::Status(404));
     }
 }
