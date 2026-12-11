@@ -59,8 +59,18 @@ cargo xt corpus                              # every upstream definition; also r
 cargo xt defs                                # strict loader over all upstream definitions
 cargo xt golden-summary <tracker> [--json]   # a tracker's recordings in short: steps, items, fields, differences
 cargo xt feeds                               # rewrite verify/feeds/ and verify/requests/ after an intended change in what dredgr sends
+cargo xt cover <crates>                      # covered code regions of those crates (e.g. dredgr-server dredgr-engine dredgr-native) to .rig/cover/<commit>.tsv
+cargo xt cover --compare <a> <b>             # regions covered at a and not at b (commits or files)
 cargo xt arr [bench|grabfail [dredgr]]      # real *arr apps (need sqlite3)
 ```
+
+`cover` is the gate for a change that removes or moves tests: it builds the tests of the crates and
+of xtask with `-C instrument-coverage` in `.rig/cover-target` (needs `rustup component add
+llvm-tools`), runs them with every golden replay, and keeps the regions of non-test code that ran.
+Run it at the parent and at the change (a few regions of timing-dependent code, such as the app health check, differ between two runs of the same commit), then `--compare parent change`; a listed region lost its
+cover. A test cut also gets a mutation screen: `cargo install cargo-mutants` (a dev tool, not a
+dependency), then `cargo mutants --file <path> --timeout 120 -- <test filter>`, at most 20 min per
+module, at the parent and at the change.
 
 Cases run in parallel (`RECORD_THREADS=n`, `SERIAL=1`). `COMPARE_ONLY=a,b`, `CORPUS_ONLY=a,b`:
 only those, nothing written. `CORPUS_FRESH=1`: reuse nothing. `NATIVE_FRESH=1`: record an

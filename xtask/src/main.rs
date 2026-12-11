@@ -44,6 +44,7 @@ mod corpus_html;
 mod corpus_login;
 mod corpus_pages;
 mod corpus_search;
+mod cover;
 mod defs;
 mod entities;
 mod feeds;
@@ -226,6 +227,13 @@ fn main() -> std::process::ExitCode {
                 std::process::ExitCode::FAILURE
             }
         }
+        "cover" => {
+            if cover::run(&std::env::args().skip(2).collect::<Vec<_>>()) {
+                std::process::ExitCode::SUCCESS
+            } else {
+                std::process::ExitCode::FAILURE
+            }
+        }
         "surface" => {
             if surface::run() {
                 std::process::ExitCode::SUCCESS
@@ -268,6 +276,8 @@ fn main() -> std::process::ExitCode {
                  login      observe and compare how Prowlarr and dredgr log in, on the rig's login probes\n  \
                  defs       run the strict loader over the upstream definitions and list diagnostics\n  \
                  entities   regenerate the HTML character reference table from vendor/html5lib-tests\n  \
+                 cover      `cover <crate>...`: covered code regions of those crates (their tests and every replay) to .rig/cover/<commit>.tsv;\n             \
+                 `cover --compare <a> <b>` lists those covered at a and not at b\n  \
                  surface    rewrite verify/surface.tsv: flags, routes, trackers, definition keys, GUI routes, OpenAPI digest\n  \
                  feeds      rewrite verify/feeds/ and verify/requests/: digests of dredgr's feed answers and site requests per replayed case\n  \
                  golden-summary <tracker> [--json]\n             \
