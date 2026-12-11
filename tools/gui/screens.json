@@ -166,6 +166,7 @@
    ],
    "flows": [
     "test_apps",
+    "test_apps_*",
     "test_app_form",
     "test_sync_profiles"
    ]
