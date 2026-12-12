@@ -1483,9 +1483,11 @@ mod tests {
         let ms = Duration::from_millis;
         let plan = Plan::new();
         let held = AtomicBool::new(true);
+        let hold_end = Mutex::new(plan.t0);
         let quiet = || {
             if held.swap(false, Ordering::SeqCst) {
                 std::thread::sleep(ms(300));
+                *hold_end.lock().unwrap() = Instant::now();
                 ms(300)
             } else {
                 Duration::ZERO
@@ -1502,12 +1504,11 @@ mod tests {
             }
         });
         assert_eq!(plan.shift(), ms(300), "one hold, counted once");
+        let hold_end = hold_end.into_inner().unwrap() - plan.t0;
         for (at, when) in fired.into_inner().unwrap() {
-            assert!(
-                when >= Duration::from_secs_f64(at) + ms(300),
-                "the action at {at} s fired at {when:?}, before its moved time"
-            );
-            assert!(when < Duration::from_secs_f64(at) + ms(450), "the action at {at} s fired late, at {when:?}");
+            let moved = Duration::from_secs_f64(at) + ms(300);
+            assert!(when >= moved, "the action at {at} s fired at {when:?}, before its moved time");
+            assert!(when < moved.max(hold_end) + ms(150), "the action at {at} s fired late, at {when:?}");
         }
         assert_eq!(plan.at(1.0), plan.t0 + ms(1300));
     }
