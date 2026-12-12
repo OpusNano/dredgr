@@ -96,6 +96,19 @@ pub(super) mod tests {
             .unwrap_or_default()
     }
 
+    /// The status each upstream request was answered with, which the replay does not compare.
+    pub(in super::super) fn statuses(s: &Value) -> Vec<u64> {
+        s["upstream"].as_array().map_or(&[][..], Vec::as_slice).iter().filter_map(|u| u["status"].as_u64()).collect()
+    }
+
+    /// The back-off in seconds of each clocked group's search, which the replay does not compare.
+    pub(in super::super) fn backoffs(clock: &Value, want: &[(&str, i64)]) {
+        for (g, backoff) in want {
+            let s = step(clock, g, "search", Some("limited"));
+            assert_eq!(s["indexer_status"]["backoff_s"].as_i64(), Some(*backoff), "{g}");
+        }
+    }
+
     fn cookies(s: &Value) -> Vec<String> {
         s["upstream"]
             .as_array()
