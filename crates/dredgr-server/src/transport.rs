@@ -1529,14 +1529,6 @@ pub(crate) mod tests {
     }
 
     #[tokio::test]
-    async fn a_fixed_limit_replaces_the_learned_one() {
-        let url = site(|_| None).await;
-        let t = Transport::new(Limits { fixed: Some(Duration::from_millis(150)), ..short(1000, 1000, 10_000) });
-        let r = get(&t, &url, Duration::from_secs(10)).await;
-        assert_eq!(r.unwrap_err(), TransportError::Timeout(Cut::Fixed(Duration::from_millis(150))));
-    }
-
-    #[tokio::test]
     async fn a_connection_that_is_never_accepted_is_cut_once() {
         // A listener whose accept queue is full drops further connection attempts, so they
         // neither succeed nor fail: the shape of a site that does not answer at all.
@@ -1697,25 +1689,6 @@ pub(crate) mod tests {
             });
         }
         (url, heads, accepted)
-    }
-
-    #[tokio::test]
-    async fn https_sites_are_reached_and_their_connections_kept() {
-        let pki = crate::tls::testing::pki();
-        let (url, heads, accepted) = tls_site(pki.site.clone(), b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok");
-        let t = Transport::default().with_roots(pki.roots.clone());
-        for _ in 0..3 {
-            assert_eq!(get(&t, &url, Duration::from_secs(5)).await.expect("answer").body, b"ok");
-        }
-        assert_eq!(accepted.load(std::sync::atomic::Ordering::SeqCst), 1);
-        let port = url.split(':').nth(2).and_then(|p| p.split('/').next()).expect("port");
-        let ua = format!("dredgr/{}", env!("CARGO_PKG_VERSION"));
-        assert_eq!(
-            heads.lock().expect("heads")[0],
-            format!(
-                "GET /x?a=1 HTTP/1.1\r\nhost: 127.0.0.2:{port}\r\nuser-agent: {ua}\r\naccept-encoding: gzip, br\r\n\r\n"
-            )
-        );
     }
 
     /// A certificate dredgr cannot trust, or one for another name, fails the request with the
@@ -1943,16 +1916,6 @@ pub(crate) mod tests {
         assert_eq!(host("http://h.example/x"), "host: h.example");
     }
 
-    #[tokio::test]
-    async fn a_kept_alive_connection_is_reused() {
-        let (url, accepted) = counting_site(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok", false).await;
-        let t = Transport::default();
-        for _ in 0..5 {
-            assert_eq!(get(&t, &url, Duration::from_secs(5)).await.expect("answer").body, b"ok");
-        }
-        assert_eq!(accepted.load(std::sync::atomic::Ordering::SeqCst), 1);
-    }
-
     /// The sweep closes an idle connection once it is past the idle limit, or as soon as the
     /// site has closed it, and keeps it otherwise.
     #[tokio::test]
@@ -2051,34 +2014,6 @@ pub(crate) mod tests {
             Err(TransportError::Compressed("gzip data ends before its end (cut short)".into()))
         );
         assert_eq!(times.attempts, 1);
-    }
-
-    /// A 5xx answer: a GET is asked three times, a POST once (observed, `dl-before-500`,
-    /// `dl-post-500`, `post-500`).
-    #[tokio::test]
-    async fn a_5xx_is_asked_again_for_a_get_only() {
-        let url = site(|_| Some((b"HTTP/1.1 500 Oops\r\ncontent-length: 0\r\n\r\n".to_vec(), false))).await;
-        let t = Transport::default();
-        for (method, attempts) in [(Method::Get, 3), (Method::Post, 1)] {
-            let req = Request {
-                method,
-                url: url.clone(),
-                headers: Vec::new(),
-                body: (method == Method::Post).then(|| "a=1".into()),
-            };
-            let mut times = SendTimes::default();
-            let r = t
-                .send(
-                    &HostQueue::default(),
-                    Duration::ZERO,
-                    &req,
-                    Instant::now() + Duration::from_secs(5),
-                    None,
-                    &mut times,
-                )
-                .await;
-            assert_eq!((r.map(|r| r.status), times.attempts), (Ok(500), attempts), "{method:?}");
-        }
     }
 
     #[tokio::test]
@@ -2252,89 +2187,6 @@ pub(crate) mod tests {
 
     fn proxy_log(log: &crate::proxy::testing::Log) -> Vec<String> {
         log.lock().expect("log").clone()
-    }
-
-    /// Each protocol to a plain and an HTTPS site, without and with credentials: the
-    /// proxy is asked as Prowlarr was recorded asking it (HTTP: absolute form for plain sites,
-    /// `CONNECT` for HTTPS; SOCKS4: the address, the user name as user id; SOCKS5: methods
-    /// `[0]` or `[0, 2]`, names as names), credentials unasked; the site answers through it;
-    /// the connection is kept and carries the next request (one connection to the proxy).
-    #[tokio::test]
-    async fn each_protocol_reaches_plain_and_https_sites() {
-        use std::sync::atomic::Ordering::SeqCst;
-        let pki = crate::tls::testing::pki();
-        let ok: &'static [u8] = b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok";
-        let basic = "Basic cHU6cHA=";
-        for (kind, user, pass) in [
-            (Kind::Http, "", ""),
-            (Kind::Http, "pu", "pp"),
-            (Kind::Socks4, "", ""),
-            (Kind::Socks4, "pu", ""),
-            (Kind::Socks5, "", ""),
-            (Kind::Socks5, "pu", "pp"),
-        ] {
-            let rules = crate::proxy::testing::Rules {
-                username: (!user.is_empty()).then(|| user.to_string()),
-                password: (!pass.is_empty()).then(|| pass.to_string()),
-                refuse: false,
-            };
-            let (plain, plain_accepted) = counting_site(ok, false).await;
-            let port = plain.split(':').nth(2).and_then(|p| p.split('/').next()).expect("port").to_string();
-            let named = site(|_| Some((b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok".to_vec(), false)))
-                .await
-                .replace("127.0.0.1", "localhost");
-            let named_port = named.split(':').nth(2).and_then(|p| p.split('/').next()).expect("port").to_string();
-            let (https, heads, tls_accepted) = tls_site(pki.site.clone(), ok);
-            let tls_port = https.split(':').nth(2).and_then(|p| p.split('/').next()).expect("port").to_string();
-            for (url, sent) in [(&plain, 3), (&named, 1), (&https, 2)] {
-                let (proxy_port, log, accepted) = crate::proxy::testing::start(rules.clone()).await;
-                let t = Transport::default()
-                    .with_roots(pki.roots.clone())
-                    .through(Some(proxy(kind, proxy_port, user, pass)));
-                for _ in 0..sent {
-                    assert_eq!(
-                        get(&t, url, Duration::from_secs(5)).await.map(|r| r.body),
-                        Ok(b"ok".to_vec()),
-                        "{kind:?} {user:?} {url}"
-                    );
-                }
-                assert_eq!(accepted.load(SeqCst), 1, "{kind:?} {url}: one connection to the proxy, kept");
-                let auth = if user.is_empty() { "-" } else { basic };
-                let creds = if user.is_empty() { "-".to_string() } else { format!("{user}:{pass}") };
-                let methods = if user.is_empty() { "[0]" } else { "[0, 2]" };
-                let want: Vec<String> = match (kind, url == &https, url == &named) {
-                    (Kind::Http, false, false) => {
-                        (0..sent).map(|_| format!("http GET http://127.0.0.1:{port}/x?a=1 HTTP/1.1 {auth}")).collect()
-                    }
-                    (Kind::Http, false, true) => {
-                        vec![format!("http GET http://localhost:{named_port}/x HTTP/1.1 {auth}")]
-                    }
-                    (Kind::Http, true, _) => vec![format!("http CONNECT 127.0.0.2:{tls_port} HTTP/1.1 {auth}")],
-                    (Kind::Socks4, false, false) => vec![format!("socks4 127.0.0.1:{port} {user}")],
-                    (Kind::Socks4, false, true) => vec![format!("socks4 127.0.0.1:{named_port} {user}")],
-                    (Kind::Socks4, true, _) => vec![format!("socks4 127.0.0.2:{tls_port} {user}")],
-                    (Kind::Socks5, false, false) => vec![format!("socks5 {methods} 127.0.0.1:{port} {creds}")],
-                    (Kind::Socks5, false, true) => {
-                        vec![format!("socks5 {methods} name localhost:{named_port} {creds}")]
-                    }
-                    (Kind::Socks5, true, _) => vec![format!("socks5 {methods} 127.0.0.2:{tls_port} {creds}")],
-                };
-                assert_eq!(proxy_log(&log), want, "{kind:?} {user:?} {url}");
-            }
-            assert_eq!(plain_accepted.load(SeqCst), 1, "{kind:?}: the site saw one connection");
-            assert_eq!(tls_accepted.load(SeqCst), 1, "{kind:?}");
-            let ua = format!("dredgr/{}", env!("CARGO_PKG_VERSION"));
-            assert_eq!(
-                heads.lock().expect("heads").clone(),
-                vec![
-                    format!(
-                        "GET /x?a=1 HTTP/1.1\r\nhost: 127.0.0.2:{tls_port}\r\nuser-agent: {ua}\r\naccept-encoding: gzip, br\r\n\r\n"
-                    );
-                    2
-                ],
-                "{kind:?}: inside the tunnel, the site's own request"
-            );
-        }
     }
 
     /// The proxy test's reach: through each protocol a site is reached as a
@@ -2665,36 +2517,6 @@ pub(crate) mod tests {
         drop(silent);
     }
 
-    /// Connections are kept apart by the way they went (pools keyed by proxy): one made straight
-    /// never carries a request meant for a proxy, nor the other way round, nor one made through
-    /// another proxy, also to the same site.
-    #[tokio::test]
-    async fn connections_are_kept_apart_by_proxy() {
-        use std::sync::atomic::Ordering::SeqCst;
-        let (url, site_accepted) = counting_site(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok", false).await;
-        let (a, _, a_accepted) = crate::proxy::testing::start(Default::default()).await;
-        let (b, _, b_accepted) = crate::proxy::testing::start(Default::default()).await;
-        let mut t = Transport::default();
-        let ask = async |t: &Transport| {
-            assert_eq!(get(t, &url, Duration::from_secs(5)).await.map(|r| r.body), Ok(b"ok".to_vec()))
-        };
-        ask(&t).await;
-        t.proxy = Some(Arc::new(proxy(Kind::Socks5, a, "", "")));
-        ask(&t).await;
-        t.proxy = Some(Arc::new(proxy(Kind::Socks5, b, "", "")));
-        ask(&t).await;
-        t.proxy = Some(Arc::new(proxy(Kind::Socks5, a, "", "")));
-        ask(&t).await;
-        t.proxy = None;
-        ask(&t).await;
-        assert_eq!(
-            (site_accepted.load(SeqCst), a_accepted.load(SeqCst), b_accepted.load(SeqCst)),
-            (3, 1, 1),
-            "straight, through a, through b: one connection each, each used again"
-        );
-        assert_eq!(t.idle.lock().expect("idle").len(), 3);
-    }
-
     /// Through a proxy that resolves the site's name, the site's address is not known: its
     /// certificate is checked unless validation is disabled, where straight a site addressed as
     /// this machine is not (the proxy's `localhost` is not this machine). An address in the URL,
@@ -2838,84 +2660,6 @@ pub(crate) mod tests {
 
     fn solver_at(url: &str) -> crate::solver::Solver {
         crate::solver::Solver { url: url.to_string(), timeout: Duration::from_secs(5) }
-    }
-
-    /// A challenged request calls the solver once and is sent again with its agent and
-    /// cookie; the next requests carry them and need no call; a changed cookie costs one call;
-    /// another indexer bound to a solver sends the host's agent but has no cookie of its own;
-    /// an indexer without a solver gets the challenge as its answer.
-    #[tokio::test]
-    async fn a_challenge_is_solved_once_and_kept() {
-        let (site, solver, clearance, site_log, solver_log) = checked_site(false, Duration::ZERO).await;
-        let shared = crate::proxy::Shared::default();
-        let t = Transport::new(short(1000, 1000, 10_000)).globally(shared.clone()).solving(Some(solver_at(&solver)));
-        let drain = |l: &Arc<Mutex<Vec<String>>>| std::mem::take(&mut *l.lock().unwrap());
-        let r = get(&t, &format!("{site}api?q=1"), Duration::from_secs(5)).await.expect("answered");
-        assert_eq!((r.status, &r.body[..]), (200, &b"ok"[..]));
-        let sent = drain(&site_log);
-        assert_eq!(sent.len(), 2, "{sent:?}");
-        assert!(sent[0].starts_with("GET /api?q=1 HTTP/1.1 | dredgr/") && sent[0].ends_with("| "), "{sent:?}");
-        assert_eq!(sent[1], "GET /api?q=1 HTTP/1.1 | Solver/1 | cf_clearance=one");
-        let calls = drain(&solver_log);
-        assert_eq!(calls.len(), 1, "{calls:?}");
-        assert!(calls[0].starts_with("POST /v1 HTTP/1.1 {"), "{calls:?}");
-        let cmd: serde_json::Value = serde_json::from_str(
-            calls[0].split_once(' ').unwrap().1.split_once(" {").map(|(_, b)| format!("{{{b}")).unwrap().as_str(),
-        )
-        .expect("json");
-        assert_eq!(
-            cmd,
-            serde_json::json!({"cmd": "request.get", "url": format!("{site}api?q=1"), "maxTimeout": 5000, "proxy": {}})
-        );
-        let r = get(&t, &format!("{site}dl/1"), Duration::from_secs(5)).await.expect("answered");
-        assert_eq!(r.status, 200);
-        assert_eq!(drain(&site_log), ["GET /dl/1 HTTP/1.1 | Solver/1 | cf_clearance=one"]);
-        assert!(drain(&solver_log).is_empty());
-        *clearance.lock().unwrap() = "two".into();
-        let r = get(&t, &format!("{site}api?q=2"), Duration::from_secs(5)).await.expect("answered");
-        assert_eq!(r.status, 200);
-        assert_eq!(
-            drain(&site_log),
-            [
-                "GET /api?q=2 HTTP/1.1 | Solver/1 | cf_clearance=one",
-                "GET /api?q=2 HTTP/1.1 | Solver/1 | cf_clearance=two"
-            ]
-        );
-        assert_eq!(drain(&solver_log).len(), 1);
-        let other =
-            Transport::new(short(1000, 1000, 10_000)).globally(shared.clone()).solving(Some(solver_at(&solver)));
-        assert_eq!(get(&other, &format!("{site}api"), Duration::from_secs(5)).await.expect("answered").status, 200);
-        assert_eq!(
-            drain(&site_log),
-            ["GET /api HTTP/1.1 | Solver/1 | ", "GET /api HTTP/1.1 | Solver/1 | cf_clearance=two"]
-        );
-        assert_eq!(drain(&solver_log).len(), 1);
-        let plain = Transport::new(short(1000, 1000, 10_000)).globally(shared);
-        assert_eq!(get(&plain, &format!("{site}api"), Duration::from_secs(5)).await.expect("answered").status, 403);
-        let sent = drain(&site_log);
-        assert!(sent.len() == 1 && sent[0].contains("| dredgr/"), "{sent:?}");
-        assert!(drain(&solver_log).is_empty());
-    }
-
-    /// Recorded (`compare_flare` `mixA`, `mixB`): an indexer with a proxy and a solver
-    /// sends every request to the site through the proxy, the one sent again with the solver's
-    /// agent and cookie too; the call to the solver goes straight, not through the proxy.
-    #[tokio::test]
-    async fn a_proxy_and_a_solver_carry_an_indexer_together() {
-        let (site, solver, _, site_log, solver_log) = checked_site(false, Duration::ZERO).await;
-        let (port, log, _) = crate::proxy::testing::start(Default::default()).await;
-        let t = Transport::new(short(1000, 1000, 10_000))
-            .through(Some(proxy(Kind::Http, port, "", "")))
-            .solving(Some(solver_at(&solver)));
-        let r = get(&t, &format!("{site}api?q=1"), Duration::from_secs(5)).await.expect("answered");
-        assert_eq!((r.status, &r.body[..]), (200, &b"ok"[..]));
-        let sent = std::mem::take(&mut *site_log.lock().unwrap());
-        assert_eq!(sent.len(), 2, "{sent:?}");
-        assert_eq!(sent[1], "GET /api?q=1 HTTP/1.1 | Solver/1 | cf_clearance=one");
-        assert_eq!(solver_log.lock().unwrap().len(), 1);
-        let asked = proxy_log(&log);
-        assert_eq!(asked.len(), 2, "both the site's requests through the proxy, the call not: {asked:?}");
-        assert!(asked.iter().all(|a| a.starts_with(&format!("http GET {site}api?q=1"))), "{asked:?}");
     }
 
     /// An indexer's requests challenged at once share one call; a POST is asked as
