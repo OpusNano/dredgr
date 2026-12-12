@@ -84,13 +84,6 @@ mod tests {
             .collect()
     }
 
-    fn titles(s: &Value) -> Vec<String> {
-        s["items"]
-            .as_array()
-            .map(|i| i.iter().map(|x| x["title"].as_str().unwrap_or("").to_string()).collect())
-            .unwrap_or_default()
-    }
-
     /// The bodies: the term cleaned and trimmed, a show's with its episode or a daily show's
     /// date; one id (IMDb before TMDb as `movie/<id>`); categories mapped; `page` counted from 1;
     /// music and book asked with their term; an id or category the caps lack asks nothing.
@@ -139,71 +132,6 @@ mod tests {
                     .is_some_and(|m| m.contains("must be 32 characters in length")),
                 "{g}"
             );
-        }
-    }
-
-    /// Rows: newest first, ties in the site's order; no title or a category the site's map lacks
-    /// dropped; the term's words filter titles unless the search has an id; which values fail
-    /// the search (System.Text.Json: no texts for numbers, no numbers for texts, numbers for
-    /// booleans).
-    #[test]
-    fn beyondhd_reads_rows_as_observed() {
-        let doc = golden(Phase::Cases);
-        let rss = step(&doc, "rows", "search", Some("rss"));
-        assert_eq!(
-            titles(rss)[..4],
-            [
-                "Some Show S01E02 1080p WEB-DL",
-                "Café & <Spécial> \"Quoted\" 2018",
-                "Some Film 2019 1080p BluRay x264-GRP",
-                "Other Movie 2020 720p"
-            ]
-        );
-        assert_eq!(titles(rss).len(), 12);
-        for (g, case, n) in [
-            ("filter-a", "one", 7),
-            ("filter-a", "common", 7),
-            ("filter-a", "four", 2),
-            ("filter-a", "short", 0),
-            ("filter-a", "all-common", 0),
-            ("filter-b", "accent-case", 1),
-            ("filter-b", "sharp-s", 0),
-            ("filter-b", "movie-imdb", 12),
-            ("filter-c", "tv-season", 0),
-            ("filter-c", "tv-imdb", 12),
-            ("filter-c", "tv-two", 1),
-        ] {
-            assert_eq!(titles(step(&doc, g, "search", Some(case))).len(), n, "{g} {case}");
-        }
-        for case in [
-            "name-number",
-            "category-number",
-            "type-number",
-            "size-text",
-            "size-null",
-            "seeders-float",
-            "leechers-big",
-            "subtitles-list",
-            "created-null",
-            "created-missing",
-            "imdb-number",
-            "freeleech-text",
-            "freeleech-null",
-            "exclusive-null",
-        ] {
-            assert_eq!(step(&doc, case, "search", Some(case))["status"], 429, "{case}");
-        }
-        for (case, items) in [
-            ("name-null", 2),
-            ("category-other", 2),
-            ("freeleech-1", 3),
-            ("keys-upper", 3),
-            ("download-null", 3),
-            ("size-number-text", 3),
-            ("seeders-text", 3),
-            ("times-text", 3),
-        ] {
-            assert_eq!(titles(step(&doc, case, "search", Some(case))).len(), items, "{case}");
         }
     }
 

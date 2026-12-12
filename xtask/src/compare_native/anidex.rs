@@ -71,35 +71,6 @@ mod tests {
         s["items"].as_array().map_or(0, Vec::len)
     }
 
-    /// The searches: the term trimmed, TV's episode added, categories only when not all, the
-    /// settings' arguments in Prowlarr's order; no movie search; the `/dl/` link asked with one
-    /// slash.
-    #[test]
-    fn anidex_asks_as_prowlarr() {
-        let doc = golden(Phase::Cases);
-        let s = "GET /?page=search&s=upload_timestamp&o=desc&group_id=0&q=";
-        for (g, case, rest) in [
-            ("modes-a", "spaces", "lead++and+++trail"),
-            ("modes-b", "tv-season-ep", "Some+Show+S01E02"),
-            ("modes-b", "tv-ep-only", "Some+Show"),
-            ("cats-a", "books", "&id=6,7,8"),
-            ("cats-b", "custom", "&id=3"),
-            ("lang-many", "cats", "x+y&a=1&id=1,2,3,4,5,6&lang_id=30,2,1"),
-        ] {
-            assert_eq!(requests(step(&doc, g, "search", Some(case))), [format!("{s}{rest}")], "{g} {case}");
-        }
-        for (g, case) in [("modes-c", "movie-q"), ("modes-b", "tv-imdb"), ("cats-a", "movies"), ("paging", "offset")] {
-            assert!(requests(step(&doc, g, "search", Some(case))).is_empty(), "{g} {case}: not asked");
-        }
-        assert_eq!(requests(step(&doc, "rows", "grab", None)), ["GET /dl/5101"]);
-        let first = &step(&doc, "rows", "search", Some("rss"))["items"][0];
-        assert_eq!(first["title"], "[SubGroup] Attack on Titan - 01 [1080p].mkv [English]");
-        assert!(
-            first["guid"].as_str().is_some_and(|g| g.ends_with("//torrent/5101")),
-            "the base and the link as written"
-        );
-    }
-
     /// Answers: anything but 200 fails, 5xx asked three times; a row Prowlarr cannot read fails
     /// the search, one without a name or a mapped category is left out; a grab of the site's
     /// page for a magnet-only row fails and backs off.

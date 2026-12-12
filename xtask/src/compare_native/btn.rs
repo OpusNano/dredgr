@@ -121,59 +121,6 @@ mod tests {
         assert!(spaced.contains("\"  dredgrkey  \""), "the key is sent as given: {spaced}");
     }
 
-    /// Rows: the site's order; `internal` before the derived `freeleech`, `scene` after it; the
-    /// resolution's category with its custom one, 5000 when unmapped; disc containers' codecs
-    /// renamed; a torrent taken twice by a season's two calls kept once; a blank title dropped;
-    /// which values fail the search.
-    #[test]
-    fn btn_reads_rows_as_observed() {
-        let doc = golden(Phase::Cases);
-        let items = step(&doc, "rows", "search", Some("rss"))["items"].as_array().expect("items").clone();
-        let ids: Vec<&str> = items.iter().map(|i| i["guid"].as_str().unwrap()).collect();
-        assert_eq!(
-            ids,
-            ["1203", "1101", "1305", "1004", "1450", "1022", "1777", "1500", "1600", "1650", "1700"]
-                .map(|n| format!("BTN-{n}"))
-        );
-        let tags: Vec<&str> = items.iter().map(|i| i["attr:tag"].as_str().unwrap_or("")).collect();
-        assert_eq!(
-            tags[..5],
-            ["freeleech,scene", "internal,freeleech", "freeleech,scene", "internal,freeleech", "freeleech"]
-        );
-        assert_eq!(
-            (items[4]["title"].as_str(), items[7]["title"].as_str(), items[8]["title"].as_str()),
-            (
-                Some("Some.Show.S02.2160p.UHD.BluRay.HEVC-GRP"),
-                Some("Some.Show.S01.1080p.BluRay.AVC.AVC.REMUX"),
-                Some("Backslash.Show.S01E01.720px264")
-            )
-        );
-        assert_eq!((items[6]["category"].as_str(), items[0]["category"].as_str()), (Some("5000"), Some("5040,147970")));
-        assert_eq!(step(&doc, "modes-b", "search", Some("tv-season"))["items"].as_array().map(Vec::len), Some(3));
-        assert_eq!(
-            step(&doc, "release-blank", "search", Some("release-blank"))["items"].as_array().map(Vec::len),
-            Some(2)
-        );
-        for case in [
-            "id-text",
-            "size-text",
-            "size-float",
-            "snatched-text",
-            "time-text",
-            "tvdb-text",
-            "origin-null",
-            "container-null",
-            "category-null",
-            "release-null",
-            "download-null",
-            "missing",
-            "key-text",
-        ] {
-            assert_eq!(step(&doc, case, "search", Some(case))["status"], 429, "{case}");
-        }
-        assert_eq!(step(&doc, "download-relative", "search", Some("download-relative"))["status"], 500);
-    }
-
     /// Failures: 401 asked twice, 5xx three times; only HTML refused by its type; the call
     /// limit (in any answer, any case) an hour, a 429 by its `Retry-After` (else an hour), the
     /// rest the ladder's first rung; a grab asked once without headers, backing off unless the

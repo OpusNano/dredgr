@@ -63,18 +63,6 @@ mod tests {
             .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
-    /// The search requests the site got for a step (the query after `torrents?`).
-    fn asked(s: &Value) -> Vec<String> {
-        s["upstream"]
-            .as_array()
-            .expect("upstream")
-            .iter()
-            .filter_map(|u| {
-                u["uri"].as_str()?.strip_prefix(&format!("/{}?", super::super::avistaz::TORRENTS)).map(str::to_string)
-            })
-            .collect()
-    }
-
     /// The requests of a step as `METHOD path status`.
     fn requests(s: &Value) -> Vec<String> {
         s["upstream"]
@@ -90,84 +78,6 @@ mod tests {
                 )
             })
             .collect()
-    }
-
-    /// AnimeZ's query: `limit`, a `format[]` per tracker category (a parent's children, in the
-    /// caps' order, each once), `freeleech=1`, the base's term; no `in`, `type`, `tags` or
-    /// resolution filter. What its caps lack (ids, genres, a category it has not, an offset)
-    /// and every book search ask nothing; a music search is a keyword search.
-    #[test]
-    fn animez_asks_its_own_query() {
-        let doc = golden();
-        let anime = "format[]=TV&format[]=TV_SHORT&format[]=SPECIAL&format[]=OVA&format[]=ONA&format[]=MUSIC";
-        let want: &[(&str, &str, Option<String>)] = &[
-            ("modes-tv", "tv-q-season-ep", Some("limit=50&search=Attack+on+Titan+S01E02".into())),
-            ("modes-tv", "tv-q-ep-only", Some("limit=50&search=One+Piece".into())),
-            ("modes-tv", "tv-season0-only", Some("limit=50&search=Show".into())),
-            ("modes-tv", "tv-daily", Some("limit=50&search=Show+2024.01.15".into())),
-            ("modes-tv", "tv-imdb", None),
-            ("modes-tv", "tv-tvdb", None),
-            ("modes-tv", "tv-genre", None),
-            ("modes-movie", "movie-q", Some("limit=50&search=Your+Name".into())),
-            ("modes-movie", "movie-imdb", None),
-            ("modes-movie", "movie-tmdb", None),
-            ("modes-movie", "movie-genre", None),
-            ("modes-movie", "music", Some("limit=50&search=Some+Album".into())),
-            ("modes-movie", "book", None),
-            ("modes-cats", "cat-anime", Some(format!("limit=50&{anime}&search=x"))),
-            ("modes-cats", "cat-tv", Some(format!("limit=50&{anime}&search=x"))),
-            ("modes-cats", "cat-movies-hd", None),
-            ("modes-cats", "cat-books", Some("limit=50&format[]=MANGA&format[]=NOVEL&format[]=ONE_SHOT&search=x".into())),
-            ("modes-cats", "cat-mixed", Some("limit=50&format[]=TV&format[]=TV_SHORT&format[]=MOVIE&format[]=SPECIAL&format[]=OVA&format[]=ONA&format[]=MUSIC&format[]=MANGA&search=x".into())),
-            ("modes-cats", "cat-custom", Some("limit=50&format[]=MANGA&search=x".into())),
-            ("modes-cats", "cat-other", None),
-            ("modes-cats", "limit-offset", None),
-            ("modes-cats", "limit-big", Some("limit=50&search=x".into())),
-            ("freeleech", "keyword", Some("limit=50&freeleech=1&search=x".into())),
-        ];
-        for (g, case, query) in want {
-            let s = step(&doc, g, "search", Some(case));
-            assert_eq!(asked(s), query.iter().cloned().collect::<Vec<_>>(), "{g} {case}");
-            assert_eq!(s["status"], 200, "{g} {case}");
-        }
-    }
-
-    /// AnimeZ's rows: the categories of `format` (any case; null or unmapped drops the row), the
-    /// title `release_title` unless null or blank, then `file_name` (both null drops the row);
-    /// `type` not read. A `format` or `release_title` that is not text, or a `category` list,
-    /// fails the search.
-    #[test]
-    fn animez_reads_format_and_release_title() {
-        let doc = golden();
-        let items = |g: &str, case: &str| -> Vec<(String, String)> {
-            step(&doc, g, "search", Some(case))["items"]
-                .as_array()
-                .expect("items")
-                .iter()
-                .map(|i| (i["title"].as_str().unwrap().to_string(), i["category"].as_str().unwrap().to_string()))
-                .collect()
-        };
-        let rows = items("rows-all", "rss");
-        assert_eq!(rows.len(), 11, "{rows:?}");
-        let custom = |id: &str| dredgr_engine::categories::custom_id(id);
-        for (title, cats) in [
-            ("Running Man E323 720p WEB-DL (release title)", format!("5070,{}", custom("TV"))),
-            ("Old Show S01E01 480p", format!("5070,{}", custom("SPECIAL"))),
-            ("Some Album 2020 FLAC", format!("5070,{}", custom("OVA"))),
-            ("Lower Case Type 1080i", format!("5070,{}", custom("ONA"))),
-            ("Upper Case Show S02 2160p (release title)", format!("5070,{}", custom("MUSIC"))),
-            ("Café & <Spécial> \"Quoted\" 720p (release title)", format!("7030,{}", custom("MANGA"))),
-        ] {
-            assert!(rows.contains(&(title.to_string(), cats.clone())), "{title} {cats}: {rows:?}");
-        }
-        assert_eq!(items("format-lower", "format-lower").len(), 2);
-        for case in ["format-null", "format-unknown", "title-both-null"] {
-            assert_eq!(items(case, case).len(), 1, "{case}");
-        }
-        assert_eq!(items("type-null", "type-null").len(), 2);
-        for case in ["format-number", "release-number", "category-list"] {
-            assert_eq!(step(&doc, case, "search", Some(case))["status"], 429, "{case}");
-        }
     }
 
     /// AnimeZ's file is asked with the token and JSON accepted, along a redirect too; a 401

@@ -19,9 +19,6 @@ pub const TRACKER: Tracker = Tracker {
 };
 
 #[cfg(test)]
-pub(super) const TORRENTS: &str = "api/v1/jackett/torrents";
-
-#[cfg(test)]
 mod tests {
     use serde_json::Value;
 
