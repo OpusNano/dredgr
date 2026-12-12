@@ -879,7 +879,7 @@ mod tests {
             TransportError::TooLarge => Outcome::TooLarge,
             TransportError::Timeout(_) => Outcome::Stall,
             TransportError::Unsupported(e) => panic!("{e}"),
-            TransportError::NoTurn | TransportError::Stopped => panic!("{e}: h1 never queues"),
+            TransportError::NoTurn | TransportError::Late | TransportError::Stopped => panic!("{e}: h1 never queues"),
             TransportError::Compressed(e) => panic!("{e}: h1 never decodes"),
             TransportError::Proxy(e) | TransportError::Unreached(e) | TransportError::Solver(e) => {
                 panic!("{e}: h1 never meets a proxy or a solver")

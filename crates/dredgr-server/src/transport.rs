@@ -23,7 +23,8 @@
 //! back-off ([`Stop`]): a site that answered 429 is not asked again by the requests queued
 //! behind that answer, where Prowlarr sends every one of them, 2 s apart (measured). A
 //! request whose turn would come after its deadline is not queued at all
-//! ([`TransportError::NoTurn`]).
+//! ([`TransportError::NoTurn`]), nor one whose deadline passed before it reached the queue
+//! ([`TransportError::Late`]).
 //!
 //! HTTPS runs on the same sockets and pool (`crate::tls`); a connection includes its TLS
 //! handshake, within the connect limit. Every request asks `Accept-Encoding: gzip, br`, as
@@ -136,6 +137,9 @@ pub enum TransportError {
     /// Not sent: the host's next free turn comes after the request's deadline (too many requests
     /// queued for this host). Not the site's doing.
     NoTurn,
+    /// Not sent: the request's deadline had passed when it came to take its turn (the work
+    /// before it, a login for one, took the whole time). Not the site's doing.
+    Late,
     /// Not sent: the indexer went into back-off while the request waited for its turn.
     Stopped,
     /// The indexer's proxy refused: the request or the credentials, or did not speak its
@@ -170,6 +174,7 @@ impl std::fmt::Display for TransportError {
             TransportError::Compressed(e) => write!(f, "the site's compressed answer is broken: {e}"),
             TransportError::Unsupported(e) => write!(f, "{e}"),
             TransportError::NoTurn => f.write_str("not sent: too many requests are queued for this site; its next turn comes after this request's deadline"),
+            TransportError::Late => f.write_str("not sent: this request's deadline passed before it could be sent"),
             TransportError::Stopped => f.write_str("not sent: the indexer went into back-off while this request waited for its turn"),
             TransportError::Proxy(e) | TransportError::Unreached(e) | TransportError::Solver(e) => write!(f, "{e}"),
         }
@@ -222,11 +227,15 @@ impl HostQueue {
         }
     }
 
-    /// Take this host's next turn, unless it comes after the deadline. The turn stays taken if
-    /// the caller then gives up waiting for it (a [`Stop`]): later turns were counted from it.
+    /// Take this host's next turn, unless it comes after the deadline or the deadline has
+    /// already passed (nothing is taken then). The turn stays taken if the caller then gives up
+    /// waiting for it (a [`Stop`]): later turns were counted from it.
     pub fn reserve(&self, host: &str, gap: Duration, deadline: Instant) -> Turn {
         let mut next = self.next.lock().expect("host queue lock");
         let now = Instant::now();
+        if now > deadline {
+            return Turn::Late;
+        }
         let slot = next.entry(host.to_string()).or_insert(now);
         let start = (*slot).max(now);
         if start > deadline {
@@ -242,7 +251,7 @@ impl HostQueue {
     /// deadline.
     pub async fn wait_turn(&self, host: &str, gap: Duration, deadline: Instant) -> bool {
         match self.reserve(host, gap, deadline) {
-            Turn::AfterDeadline => false,
+            Turn::AfterDeadline | Turn::Late => false,
             Turn::Now => true,
             Turn::At(start) => {
                 crate::timer::sleep_until(start).await;
@@ -258,6 +267,8 @@ pub enum Turn {
     Now,
     At(Instant),
     AfterDeadline,
+    /// The deadline had already passed.
+    Late,
 }
 
 /// What ends a request's wait for its turn early: its indexer going into back-off.
@@ -921,6 +932,7 @@ impl Transport {
         }
         match queue.reserve(host, gap, deadline) {
             Turn::AfterDeadline => Err(TransportError::NoTurn),
+            Turn::Late => Err(TransportError::Late),
             Turn::Now => Ok(()),
             Turn::At(start) => match stop {
                 None => {
@@ -2154,6 +2166,10 @@ pub(crate) mod tests {
             !q.wait_turn("a", HOST_SPACING, Instant::now() + Duration::from_secs(1)).await,
             "turn after the deadline"
         );
+        let passed = Instant::now();
+        tokio::time::advance(Duration::from_millis(1)).await;
+        assert!(matches!(q.reserve("d", HOST_SPACING, passed), Turn::Late), "a deadline already passed");
+        assert!(matches!(q.reserve("d", HOST_SPACING, far), Turn::Now), "a late request took no turn");
         let t1 = Instant::now();
         q.not_before("c", t1 + Duration::from_millis(2150));
         assert!(q.wait_turn("c", HOST_SPACING, far).await);

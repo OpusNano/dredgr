@@ -132,7 +132,7 @@ impl Failure {
     }
 
     fn transport(e: TransportError) -> Failure {
-        let local = matches!(e, TransportError::NoTurn | TransportError::Stopped);
+        let local = matches!(e, TransportError::NoTurn | TransportError::Late | TransportError::Stopped);
         Failure { local, ..Failure::new(e.to_string()) }
     }
 
