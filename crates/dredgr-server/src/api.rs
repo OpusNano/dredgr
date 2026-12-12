@@ -1258,35 +1258,12 @@ mod tests {
         assert!(request < grab, "a request's future ({request} bytes) holds a grab's ({grab} bytes)");
     }
 
-    fn refusal(query: &str) -> Option<(StatusCode, String)> {
-        let r = refused_numbers(&params(Some(query)))?;
-        Some((r.status(), body_text(r)))
-    }
-
-    fn body_text(r: Answer) -> String {
-        use http_body_util::BodyExt as _;
-        let rt = tokio::runtime::Builder::new_current_thread().build().expect("runtime");
-        let bytes = rt.block_on(async { r.into_body().collect().await.expect("body").to_bytes() });
-        String::from_utf8(bytes.to_vec()).expect("UTF-8")
-    }
-
+    /// A trace id is a W3C trace parent, a new one for each refusal.
     #[test]
-    fn a_season_or_id_that_is_not_a_number_is_refused_as_prowlarr_does() {
-        let (status, body) = refusal("t=tvsearch&season=one&tvdbid=x1&tmdbid=12").expect("refused");
-        assert_eq!(status, StatusCode::BAD_REQUEST);
-        let v: serde_json::Value = serde_json::from_str(&body).expect("JSON");
-        assert_eq!(v["title"], "One or more validation errors occurred.");
-        assert_eq!(v["status"], 400);
-        assert_eq!(
-            v["errors"],
-            serde_json::json!({"season": ["The value 'one' is not valid for season."], "tvdbid": ["The value 'x1' is not valid for tvdbid."]})
-        );
-        assert!(
-            v["traceId"].as_str().is_some_and(|t| t.len() == 55 && t.starts_with("00-") && t.ends_with("-00")),
-            "{body}"
-        );
-        let (_, other) = refusal("t=movie&tmdbid=12x").expect("refused");
-        assert_ne!(serde_json::from_str::<serde_json::Value>(&other).expect("JSON")["traceId"], v["traceId"]);
+    fn trace_ids_are_trace_parents_and_differ() {
+        let (a, b) = (trace_id(), trace_id());
+        assert!(a.len() == 55 && a.starts_with("00-") && a.ends_with("-00"), "{a}");
+        assert_ne!(a, b);
     }
 
     /// The port dredgr listens on is its own (on Windows SO_REUSEADDR would let another socket
@@ -2488,7 +2465,7 @@ mod tests {
     /// request one item whose download link is under the site's base URL, `download/1.torrent`
     /// the torrent. Counts caps fetches and searches. `usenet`: a Generic Newznab site, its item
     /// and file an nzb (`download/1.nzb`).
-    async fn torznab_site(caps_status: u16, usenet: bool) -> (String, Arc<[std::sync::atomic::AtomicUsize; 3]>) {
+    async fn torznab_site(caps_status: u16) -> (String, Arc<[std::sync::atomic::AtomicUsize; 3]>) {
         use std::sync::atomic::Ordering::SeqCst;
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
@@ -2510,14 +2487,6 @@ mod tests {
                             let (status, body) = if target.contains("t=caps") {
                                 counts[0].fetch_add(1, SeqCst);
                                 (caps_status, "<caps><searching><search available=\"yes\"/></searching><categories><category id=\"5000\" name=\"TV\"/></categories></caps>".to_string())
-                            } else if target.starts_with("/tz/api?") && usenet {
-                                counts[1].fetch_add(1, SeqCst);
-                                (
-                                    200,
-                                    format!(
-                                        "<rss version=\"2.0\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\"><channel><item><title>Show S01E01</title><guid>g1</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"{base}/download/1.nzb\" length=\"5\" type=\"application/x-nzb\"/><newznab:attr name=\"category\" value=\"5000\"/><newznab:attr name=\"usenetdate\" value=\"Mon, 09 Nov 2026 22:00:00 +0000\"/><newznab:attr name=\"seeders\" value=\"9\"/></item></channel></rss>"
-                                    ),
-                                )
                             } else if target.starts_with("/tz/api?") {
                                 counts[1].fetch_add(1, SeqCst);
                                 (
@@ -2529,9 +2498,6 @@ mod tests {
                             } else if target == "/tz/download/1.torrent" {
                                 counts[2].fetch_add(1, SeqCst);
                                 (200, "d4:infod6:lengthi1eee".to_string())
-                            } else if target == "/tz/download/1.nzb" {
-                                counts[2].fetch_add(1, SeqCst);
-                                (200, "<nzb/>".to_string())
                             } else {
                                 (404, String::new())
                             };
@@ -2561,8 +2527,8 @@ mod tests {
         use std::sync::atomic::Ordering::SeqCst;
         let dir = std::env::temp_dir().join(format!("dredgr-api-backoff-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        let (base, counts) = torznab_site(200, false).await;
-        let cfg = torznab_indexer(base, false).indexer(1).expect("indexer").cfg.clone();
+        let (base, counts) = torznab_site(200).await;
+        let cfg = torznab_indexer(base).indexer(1).expect("indexer").cfg.clone();
         let start = || {
             let (dir, cfg) = (dir.clone(), cfg.clone());
             async move {
@@ -2579,7 +2545,7 @@ mod tests {
                 let ix = Indexer::new(cfg).saving(&saver, None, statuses.remove(&1), None);
                 let state = Arc::new(State {
                     config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(ix))]) }),
-                    ..Arc::try_unwrap(torznab_indexer(String::new(), false)).ok().expect("state")
+                    ..Arc::try_unwrap(torznab_indexer(String::new())).ok().expect("state")
                 });
                 (store, saver, state)
             }
@@ -2632,38 +2598,25 @@ mod tests {
     }
 
     /// One Generic Torznab indexer (Generic Newznab with `usenet`) on the site at `base`.
-    fn torznab_indexer(base: String, usenet: bool) -> Arc<State> {
-        torznab_indexer_spaced(base, usenet, Duration::from_millis(20))
-    }
-
-    fn torznab_indexer_spaced(base: String, usenet: bool, spacing: Duration) -> Arc<State> {
-        torznab_indexer_with(base, usenet, spacing, Default::default())
-    }
-
-    fn torznab_indexer_with(
-        base: String,
-        usenet: bool,
-        spacing: Duration,
-        options: crate::config::IndexerOptions,
-    ) -> Arc<State> {
+    fn torznab_indexer(base: String) -> Arc<State> {
         let tz = crate::config::TorznabConfig { api_path: "/api".into(), ..Default::default() };
-        let (torznab, newznab) = if usenet { (None, Some(tz)) } else { (Some(tz), None) };
         let cfg = crate::config::IndexerConfig {
             id: 1,
             name: "tz".into(),
             definition: None,
-            torznab,
+            torznab: Some(tz),
             native: None,
-            newznab,
+            newznab: None,
             base_url: base,
             settings: Vec::new(),
             request_timeout_s: None,
             tags: Vec::new(),
             sync_profile: 1,
-            options,
+            options: Default::default(),
             source: Default::default(),
         };
-        let limits = crate::transport::Limits { spacing, ..crate::transport::Limits::default() };
+        let limits =
+            crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() };
         state_of(Indexer::with_limits(cfg, limits))
     }
 
@@ -2715,7 +2668,7 @@ mod tests {
     #[tokio::test]
     async fn the_global_proxy_carries_indexers_without_their_own() {
         use crate::proxy::{Global, Kind, Proxy, Shared, testing};
-        let (base, _) = torznab_site(200, false).await;
+        let (base, _) = torznab_site(200).await;
         let site = base.trim_start_matches("http://").to_string();
         let (port, log, _) = testing::start(testing::Rules::default()).await;
         let global = |port: u16, bypass: &[&str], bypass_local: bool| Global {
@@ -2730,7 +2683,7 @@ mod tests {
             bypass_local,
         };
         let shared = Shared::from(Some(global(port, &[], false)));
-        let cfg = torznab_indexer(base.clone(), false).indexer(1).expect("indexer").cfg.clone();
+        let cfg = torznab_indexer(base.clone()).indexer(1).expect("indexer").cfg.clone();
         let limits =
             crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() };
         let state = state_of(Indexer::with_limits(cfg.clone(), limits).globally(shared.clone()));
@@ -2805,8 +2758,8 @@ mod tests {
     /// also with a login's cookie.
     #[tokio::test]
     async fn the_feeds_answer_the_same_under_a_login() {
-        let (base, _) = torznab_site(200, false).await;
-        let (plain, forms) = (torznab_indexer(base.clone(), false), torznab_indexer(base, false));
+        let (base, _) = torznab_site(200).await;
+        let (plain, forms) = (torznab_indexer(base.clone()), torznab_indexer(base));
         {
             let mut s = forms.system.settings.lock().expect("settings");
             s.set(crate::settings::Name::AuthenticationMethod, "forms", crate::settings::Source::Api).expect("forms");
@@ -2880,7 +2833,7 @@ mod tests {
     #[tokio::test]
     async fn prowlarrs_api_routes_under_the_url_base() {
         use http_body_util::BodyExt as _;
-        let mut s = torznab_indexer("http://127.0.0.1:9/".into(), false);
+        let mut s = torznab_indexer("http://127.0.0.1:9/".into());
         Arc::get_mut(&mut s).expect("one owner").url_base = "/dredgr".into();
         assert_eq!(get(&s, "/dredgr/api/v1/tag").await, (StatusCode::UNAUTHORIZED, String::new()));
         assert_eq!(
@@ -2961,37 +2914,13 @@ mod tests {
         );
     }
 
-    /// `maxage`: the server drops releases published longer ago than that many days, for
-    /// every kind of indexer (here a Generic Torznab feed, whose reader keeps them all), by the
-    /// request path's clock; `maxage=0` drops nothing (as Prowlarr's).
+    /// Two identical searches at once ask the site once: the history has one entry asked and one
+    /// shared. The metrics count every query and grab counted against the limits (caps and
+    /// refused requests are not), by event and outcome, and read the back-off at the scrape.
     #[tokio::test]
-    async fn maxage_drops_older_releases_for_every_indexer() {
-        let (base, _) = torznab_site(200, false).await;
-        let state = torznab_indexer(base, false);
-        let published = dredgr_engine::date::days_from_civil(2026, 11, 10) * 86_400 + 10 * 3600;
-        state.system.clock.set(published + 90_000);
-        for (maxage, items) in [("", 1), ("&maxage=1", 0), ("&maxage=2", 1), ("&maxage=0", 1)] {
-            let (status, body) = get(&state, &format!("/1/api?t=search&q=x{maxage}&apikey=k")).await;
-            assert_eq!((status, body.matches("<item>").count()), (StatusCode::OK, items), "{maxage}: {body}");
-        }
-        for (age, items) in [(86_400, 1), (86_401, 0)] {
-            state.system.clock.set(published + age);
-            let (_, body) = get(&state, &format!("/1/api?t=search&q=y{age}&maxage=1&apikey=k")).await;
-            assert_eq!(body.matches("<item>").count(), items, "{age} s old");
-        }
-    }
-
-    /// The history: every query and grab counted against the limits is there,
-    /// as it ended: who asked (the `User-Agent`'s product), what (the query as feed parameters,
-    /// a grab's title), the releases or the failure with the site's status, which route asked,
-    /// whether the site was asked or the search shared, and for a search that found nothing the
-    /// site's answer without the indexer's secrets. Caps and refused requests are not.
-    /// Read back through `GET /dredgr/v1/history`, filtered and paged.
-    #[tokio::test]
-    async fn the_history_has_every_counted_query_and_grab() {
+    async fn shared_searches_and_counted_requests_reach_the_history_and_metrics() {
         use crate::store::{Saver, Store, indexers::sync_file};
         use http_body_util::BodyExt as _;
-        use serde_json::json;
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         let dir = std::env::temp_dir().join(format!("dredgr-api-history-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -3076,7 +3005,7 @@ mod tests {
         let state = Arc::new(State {
             config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(ix))]) }),
             system,
-            ..Arc::try_unwrap(torznab_indexer(String::new(), false)).ok().expect("state")
+            ..Arc::try_unwrap(torznab_indexer(String::new())).ok().expect("state")
         });
         let ask = |uri: &str, agent: Option<&str>| {
             let mut req = Request::builder().uri(uri).header("host", "localhost:9696");
@@ -3142,222 +3071,6 @@ mod tests {
             ["\"t=search&q=found\" \"asked\" 1", "\"t=search&q=found\" \"shared\" 1"],
             "the shared pair: which of the two asked the site is the race's"
         );
-        let row = |e: &serde_json::Value| {
-            (
-                e["event"].clone(),
-                e["route"].clone(),
-                e["source"].clone(),
-                e["query"].clone(),
-                e["successful"].clone(),
-                e["results"].clone(),
-                e["upstream"].clone(),
-                e["error"].clone(),
-                e["status"].clone(),
-            )
-        };
-        assert_eq!(
-            entries.iter().map(row).collect::<Vec<_>>(),
-            vec![
-                (
-                    json!("query"),
-                    json!("feed"),
-                    json!(""),
-                    json!("t=search&q=fail"),
-                    json!(false),
-                    json!(null),
-                    json!("asked"),
-                    json!("site answered HTTP 503"),
-                    json!(503)
-                ),
-                (
-                    json!("query"),
-                    json!("search"),
-                    json!("curl"),
-                    json!("t=search&q=found+again"),
-                    json!(true),
-                    json!(1),
-                    json!("asked"),
-                    json!(null),
-                    json!(null)
-                ),
-                (
-                    json!("grab"),
-                    json!("feed"),
-                    json!("Sonarr"),
-                    json!("Show S01E02"),
-                    json!(true),
-                    json!(null),
-                    json!("asked"),
-                    json!(null),
-                    json!(null)
-                ),
-                (
-                    json!("rss"),
-                    json!("feed"),
-                    json!("Radarr"),
-                    json!("t=search&cat=5000"),
-                    json!(true),
-                    json!(0),
-                    json!("asked"),
-                    json!(null),
-                    json!(null)
-                ),
-                (
-                    json!("query"),
-                    json!("feed"),
-                    json!("Sonarr"),
-                    json!("t=tvsearch&q=found&cat=5000&season=1&ep=2"),
-                    json!(true),
-                    json!(1),
-                    json!("asked"),
-                    json!(null),
-                    json!(null)
-                ),
-            ],
-            "{page}"
-        );
-        assert_eq!(
-            (page["next"].clone(), page["prev"].clone(), page["total"].clone()),
-            (json!(null), json!(null), json!(7))
-        );
-        assert_eq!(
-            entries[3]["answer"],
-            json!({ "status": 200, "contentType": "application/rss+xml; charset=utf-8", "bytes": 80, "excerpt": "<rss version=\"2.0\"><channel><title>none for <redacted></title></channel></rss>" }),
-            "the empty answer, its key left out"
-        );
-        assert!(
-            entries.iter().enumerate().all(|(i, e)| i == 3 || e["answer"].is_null()),
-            "only the empty answer's is kept"
-        );
-        let ids: Vec<i64> =
-            page["entries"].as_array().expect("entries").iter().map(|e| e["id"].as_i64().expect("id")).collect();
-        assert!(ids.windows(2).all(|w| w[0] > w[1]), "newest first: {ids:?}");
-
-        let ids_of = |page: &str| -> (Vec<i64>, serde_json::Value) {
-            let v: serde_json::Value = serde_json::from_str(page).expect("JSON");
-            (
-                v["entries"].as_array().expect("entries").iter().map(|e| e["id"].as_i64().expect("id")).collect(),
-                v["next"].clone(),
-            )
-        };
-        assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&events=grab,rss", None).await.1).0, [ids[4], ids[5]]);
-        assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&successful=false", None).await.1).0, [ids[0]]);
-        assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&indexerIds=2", None).await.1).0, Vec::<i64>::new());
-        assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&source=Radarr", None).await.1).0, [ids[5]]);
-        assert_eq!(ids_of(&ask("/dredgr/v1/history?apikey=k&source=curl,Radarr", None).await.1).0, [ids[1], ids[5]]);
-        assert_eq!(
-            ids_of(&ask("/dredgr/v1/history?apikey=k&source=radarr", None).await.1).0,
-            Vec::<i64>::new(),
-            "by case, as given"
-        );
-        assert!(ids_of(&ask("/dredgr/v1/history?apikey=k&source=", None).await.1).0.contains(&ids[0]), "no User-Agent");
-        let paged = |page: &str| -> (Vec<i64>, serde_json::Value, serde_json::Value, serde_json::Value) {
-            let v: serde_json::Value = serde_json::from_str(page).expect("JSON");
-            (ids_of(page).0, v["next"].clone(), v["prev"].clone(), v["total"].clone())
-        };
-        let at = |q: String| async move { paged(&ask(&format!("/dredgr/v1/history?apikey=k&{q}"), None).await.1) };
-        assert_eq!(at("limit=4".into()).await, (ids[..4].to_vec(), json!(ids[3]), json!(null), json!(7)));
-        assert_eq!(
-            at(format!("limit=4&before={}", ids[3])).await,
-            (ids[4..].to_vec(), json!(null), json!(ids[4]), json!(7)),
-            "the last page, not full"
-        );
-        assert_eq!(
-            at(format!("limit=4&after={}", ids[4])).await,
-            (ids[..4].to_vec(), json!(ids[3]), json!(null), json!(7)),
-            "back to the newest"
-        );
-        assert_eq!(
-            at(format!("limit=2&after={}", ids[6])).await,
-            (ids[4..6].to_vec(), json!(ids[5]), json!(ids[4]), json!(7)),
-            "the two just after it"
-        );
-        assert_eq!(
-            at(format!("limit=4&before={}&source=Sonarr", ids[3])).await,
-            (vec![ids[4], ids[6]], json!(null), json!(null), json!(2)),
-            "nothing newer of Sonarr's"
-        );
-        for bad in [
-            "events=search",
-            "limit=0",
-            "limit=1001",
-            "before=x",
-            "after=x",
-            "before=9&after=1",
-            "successful=yes",
-            "indexerIds=a",
-        ] {
-            assert_eq!(
-                ask(&format!("/dredgr/v1/history?apikey=k&{bad}"), None).await.0,
-                StatusCode::BAD_REQUEST,
-                "{bad}"
-            );
-        }
-
-        let (status, stats) = ask("/dredgr/v1/stats?apikey=k", None).await;
-        assert_eq!(status, StatusCode::OK, "{stats}");
-        let stats: serde_json::Value = serde_json::from_str(&stats).expect("JSON");
-        let counts = |e: &serde_json::Value| {
-            (
-                e["count"].as_u64().expect("count"),
-                e["failed"].as_u64().expect("failed"),
-                e["averageMs"].is_u64(),
-                e["p95Ms"].is_u64(),
-            )
-        };
-        let ix = &stats["indexers"][0];
-        assert_eq!(
-            (
-                stats["indexers"].as_array().map(Vec::len),
-                ix["indexerId"].clone(),
-                ix["name"].clone(),
-                stats["since"].clone()
-            ),
-            (Some(1), json!(1), json!("tz"), json!(null)),
-            "{stats}"
-        );
-        assert_eq!(
-            (counts(&ix["queries"]), counts(&ix["rss"]), counts(&ix["grabs"])),
-            ((5, 1, true, true), (1, 0, true, true), (1, 0, true, true))
-        );
-        type Counts = (u64, u64, bool, bool);
-        let by_source = |list: &serde_json::Value| -> Vec<(String, Counts, u64, u64)> {
-            list.as_array()
-                .expect("sources")
-                .iter()
-                .map(|s| {
-                    (
-                        s["source"].as_str().expect("source").to_string(),
-                        counts(&s["queries"]),
-                        s["rss"]["count"].as_u64().expect("rss"),
-                        s["grabs"]["count"].as_u64().expect("grabs"),
-                    )
-                })
-                .collect()
-        };
-        let want = vec![
-            ("".to_string(), (3, 1, true, true), 0, 0),
-            ("Radarr".into(), (0, 0, false, false), 1, 0),
-            ("Sonarr".into(), (1, 0, true, true), 0, 1),
-            ("curl".into(), (1, 0, true, true), 0, 0),
-        ];
-        assert_eq!(by_source(&ix["sources"]), want, "{stats}");
-        assert_eq!(by_source(&stats["sources"]), want, "one indexer: the same over all");
-        let (status, early) =
-            ask("/dredgr/v1/stats?apikey=k&since=1970-01-01T00:00:00Z&until=1970-01-02T00:00:00%2B01:00", None).await;
-        assert_eq!(status, StatusCode::OK, "{early}");
-        let early: serde_json::Value = serde_json::from_str(&early).expect("JSON");
-        assert_eq!(
-            (early["since"].clone(), early["until"].clone(), early["indexers"].clone(), early["sources"].clone()),
-            (json!("1970-01-01T00:00:00Z"), json!("1970-01-01T23:00:00Z"), json!([]), json!([]))
-        );
-        for bad in ["since=yesterday", "until=2026-11-18", "since=2100-01-01T00:00:00Z", "indexerIds=x"] {
-            assert_eq!(
-                ask(&format!("/dredgr/v1/stats?apikey=k&{bad}"), None).await.0,
-                StatusCode::BAD_REQUEST,
-                "{bad}"
-            );
-        }
 
         let req = Request::builder()
             .uri("/dredgr/v1/metrics?apikey=k")
@@ -3396,29 +3109,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// Redirect on: a Generic Torznab grab answers 301 to the site's link, no body, the
-    /// site not asked; the same link a grab with it off fetches. Counted as a grab.
-    #[tokio::test]
-    async fn a_torznab_grab_with_redirect_on_sends_the_app_to_the_site() {
-        use std::sync::atomic::Ordering::SeqCst;
-        let (base, counts) = torznab_site(200, false).await;
-        let options = crate::config::IndexerOptions { redirect: Some(true), grab_limit: Some(1), ..Default::default() };
-        let state = torznab_indexer_with(base.clone(), false, Duration::from_millis(20), options);
-        let (_, feed) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
-        let token = feed.split("?link=").nth(1).and_then(|r| r.split("&amp;").next()).expect("download link");
-        let link = HashMap::from([("link".to_string(), token.to_string())]);
-        let r = download(&state, 1, &link).await;
-        assert_eq!(r.status(), StatusCode::MOVED_PERMANENTLY);
-        assert_eq!(r.headers()[LOCATION], format!("{base}/download/1.torrent").as_str());
-        assert_eq!(r.headers().get(CONTENT_TYPE), None);
-        assert_eq!(counts[2].load(SeqCst), 0, "the site is not asked");
-        assert_eq!(
-            download(&state, 1, &link).await.status(),
-            StatusCode::TOO_MANY_REQUESTS,
-            "counted against the grab limit"
-        );
-    }
-
     /// A `Location` carries every link: bytes a header cannot hold as text are percent-encoded,
     /// the rest kept as written.
     #[test]
@@ -3427,49 +3117,13 @@ mod tests {
         assert_eq!(location("http://s/dl/a b\u{e9}.torrent?x=1\t"), "http://s/dl/a%20b%C3%A9.torrent?x=1%09");
     }
 
-    /// A Generic Newznab indexer: its feed is Newznab's (namespace, `newznab:attr`, nzb
-    /// enclosures, no torrent attributes even where the site states seeders; dated by
-    /// `usenetdate`), and a grab redirects to the site's nzb.
-    #[tokio::test]
-    async fn a_newznab_site_answers_newznab_items_and_nzb_grabs() {
-        use std::sync::atomic::Ordering::SeqCst;
-        let (base, counts) = torznab_site(200, true).await;
-        let state = torznab_indexer(base.clone(), true);
-        let (status, feed) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
-        assert_eq!(status, StatusCode::OK, "{feed}");
-        assert!(
-            feed.contains("xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">")
-                && !feed.contains("torznab"),
-            "{feed}"
-        );
-        assert!(
-            feed.contains("length=\"5\" type=\"application/x-nzb\" />")
-                && feed.contains("<newznab:attr name=\"category\" value=\"5000\" />"),
-            "{feed}"
-        );
-        assert!(feed.contains("<pubDate>Mon, 09 Nov 2026 22:00:00 +0000</pubDate>"), "{feed}");
-        for torrent_only in ["seeders", "peers", "infohash", "volumefactor", "\"tag\""] {
-            assert!(!feed.contains(torrent_only), "{torrent_only}: {feed}");
-        }
-        let token = feed.split("?link=").nth(1).and_then(|r| r.split("&amp;").next()).expect("download link");
-        let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await;
-        // A Usenet grab always redirects to the site's nzb (Prowlarr's).
-        assert_eq!(r.status(), StatusCode::MOVED_PERMANENTLY);
-        assert_eq!(r.headers()[LOCATION], format!("{base}/download/1.nzb").as_str());
-        assert_eq!(
-            (counts[0].load(SeqCst), counts[1].load(SeqCst), counts[2].load(SeqCst)),
-            (1, 1, 0),
-            "caps, search; the nzb not fetched"
-        );
-    }
-
     /// A caps fetch that fails is a site failure: back-off (Prowlarr's 429 answer), nothing sent
     /// while it lasts, and the caps are not kept, so they are fetched again afterwards.
     #[tokio::test]
     async fn a_failed_caps_fetch_backs_off() {
         use std::sync::atomic::Ordering::SeqCst;
-        let (base, counts) = torznab_site(404, false).await;
-        let state = torznab_indexer(base, false);
+        let (base, counts) = torznab_site(404).await;
+        let state = torznab_indexer(base);
         let (status, body) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
         assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "{body}");
         assert!(body.contains("due to recent failures"), "{body}");

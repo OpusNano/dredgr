@@ -316,7 +316,10 @@ pub(crate) mod replay {
     /// The three sites in one local server, each under `/site/<name>/`, as the mock serves them
     /// (`site_config`): caps; a search without terms (the indexer's test) answered with releases;
     /// a search with terms answered too, but by `apifail` with a 500; release 1's torrent, release
-    /// 2's a 404.
+    /// 2's a 404. Two more for dredgr's answer list: `hist` answers 503 to `q=fail` and a feed
+    /// without releases (holding its API key) to a search without terms; `nz` answers a
+    /// Newznab feed that also states seeders; `aged` two releases, one published a day before the
+    /// answer list's held clock and one a second earlier.
     pub(crate) async fn serve_sites() -> std::net::SocketAddr {
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
@@ -342,6 +345,31 @@ pub(crate) mod replay {
                                 (404, "no such torrent".to_string())
                             } else if name == "apifail" && target.contains("q=") {
                                 (500, "internal error".to_string())
+                            } else if name == "hist" && target.contains("q=fail") {
+                                (503, "down".to_string())
+                            } else if name == "hist" && !target.contains("q=") {
+                                (200, "<rss version=\"2.0\"><channel><title>none for site-KEY-123</title></channel></rss>".into())
+                            } else if name == "aged" {
+                                let item = |n: u32, date: &str| {
+                                    format!(
+                                        "<item><title>Release {n}</title><guid>{n}</guid><pubDate>{date}</pubDate><enclosure url=\"{base}dl/{n}.torrent\" length=\"5\" type=\"application/x-bittorrent\"/><category>5000</category></item>"
+                                    )
+                                };
+                                (
+                                    200,
+                                    format!(
+                                        "<rss version=\"2.0\"><channel>{}{}</channel></rss>",
+                                        item(1, "Wed, 31 Dec 2025 00:00:00 +0000"),
+                                        item(2, "Tue, 30 Dec 2025 23:59:59 +0000")
+                                    ),
+                                )
+                            } else if name == "nz" {
+                                (
+                                    200,
+                                    format!(
+                                        "<rss version=\"2.0\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\"><channel><item><title>Show S01E01</title><guid>g1</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"{base}dl/1.nzb\" length=\"5\" type=\"application/x-nzb\"/><newznab:attr name=\"category\" value=\"5000\"/><newznab:attr name=\"usenetdate\" value=\"Mon, 09 Nov 2026 22:00:00 +0000\"/><newznab:attr name=\"seeders\" value=\"9\"/></item></channel></rss>"
+                                    ),
+                                )
                             } else {
                                 (200, super::torznab_feed(&base, &format!("{base}dl/1.torrent")))
                             };

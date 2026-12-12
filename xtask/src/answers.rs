@@ -21,9 +21,11 @@ mod replay {
     /// The unix second the server's clock is held at.
     const NOW: i64 = 1_767_225_600;
 
-    /// The requests, played in this order, one per line: `<area> <METHOD> <path>[ type=<content
-    /// type>][ <body>]`. The content type of a `/dredgr/` request is `application/json` unless
-    /// given (`type=` alone sends none). `{site}` in a path or body is the local sites' address.
+    /// The requests, played in this order, one per line: `<area> <METHOD> <path>[ ua=<user
+    /// agent>][ type=<content type>][ <body>]`. A `+` in the user agent sends a space; none is
+    /// sent unless given. The content type of a `/dredgr/` request is `application/json` unless
+    /// given (`type=` alone sends none). `{site}` in a path or body is the local sites' address;
+    /// `{link}` in a path is the first download token (`?link=`) of the last answer holding one.
     /// Ids follow from the order: a fresh store numbers from 1, the default sync profile is 1.
     const REQUESTS: &[&str] = &[
         "settings GET /dredgr/v1/system/status",
@@ -389,6 +391,55 @@ mod replay {
         "prowlarr GET /api/v1/indexerstats?indexers=4,%201,&apikey=k",
         "prowlarr GET /api/v1/indexerstats?tags=x&apikey=k",
         "prowlarr GET /api/v1/indexerstats?protocols=Usenet&apikey=k",
+        r#"history POST /dredgr/v1/indexers?forceSave=true {"name":"hist","kind":"torznab","baseUrl":"{site}/site/hist","generic":{"apiKey":"site-KEY-123"}}"#,
+        r#"torznab POST /dredgr/v1/indexers?forceSave=true {"name":"usenet","kind":"newznab","baseUrl":"{site}/site/nz"}"#,
+        r#"torznab POST /dredgr/v1/indexers?forceSave=true {"name":"redirect","kind":"torznab","baseUrl":"{site}/site/apiok","redirect":true,"grabLimit":1}"#,
+        "torznab GET /21/api?t=tvsearch&season=one&tvdbid=x1&tmdbid=12&apikey=k",
+        "torznab GET /21/api?t=movie&tmdbid=12x&apikey=k",
+        "torznab GET /21/api?t=caps&apikey=k ua=Sonarr/4",
+        "torznab GET /21/api?t=tvsearch&q=found&season=1&ep=2&cat=5000&apikey=k ua=Sonarr/4.0.9.2244+(ubuntu+24.04)",
+        "torznab GET /api/v1/indexer/21/newznab?t=search&cat=5000&apikey=k ua=Radarr/5.2",
+        "torznab GET /21/download?link={link}&file=Release+1 ua=Sonarr/4",
+        "torznab GET /21/download?link=nothing&file=x",
+        "history GET /dredgr/v1/search?query=found%20again&indexerIds=21 ua=curl/8.5.0",
+        "torznab GET /21/api?t=search&q=fail&apikey=k",
+        "torznab GET /21/api?t=search&q=found&apikey=k",
+        "history GET /dredgr/v1/history?indexerIds=21",
+        "history GET /dredgr/v1/history?indexerIds=21&events=grab,rss",
+        "history GET /dredgr/v1/history?indexerIds=21&successful=false",
+        "history GET /dredgr/v1/history?indexerIds=21&source=Radarr",
+        "history GET /dredgr/v1/history?indexerIds=21&source=curl,Radarr",
+        "history GET /dredgr/v1/history?indexerIds=21&source=radarr",
+        "history GET /dredgr/v1/history?indexerIds=21&source=",
+        "history GET /dredgr/v1/history?indexerIds=21&limit=3",
+        "history GET /dredgr/v1/history?indexerIds=21&limit=3&before=6",
+        "history GET /dredgr/v1/history?indexerIds=21&limit=3&after=5",
+        "history GET /dredgr/v1/history?indexerIds=21&limit=2&after=4",
+        "history GET /dredgr/v1/history?indexerIds=21&limit=3&before=6&source=Sonarr",
+        "history GET /dredgr/v1/history?events=search",
+        "history GET /dredgr/v1/history?limit=0",
+        "history GET /dredgr/v1/history?limit=1001",
+        "history GET /dredgr/v1/history?before=x",
+        "history GET /dredgr/v1/history?after=x",
+        "history GET /dredgr/v1/history?before=9&after=1",
+        "history GET /dredgr/v1/history?successful=yes",
+        "history GET /dredgr/v1/history?indexerIds=a",
+        "history GET /dredgr/v1/stats?indexerIds=21",
+        "history GET /dredgr/v1/stats?since=1970-01-01T00:00:00Z&until=1970-01-02T00:00:00%2B01:00",
+        "history GET /dredgr/v1/stats?since=yesterday",
+        "history GET /dredgr/v1/stats?until=2026-11-18",
+        "history GET /dredgr/v1/stats?since=2100-01-01T00:00:00Z",
+        "history GET /dredgr/v1/stats?indexerIds=x",
+        "torznab GET /22/api?t=search&q=x&apikey=k",
+        "torznab GET /22/download?link={link}&file=x",
+        "torznab GET /23/api?t=search&q=x&apikey=k",
+        "torznab GET /23/download?link={link}&file=x",
+        "torznab GET /23/download?link={link}&file=x",
+        r#"torznab POST /dredgr/v1/indexers?forceSave=true {"name":"aged","kind":"torznab","baseUrl":"{site}/site/aged"}"#,
+        "torznab GET /24/api?t=search&q=x&apikey=k",
+        "torznab GET /24/api?t=search&q=x&maxage=1&apikey=k",
+        "torznab GET /24/api?t=search&q=x&maxage=2&apikey=k",
+        "torznab GET /24/api?t=search&q=x&maxage=0&apikey=k",
     ];
 
     /// The log files the server reads `/logs` from: the older one, then the one written now.
@@ -502,19 +553,27 @@ mod replay {
         });
         let site = format!("http://{}", crate::compare_api::replay::serve_sites().await);
         let mut lists: std::collections::BTreeMap<&str, Answers> = Default::default();
+        let mut link = String::new();
         for (n, line) in REQUESTS.iter().enumerate() {
             let mut parts = line.splitn(4, ' ');
             let (area, method, path, rest) = (
                 parts.next().expect("area"),
                 parts.next().expect("method"),
-                parts.next().expect("path").replace("{site}", &site),
+                parts.next().expect("path").replace("{site}", &site).replace("{link}", &link),
                 parts.next().unwrap_or(""),
             );
+            let (agent, rest) = match rest.strip_prefix("ua=") {
+                Some(given) => given.split_once(' ').unwrap_or((given, "")),
+                None => ("", rest),
+            };
             let (content_type, body) = match rest.strip_prefix("type=") {
                 Some(typed) => typed.split_once(' ').unwrap_or((typed, "")),
                 None => ("application/json", rest),
             };
             let mut req = hyper::Request::builder().method(method).uri(&path).header("host", "localhost:9696");
+            if !agent.is_empty() {
+                req = req.header("user-agent", agent.replace('+', " "));
+            }
             if path.starts_with("/dredgr/") {
                 req = req.header("X-Api-Key", "k");
                 if !content_type.is_empty() {
@@ -532,13 +591,13 @@ mod replay {
             }
             let status = answer.status().as_u16();
             let ct = answer.headers().get("content-type").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
-            let bytes = stable(
-                &answer.into_body().collect().await.expect("body").to_bytes(),
-                &site,
-                &dir.to_string_lossy(),
-                &root.to_string_lossy(),
-                &state.links,
-            );
+            let mut body =
+                answer.headers().get("location").map_or(Vec::new(), |l| [b"location: ", l.as_bytes(), b"\n"].concat());
+            body.extend_from_slice(&answer.into_body().collect().await.expect("body").to_bytes());
+            if let Some(token) = String::from_utf8_lossy(&body).split("?link=").nth(1) {
+                link = token.chars().take_while(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_')).collect();
+            }
+            let bytes = stable(&body, &site, &dir.to_string_lossy(), &root.to_string_lossy(), &state.links);
             if std::env::var_os(SHOW_VAR).is_some() {
                 eprintln!("== {n:02} {method} {path} {status} {ct}\n{}", String::from_utf8_lossy(&bytes));
             }
