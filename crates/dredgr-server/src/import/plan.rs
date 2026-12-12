@@ -1820,324 +1820,14 @@ mod tests {
     /// a setting dredgr's tracker lacks is dropped and reported.
     #[test]
     fn native_trackers_imported() {
+        let rows = NATIVE_ROWS.lines().map(expand_repeats).collect::<Vec<_>>();
+        let table: Vec<Vec<&str>> = rows.iter().map(|l| l.split(" | ").collect()).collect();
+        assert_eq!(table.len(), 50);
         let backup = Backup {
-            indexers: vec![
-                indexer(
-                    1,
-                    "AvistaZ",
-                    "AvistaZ",
-                    json!({"username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": true, "baseSettings": {"queryLimit": 100, "limitsUnit": 1}, "torrentBaseSettings": {"seedRatio": 1.5, "preferMagnetUrl": false}}),
-                ),
-                indexer(
-                    2,
-                    "Mirror",
-                    "AvistaZ",
-                    json!({"baseUrl": "https://avistaz.example/", "username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": null, "vipExpiration": "2027-01-01", "ratioGuard": "on"}),
-                ),
-                indexer(3, "NoPid", "AvistaZ", json!({"username": "me", "password": "pw", "pid": null})),
-                indexer(
-                    4,
-                    "Odd",
-                    "AvistaZ",
-                    json!({"username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": "yes"}),
-                ),
-                // As Prowlarr stores it (golden `native/animebytes.json`, `stored_settings`), a
-                // passkey of 48 characters; one of 31 refused.
-                indexer(
-                    5,
-                    "AB",
-                    "AnimeBytes",
-                    json!({"username": "me", "passkey": "p".repeat(48), "freeleechOnly": false, "excludeRaw": true, "excludeHentai": false, "searchByYear": false, "enableSonarrCompatibility": true, "useFilenameForSingleEpisodes": false, "addJapaneseTitle": true, "addRomajiTitle": true, "addAlternativeTitle": false, "baseSettings": {"queryLimit": null}}),
-                ),
-                indexer(17, "AB2", "AnimeBytes", json!({"username": "me", "passkey": "p".repeat(31)})),
-                // A tracker Prowlarr runs with its own code that dredgr has not (none of 2.7's:
-                // one of a later version).
-                indexer(18, "FT", "FutureTracker", json!({})),
-                // TorrentPotato and DesiGaane, as Prowlarr stores them: the API
-                // URL is TorrentPotato's address.
-                indexer(
-                    48,
-                    "TP",
-                    "TorrentPotato",
-                    json!({"baseUrl": "https://potato.example/api/potato?format=json", "user": "me", "passkey": "pk-fake"}),
-                ),
-                indexer(
-                    49,
-                    "DG",
-                    "DesiGaane",
-                    json!({"baseUrl": "https://desigaane.rocks/", "username": "me", "password": "pw", "useFreeleechToken": 0}),
-                ),
-                // Trackers Prowlarr marked obsolete: one a definition replaced, one
-                // none did.
-                indexer(33, "ST", "SceneTime", json!({"cookie": "uid=1; pass=x", "freeLeechOnly": false})),
-                indexer(34, "XT", "Xthor", json!({"passkey": "k"})),
-                // As Prowlarr stores it (`apiUser`, where its schema says `aPIUser`; golden
-                // `native/ptp.json`, `stored_settings`).
-                indexer(
-                    6,
-                    "PTP",
-                    "PassThePopcorn",
-                    json!({"apiUser": "me", "apiKey": "k3y", "freeleechOnly": false, "goldenPopcornOnly": true, "baseSettings": {"queryLimit": 150, "limitsUnit": 1}}),
-                ),
-                // By Prowlarr's implementation name, which is not the name it shows
-                // (`BroadcasTheNet`; golden `native/btn.json`, `schema`).
-                indexer(
-                    7,
-                    "BTN",
-                    "BroadcastheNet",
-                    json!({"apiKey": "btnk3y", "baseSettings": {"queryLimit": 150, "limitsUnit": 1}}),
-                ),
-                // Multi-selects as Prowlarr stores them, lists of numbers (golden
-                // `native/hdbits.json`, `filters`); an empty one; one with a value that is no
-                // option.
-                indexer(
-                    8,
-                    "HDB",
-                    "HDBits",
-                    json!({"username": "me", "apiKey": "pk", "codecs": [1, 5], "mediums": [], "origins": [0, 1], "freeleechOnly": false, "useFilenames": true}),
-                ),
-                indexer(9, "HDB2", "HDBits", json!({"username": "me", "apiKey": "pk", "codecs": [9], "mediums": [3]})),
-                // As Prowlarr stores it (golden `native/beyondhd.json`, `stored_settings`); keys of
-                // the 32 characters its validator wants, and one of 31.
-                indexer(
-                    10,
-                    "BHD",
-                    "BeyondHD",
-                    json!({"apiKey": "k".repeat(32), "rssKey": "r".repeat(32), "freeleechOnly": true, "limitedOnly": false, "refundOnly": false, "rewindOnly": false, "searchTypes": [8, 0]}),
-                ),
-                indexer(11, "BHD2", "BeyondHD", json!({"apiKey": "k".repeat(31), "rssKey": "r".repeat(32)})),
-                // As Prowlarr stores it (golden `native/filelist.json`, `stored_settings`), with
-                // its query limit (150 an hour, Prowlarr's default for it).
-                indexer(
-                    12,
-                    "FL",
-                    "FileList",
-                    json!({"username": "me", "passkey": "pk", "freeleechOnly": false, "baseSettings": {"queryLimit": 150, "limitsUnit": 1}}),
-                ),
-                // As Prowlarr stores it (golden `native/iptorrents.json`, `stored_settings`): the
-                // sort order a number; one that is no option (Prowlarr's API saves it, observed
-                // `add-sort-bad`) is left unset; one without its user agent refused.
-                indexer(
-                    13,
-                    "IPT",
-                    "IPTorrents",
-                    json!({"cookie": "uid=1; pass=p", "userAgent": "Mozilla/5.0", "freeLeechOnly": true, "searchSortBy": 3}),
-                ),
-                indexer(
-                    14,
-                    "IPT2",
-                    "IPTorrents",
-                    json!({"cookie": "uid=1; pass=p", "userAgent": "Mozilla/5.0", "freeLeechOnly": false, "searchSortBy": 9}),
-                ),
-                indexer(
-                    15,
-                    "IPT3",
-                    "IPTorrents",
-                    json!({"cookie": "uid=1; pass=p", "userAgent": null, "searchSortBy": 0}),
-                ),
-                // As Prowlarr stores it (golden `native/torrentday.json`, `stored_settings`).
-                indexer(
-                    16,
-                    "TD",
-                    "TorrentDay",
-                    json!({"baseUrl": "https://torrentday.cool/", "cookie": "uid=1; pass=p", "freeLeechOnly": true, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // Torrent RSS Feed as Prowlarr stores it (golden `native/torrentrss.json`,
-                // `stored_settings`): the feed's full URL, its query kept, the default size a
-                // double; Prowlarr's showRSS preset; one without a URL refused.
-                indexer(
-                    19,
-                    "Feed",
-                    "TorrentRssIndexer",
-                    json!({"baseUrl": "https://feed.example/rss.php?passkey=pk&cat=5", "cookie": "uid=7; pass=p", "allowZeroSize": false, "defaultReleaseSize": 512.5, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"appMinimumSeeders": 2}}),
-                ),
-                indexer(
-                    20,
-                    "showRSS",
-                    "TorrentRssIndexer",
-                    json!({"baseUrl": "https://showrss.info/other/all.rss", "cookie": null, "allowZeroSize": true, "defaultReleaseSize": 512}),
-                ),
-                indexer(21, "NoUrl", "TorrentRssIndexer", json!({"baseUrl": "", "allowZeroSize": false})),
-                // As Prowlarr stores it (golden `native/nebulance.json`, `stored_settings`).
-                indexer(
-                    22,
-                    "NBL",
-                    "Nebulance",
-                    json!({"baseUrl": "https://nebulance.io/", "apiKey": "nblk3y", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/mteamtp.json`, `stored_settings`).
-                indexer(
-                    23,
-                    "MT",
-                    "MTeamTp",
-                    json!({"baseUrl": "https://tp.m-team.cc/", "apiKey": "mtk3y", "freeleechOnly": true, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/greatposterwall.json`, `stored_settings`).
-                indexer(
-                    24,
-                    "GPW",
-                    "GreatPosterWall",
-                    json!({"baseUrl": "https://greatposterwall.com/", "username": "me", "password": "pw", "cookie": null, "useFreeleechToken": 1, "freeleechOnly": false, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/redacted.json`, `stored_settings`), at the
-                // site's old address (moved to the current one when the tracker is built).
-                indexer(
-                    25,
-                    "RED",
-                    "Redacted",
-                    json!({"baseUrl": "https://redacted.ch/", "apikey": "redk3y", "useFreeleechToken": 2, "freeloadOnly": false, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/orpheus.json`, `stored_settings`).
-                indexer(
-                    26,
-                    "OPS",
-                    "Orpheus",
-                    json!({"baseUrl": "https://orpheus.network/", "apikey": "opsk3y", "useFreeleechToken": 1, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/secretcinema.json`, `stored_settings`).
-                indexer(
-                    27,
-                    "SC",
-                    "SecretCinema",
-                    json!({"baseUrl": "https://secret-cinema.pw/", "username": "me", "password": "pw", "useFreeleechToken": 2, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/dicmusic.json`, `stored_settings`), a
-                // two-factor account's cookie, at the old address.
-                indexer(
-                    28,
-                    "DIC",
-                    "DICMusic",
-                    json!({"baseUrl": "https://dicmusic.club/", "username": null, "password": null, "cookie": "session=c1; other=x", "useFreeleechToken": 1, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/brokenstones.json`, `stored_settings`).
-                indexer(
-                    29,
-                    "BS",
-                    "BrokenStones",
-                    json!({"baseUrl": "https://brokenstones.is/", "username": "me", "password": "pw", "useFreeleechToken": 1, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/libble.json`, `stored_settings`).
-                indexer(
-                    30,
-                    "LBL",
-                    "Libble",
-                    json!({"baseUrl": "https://libble.me/", "username": "me", "password": "pw", "twoFactorAuthCode": "123456", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/hdtorrents.json`, `stored_settings`), at
-                // its second address.
-                indexer(
-                    31,
-                    "HDT",
-                    "HDTorrents",
-                    json!({"baseUrl": "https://hd-torrents.org/", "username": "me", "password": "pw", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/speedcd.json`, `stored_settings`).
-                indexer(
-                    32,
-                    "SCD",
-                    "SpeedCD",
-                    json!({"baseUrl": "https://speed.cd/", "username": "me", "password": "pw", "freeleechOnly": true, "excludeArchives": false, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/xspeeds.json`, `stored_settings`).
-                indexer(
-                    33,
-                    "XS",
-                    "XSpeeds",
-                    json!({"baseUrl": "https://www.xspeeds.eu/", "username": "me", "password": "pw", "freeleechOnly": true, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/bithdtv.json`, `stored_settings`).
-                indexer(
-                    35,
-                    "BHDTV",
-                    "BitHDTV",
-                    json!({"baseUrl": "https://www.bit-hdtv.com/", "cookie": "uid=1; pass=p", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/torrentbytes.json`, `stored_settings`).
-                indexer(
-                    36,
-                    "TB",
-                    "TorrentBytes",
-                    json!({"baseUrl": "https://www.torrentbytes.net/", "username": "me", "password": "pw", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/revolutiontt.json`, `stored_settings`).
-                indexer(
-                    37,
-                    "RTT",
-                    "RevolutionTT",
-                    json!({"baseUrl": "https://revott.me/", "username": "me", "password": "pw", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/pixelhd.json`, `stored_settings`).
-                indexer(
-                    38,
-                    "PxHD",
-                    "PixelHD",
-                    json!({"baseUrl": "https://pixelhd.me/", "cookie": "session=s", "userAgent": "Agent/1", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/scenehd.json`, `stored_settings`).
-                indexer(
-                    39,
-                    "SHD",
-                    "SceneHD",
-                    json!({"baseUrl": "https://scenehd.org/", "passkey": "dredgr-fake-scenehd-key-00000001", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores them (goldens `native/speedapp.json`, `retroflix.json`,
-                // `stored_settings`): the login's token in `apiKey`, the session.
-                indexer(
-                    40,
-                    "SPA",
-                    "SpeedApp",
-                    json!({"baseUrl": "https://speedapp.io/", "email": "u@example.test", "password": "p", "apiKey": "tokk2", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                indexer(
-                    41,
-                    "RFX",
-                    "RetroFlix",
-                    json!({"baseUrl": "https://retroflix.club/", "email": "u@example.test", "password": "p", "apiKey": null, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/norbits.json`, `stored_settings`).
-                indexer(
-                    42,
-                    "NB",
-                    "NorBits",
-                    json!({"baseUrl": "https://norbits.net/", "username": "me", "password": "pw", "useFullSearch": true, "freeLeechOnly": false, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/alpharatio.json`, `stored_settings`).
-                indexer(
-                    43,
-                    "AR",
-                    "AlphaRatio",
-                    json!({"baseUrl": "https://alpharatio.cc/", "username": "me", "password": "pw", "useFreeleechToken": 1, "freeleechOnly": true, "excludeScene": false, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/immortalseed.json`, `stored_settings`).
-                indexer(
-                    44,
-                    "IS",
-                    "ImmortalSeed",
-                    json!({"baseUrl": "https://immortalseed.me/", "username": "me", "password": "pw", "freeleechOnly": true, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/pretome.json`, `stored_settings`).
-                indexer(
-                    45,
-                    "PTM",
-                    "PreToMe",
-                    json!({"baseUrl": "https://pretome.info/", "username": "me", "password": "pw", "pin": "1234", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/torrentsyndikat.json`, `stored_settings`):
-                // the release types a list of numbers, kept in the user's order.
-                indexer(
-                    46,
-                    "TS",
-                    "TorrentSyndikat",
-                    json!({"baseUrl": "https://torrent-syndikat.org/", "apiKey": "dredgr-fake-ts-key-0001", "productsOnly": true, "releaseTypes": [3, 1], "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-                // As Prowlarr stores it (golden `native/uniotaku.json`, `stored_settings`).
-                indexer(
-                    47,
-                    "UO",
-                    "Uniotaku",
-                    json!({"baseUrl": "https://tracker.uniotaku.com/", "username": "me", "password": "pw", "freeleechOnly": true, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}}),
-                ),
-            ],
+            indexers: table
+                .iter()
+                .map(|r| indexer(r[0].parse().unwrap(), r[1], r[2], serde_json::from_str(r[3]).expect(r[3])))
+                .collect(),
             apps: vec![PApp {
                 id: 1,
                 name: "Sonarr".into(),
@@ -2151,54 +1841,50 @@ mod tests {
             ..backup()
         };
         let p = plan(&backup, |_| None, 100_000);
-        assert_eq!(
-            p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(),
-            [
-                1, 2, 4, 5, 48, 49, 6, 7, 8, 9, 10, 12, 13, 14, 16, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32,
-                33, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47
-            ]
-        );
-        let az = &p.indexers[0];
-        assert_eq!(
-            (az.native.as_deref(), az.base_url.as_str(), az.definition.as_deref()),
-            (Some("avistaz"), "https://avistaz.to/", None)
-        );
-        assert_eq!(
-            az.settings,
-            [
-                ("username".to_string(), "me".to_string()),
-                ("password".into(), "pw".into()),
-                ("pid".into(), "p1d".into()),
-                ("freeleechOnly".into(), "true".into())
-            ]
-        );
+        let mut wrong = Vec::new();
+        for r in &table {
+            let id: u32 = r[0].parse().unwrap();
+            let notes = notes_of(&p, &format!("indexer {id} ({})", r[1]))
+                .iter()
+                .map(|(o, why)| format!("{} {why}", if *o == Outcome::NotImported { "N" } else { "C" }))
+                .collect::<Vec<_>>();
+            let notes = if notes.is_empty() { "-".to_string() } else { notes.join(" && ") };
+            let taken = p.indexers.iter().find(|i| i.id == id && !notes.starts_with('N'));
+            let got = match taken {
+                Some(i) => {
+                    let settings: Vec<_> = i.settings.iter().map(|(k, v)| format!("{k}={v}")).collect();
+                    format!("{} | {} | {} | {notes}", i.native.as_deref().unwrap(), i.base_url, settings.join(" & "))
+                }
+                None => format!("- | - | - | {notes}"),
+            };
+            let want = r[4..].join(" | ");
+            if got != want {
+                wrong.push(format!("{} {}\n  want {want}\n  got  {got}", r[0], r[1]));
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+        let by_id = |id| p.indexers.iter().find(|i| i.id == id).expect("taken");
+        let taken: Vec<u32> = table.iter().filter(|r| r[4] != "-").map(|r| r[0].parse().unwrap()).collect();
+        assert_eq!(p.indexers.iter().map(|i| i.id).collect::<Vec<_>>(), taken);
+        assert_eq!(by_id(1).definition, None);
+        let az = by_id(1);
         assert_eq!(
             (az.options.query_limit, az.options.limits_unit, az.options.seed_ratio),
             (Some(100), crate::config::LimitsUnit::Hour, Some(1.5))
         );
-        assert!(notes_of(&p, "indexer 1 (AvistaZ)").is_empty(), "{:?}", p.notes);
         assert_eq!(p.entries, [(1, vec![Entry { entry: 40, indexer: 1, key: key_digest("prowlarrkey") }])]);
-        let mirror = &p.indexers[1];
-        assert_eq!((mirror.base_url.as_str(), mirror.settings.len()), ("https://avistaz.example/", 3));
         assert_eq!(
-            notes_of(&p, "indexer 2 (Mirror)"),
-            [(Outcome::Changed, "setting \"ratioGuard\": dredgr's AvistaZ has no such setting: dropped")]
-        );
-        assert_eq!(
-            mirror.options.vip_expiration.as_deref(),
+            by_id(2).options.vip_expiration.as_deref(),
             Some("2027-01-01"),
             "a VIP's last day is every kind's option in dredgr"
         );
-        let refused = notes_of(&p, "indexer 3 (NoPid)");
-        assert!(
-            refused.len() == 1 && refused[0].0 == Outcome::NotImported && refused[0].1.contains("pid"),
-            "{refused:?}"
-        );
-        assert_eq!(
-            notes_of(&p, "indexer 4 (Odd)"),
-            [(Outcome::Changed, "setting \"freeleechOnly\": \"yes\" is not what it takes: left unset")]
-        );
-        assert!(!p.indexers[2].settings.iter().any(|(k, _)| k == "freeleechOnly"));
+        for id in [6, 12] {
+            let o = &by_id(id).options;
+            assert_eq!((o.query_limit, o.limits_unit), (Some(150), crate::config::LimitsUnit::Hour));
+        }
+        assert_eq!(by_id(19).options.minimum_seeders, Some(2));
+        assert!(p.sessions.contains(&(40, vec![("token".to_string(), "tokk2".to_string())])), "{:?}", p.sessions);
+        assert!(!p.sessions.iter().any(|(id, _)| *id == 41), "{:?}", p.sessions);
         let mut changes = Vec::new();
         let spec = dredgr_native::spec("avistaz").expect("avistaz");
         let read =
@@ -2208,377 +1894,80 @@ mod tests {
             [("pid", Some("7")), ("username", Some("me"))]
         );
         assert_eq!(changes, ["setting \"password\": a value is not what it takes: left unset"]);
-        assert!(notes_of(&p, "indexer 18 (FT)")[0].1.contains("dredgr has none for it yet"));
-        let tp = p.indexers.iter().find(|i| i.id == 48).expect("TorrentPotato taken");
-        assert_eq!(
-            (tp.native.as_deref(), tp.base_url.as_str()),
-            (Some("torrentpotato"), "https://potato.example/api/potato?format=json")
-        );
-        let dg = p.indexers.iter().find(|i| i.id == 49).expect("DesiGaane taken");
-        assert_eq!((dg.native.as_deref(), dg.base_url.as_str()), (Some("desigaane"), "https://desigaane.rocks/"));
-        assert_eq!(
-            notes_of(&p, "indexer 33 (ST)"),
-            [(
-                Outcome::NotImported,
-                "Prowlarr no longer offers its own code for it (SceneTime, marked obsolete): the definition `scenetime-api` (it asks for the site's API key) took its place; add that instead"
-            )]
-        );
-        assert_eq!(
-            notes_of(&p, "indexer 34 (XT)"),
-            [(
-                Outcome::NotImported,
-                "Prowlarr no longer offers it (Xthor, marked obsolete) and no definition took its place"
-            )]
-        );
-        let ab = p.indexers.iter().find(|i| i.id == 5).expect("AnimeBytes taken");
-        assert_eq!((ab.native.as_deref(), ab.base_url.as_str()), (Some("animebytes"), "https://animebytes.tv/"));
-        assert!(
-            ab.settings.iter().any(|(k, v)| k == "excludeRaw" && v == "true")
-                && ab.settings.iter().any(|(k, v)| k == "addAlternativeTitle" && v == "false"),
-            "{:?}",
-            ab.settings
-        );
-        assert!(notes_of(&p, "indexer 5 (AB)").is_empty(), "{:?}", p.notes);
-        assert_eq!(
-            notes_of(&p, "indexer 17 (AB2)"),
-            [(
-                Outcome::NotImported,
-                "settings: AnimeBytes: setting passkey must be 32, 48 or 56 characters long, not 31."
-            )]
-        );
-        let td = p.indexers.iter().find(|i| i.id == 16).expect("TorrentDay taken");
-        assert_eq!((td.native.as_deref(), td.base_url.as_str()), (Some("torrentday"), "https://torrentday.cool/"));
-        assert_eq!(
-            td.settings,
-            [("cookie".to_string(), "uid=1; pass=p".to_string()), ("freeLeechOnly".into(), "true".into())]
-        );
-        let nbl = p.indexers.iter().find(|i| i.id == 22).expect("Nebulance taken");
-        assert_eq!(
-            (nbl.native.as_deref(), nbl.base_url.as_str(), nbl.settings.as_slice()),
-            (Some("nebulance"), "https://nebulance.io/", &[("apiKey".to_string(), "nblk3y".to_string())][..])
-        );
-        let mt = p.indexers.iter().find(|i| i.id == 23).expect("M-Team - TP taken");
-        assert_eq!((mt.native.as_deref(), mt.base_url.as_str()), (Some("mteamtp"), "https://tp.m-team.cc/"));
-        assert_eq!(mt.settings, [("apiKey".to_string(), "mtk3y".to_string()), ("freeleechOnly".into(), "true".into())]);
-        let gpw = p.indexers.iter().find(|i| i.id == 24).expect("GreatPosterWall taken");
-        assert_eq!(
-            (gpw.native.as_deref(), gpw.base_url.as_str()),
-            (Some("greatposterwall"), "https://greatposterwall.com/")
-        );
-        assert_eq!(
-            gpw.settings,
-            [
-                ("username".to_string(), "me".to_string()),
-                ("password".into(), "pw".into()),
-                ("useFreeleechToken".into(), "1".into()),
-                ("freeleechOnly".into(), "false".into())
-            ]
-        );
-        let red = p.indexers.iter().find(|i| i.id == 25).expect("Redacted taken");
-        assert_eq!((red.native.as_deref(), red.base_url.as_str()), (Some("redacted"), "https://redacted.ch/"));
-        assert_eq!(
-            red.settings,
-            [
-                ("apikey".to_string(), "redk3y".to_string()),
-                ("useFreeleechToken".into(), "2".into()),
-                ("freeloadOnly".into(), "false".into())
-            ]
-        );
-        let ops = p.indexers.iter().find(|i| i.id == 26).expect("Orpheus taken");
-        assert_eq!((ops.native.as_deref(), ops.base_url.as_str()), (Some("orpheus"), "https://orpheus.network/"));
-        assert_eq!(
-            ops.settings,
-            [("apikey".to_string(), "opsk3y".to_string()), ("useFreeleechToken".into(), "1".into())]
-        );
-        let sc = p.indexers.iter().find(|i| i.id == 27).expect("Secret Cinema taken");
-        assert_eq!((sc.native.as_deref(), sc.base_url.as_str()), (Some("secretcinema"), "https://secret-cinema.pw/"));
-        assert_eq!(
-            sc.settings,
-            [
-                ("username".to_string(), "me".to_string()),
-                ("password".into(), "pw".into()),
-                ("useFreeleechToken".into(), "2".into())
-            ]
-        );
-        let dic = p.indexers.iter().find(|i| i.id == 28).expect("DICMusic taken");
-        assert_eq!((dic.native.as_deref(), dic.base_url.as_str()), (Some("dicmusic"), "https://dicmusic.club/"));
-        assert_eq!(
-            dic.settings,
-            [("cookie".to_string(), "session=c1; other=x".to_string()), ("useFreeleechToken".into(), "1".into())]
-        );
-        let bs = p.indexers.iter().find(|i| i.id == 29).expect("BrokenStones taken");
-        assert_eq!((bs.native.as_deref(), bs.base_url.as_str()), (Some("brokenstones"), "https://brokenstones.is/"));
-        assert_eq!(
-            bs.settings,
-            [
-                ("username".to_string(), "me".to_string()),
-                ("password".into(), "pw".into()),
-                ("useFreeleechToken".into(), "1".into())
-            ]
-        );
-        let lbl = p.indexers.iter().find(|i| i.id == 30).expect("Libble taken");
-        assert_eq!((lbl.native.as_deref(), lbl.base_url.as_str()), (Some("libble"), "https://libble.me/"));
-        assert_eq!(
-            lbl.settings,
-            [
-                ("username".to_string(), "me".to_string()),
-                ("password".into(), "pw".into()),
-                ("twoFactorAuthCode".into(), "123456".into())
-            ]
-        );
-        let hdt = p.indexers.iter().find(|i| i.id == 31).expect("HD-Torrents taken");
-        assert_eq!((hdt.native.as_deref(), hdt.base_url.as_str()), (Some("hdtorrents"), "https://hd-torrents.org/"));
-        assert_eq!(hdt.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into())]);
-        let scd = p.indexers.iter().find(|i| i.id == 32).expect("Speed.CD taken");
-        assert_eq!((scd.native.as_deref(), scd.base_url.as_str()), (Some("speedcd"), "https://speed.cd/"));
-        assert_eq!(
-            scd.settings,
-            [
-                ("username".to_string(), "me".to_string()),
-                ("password".into(), "pw".into()),
-                ("freeleechOnly".into(), "true".into()),
-                ("excludeArchives".into(), "false".into())
-            ]
-        );
-        let xs = p.indexers.iter().find(|i| i.id == 33).expect("XSpeeds taken");
-        assert_eq!((xs.native.as_deref(), xs.base_url.as_str()), (Some("xspeeds"), "https://www.xspeeds.eu/"));
-        assert_eq!(
-            xs.settings,
-            [
-                ("username".to_string(), "me".to_string()),
-                ("password".into(), "pw".into()),
-                ("freeleechOnly".into(), "true".into())
-            ]
-        );
-        let bhd = p.indexers.iter().find(|i| i.id == 35).expect("BitHDTV taken");
-        assert_eq!((bhd.native.as_deref(), bhd.base_url.as_str()), (Some("bithdtv"), "https://www.bit-hdtv.com/"));
-        assert_eq!(bhd.settings, [("cookie".to_string(), "uid=1; pass=p".to_string())]);
-        let tb = p.indexers.iter().find(|i| i.id == 36).expect("TorrentBytes taken");
-        assert_eq!(
-            (tb.native.as_deref(), tb.base_url.as_str()),
-            (Some("torrentbytes"), "https://www.torrentbytes.net/")
-        );
-        assert_eq!(tb.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into())]);
-        let rtt = p.indexers.iter().find(|i| i.id == 37).expect("RevolutionTT taken");
-        assert_eq!((rtt.native.as_deref(), rtt.base_url.as_str()), (Some("revolutiontt"), "https://revott.me/"));
-        assert_eq!(rtt.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into())]);
-        let pxhd = p.indexers.iter().find(|i| i.id == 38).expect("PiXELHD taken");
-        assert_eq!((pxhd.native.as_deref(), pxhd.base_url.as_str()), (Some("pixelhd"), "https://pixelhd.me/"));
-        assert_eq!(
-            pxhd.settings,
-            [("cookie".to_string(), "session=s".to_string()), ("userAgent".into(), "Agent/1".into())]
-        );
-        let shd = p.indexers.iter().find(|i| i.id == 39).expect("SceneHD taken");
-        assert_eq!((shd.native.as_deref(), shd.base_url.as_str()), (Some("scenehd"), "https://scenehd.org/"));
-        assert_eq!(shd.settings, [("passkey".to_string(), "dredgr-fake-scenehd-key-00000001".to_string())]);
-        let spa = p.indexers.iter().find(|i| i.id == 40).expect("SpeedApp taken");
-        assert_eq!((spa.native.as_deref(), spa.settings.len()), (Some("speedapp"), 2));
-        assert!(p.sessions.contains(&(40, vec![("token".to_string(), "tokk2".to_string())])), "{:?}", p.sessions);
-        assert!(!p.sessions.iter().any(|(id, _)| *id == 41), "{:?}", p.sessions);
-        assert_eq!(p.indexers.iter().find(|i| i.id == 41).and_then(|i| i.native.as_deref()), Some("retroflix"));
-        let nb = p.indexers.iter().find(|i| i.id == 42).expect("NorBits taken");
-        assert_eq!((nb.native.as_deref(), nb.base_url.as_str()), (Some("norbits"), "https://norbits.net/"));
-        assert_eq!(
-            nb.settings,
-            [
-                ("username".to_string(), "me".to_string()),
-                ("password".into(), "pw".into()),
-                ("useFullSearch".into(), "true".into()),
-                ("freeLeechOnly".into(), "false".into())
-            ]
-        );
-        assert!(notes_of(&p, "indexer 42 (NB)").is_empty(), "{:?}", p.notes);
-        let ar = p.indexers.iter().find(|i| i.id == 43).expect("AlphaRatio taken");
-        assert_eq!((ar.native.as_deref(), ar.base_url.as_str()), (Some("alpharatio"), "https://alpharatio.cc/"));
-        assert_eq!(
-            ar.settings,
-            [
-                ("username".to_string(), "me".to_string()),
-                ("password".into(), "pw".into()),
-                ("useFreeleechToken".into(), "1".into()),
-                ("freeleechOnly".into(), "true".into()),
-                ("excludeScene".into(), "false".into())
-            ]
-        );
-        assert!(notes_of(&p, "indexer 43 (AR)").is_empty(), "{:?}", p.notes);
-        let is = p.indexers.iter().find(|i| i.id == 44).expect("ImmortalSeed taken");
-        assert_eq!((is.native.as_deref(), is.base_url.as_str()), (Some("immortalseed"), "https://immortalseed.me/"));
-        assert_eq!(
-            is.settings,
-            [
-                ("username".to_string(), "me".to_string()),
-                ("password".into(), "pw".into()),
-                ("freeleechOnly".into(), "true".into())
-            ]
-        );
-        assert!(notes_of(&p, "indexer 44 (IS)").is_empty(), "{:?}", p.notes);
-        let ptm = p.indexers.iter().find(|i| i.id == 45).expect("PreToMe taken");
-        assert_eq!((ptm.native.as_deref(), ptm.base_url.as_str()), (Some("pretome"), "https://pretome.info/"));
-        assert_eq!(
-            ptm.settings,
-            [
-                ("username".to_string(), "me".to_string()),
-                ("password".into(), "pw".into()),
-                ("pin".into(), "1234".into())
-            ]
-        );
-        assert!(notes_of(&p, "indexer 45 (PTM)").is_empty(), "{:?}", p.notes);
-        let ts = p.indexers.iter().find(|i| i.id == 46).expect("TorrentSyndikat taken");
-        assert_eq!(
-            (ts.native.as_deref(), ts.base_url.as_str()),
-            (Some("torrentsyndikat"), "https://torrent-syndikat.org/")
-        );
-        assert_eq!(
-            ts.settings,
-            [
-                ("apiKey".to_string(), "dredgr-fake-ts-key-0001".to_string()),
-                ("productsOnly".into(), "true".into()),
-                ("releaseTypes".into(), "3,1".into())
-            ]
-        );
-        assert!(notes_of(&p, "indexer 46 (TS)").is_empty(), "{:?}", p.notes);
-        let uo = p.indexers.iter().find(|i| i.id == 47).expect("UniOtaku taken");
-        assert_eq!((uo.native.as_deref(), uo.base_url.as_str()), (Some("uniotaku"), "https://tracker.uniotaku.com/"));
-        assert_eq!(
-            uo.settings,
-            [
-                ("username".to_string(), "me".to_string()),
-                ("password".into(), "pw".into()),
-                ("freeleechOnly".into(), "true".into())
-            ]
-        );
-        assert!(notes_of(&p, "indexer 47 (UO)").is_empty(), "{:?}", p.notes);
-        assert!(
-            notes_of(&p, "indexer 40 (SPA)").is_empty() && notes_of(&p, "indexer 41 (RFX)").is_empty(),
-            "{:?}",
-            p.notes
-        );
-        assert!(notes_of(&p, "indexer 22 (NBL)").is_empty(), "{:?}", p.notes);
-        let ipt = p.indexers.iter().find(|i| i.id == 13).expect("IPTorrents taken");
-        assert_eq!((ipt.native.as_deref(), ipt.base_url.as_str()), (Some("iptorrents"), "https://iptorrents.com/"));
-        assert_eq!(
-            ipt.settings,
-            [
-                ("cookie".to_string(), "uid=1; pass=p".to_string()),
-                ("userAgent".into(), "Mozilla/5.0".into()),
-                ("freeLeechOnly".into(), "true".into()),
-                ("searchSortBy".into(), "3".into())
-            ]
-        );
-        let ipt2 = p.indexers.iter().find(|i| i.id == 14).expect("IPTorrents taken");
-        assert!(!ipt2.settings.iter().any(|(k, _)| k == "searchSortBy"), "{:?}", ipt2.settings);
-        assert_eq!(
-            notes_of(&p, "indexer 14 (IPT2)"),
-            [(Outcome::Changed, "setting \"searchSortBy\": 9 is not what it takes: left unset")]
-        );
-        assert!(
-            notes_of(&p, "indexer 15 (IPT3)")[0].1.contains("userAgent"),
-            "{:?}",
-            notes_of(&p, "indexer 15 (IPT3)")
-        );
-        let ptp = p.indexers.iter().find(|i| i.id == 6).expect("taken");
-        assert_eq!((ptp.native.as_deref(), ptp.base_url.as_str()), (Some("ptp"), "https://passthepopcorn.me/"));
-        assert_eq!(
-            ptp.settings,
-            [
-                ("apiUser".to_string(), "me".to_string()),
-                ("apiKey".into(), "k3y".into()),
-                ("freeleechOnly".into(), "false".into()),
-                ("goldenPopcornOnly".into(), "true".into())
-            ]
-        );
-        assert_eq!((ptp.options.query_limit, ptp.options.limits_unit), (Some(150), crate::config::LimitsUnit::Hour));
-        assert!(notes_of(&p, "indexer 6 (PTP)").is_empty(), "{:?}", p.notes);
-        let btn = p.indexers.iter().find(|i| i.id == 7).expect("taken");
-        assert_eq!(
-            (btn.native.as_deref(), btn.base_url.as_str(), btn.settings.as_slice()),
-            (Some("btn"), "https://api.broadcasthe.net/", &[("apiKey".to_string(), "btnk3y".to_string())][..])
-        );
-        assert!(notes_of(&p, "indexer 7 (BTN)").is_empty(), "{:?}", p.notes);
-        let hdb = p.indexers.iter().find(|i| i.id == 8).expect("taken");
-        assert_eq!((hdb.native.as_deref(), hdb.base_url.as_str()), (Some("hdbits"), "https://hdbits.org/"));
-        let mut got = hdb.settings.clone();
-        got.sort();
-        let want: Vec<(String, String)> = [
-            ("apiKey", "pk"),
-            ("codecs", "1,5"),
-            ("freeleechOnly", "false"),
-            ("mediums", ""),
-            ("origins", "0,1"),
-            ("useFilenames", "true"),
-            ("username", "me"),
-        ]
-        .iter()
-        .map(|(k, v)| (k.to_string(), v.to_string()))
-        .collect();
-        assert_eq!(got, want);
-        assert!(notes_of(&p, "indexer 8 (HDB)").is_empty(), "{:?}", p.notes);
-        assert_eq!(
-            notes_of(&p, "indexer 9 (HDB2)"),
-            [(Outcome::Changed, "setting \"codecs\": [9] is not among its options: left unset")]
-        );
-        assert!(
-            p.indexers
-                .iter()
-                .find(|i| i.id == 9)
-                .expect("taken")
-                .settings
-                .iter()
-                .any(|(k, v)| k == "mediums" && v == "3")
-        );
-        let bhd = p.indexers.iter().find(|i| i.id == 10).expect("taken");
-        assert_eq!(
-            (bhd.id, bhd.native.as_deref(), bhd.base_url.as_str()),
-            (10, Some("beyondhd"), "https://beyond-hd.me/")
-        );
-        assert!(bhd.settings.iter().any(|(k, v)| k == "searchTypes" && v == "8,0"), "{:?}", bhd.settings);
-        assert!(notes_of(&p, "indexer 10 (BHD)").is_empty(), "{:?}", p.notes);
-        assert_eq!(
-            notes_of(&p, "indexer 11 (BHD2)"),
-            [(Outcome::NotImported, "settings: BeyondHD: setting apiKey must be 32 characters long, not 31.")]
-        );
-        let fl = p.indexers.iter().find(|i| i.id == 12).expect("taken");
-        assert_eq!((fl.id, fl.native.as_deref(), fl.base_url.as_str()), (12, Some("filelist"), "https://filelist.io/"));
-        assert_eq!(
-            fl.settings,
-            [
-                ("username".to_string(), "me".to_string()),
-                ("passkey".into(), "pk".into()),
-                ("freeleechOnly".into(), "false".into())
-            ]
-        );
-        assert_eq!((fl.options.query_limit, fl.options.limits_unit), (Some(150), crate::config::LimitsUnit::Hour));
-        assert!(notes_of(&p, "indexer 12 (FL)").is_empty(), "{:?}", p.notes);
-        let feed = p.indexers.iter().find(|i| i.id == 19).expect("taken");
-        assert_eq!(
-            (feed.native.as_deref(), feed.base_url.as_str()),
-            (Some("torrentrss"), "https://feed.example/rss.php?passkey=pk&cat=5")
-        );
-        assert_eq!(
-            feed.settings,
-            [
-                ("cookie".to_string(), "uid=7; pass=p".to_string()),
-                ("allowZeroSize".into(), "false".into()),
-                ("defaultReleaseSize".into(), "512.5".into())
-            ]
-        );
-        assert_eq!(feed.options.minimum_seeders, Some(2));
-        assert!(notes_of(&p, "indexer 19 (Feed)").is_empty(), "{:?}", p.notes);
-        let show = p.indexers.iter().find(|i| i.id == 20).expect("taken");
-        assert_eq!(
-            (show.base_url.as_str(), show.settings.as_slice()),
-            (
-                "https://showrss.info/other/all.rss",
-                &[("allowZeroSize".to_string(), "true".to_string()), ("defaultReleaseSize".into(), "512".into())][..]
-            )
-        );
-        assert!(notes_of(&p, "indexer 20 (showRSS)").is_empty(), "{:?}", p.notes);
-        let refused = notes_of(&p, "indexer 21 (NoUrl)");
-        assert!(
-            refused.len() == 1 && refused[0].0 == Outcome::NotImported && refused[0].1.contains("baseUrl"),
-            "{refused:?}"
-        );
     }
+
+    /// `<p48>` stands for 48 times `p`, so no row holds a key-like literal.
+    fn expand_repeats(line: &str) -> String {
+        let mut out = String::new();
+        let mut rest = line;
+        while let Some(at) = rest.find('<') {
+            let end = rest[at..].find('>').map_or(rest.len(), |e| at + e);
+            let tag = &rest[at + 1..end];
+            match tag.get(1..).and_then(|n| n.parse::<usize>().ok()) {
+                Some(n) if matches!(tag.as_bytes()[0], b'p' | b'k' | b'r') => {
+                    out.push_str(&rest[..at]);
+                    out.push_str(&tag[..1].repeat(n));
+                }
+                _ => out.push_str(&rest[..=end.min(rest.len() - 1)]),
+            }
+            rest = &rest[(end + 1).min(rest.len())..];
+        }
+        out + rest
+    }
+
+    /// One tracker per row: id | name | Prowlarr's implementation | its stored settings | what
+    /// dredgr makes of it: native tracker, base URL, settings in order (`-` for a refused one),
+    /// then the notes (`N` not imported, `C` changed; `-` for none).
+    const NATIVE_ROWS: &str = r#"1 | AvistaZ | AvistaZ | {"username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": true, "baseSettings": {"queryLimit": 100, "limitsUnit": 1}, "torrentBaseSettings": {"seedRatio": 1.5, "preferMagnetUrl": false}} | avistaz | https://avistaz.to/ | username=me & password=pw & pid=p1d & freeleechOnly=true | -
+2 | Mirror | AvistaZ | {"baseUrl": "https://avistaz.example/", "username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": null, "vipExpiration": "2027-01-01", "ratioGuard": "on"} | avistaz | https://avistaz.example/ | username=me & password=pw & pid=p1d | C setting "ratioGuard": dredgr's AvistaZ has no such setting: dropped
+3 | NoPid | AvistaZ | {"username": "me", "password": "pw", "pid": null} | - | - | - | N settings: AvistaZ: setting pid is required.
+4 | Odd | AvistaZ | {"username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": "yes"} | avistaz | https://avistaz.to/ | username=me & password=pw & pid=p1d | C setting "freeleechOnly": "yes" is not what it takes: left unset
+5 | AB | AnimeBytes | {"username": "me", "passkey": "<p48>", "freeleechOnly": false, "excludeRaw": true, "excludeHentai": false, "searchByYear": false, "enableSonarrCompatibility": true, "useFilenameForSingleEpisodes": false, "addJapaneseTitle": true, "addRomajiTitle": true, "addAlternativeTitle": false, "baseSettings": {"queryLimit": null}} | animebytes | https://animebytes.tv/ | username=me & passkey=<p48> & freeleechOnly=false & excludeRaw=true & excludeHentai=false & searchByYear=false & enableSonarrCompatibility=true & useFilenameForSingleEpisodes=false & addJapaneseTitle=true & addRomajiTitle=true & addAlternativeTitle=false | -
+17 | AB2 | AnimeBytes | {"username": "me", "passkey": "<p31>"} | - | - | - | N settings: AnimeBytes: setting passkey must be 32, 48 or 56 characters long, not 31.
+18 | FT | FutureTracker | {} | - | - | - | N Prowlarr runs it with its own code (FutureTracker); dredgr has none for it yet
+48 | TP | TorrentPotato | {"baseUrl": "https://potato.example/api/potato?format=json", "user": "me", "passkey": "pk-fake"} | torrentpotato | https://potato.example/api/potato?format=json | user=me & passkey=pk-fake | -
+49 | DG | DesiGaane | {"baseUrl": "https://desigaane.rocks/", "username": "me", "password": "pw", "useFreeleechToken": 0} | desigaane | https://desigaane.rocks/ | username=me & password=pw & useFreeleechToken=0 | -
+33 | ST | SceneTime | {"cookie": "uid=1; pass=x", "freeLeechOnly": false} | - | - | - | N Prowlarr no longer offers its own code for it (SceneTime, marked obsolete): the definition `scenetime-api` (it asks for the site's API key) took its place; add that instead
+34 | XT | Xthor | {"passkey": "k"} | - | - | - | N Prowlarr no longer offers it (Xthor, marked obsolete) and no definition took its place
+6 | PTP | PassThePopcorn | {"apiUser": "me", "apiKey": "k3y", "freeleechOnly": false, "goldenPopcornOnly": true, "baseSettings": {"queryLimit": 150, "limitsUnit": 1}} | ptp | https://passthepopcorn.me/ | apiUser=me & apiKey=k3y & freeleechOnly=false & goldenPopcornOnly=true | -
+7 | BTN | BroadcastheNet | {"apiKey": "btnk3y", "baseSettings": {"queryLimit": 150, "limitsUnit": 1}} | btn | https://api.broadcasthe.net/ | apiKey=btnk3y | -
+8 | HDB | HDBits | {"username": "me", "apiKey": "pk", "codecs": [1, 5], "mediums": [], "origins": [0, 1], "freeleechOnly": false, "useFilenames": true} | hdbits | https://hdbits.org/ | username=me & apiKey=pk & codecs=1,5 & mediums= & origins=0,1 & freeleechOnly=false & useFilenames=true | -
+9 | HDB2 | HDBits | {"username": "me", "apiKey": "pk", "codecs": [9], "mediums": [3]} | hdbits | https://hdbits.org/ | username=me & apiKey=pk & mediums=3 | C setting "codecs": [9] is not among its options: left unset
+10 | BHD | BeyondHD | {"apiKey": "<k32>", "rssKey": "<r32>", "freeleechOnly": true, "limitedOnly": false, "refundOnly": false, "rewindOnly": false, "searchTypes": [8, 0]} | beyondhd | https://beyond-hd.me/ | apiKey=<k32> & rssKey=<r32> & freeleechOnly=true & limitedOnly=false & refundOnly=false & rewindOnly=false & searchTypes=8,0 | -
+11 | BHD2 | BeyondHD | {"apiKey": "<k31>", "rssKey": "<r32>"} | - | - | - | N settings: BeyondHD: setting apiKey must be 32 characters long, not 31.
+12 | FL | FileList | {"username": "me", "passkey": "pk", "freeleechOnly": false, "baseSettings": {"queryLimit": 150, "limitsUnit": 1}} | filelist | https://filelist.io/ | username=me & passkey=pk & freeleechOnly=false | -
+13 | IPT | IPTorrents | {"cookie": "uid=1; pass=p", "userAgent": "Mozilla/5.0", "freeLeechOnly": true, "searchSortBy": 3} | iptorrents | https://iptorrents.com/ | cookie=uid=1; pass=p & userAgent=Mozilla/5.0 & freeLeechOnly=true & searchSortBy=3 | -
+14 | IPT2 | IPTorrents | {"cookie": "uid=1; pass=p", "userAgent": "Mozilla/5.0", "freeLeechOnly": false, "searchSortBy": 9} | iptorrents | https://iptorrents.com/ | cookie=uid=1; pass=p & userAgent=Mozilla/5.0 & freeLeechOnly=false | C setting "searchSortBy": 9 is not what it takes: left unset
+15 | IPT3 | IPTorrents | {"cookie": "uid=1; pass=p", "userAgent": null, "searchSortBy": 0} | - | - | - | N settings: IPTorrents: setting userAgent is required.
+16 | TD | TorrentDay | {"baseUrl": "https://torrentday.cool/", "cookie": "uid=1; pass=p", "freeLeechOnly": true, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | torrentday | https://torrentday.cool/ | cookie=uid=1; pass=p & freeLeechOnly=true | -
+19 | Feed | TorrentRssIndexer | {"baseUrl": "https://feed.example/rss.php?passkey=pk&cat=5", "cookie": "uid=7; pass=p", "allowZeroSize": false, "defaultReleaseSize": 512.5, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"appMinimumSeeders": 2}} | torrentrss | https://feed.example/rss.php?passkey=pk&cat=5 | cookie=uid=7; pass=p & allowZeroSize=false & defaultReleaseSize=512.5 | -
+20 | showRSS | TorrentRssIndexer | {"baseUrl": "https://showrss.info/other/all.rss", "cookie": null, "allowZeroSize": true, "defaultReleaseSize": 512} | torrentrss | https://showrss.info/other/all.rss | allowZeroSize=true & defaultReleaseSize=512 | -
+21 | NoUrl | TorrentRssIndexer | {"baseUrl": "", "allowZeroSize": false} | - | - | - | N baseUrl: give the feed's or API's full URL.
+22 | NBL | Nebulance | {"baseUrl": "https://nebulance.io/", "apiKey": "nblk3y", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | nebulance | https://nebulance.io/ | apiKey=nblk3y | -
+23 | MT | MTeamTp | {"baseUrl": "https://tp.m-team.cc/", "apiKey": "mtk3y", "freeleechOnly": true, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | mteamtp | https://tp.m-team.cc/ | apiKey=mtk3y & freeleechOnly=true | -
+24 | GPW | GreatPosterWall | {"baseUrl": "https://greatposterwall.com/", "username": "me", "password": "pw", "cookie": null, "useFreeleechToken": 1, "freeleechOnly": false, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | greatposterwall | https://greatposterwall.com/ | username=me & password=pw & useFreeleechToken=1 & freeleechOnly=false | -
+25 | RED | Redacted | {"baseUrl": "https://redacted.ch/", "apikey": "redk3y", "useFreeleechToken": 2, "freeloadOnly": false, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | redacted | https://redacted.ch/ | apikey=redk3y & useFreeleechToken=2 & freeloadOnly=false | -
+26 | OPS | Orpheus | {"baseUrl": "https://orpheus.network/", "apikey": "opsk3y", "useFreeleechToken": 1, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | orpheus | https://orpheus.network/ | apikey=opsk3y & useFreeleechToken=1 | -
+27 | SC | SecretCinema | {"baseUrl": "https://secret-cinema.pw/", "username": "me", "password": "pw", "useFreeleechToken": 2, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | secretcinema | https://secret-cinema.pw/ | username=me & password=pw & useFreeleechToken=2 | -
+28 | DIC | DICMusic | {"baseUrl": "https://dicmusic.club/", "username": null, "password": null, "cookie": "session=c1; other=x", "useFreeleechToken": 1, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | dicmusic | https://dicmusic.club/ | cookie=session=c1; other=x & useFreeleechToken=1 | -
+29 | BS | BrokenStones | {"baseUrl": "https://brokenstones.is/", "username": "me", "password": "pw", "useFreeleechToken": 1, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | brokenstones | https://brokenstones.is/ | username=me & password=pw & useFreeleechToken=1 | -
+30 | LBL | Libble | {"baseUrl": "https://libble.me/", "username": "me", "password": "pw", "twoFactorAuthCode": "123456", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | libble | https://libble.me/ | username=me & password=pw & twoFactorAuthCode=123456 | -
+31 | HDT | HDTorrents | {"baseUrl": "https://hd-torrents.org/", "username": "me", "password": "pw", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | hdtorrents | https://hd-torrents.org/ | username=me & password=pw | -
+32 | SCD | SpeedCD | {"baseUrl": "https://speed.cd/", "username": "me", "password": "pw", "freeleechOnly": true, "excludeArchives": false, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | speedcd | https://speed.cd/ | username=me & password=pw & freeleechOnly=true & excludeArchives=false | -
+33 | XS | XSpeeds | {"baseUrl": "https://www.xspeeds.eu/", "username": "me", "password": "pw", "freeleechOnly": true, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | xspeeds | https://www.xspeeds.eu/ | username=me & password=pw & freeleechOnly=true | -
+35 | BHDTV | BitHDTV | {"baseUrl": "https://www.bit-hdtv.com/", "cookie": "uid=1; pass=p", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | bithdtv | https://www.bit-hdtv.com/ | cookie=uid=1; pass=p | -
+36 | TB | TorrentBytes | {"baseUrl": "https://www.torrentbytes.net/", "username": "me", "password": "pw", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | torrentbytes | https://www.torrentbytes.net/ | username=me & password=pw | -
+37 | RTT | RevolutionTT | {"baseUrl": "https://revott.me/", "username": "me", "password": "pw", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | revolutiontt | https://revott.me/ | username=me & password=pw | -
+38 | PxHD | PixelHD | {"baseUrl": "https://pixelhd.me/", "cookie": "session=s", "userAgent": "Agent/1", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | pixelhd | https://pixelhd.me/ | cookie=session=s & userAgent=Agent/1 | -
+39 | SHD | SceneHD | {"baseUrl": "https://scenehd.org/", "passkey": "dredgr-fake-scenehd-key-00000001", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | scenehd | https://scenehd.org/ | passkey=dredgr-fake-scenehd-key-00000001 | -
+40 | SPA | SpeedApp | {"baseUrl": "https://speedapp.io/", "email": "u@example.test", "password": "p", "apiKey": "tokk2", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | speedapp | https://speedapp.io/ | email=u@example.test & password=p | -
+41 | RFX | RetroFlix | {"baseUrl": "https://retroflix.club/", "email": "u@example.test", "password": "p", "apiKey": null, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | retroflix | https://retroflix.club/ | email=u@example.test & password=p | -
+42 | NB | NorBits | {"baseUrl": "https://norbits.net/", "username": "me", "password": "pw", "useFullSearch": true, "freeLeechOnly": false, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | norbits | https://norbits.net/ | username=me & password=pw & useFullSearch=true & freeLeechOnly=false | -
+43 | AR | AlphaRatio | {"baseUrl": "https://alpharatio.cc/", "username": "me", "password": "pw", "useFreeleechToken": 1, "freeleechOnly": true, "excludeScene": false, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | alpharatio | https://alpharatio.cc/ | username=me & password=pw & useFreeleechToken=1 & freeleechOnly=true & excludeScene=false | -
+44 | IS | ImmortalSeed | {"baseUrl": "https://immortalseed.me/", "username": "me", "password": "pw", "freeleechOnly": true, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | immortalseed | https://immortalseed.me/ | username=me & password=pw & freeleechOnly=true | -
+45 | PTM | PreToMe | {"baseUrl": "https://pretome.info/", "username": "me", "password": "pw", "pin": "1234", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | pretome | https://pretome.info/ | username=me & password=pw & pin=1234 | -
+46 | TS | TorrentSyndikat | {"baseUrl": "https://torrent-syndikat.org/", "apiKey": "dredgr-fake-ts-key-0001", "productsOnly": true, "releaseTypes": [3, 1], "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | torrentsyndikat | https://torrent-syndikat.org/ | apiKey=dredgr-fake-ts-key-0001 & productsOnly=true & releaseTypes=3,1 | -
+47 | UO | Uniotaku | {"baseUrl": "https://tracker.uniotaku.com/", "username": "me", "password": "pw", "freeleechOnly": true, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | uniotaku | https://tracker.uniotaku.com/ | username=me & password=pw & freeleechOnly=true | -"#;
 
     fn proxy(id: u32, name: &str, implementation: &str, settings: Value, tags: Vec<u32>) -> super::super::Proxy {
         super::super::Proxy { id, name: name.into(), implementation: implementation.into(), settings, tags }
