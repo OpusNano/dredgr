@@ -29,7 +29,6 @@ use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::{Clock, Timestamp, UTC};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
@@ -81,21 +80,16 @@ pub const REDACTED: Site = Site {
         name: "Redacted",
         implementation: "Redacted",
         description: "REDActed (Aka.PassTheHeadPhones) is one of the most well-known music trackers.",
-        language: "en-US",
         links: &["https://redacted.sh/"],
         legacy: &["https://redacted.ch/"],
-        privacy: Privacy::Private,
         settings: &[
             KEY,
             USE_TOKENS,
-            Setting {
-                name: "freeloadOnly",
-                label: "Freeload Only",
-                kind: SettingKind::Checkbox,
-                help: "Search freeload torrents only. End date: 31 January 2024, 23:59 UTC.",
-                required: false,
-                default: "false",
-            },
+            Setting::checkbox(
+                "freeloadOnly",
+                "Freeload Only",
+                "Search freeload torrents only. End date: 31 January 2024, 23:59 UTC.",
+            ),
         ],
         compared_with: "3.1.0.5799",
         declared: &[
@@ -105,9 +99,7 @@ pub const REDACTED: Site = Site {
             "redacted-out-of-range",
             "redacted-token-retry",
         ],
-        pages: false,
-        lengths: &[],
-        query_limit: None,
+        ..Spec::DEFAULT
     },
     scheme: "",
     freeload: true,
@@ -121,10 +113,7 @@ pub const ORPHEUS: Site = Site {
         name: "Orpheus",
         implementation: "Orpheus",
         description: "Orpheus (APOLLO) is a Private Torrent Tracker for MUSIC",
-        language: "en-US",
         links: &["https://orpheus.network/"],
-        legacy: &[],
-        privacy: Privacy::Private,
         settings: &[KEY, USE_TOKENS],
         compared_with: "3.1.0.5799",
         declared: &[
@@ -135,9 +124,7 @@ pub const ORPHEUS: Site = Site {
             "orpheus-token-retry",
             "orpheus-group-time",
         ],
-        pages: false,
-        lengths: &[],
-        query_limit: None,
+        ..Spec::DEFAULT
     },
     scheme: "token ",
     freeload: false,

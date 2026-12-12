@@ -69,14 +69,11 @@ pub const SPEC: Spec = Spec {
             required: false,
             default: "true",
         },
-        Setting {
-            name: "addRussianToTitle",
-            label: "RUS in title",
-            kind: SettingKind::Checkbox,
-            help: "End every title with RUS so Sonarr detects the language; English-only releases are then misidentified",
-            required: false,
-            default: "false",
-        },
+        Setting::checkbox(
+            "addRussianToTitle",
+            "RUS in title",
+            "End every title with RUS so Sonarr detects the language; English-only releases are then misidentified",
+        ),
     ],
     compared_with: "0.25.103",
     declared: &[
@@ -90,9 +87,7 @@ pub const SPEC: Spec = Spec {
         "anilibria-title-spaces",
         "anilibria-unknown-type",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests. The site is behind Cloudflare and answered 300 requests in a

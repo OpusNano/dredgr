@@ -20,7 +20,6 @@ use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::{Clock, FixedZone, Timestamp};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
@@ -54,54 +53,12 @@ const TYPES: &[(&str, &str)] = &[
 ];
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "apiKey",
-        label: "API Key",
-        kind: SettingKind::Password,
-        help: "The API key of your BeyondHD account (My Security, API Key)",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "rssKey",
-        label: "RSS Key",
-        kind: SettingKind::Password,
-        help: "The RSS key of your BeyondHD account (My Security, RSS Key)",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "freeleechOnly",
-        label: "Freeleech Only",
-        kind: SettingKind::Checkbox,
-        help: "Search freeleech releases only",
-        required: false,
-        default: "false",
-    },
-    Setting {
-        name: "limitedOnly",
-        label: "Limited Only",
-        kind: SettingKind::Checkbox,
-        help: "Search freeleech releases of limited time only",
-        required: false,
-        default: "false",
-    },
-    Setting {
-        name: "refundOnly",
-        label: "Refund Only",
-        kind: SettingKind::Checkbox,
-        help: "Search refund releases only",
-        required: false,
-        default: "false",
-    },
-    Setting {
-        name: "rewindOnly",
-        label: "Rewind Only",
-        kind: SettingKind::Checkbox,
-        help: "Search rewind releases only",
-        required: false,
-        default: "false",
-    },
+    Setting::password("apiKey", "API Key", "The API key of your BeyondHD account (My Security, API Key)", true),
+    Setting::password("rssKey", "RSS Key", "The RSS key of your BeyondHD account (My Security, RSS Key)", true),
+    Setting::FREELEECH_ONLY,
+    Setting::checkbox("limitedOnly", "Limited Only", "Search freeleech releases of limited time only"),
+    Setting::checkbox("refundOnly", "Refund Only", "Search refund releases only"),
+    Setting::checkbox("rewindOnly", "Rewind Only", "Search rewind releases only"),
     Setting {
         name: "searchTypes",
         label: "Search Types",
@@ -117,10 +74,7 @@ pub const SPEC: Spec = Spec {
     name: "BeyondHD",
     implementation: "BeyondHD",
     description: "BeyondHD (BHD) is a Private Torrent Tracker for HD MOVIES / TV",
-    language: "en-US",
     links: &["https://beyond-hd.me/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "beyondhd-negative-count"],
@@ -128,7 +82,7 @@ pub const SPEC: Spec = Spec {
     // Prowlarr's validator (observed `add-key-short`, `add-rss-long`, `add-key-wide`: .NET's
     // length, UTF-16 units).
     lengths: &[("apiKey", &[32]), ("rssKey", &[32])],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests: Prowlarr's default (BeyondHD sets none of its own).

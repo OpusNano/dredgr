@@ -127,6 +127,52 @@ pub struct Setting {
 }
 
 impl Setting {
+    const fn new(kind: SettingKind, name: &'static str, label: &'static str, help: &'static str) -> Self {
+        Self { name, label, kind, help, required: false, default: "" }
+    }
+
+    /// A text setting; `required` refuses an add without a value.
+    pub const fn text(name: &'static str, label: &'static str, help: &'static str, required: bool) -> Self {
+        Self { required, ..Self::new(SettingKind::Text, name, label, help) }
+    }
+
+    /// A secret text setting (see [`Setting::secret`]); `required` refuses an add without a value.
+    pub const fn password(name: &'static str, label: &'static str, help: &'static str, required: bool) -> Self {
+        Self { required, ..Self::new(SettingKind::Password, name, label, help) }
+    }
+
+    /// An optional checkbox, off unless set.
+    pub const fn checkbox(name: &'static str, label: &'static str, help: &'static str) -> Self {
+        Self { default: "false", ..Self::new(SettingKind::Checkbox, name, label, help) }
+    }
+
+    /// An optional choice of `options`, `default` (an option's value) chosen unless set.
+    pub const fn select(
+        name: &'static str,
+        label: &'static str,
+        help: &'static str,
+        options: &'static [(&'static str, &'static str)],
+        default: &'static str,
+    ) -> Self {
+        Self { default, ..Self::new(SettingKind::Select(options), name, label, help) }
+    }
+
+    /// The user name most trackers log in with, required.
+    pub const USERNAME: Self = Self::text("username", "Username", "Site Username", true);
+    /// The password most trackers log in with, required.
+    pub const PASSWORD: Self = Self::password("password", "Password", "Site Password", true);
+    /// When to spend freeleech tokens, as Gazelle-family trackers ask.
+    pub const FREELEECH_TOKEN: Self = Self::select(
+        "useFreeleechToken",
+        "Use Freeleech Tokens",
+        "When to use freeleech tokens",
+        greatposterwall::TOKENS,
+        "0",
+    );
+    /// The freeleech-only switch most Gazelle-family trackers share.
+    pub const FREELEECH_ONLY: Self =
+        Self::checkbox("freeleechOnly", "Freeleech Only", "Search freeleech releases only");
+
     /// Whether the value is a secret, written and never shown again: a password's. A user name
     /// is shown, as Prowlarr shows it, but kept out of logs and error answers with the secrets
     /// ([`Native::secrets`]).
@@ -175,6 +221,27 @@ pub struct Spec {
     /// `verify/golden/<prowlarr>/schema/`): what `/definitions` offers, not what an add that leaves
     /// `queryLimit` out takes.
     pub query_limit: Option<u32>,
+}
+
+impl Spec {
+    /// What most trackers share, for `..Spec::DEFAULT`: the fields a tracker always sets (`id`,
+    /// `name`, `implementation`, `description`, `links`, `settings`, `compared_with`) are empty.
+    pub const DEFAULT: Self = Self {
+        id: "",
+        name: "",
+        implementation: "",
+        description: "",
+        language: "en-US",
+        links: &[],
+        legacy: &[],
+        privacy: Privacy::Private,
+        settings: &[],
+        compared_with: "",
+        declared: &[],
+        pages: false,
+        lengths: &[],
+        query_limit: None,
+    };
 }
 
 /// The trackers Prowlarr has no indexer for, verified against Jackett instead (their

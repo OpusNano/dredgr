@@ -12,45 +12,20 @@
 //! two categories, `1` Music and `2` Applications).
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 
-use crate::greatposterwall::TOKENS;
-use crate::{Setting, SettingKind, Spec};
+use crate::{Setting, Spec};
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "username",
-        label: "Username",
-        kind: SettingKind::Text,
-        help: "Site Username",
-        required: false,
-        default: "",
-    },
-    Setting {
-        name: "password",
-        label: "Password",
-        kind: SettingKind::Password,
-        help: "Site Password",
-        required: false,
-        default: "",
-    },
-    Setting {
-        name: "cookie",
-        label: "Cookie",
-        kind: SettingKind::Password,
-        help: "Use the Cookie field only if 2FA is enabled for your account, leave it empty otherwise.",
-        required: false,
-        default: "",
-    },
-    Setting {
-        name: "useFreeleechToken",
-        label: "Use Freeleech Tokens",
-        kind: SettingKind::Select(TOKENS),
-        help: "When to use freeleech tokens",
-        required: false,
-        default: "0",
-    },
+    Setting::text("username", "Username", "Site Username", false),
+    Setting::password("password", "Password", "Site Password", false),
+    Setting::password(
+        "cookie",
+        "Cookie",
+        "Use the Cookie field only if 2FA is enabled for your account, leave it empty otherwise.",
+        false,
+    ),
+    Setting::FREELEECH_TOKEN,
 ];
 
 pub const SPEC: Spec = Spec {
@@ -61,7 +36,6 @@ pub const SPEC: Spec = Spec {
     language: "zh-CN",
     links: &["https://dicmusic.com/"],
     legacy: &["https://dicmusic.club/"],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &[
@@ -75,9 +49,7 @@ pub const SPEC: Spec = Spec {
         "dicmusic-cover",
         "dicmusic-token-retry",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// What the caps offer (the site takes no page size).

@@ -25,7 +25,6 @@ use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::{Clock, DateFormat};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
@@ -51,10 +50,7 @@ pub const SPEC: Spec = Spec {
     name: "SceneHD",
     implementation: "SceneHD",
     description: "SceneHD is Private site for HD TV / MOVIES",
-    language: "en-US",
     links: &["https://scenehd.org/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &[
@@ -66,9 +62,8 @@ pub const SPEC: Spec = Spec {
         "scenehd-texts-as-sent",
         "scenehd-passkey-secret",
     ],
-    pages: false,
     lengths: &[("passkey", &[32])],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Prowlarr's spacing between requests to the site (its default).

@@ -22,22 +22,18 @@ use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping};
 use dredgr_engine::date::Clock;
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{self, Caps, FeedError, Mode, Protocol};
 use dredgr_engine::release::Releases;
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::{Setting, SettingKind, Spec};
+use crate::{Setting, Spec};
 
 pub const SPEC: Spec = Spec {
     id: "headphones",
     name: "Headphones VIP",
     implementation: "Headphones",
     description: "A Private Usenet indexer for music",
-    language: "en-US",
     links: &["https://indexer.codeshy.com/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &[
@@ -54,28 +50,10 @@ pub const SPEC: Spec = Spec {
         "headphones-bad-usenetdate",
     ],
     pages: true,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
-const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "username",
-        label: "Username",
-        kind: SettingKind::Text,
-        help: "Site Username",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "password",
-        label: "Password",
-        kind: SettingKind::Password,
-        help: "Site Password",
-        required: true,
-        default: "",
-    },
-];
+const SETTINGS: &[Setting] = &[Setting::USERNAME, Setting::PASSWORD];
 
 /// Headphones' application key, sent as `apikey` by every request: the same for every user
 /// (Prowlarr's `HeadphonesSettings` default, not a setting), public in Headphones' and

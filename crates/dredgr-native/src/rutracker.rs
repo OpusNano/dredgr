@@ -34,65 +34,20 @@ use dredgr_engine::regex::{Regex, Replacement};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::{Rows, Setting, SettingKind, Spec, push_pair};
+use crate::{Rows, Setting, Spec, push_pair};
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "username",
-        label: "Username",
-        kind: SettingKind::Text,
-        help: "Site Username",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "password",
-        label: "Password",
-        kind: SettingKind::Password,
-        help: "Site Password",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "russianLetters",
-        label: "Strip Russian letters",
-        kind: SettingKind::Checkbox,
-        help: "Removes russian letters",
-        required: false,
-        default: "false",
-    },
-    Setting {
-        name: "useMagnetLinks",
-        label: "Use Magnet Links",
-        kind: SettingKind::Checkbox,
-        help: "When enabled this option will disable torrent links",
-        required: false,
-        default: "false",
-    },
-    Setting {
-        name: "addRussianToTitle",
-        label: "Add RUS to titles",
-        kind: SettingKind::Checkbox,
-        help: "Add RUS to end of all titles to improve language detection by Sonarr and Radarr. Will cause English-only results to be misidentified.",
-        required: false,
-        default: "false",
-    },
-    Setting {
-        name: "moveFirstTagsToEndOfReleaseTitle",
-        label: "Move first tags to end of release title",
-        kind: SettingKind::Checkbox,
-        help: "",
-        required: false,
-        default: "false",
-    },
-    Setting {
-        name: "moveAllTagsToEndOfReleaseTitle",
-        label: "Move all tags to end of release title",
-        kind: SettingKind::Checkbox,
-        help: "",
-        required: false,
-        default: "false",
-    },
+    Setting::USERNAME,
+    Setting::PASSWORD,
+    Setting::checkbox("russianLetters", "Strip Russian letters", "Removes russian letters"),
+    Setting::checkbox("useMagnetLinks", "Use Magnet Links", "When enabled this option will disable torrent links"),
+    Setting::checkbox(
+        "addRussianToTitle",
+        "Add RUS to titles",
+        "Add RUS to end of all titles to improve language detection by Sonarr and Radarr. Will cause English-only results to be misidentified.",
+    ),
+    Setting::checkbox("moveFirstTagsToEndOfReleaseTitle", "Move first tags to end of release title", ""),
+    Setting::checkbox("moveAllTagsToEndOfReleaseTitle", "Move all tags to end of release title", ""),
 ];
 
 pub const SPEC: Spec = Spec {
@@ -118,9 +73,7 @@ pub const SPEC: Spec = Spec {
         "rutracker-utf8-page",
         "rutracker-categories-2026-11",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests: Prowlarr's default (RuTracker sets none of its own).

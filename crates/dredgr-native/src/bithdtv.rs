@@ -21,7 +21,6 @@ use std::time::Duration;
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
@@ -44,10 +43,7 @@ pub const SPEC: Spec = Spec {
     name: "BitHDTV",
     implementation: "BitHDTV",
     description: "BIT-HDTV - Home of High Definition",
-    language: "en-US",
     links: &["https://www.bit-hdtv.com/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &[
@@ -57,9 +53,7 @@ pub const SPEC: Spec = Spec {
         "bithdtv-cookie-refused",
         "bithdtv-relative-details-link",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Prowlarr's spacing between requests to the site (its default).

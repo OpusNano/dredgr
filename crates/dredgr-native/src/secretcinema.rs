@@ -29,53 +29,24 @@
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::{Clock, FixedZone, Timestamp};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::{Regex, Replacement};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Outcome, Response, SearchError};
 
-use crate::greatposterwall::{GreatPosterWall, TOKENS, TokenUse, refused};
+use crate::greatposterwall::{GreatPosterWall, TokenUse, refused};
 use crate::newton::{Item, ListOf, Newton};
 use crate::redacted::{Answer, GroupInfo, Torrent, counts, details_at, group_info, in_years};
-use crate::{Rows, Setting, SettingKind, Spec, term};
+use crate::{Rows, Setting, Spec, term};
 
-const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "username",
-        label: "Username",
-        kind: SettingKind::Text,
-        help: "Site Username",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "password",
-        label: "Password",
-        kind: SettingKind::Password,
-        help: "Site Password",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "useFreeleechToken",
-        label: "Use Freeleech Tokens",
-        kind: SettingKind::Select(TOKENS),
-        help: "When to use freeleech tokens",
-        required: false,
-        default: "0",
-    },
-];
+const SETTINGS: &[Setting] = &[Setting::USERNAME, Setting::PASSWORD, Setting::FREELEECH_TOKEN];
 
 pub const SPEC: Spec = Spec {
     id: "secretcinema",
     name: "Secret Cinema",
     implementation: "SecretCinema",
     description: "Secret Cinema is a Private ratioless site for rare MOVIES.",
-    language: "en-US",
     links: &["https://secret-cinema.pw/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &[
@@ -90,9 +61,7 @@ pub const SPEC: Spec = Spec {
         "secretcinema-title-name",
         "secretcinema-token-retry",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// What the caps offer (the site takes no page size).

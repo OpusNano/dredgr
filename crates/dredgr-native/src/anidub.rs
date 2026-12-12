@@ -28,26 +28,9 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
-const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "username",
-        label: "Username",
-        kind: SettingKind::Text,
-        help: "Site Username",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "password",
-        label: "Password",
-        kind: SettingKind::Password,
-        help: "Site Password",
-        required: true,
-        default: "",
-    },
-];
+const SETTINGS: &[Setting] = &[Setting::USERNAME, Setting::PASSWORD];
 
 pub const SPEC: Spec = Spec {
     id: "anidub",
@@ -56,7 +39,6 @@ pub const SPEC: Spec = Spec {
     description: "Anidub is RUSSIAN anime voiceover group and eponymous anime tracker.",
     language: "ru-RU",
     links: &["https://tr.anidub.com/"],
-    legacy: &[],
     privacy: Privacy::SemiPrivate,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
@@ -70,9 +52,7 @@ pub const SPEC: Spec = Spec {
         "anidub-page-redirect",
         "anidub-failing-list-no-login",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests: Prowlarr's default (Anidub sets none of its own), the

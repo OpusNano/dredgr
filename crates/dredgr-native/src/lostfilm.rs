@@ -58,26 +58,10 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, parse_size, resolve_url};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, Step};
 
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
-const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "username",
-        label: "E-mail",
-        kind: SettingKind::Text,
-        help: "The e-mail address the account logs in with",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "password",
-        label: "Password",
-        kind: SettingKind::Password,
-        help: "Site Password",
-        required: true,
-        default: "",
-    },
-];
+const SETTINGS: &[Setting] =
+    &[Setting::text("username", "E-mail", "The e-mail address the account logs in with", true), Setting::PASSWORD];
 
 pub const SPEC: Spec = Spec {
     id: "lostfilm",
@@ -112,9 +96,7 @@ pub const SPEC: Spec = Spec {
         "lostfilm-bounded",
         "lostfilm-new-failing",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests to the site. Jackett keeps none and no limit of the site's

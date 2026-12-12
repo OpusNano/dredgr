@@ -34,7 +34,6 @@ use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::{Clock, FixedZone, Timestamp};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
@@ -42,52 +41,22 @@ use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, 
 use serde::de::{IgnoredAny, MapAccess};
 
 use crate::newton::{Fields, Item, ListOf, Newton, Unused, read_unused};
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 /// When a freeleech token is spent (Prowlarr's `GazelleFreeleechTokenAction`).
 pub(crate) const TOKENS: &[(&str, &str)] = &[("0", "Never"), ("1", "Preferred"), ("2", "Required")];
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "username",
-        label: "Username",
-        kind: SettingKind::Text,
-        help: "Site Username",
-        required: false,
-        default: "",
-    },
-    Setting {
-        name: "password",
-        label: "Password",
-        kind: SettingKind::Password,
-        help: "Site Password",
-        required: false,
-        default: "",
-    },
-    Setting {
-        name: "cookie",
-        label: "Cookie",
-        kind: SettingKind::Password,
-        help: "Use the Cookie field only if 2FA is enabled for your account, leave it empty otherwise.",
-        required: false,
-        default: "",
-    },
-    Setting {
-        name: "useFreeleechToken",
-        label: "Use Freeleech Tokens",
-        kind: SettingKind::Select(TOKENS),
-        help: "When to use freeleech tokens",
-        required: false,
-        default: "0",
-    },
-    Setting {
-        name: "freeleechOnly",
-        label: "Freeleech Only",
-        kind: SettingKind::Checkbox,
-        help: "Search freeleech torrents only",
-        required: false,
-        default: "false",
-    },
+    Setting::text("username", "Username", "Site Username", false),
+    Setting::password("password", "Password", "Site Password", false),
+    Setting::password(
+        "cookie",
+        "Cookie",
+        "Use the Cookie field only if 2FA is enabled for your account, leave it empty otherwise.",
+        false,
+    ),
+    Setting::FREELEECH_TOKEN,
+    Setting::checkbox("freeleechOnly", "Freeleech Only", "Search freeleech torrents only"),
 ];
 
 pub const SPEC: Spec = Spec {
@@ -95,10 +64,7 @@ pub const SPEC: Spec = Spec {
     name: "GreatPosterWall",
     implementation: "GreatPosterWall",
     description: "GreatPosterWall (GPW) is a CHINESE Private site for MOVIES",
-    language: "en-US",
     links: &["https://greatposterwall.com/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &[
@@ -111,9 +77,7 @@ pub const SPEC: Spec = Spec {
         "greatposterwall-time-zone",
         "greatposterwall-token-retry",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests: Prowlarr's default (the Gazelle base sets none of its own).

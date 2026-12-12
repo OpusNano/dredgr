@@ -20,7 +20,6 @@ use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::{Clock, Timestamp};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
@@ -37,22 +36,8 @@ const MEDIUMS: &[(&str, &str)] =
 const ORIGINS: &[(&str, &str)] = &[("0", "Undefined"), ("1", "Internal")];
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "username",
-        label: "Username",
-        kind: SettingKind::Text,
-        help: "The user name of your HDBits account",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "apiKey",
-        label: "Passkey",
-        kind: SettingKind::Password,
-        help: "The passkey of your HDBits account (its profile page)",
-        required: true,
-        default: "",
-    },
+    Setting::text("username", "Username", "The user name of your HDBits account", true),
+    Setting::password("apiKey", "Passkey", "The passkey of your HDBits account (its profile page)", true),
     Setting {
         name: "codecs",
         label: "Codecs",
@@ -77,14 +62,7 @@ const SETTINGS: &[Setting] = &[
         required: false,
         default: "",
     },
-    Setting {
-        name: "freeleechOnly",
-        label: "Freeleech Only",
-        kind: SettingKind::Checkbox,
-        help: "Search freeleech releases only",
-        required: false,
-        default: "false",
-    },
+    Setting::FREELEECH_ONLY,
     Setting {
         name: "useFilenames",
         label: "Use Filenames",
@@ -100,16 +78,13 @@ pub const SPEC: Spec = Spec {
     name: "HDBits",
     implementation: "HDBits",
     description: "Best HD Tracker",
-    language: "en-US",
     links: &["https://hdbits.org/"],
     legacy: &["https://hdbits.org"],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "hdbits-negative-count"],
     pages: true,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests: Prowlarr's default (HDBits sets none of its own).

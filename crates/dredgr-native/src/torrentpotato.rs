@@ -20,32 +20,17 @@ use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping};
 use dredgr_engine::date::{Clock, Timestamp};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 use serde::de::{IgnoredAny, MapAccess};
 
 use crate::newton::{Fields, Item, ListOf, Newton, Unused, read_unused};
-use crate::{Rows, Setting, SettingKind, Spec, term};
+use crate::{Rows, Setting, Spec, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "user",
-        label: "Username",
-        kind: SettingKind::Text,
-        help: "Indexer Username",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "passkey",
-        label: "Passkey",
-        kind: SettingKind::Password,
-        help: "Indexer Passkey",
-        required: true,
-        default: "",
-    },
+    Setting::text("user", "Username", "Indexer Username", true),
+    Setting::password("passkey", "Passkey", "Indexer Passkey", true),
 ];
 
 pub const SPEC: Spec = Spec {
@@ -53,11 +38,8 @@ pub const SPEC: Spec = Spec {
     name: "TorrentPotato",
     implementation: "TorrentPotato",
     description: "A JSON based torrent provider previously developed for CouchPotato",
-    language: "en-US",
     // No site of its own: the provider's API URL is the indexer's address.
     links: &[],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &[
@@ -67,9 +49,7 @@ pub const SPEC: Spec = Spec {
         "torrentpotato-relative-link",
         "torrentpotato-401-once",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests: Prowlarr's default (TorrentPotato sets none of its own).

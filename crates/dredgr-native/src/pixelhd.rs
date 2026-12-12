@@ -22,32 +22,17 @@ use std::time::Duration;
 use dredgr_engine::categories::{CategoryMap, Mapping};
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
 use crate::iptorrents::{GrabRun, MAX_REDIRECTS, cookie_header};
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "cookie",
-        label: "Cookie",
-        kind: SettingKind::Password,
-        help: "The site's cookie, as your browser sends it",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "userAgent",
-        label: "Cookie User-Agent",
-        kind: SettingKind::Text,
-        help: "The user agent of the browser the cookie came from",
-        required: true,
-        default: "",
-    },
+    Setting::password("cookie", "Cookie", "The site's cookie, as your browser sends it", true),
+    Setting::text("userAgent", "Cookie User-Agent", "The user agent of the browser the cookie came from", true),
 ];
 
 pub const SPEC: Spec = Spec {
@@ -55,10 +40,7 @@ pub const SPEC: Spec = Spec {
     name: "PiXELHD",
     implementation: "PixelHD",
     description: "PixelHD (PxHD) is a ratioless Private Torrent Tracker for HD .MP4 MOVIES / TV",
-    language: "en-US",
     links: &["https://pixelhd.me/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &[
@@ -69,9 +51,7 @@ pub const SPEC: Spec = Spec {
         "pixelhd-download-link",
         "pixelhd-imdb-link",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Prowlarr's spacing between requests to the site (its default).

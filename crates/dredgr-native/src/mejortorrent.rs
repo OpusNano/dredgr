@@ -101,9 +101,7 @@ pub const SPEC: Spec = Spec {
         "mejortorrent-tv-parent",
         "mejortorrent-title-spaces",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests to the site. Jackett waits none; a search asks a page per

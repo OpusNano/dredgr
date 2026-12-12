@@ -34,33 +34,12 @@ use serde::de::MapAccess;
 
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
 use crate::xspeeds::session_get;
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "username",
-        label: "Username",
-        kind: SettingKind::Text,
-        help: "Site Username",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "password",
-        label: "Password",
-        kind: SettingKind::Password,
-        help: "Site Password",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "freeleechOnly",
-        label: "Freeleech Only",
-        kind: SettingKind::Checkbox,
-        help: "Search Freeleech torrents only",
-        required: false,
-        default: "false",
-    },
+    Setting::USERNAME,
+    Setting::PASSWORD,
+    Setting::checkbox("freeleechOnly", "Freeleech Only", "Search Freeleech torrents only"),
 ];
 
 pub const SPEC: Spec = Spec {
@@ -70,7 +49,6 @@ pub const SPEC: Spec = Spec {
     description: "UniOtaku is a BRAZILIAN Semi-Private Torrent Tracker for ANIME",
     language: "pt-BR",
     links: &["https://tracker.uniotaku.com/"],
-    legacy: &[],
     privacy: Privacy::SemiPrivate,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
@@ -83,9 +61,7 @@ pub const SPEC: Spec = Spec {
         "uniotaku-out-of-range",
         "uniotaku-magnet",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Prowlarr's spacing between requests to the site.

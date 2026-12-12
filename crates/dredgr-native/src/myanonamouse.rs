@@ -19,7 +19,6 @@ use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::{Clock, Timestamp, days_from_civil};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::login::Session;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
@@ -105,46 +104,11 @@ const LANGUAGES: &[(&str, &str)] = &[
 ];
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "mamId",
-        label: "Mam Id",
-        kind: SettingKind::Text,
-        help: "Mam Session Id (Created Under Preferences -> Security)",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "searchType",
-        label: "Search Type",
-        kind: SettingKind::Select(TYPES),
-        help: "Specify the desired search type",
-        required: false,
-        default: "0",
-    },
-    Setting {
-        name: "searchInDescription",
-        label: "Search in description",
-        kind: SettingKind::Checkbox,
-        help: "Search text in the description",
-        required: false,
-        default: "false",
-    },
-    Setting {
-        name: "searchInSeries",
-        label: "Search in series",
-        kind: SettingKind::Checkbox,
-        help: "Search text in the series",
-        required: false,
-        default: "false",
-    },
-    Setting {
-        name: "searchInFilenames",
-        label: "Search in filenames",
-        kind: SettingKind::Checkbox,
-        help: "Search text in the filenames",
-        required: false,
-        default: "false",
-    },
+    Setting::text("mamId", "Mam Id", "Mam Session Id (Created Under Preferences -> Security)", true),
+    Setting::select("searchType", "Search Type", "Specify the desired search type", TYPES, "0"),
+    Setting::checkbox("searchInDescription", "Search in description", "Search text in the description"),
+    Setting::checkbox("searchInSeries", "Search in series", "Search text in the series"),
+    Setting::checkbox("searchInFilenames", "Search in filenames", "Search text in the filenames"),
     Setting {
         name: "searchLanguages",
         label: "Search Languages",
@@ -153,14 +117,11 @@ const SETTINGS: &[Setting] = &[
         required: false,
         default: "",
     },
-    Setting {
-        name: "useFreeleechWedge",
-        label: "Use Freeleech Wedges",
-        kind: SettingKind::Checkbox,
-        help: "Use freeleech wedges on the files of torrents not free",
-        required: false,
-        default: "false",
-    },
+    Setting::checkbox(
+        "useFreeleechWedge",
+        "Use Freeleech Wedges",
+        "Use freeleech wedges on the files of torrents not free",
+    ),
 ];
 
 pub const SPEC: Spec = Spec {
@@ -168,10 +129,7 @@ pub const SPEC: Spec = Spec {
     name: "MyAnonamouse",
     implementation: "MyAnonamouse",
     description: "MyAnonaMouse (MAM) is a large ebook and audiobook tracker.",
-    language: "en-US",
     links: &["https://www.myanonamouse.net/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &[
@@ -186,8 +144,7 @@ pub const SPEC: Spec = Spec {
         "myanonamouse-json-type",
     ],
     pages: true,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests: Prowlarr's for MyAnonamouse.

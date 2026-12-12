@@ -27,43 +27,22 @@ use std::time::Duration;
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
-const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "username",
-        label: "Username",
-        kind: SettingKind::Text,
-        help: "Site Username",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "password",
-        label: "Password",
-        kind: SettingKind::Password,
-        help: "Site Password",
-        required: true,
-        default: "",
-    },
-];
+const SETTINGS: &[Setting] = &[Setting::USERNAME, Setting::PASSWORD];
 
 pub const SPEC: Spec = Spec {
     id: "hdtorrents",
     name: "HD-Torrents",
     implementation: "HDTorrents",
     description: "HD-Torrents is a private torrent website with HD torrents and strict rules on their content.",
-    language: "en-US",
     links: &["https://hdts.ru/", "https://hd-torrents.org/", "https://hd-torrents.net/", "https://hd-torrents.me/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &[
@@ -74,9 +53,7 @@ pub const SPEC: Spec = Spec {
         "hdtorrents-missing-parts",
         "hdtorrents-no-download-link",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Prowlarr's spacing between requests to the site.

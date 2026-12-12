@@ -112,9 +112,7 @@ pub const SPEC: Spec = Spec {
         "dontorrent-grab-refused",
         "dontorrent-newest-other",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests to the site: Jackett's, which keeps under the request limit

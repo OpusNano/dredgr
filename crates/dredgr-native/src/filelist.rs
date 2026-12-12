@@ -19,40 +19,18 @@ use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::{Clock, EuZone, Timestamp};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 
 use crate::strict::{List, Row, Strict, Wrong, key};
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "username",
-        label: "Username",
-        kind: SettingKind::Text,
-        help: "The user name of your FileList account",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "passkey",
-        label: "Passkey",
-        kind: SettingKind::Password,
-        help: "The passkey of your FileList account (its profile page)",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "freeleechOnly",
-        label: "Freeleech Only",
-        kind: SettingKind::Checkbox,
-        help: "Search freeleech releases only",
-        required: false,
-        default: "false",
-    },
+    Setting::text("username", "Username", "The user name of your FileList account", true),
+    Setting::password("passkey", "Passkey", "The passkey of your FileList account (its profile page)", true),
+    Setting::FREELEECH_ONLY,
 ];
 
 pub const SPEC: Spec = Spec {
@@ -60,7 +38,6 @@ pub const SPEC: Spec = Spec {
     name: "FileList.io",
     implementation: "FileList",
     description: "FileList (FL) is a ROMANIAN Private Torrent Tracker for 0DAY / GENERAL",
-    language: "en-US",
     links: &["https://filelist.io/", "https://thefl.org/"],
     legacy: &[
         "https://filelist.io",
@@ -69,7 +46,6 @@ pub const SPEC: Spec = Spec {
         "http://flro.org/",
         "https://flro.org/",
     ],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &[
@@ -79,9 +55,8 @@ pub const SPEC: Spec = Spec {
         "filelist-negative-values",
         "filelist-big-counts",
     ],
-    pages: false,
-    lengths: &[],
     query_limit: Some(150),
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests: Prowlarr's default (FileList sets none of its own).

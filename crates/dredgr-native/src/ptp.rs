@@ -21,7 +21,6 @@ use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::Clock;
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
@@ -29,41 +28,17 @@ use serde::de::MapAccess;
 use serde_json::Value;
 
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "apiUser",
-        label: "API User",
-        kind: SettingKind::Text,
-        help: "The API user of your PassThePopcorn account",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "apiKey",
-        label: "API Key",
-        kind: SettingKind::Password,
-        help: "The API key of your PassThePopcorn account",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "freeleechOnly",
-        label: "Freeleech Only",
-        kind: SettingKind::Checkbox,
-        help: "Search freeleech releases only",
-        required: false,
-        default: "false",
-    },
-    Setting {
-        name: "goldenPopcornOnly",
-        label: "Golden Popcorn only",
-        kind: SettingKind::Checkbox,
-        help: "Search Golden Popcorn releases only (the site's highest quality rules)",
-        required: false,
-        default: "false",
-    },
+    Setting::text("apiUser", "API User", "The API user of your PassThePopcorn account", true),
+    Setting::password("apiKey", "API Key", "The API key of your PassThePopcorn account", true),
+    Setting::FREELEECH_ONLY,
+    Setting::checkbox(
+        "goldenPopcornOnly",
+        "Golden Popcorn only",
+        "Search Golden Popcorn releases only (the site's highest quality rules)",
+    ),
 ];
 
 pub const SPEC: Spec = Spec {
@@ -71,16 +46,13 @@ pub const SPEC: Spec = Spec {
     name: "PassThePopcorn",
     implementation: "PassThePopcorn",
     description: "PassThePopcorn (PTP) is a Private site for MOVIES / TV",
-    language: "en-US",
     links: &["https://passthepopcorn.me/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "ptp-json-charset"],
     pages: true,
-    lengths: &[],
     query_limit: Some(150),
+    ..Spec::DEFAULT
 };
 
 /// The tracker's own limit between requests (Prowlarr's `RateLimit`).

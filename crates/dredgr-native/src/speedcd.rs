@@ -25,48 +25,19 @@ use std::time::Duration;
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat, UTC};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "username",
-        label: "Username",
-        kind: SettingKind::Text,
-        help: "Site Username",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "password",
-        label: "Password",
-        kind: SettingKind::Password,
-        help: "Site Password",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "freeleechOnly",
-        label: "Freeleech Only",
-        kind: SettingKind::Checkbox,
-        help: "Search freeleech torrents only",
-        required: false,
-        default: "false",
-    },
-    Setting {
-        name: "excludeArchives",
-        label: "Exclude Archives",
-        kind: SettingKind::Checkbox,
-        help: "Exclude torrents containing RAR files from results",
-        required: false,
-        default: "false",
-    },
+    Setting::USERNAME,
+    Setting::PASSWORD,
+    Setting::checkbox("freeleechOnly", "Freeleech Only", "Search freeleech torrents only"),
+    Setting::checkbox("excludeArchives", "Exclude Archives", "Exclude torrents containing RAR files from results"),
 ];
 
 pub const SPEC: Spec = Spec {
@@ -74,10 +45,7 @@ pub const SPEC: Spec = Spec {
     name: "SpeedCD",
     implementation: "SpeedCD",
     description: "Your home now!",
-    language: "en-US",
     links: &["https://speed.cd/", "https://speed.click/", "https://speeders.me/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &[
@@ -88,8 +56,7 @@ pub const SPEC: Spec = Spec {
         "speedcd-no-download-link",
     ],
     pages: true,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Prowlarr's spacing between requests to the site.

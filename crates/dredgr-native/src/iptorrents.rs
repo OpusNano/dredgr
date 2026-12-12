@@ -17,13 +17,12 @@ use std::time::Duration;
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::Clock;
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 /// The sort orders a search may ask for (Prowlarr's `IPTorrentsSort`): its value and the
 /// site's `o`.
@@ -31,38 +30,10 @@ const SORTS: &[(&str, &str)] =
     &[("0", "Default"), ("1", "Seeders"), ("2", "Leechers"), ("3", "Snatches"), ("4", "Size"), ("5", "Name")];
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "cookie",
-        label: "Cookie",
-        kind: SettingKind::Password,
-        help: "The site's cookie, as your browser sends it (uid=..; pass=..)",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "userAgent",
-        label: "Cookie User-Agent",
-        kind: SettingKind::Text,
-        help: "The user agent of the browser the cookie came from",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "freeLeechOnly",
-        label: "Freeleech Only",
-        kind: SettingKind::Checkbox,
-        help: "Search freeleech releases only",
-        required: false,
-        default: "false",
-    },
-    Setting {
-        name: "searchSortBy",
-        label: "Sort By",
-        kind: SettingKind::Select(SORTS),
-        help: "The order the site sorts a search's releases in (not RSS)",
-        required: false,
-        default: "0",
-    },
+    Setting::password("cookie", "Cookie", "The site's cookie, as your browser sends it (uid=..; pass=..)", true),
+    Setting::text("userAgent", "Cookie User-Agent", "The user agent of the browser the cookie came from", true),
+    Setting::checkbox("freeLeechOnly", "Freeleech Only", "Search freeleech releases only"),
+    Setting::select("searchSortBy", "Sort By", "The order the site sorts a search's releases in (not RSS)", SORTS, "0"),
 ];
 
 pub const SPEC: Spec = Spec {
@@ -70,7 +41,6 @@ pub const SPEC: Spec = Spec {
     name: "IPTorrents",
     implementation: "IPTorrents",
     description: "IPTorrents (IPT) is a Private Torrent Tracker for 0DAY / GENERAL.",
-    language: "en-US",
     links: &[
         "https://iptorrents.com/",
         "https://iptorrents.me/",
@@ -85,14 +55,11 @@ pub const SPEC: Spec = Spec {
         "https://ipt.world/",
         "https://ipt.octopus.town/",
     ],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "native-select-options"],
     pages: true,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests: Prowlarr's default (IPTorrents sets none of its own).

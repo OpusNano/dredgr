@@ -35,7 +35,6 @@ pub const SPEC: Spec = Spec {
     name: "Knaben",
     implementation: "Knaben",
     description: "Knaben is a Public torrent meta-search engine",
-    language: "en-US",
     links: &["https://knaben.org/"],
     legacy: &["https://knaben.eu/"],
     privacy: Privacy::Public,
@@ -49,9 +48,7 @@ pub const SPEC: Spec = Spec {
         "knaben-relative-link",
         "knaben-peers",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests: Prowlarr's default (Knaben sets none of its own).

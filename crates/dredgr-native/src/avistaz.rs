@@ -38,42 +38,19 @@ use serde::de::MapAccess;
 use serde_json::Value;
 
 use crate::shape::{self, Entries, Field, List, Obj, Object, next, skip};
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 /// The settings every member asks for (Prowlarr's `AvistazSettings`).
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "username",
-        label: "Username",
-        kind: SettingKind::Text,
-        help: "Site Username (only member rank and above can use the API on this indexer)",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "password",
-        label: "Password",
-        kind: SettingKind::Password,
-        help: "Site Password",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "pid",
-        label: "PID",
-        kind: SettingKind::Password,
-        help: "PID from My Account or My Profile page",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "freeleechOnly",
-        label: "Freeleech Only",
-        kind: SettingKind::Checkbox,
-        help: "Search freeleech releases only",
-        required: false,
-        default: "false",
-    },
+    Setting::text(
+        "username",
+        "Username",
+        "Site Username (only member rank and above can use the API on this indexer)",
+        true,
+    ),
+    Setting::PASSWORD,
+    Setting::password("pid", "PID", "PID from My Account or My Profile page", true),
+    Setting::FREELEECH_ONLY,
 ];
 
 const DECLARED: &[&str] =

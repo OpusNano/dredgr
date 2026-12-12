@@ -45,22 +45,17 @@ use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchErr
 use crate::{Rows, Setting, SettingKind, Spec};
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "cookie",
-        label: "Cookie",
-        kind: SettingKind::Password,
-        help: "If your site requires a login cookie to access the RSS, you'll have to retrieve it via a browser.",
-        required: false,
-        default: "",
-    },
-    Setting {
-        name: "allowZeroSize",
-        label: "Allow Zero Size",
-        kind: SettingKind::Checkbox,
-        help: "Enabling this will allow you to use feeds that don't specify release size, but be careful, size related checks will not be performed.",
-        required: false,
-        default: "false",
-    },
+    Setting::password(
+        "cookie",
+        "Cookie",
+        "If your site requires a login cookie to access the RSS, you'll have to retrieve it via a browser.",
+        false,
+    ),
+    Setting::checkbox(
+        "allowZeroSize",
+        "Allow Zero Size",
+        "Enabling this will allow you to use feeds that don't specify release size, but be careful, size related checks will not be performed.",
+    ),
     Setting {
         name: "defaultReleaseSize",
         label: "Default Release Size",
@@ -76,10 +71,8 @@ pub const SPEC: Spec = Spec {
     name: "Torrent RSS Feed",
     implementation: "TorrentRssIndexer",
     description: "Generic RSS Feed containing torrents",
-    language: "en-US",
     // No site of its own: the feed's URL is the indexer's address.
     links: &[],
-    legacy: &[],
     privacy: Privacy::Public,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
@@ -94,9 +87,7 @@ pub const SPEC: Spec = Spec {
         "torrentrss-cookie-secret",
         "rows-left-out",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Prowlarr's showRSS preset of the same feed reader: the settings as its schema

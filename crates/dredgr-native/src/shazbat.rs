@@ -24,7 +24,6 @@ use std::time::Duration;
 use dredgr_engine::categories::{CategoryMap, Mapping};
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, Timestamp};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, Kind, NodeId};
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
@@ -38,22 +37,8 @@ use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 pub const FETCH_LIMIT: &str = "showPagesFetchLimit";
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "username",
-        label: "Username",
-        kind: SettingKind::Text,
-        help: "Site Username",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "password",
-        label: "Password",
-        kind: SettingKind::Password,
-        help: "Site Password",
-        required: true,
-        default: "",
-    },
+    Setting::USERNAME,
+    Setting::PASSWORD,
     Setting {
         name: FETCH_LIMIT,
         label: "Show Pages Fetch Limit",
@@ -69,10 +54,8 @@ pub const SPEC: Spec = Spec {
     name: "Shazbat",
     implementation: "Shazbat",
     description: "Shazbat is a PRIVATE Torrent Tracker with highly curated TV content",
-    language: "en-US",
     links: &["https://www.shazbat.tube/"],
     legacy: &["https://www.shazbat.tv/"],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &[
@@ -84,9 +67,7 @@ pub const SPEC: Spec = Spec {
         "shazbat-row-links",
         "shazbat-timestamp",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests: Shazbat's own (5.1 s), the shows' tabs included.

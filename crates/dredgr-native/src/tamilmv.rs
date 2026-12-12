@@ -104,9 +104,7 @@ pub const SPEC: Spec = Spec {
         "tamilmv-search-failing",
         "tamilmv-tv",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time per request to the site: Jackett spaces its requests 1.1 s apart for the site's

@@ -34,40 +34,26 @@ use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::{Clock, Timestamp, UTC};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, Step};
 use serde_json::{Map, Value};
 
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 pub const SPEC: Spec = Spec {
     id: "simurg",
     name: "Simurg",
     implementation: "Simurg",
     description: "Simurg is a Private Torrent Tracker for EBOOKS and AUDIOBOOKS",
-    language: "en-US",
     links: &["https://simurg.world/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: &[
-        Setting {
-            name: "apikey",
-            label: "API Key",
-            kind: SettingKind::Password,
-            help: "API Key from the Site (Found in Settings => Access Settings)",
-            required: true,
-            default: "",
-        },
-        Setting {
-            name: "useFreeleechToken",
-            label: "Use Freeleech Tokens when Available",
-            kind: SettingKind::Checkbox,
-            help: "Spend a freeleech token on each grab of a torrent that is not free already",
-            required: false,
-            default: "false",
-        },
+        Setting::password("apikey", "API Key", "API Key from the Site (Found in Settings => Access Settings)", true),
+        Setting::checkbox(
+            "useFreeleechToken",
+            "Use Freeleech Tokens when Available",
+            "Spend a freeleech token on each grab of a torrent that is not free already",
+        ),
     ],
     compared_with: "0.25.103",
     declared: &[
@@ -78,9 +64,7 @@ pub const SPEC: Spec = Spec {
         "simurg-token-free",
         "simurg-key-length",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests: Gazelle's API allows 5 in 10 seconds.

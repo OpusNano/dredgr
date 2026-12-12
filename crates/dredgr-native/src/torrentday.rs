@@ -17,7 +17,6 @@ use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::Timestamp;
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
@@ -27,25 +26,11 @@ use serde_json::Value;
 use crate::iptorrents::{GrabRun, MAX_REDIRECTS, cookie_header};
 use crate::lenient::parse_int64;
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
-use crate::{Rows, Setting, SettingKind, Spec, term};
+use crate::{Rows, Setting, Spec, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "cookie",
-        label: "Cookie",
-        kind: SettingKind::Password,
-        help: "The site's cookie, as your browser sends it (uid=..; pass=..)",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "freeLeechOnly",
-        label: "FreeLeech Only",
-        kind: SettingKind::Checkbox,
-        help: "Search freeleech torrents only",
-        required: false,
-        default: "false",
-    },
+    Setting::password("cookie", "Cookie", "The site's cookie, as your browser sends it (uid=..; pass=..)", true),
+    Setting::checkbox("freeLeechOnly", "FreeLeech Only", "Search freeleech torrents only"),
 ];
 
 pub const SPEC: Spec = Spec {
@@ -53,7 +38,6 @@ pub const SPEC: Spec = Spec {
     name: "TorrentDay",
     implementation: "TorrentDay",
     description: "TorrentDay (TD) is a Private site for TV / MOVIES / GENERAL",
-    language: "en-US",
     links: &[
         "https://tday.love/",
         "https://torrentday.cool/",
@@ -71,14 +55,10 @@ pub const SPEC: Spec = Spec {
         "https://tday.venom.global/",
         "https://tday.workisboring.net/",
     ],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "torrentday-out-of-range"],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests: Prowlarr's default (TorrentDay sets none of its own).

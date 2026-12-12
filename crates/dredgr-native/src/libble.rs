@@ -26,40 +26,23 @@ use std::time::Duration;
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat, UTC};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, Kind as NodeKind, NodeId};
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "username",
-        label: "Username",
-        kind: SettingKind::Text,
-        help: "Site Username",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "password",
-        label: "Password",
-        kind: SettingKind::Password,
-        help: "Site Password",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "twoFactorAuthCode",
-        label: "2FA code",
-        kind: SettingKind::Text,
-        help: "Only fill in the 2FA code box if you have enabled 2FA on the Libble Web Site. Otherwise just leave it empty.",
-        required: false,
-        default: "",
-    },
+    Setting::USERNAME,
+    Setting::PASSWORD,
+    Setting::text(
+        "twoFactorAuthCode",
+        "2FA code",
+        "Only fill in the 2FA code box if you have enabled 2FA on the Libble Web Site. Otherwise just leave it empty.",
+        false,
+    ),
 ];
 
 pub const SPEC: Spec = Spec {
@@ -67,10 +50,7 @@ pub const SPEC: Spec = Spec {
     name: "Libble",
     implementation: "Libble",
     description: "Libble is a Private Torrent Tracker for MUSIC",
-    language: "en-US",
     links: &["https://libble.me/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &[
@@ -83,8 +63,7 @@ pub const SPEC: Spec = Spec {
         "libble-no-category-icon",
     ],
     pages: true,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Prowlarr's spacing between requests to the site.

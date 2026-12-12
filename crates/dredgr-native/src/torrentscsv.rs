@@ -33,7 +33,6 @@ pub const SPEC: Spec = Spec {
     name: "TorrentsCSV",
     implementation: "TorrentsCSV",
     description: "Torrents.csv is a self-hostable open source torrent search engine and database",
-    language: "en-US",
     links: &["https://torrents-csv.com/"],
     legacy: &["https://torrents-csv.ml/"],
     privacy: Privacy::Public,
@@ -48,9 +47,7 @@ pub const SPEC: Spec = Spec {
         "torrentscsv-peers",
         "torrentscsv-combining-term",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests: Prowlarr's default (TorrentsCSV sets none of its own).

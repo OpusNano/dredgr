@@ -22,7 +22,6 @@ use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::Timestamp;
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Method, Query, Request, Response, SearchError, SearchType, Step};
@@ -47,16 +46,14 @@ pub const SPEC: Spec = Spec {
     name: "BroadcasTheNet",
     implementation: "BroadcastheNet",
     description: "BroadcasTheNet (BTN) is an invite-only torrent tracker focused on TV shows",
-    language: "en-US",
     links: &["https://api.broadcasthe.net/"],
     legacy: &["http://api.broadcasthe.net/"],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "btn-negative-count", "btn-relative-link"],
     pages: true,
-    lengths: &[],
     query_limit: Some(150),
+    ..Spec::DEFAULT
 };
 
 /// The tracker's own limit between requests (Prowlarr's `RateLimit`).

@@ -33,14 +33,13 @@ use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::Clock;
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, resolve_url};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, Step};
 use serde_json::Value;
 
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 pub const SPEC: Spec = Spec {
     id: "torrentnetwork",
@@ -49,39 +48,14 @@ pub const SPEC: Spec = Spec {
     description: "Torrent Network (TN) is a GERMAN Private site for TV / MOVIES / GENERAL",
     language: "de-DE",
     links: &["https://tntracker.org/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: &[
-        Setting {
-            name: "username",
-            label: "Username",
-            kind: SettingKind::Text,
-            help: "Site Username",
-            required: true,
-            default: "",
-        },
-        Setting {
-            name: "password",
-            label: "Password",
-            kind: SettingKind::Password,
-            help: "Site Password",
-            required: true,
-            default: "",
-        },
-        Setting {
-            name: "freeleech",
-            label: "Freeleech only",
-            kind: SettingKind::Checkbox,
-            help: "Show only torrents where nothing counts down",
-            required: false,
-            default: "false",
-        },
+        Setting::USERNAME,
+        Setting::PASSWORD,
+        Setting::checkbox("freeleech", "Freeleech only", "Show only torrents where nothing counts down"),
     ],
     compared_with: "0.25.103",
     declared: &["native-add-empty", "rows-left-out", "torrentnetwork-relogin", "torrentnetwork-search-genre"],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests (no limit is known; the private trackers' usual).

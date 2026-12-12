@@ -12,48 +12,18 @@
 //! searches only; one category, `1` Music on Audio).
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 
-use crate::greatposterwall::TOKENS;
-use crate::{Setting, SettingKind, Spec};
+use crate::{Setting, Spec};
 
-const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "username",
-        label: "Username",
-        kind: SettingKind::Text,
-        help: "Site Username",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "password",
-        label: "Password",
-        kind: SettingKind::Password,
-        help: "Site Password",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "useFreeleechToken",
-        label: "Use Freeleech Tokens",
-        kind: SettingKind::Select(TOKENS),
-        help: "When to use freeleech tokens",
-        required: false,
-        default: "0",
-    },
-];
+const SETTINGS: &[Setting] = &[Setting::USERNAME, Setting::PASSWORD, Setting::FREELEECH_TOKEN];
 
 pub const SPEC: Spec = Spec {
     id: "desigaane",
     name: "DesiGaane",
     implementation: "DesiGaane",
     description: "DesiGaane is a Private Torrent Tracker for DESI MUSIC",
-    language: "en-US",
     links: &["https://desigaane.rocks/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &[
@@ -67,9 +37,7 @@ pub const SPEC: Spec = Spec {
         "dicmusic-cover",
         "dicmusic-token-retry",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// What the caps offer (the site takes no page size).

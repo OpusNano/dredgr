@@ -23,7 +23,6 @@ use std::time::Duration;
 use dredgr_engine::categories::{CategoryMap, Mapping};
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, Kind, NodeId};
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
@@ -31,38 +30,19 @@ use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
 use crate::xspeeds::{GrabRun, session_get};
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
-const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "username",
-        label: "Username",
-        kind: SettingKind::Text,
-        help: "Site Username",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "password",
-        label: "Password",
-        kind: SettingKind::Password,
-        help: "Site Password",
-        required: true,
-        default: "",
-    },
-];
+const SETTINGS: &[Setting] = &[Setting::USERNAME, Setting::PASSWORD];
 
 pub const SPEC: Spec = Spec {
     id: "revolutiontt",
     name: "RevoPeers",
     implementation: "RevolutionTT",
     description: "RevoPeers is a Private site for MOVIES / TV / GENERAL",
-    language: "en-US",
     // The site renamed itself RevoPeers and took in GimmePeers; the id and implementation stay so
     // existing indexers and Prowlarr imports keep working (EXPLAINED `revolutiontt-revopeers`).
     links: &["https://revopeers.me/"],
     legacy: &["https://revott.me/", "https://revolutiontt.me/", "https://www.gimmepeers.com/"],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &[
@@ -76,9 +56,7 @@ pub const SPEC: Spec = Spec {
         "revolutiontt-no-download-link",
         "revolutiontt-counts",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Prowlarr's spacing between requests to the site.

@@ -36,9 +36,7 @@ pub const SPEC: Spec = Spec {
     name: "NZBIndex",
     implementation: "NzbIndex",
     description: "A Usenet Indexer",
-    language: "en-US",
     links: &["https://nzbindex.com/"],
-    legacy: &[],
     privacy: Privacy::Public,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
@@ -52,8 +50,7 @@ pub const SPEC: Spec = Spec {
         "nzbindex-combining-term",
     ],
     pages: true,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 pub const API_KEY: &str = "apiKey";

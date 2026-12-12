@@ -37,30 +37,9 @@ use crate::rutracker::{apply, move_first_tags, net_trim, query_argument, redirec
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "username",
-        label: "Username",
-        kind: SettingKind::Text,
-        help: "Site Username",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "password",
-        label: "Password",
-        kind: SettingKind::Password,
-        help: "Site Password",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "freeleechOnly",
-        label: "Freeleech Only",
-        kind: SettingKind::Checkbox,
-        help: "Search Freeleech torrents only",
-        required: false,
-        default: "false",
-    },
+    Setting::USERNAME,
+    Setting::PASSWORD,
+    Setting::checkbox("freeleechOnly", "Freeleech Only", "Search Freeleech torrents only"),
     Setting {
         name: "stripCyrillicLetters",
         label: "Strip Cyrillic Letters",
@@ -78,7 +57,6 @@ pub const SPEC: Spec = Spec {
     description: "Toloka.to is a Semi-Private Ukrainian torrent site with a thriving file-sharing community",
     language: "uk-UA",
     links: &["https://toloka.to/"],
-    legacy: &[],
     privacy: Privacy::SemiPrivate,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
@@ -91,9 +69,7 @@ pub const SPEC: Spec = Spec {
         "toloka-failing-list-no-login",
         "toloka-fuzzy-dates",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests: Prowlarr's default (Toloka sets none of its own).

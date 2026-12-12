@@ -64,14 +64,7 @@ const LANGUAGES: &[(&str, &str)] = &[
 ];
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "authorisedOnly",
-        label: "Authorised Only",
-        kind: SettingKind::Checkbox,
-        help: "Search authorised torrents only",
-        required: false,
-        default: "false",
-    },
+    Setting::checkbox("authorisedOnly", "Authorised Only", "Search authorised torrents only"),
     Setting {
         name: "languagesOnly",
         label: "Languages Only",
@@ -87,16 +80,12 @@ pub const SPEC: Spec = Spec {
     name: "Anidex",
     implementation: "Anidex",
     description: "Anidex is a Public torrent tracker and indexer, primarily for English fansub groups of anime",
-    language: "en-US",
     links: &["https://anidex.info/"],
-    legacy: &[],
     privacy: Privacy::Public,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &["native-5xx-asked-again", "native-add-empty", "rows-left-out", "anidex-magnet-only"],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests: Prowlarr's default (Anidex sets none of its own).

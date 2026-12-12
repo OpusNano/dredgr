@@ -23,7 +23,6 @@ use std::time::Duration;
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::Clock;
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, Kind, NodeId};
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
@@ -34,22 +33,8 @@ use crate::xspeeds::{GrabRun, session_get};
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "username",
-        label: "Username",
-        kind: SettingKind::Text,
-        help: "Site Username",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "password",
-        label: "Password",
-        kind: SettingKind::Password,
-        help: "Site Password",
-        required: true,
-        default: "",
-    },
+    Setting::USERNAME,
+    Setting::PASSWORD,
     Setting { name: "pin", label: "Pin", kind: SettingKind::Password, help: "Site Pin", required: true, default: "" },
 ];
 
@@ -58,10 +43,7 @@ pub const SPEC: Spec = Spec {
     name: "PreToMe",
     implementation: "PreToMe",
     description: "PreToMe is a ratioless 0Day/General tracker.",
-    language: "en-US",
     links: &["https://pretome.info/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &[
@@ -72,9 +54,7 @@ pub const SPEC: Spec = Spec {
         "pretome-links",
         "libble-no-login-on-failure",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Prowlarr's spacing between requests to the site (its rate limit for PreToMe).

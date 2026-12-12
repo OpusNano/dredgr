@@ -21,64 +21,21 @@ use std::time::Duration;
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat, Timestamp};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, Kind, NodeId};
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, Step};
 
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "username",
-        label: "Username",
-        kind: SettingKind::Text,
-        help: "Site Username",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "password",
-        label: "Password",
-        kind: SettingKind::Password,
-        help: "Site Password",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "freeleechOnly",
-        label: "Freeleech Only",
-        kind: SettingKind::Checkbox,
-        help: "Show freeleech torrents only",
-        required: false,
-        default: "false",
-    },
-    Setting {
-        name: "addRomajiTitle",
-        label: "Add Romaji Title",
-        kind: SettingKind::Checkbox,
-        help: "Add releases for Romaji Title",
-        required: false,
-        default: "false",
-    },
-    Setting {
-        name: "appendSeason",
-        label: "Append Season",
-        kind: SettingKind::Checkbox,
-        help: "Append Season for Sonarr Compatibility",
-        required: false,
-        default: "false",
-    },
-    Setting {
-        name: "adultContent",
-        label: "Adult Content",
-        kind: SettingKind::Checkbox,
-        help: "Allow Adult Content (Must be enabled in BakaBT settings)",
-        required: false,
-        default: "false",
-    },
+    Setting::USERNAME,
+    Setting::PASSWORD,
+    Setting::checkbox("freeleechOnly", "Freeleech Only", "Show freeleech torrents only"),
+    Setting::checkbox("addRomajiTitle", "Add Romaji Title", "Add releases for Romaji Title"),
+    Setting::checkbox("appendSeason", "Append Season", "Append Season for Sonarr Compatibility"),
+    Setting::checkbox("adultContent", "Adult Content", "Allow Adult Content (Must be enabled in BakaBT settings)"),
 ];
 
 pub const SPEC: Spec = Spec {
@@ -86,10 +43,7 @@ pub const SPEC: Spec = Spec {
     name: "BakaBT",
     implementation: "BakaBT",
     description: "Anime Community",
-    language: "en-US",
     links: &["https://bakabt.me/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &[
@@ -100,9 +54,7 @@ pub const SPEC: Spec = Spec {
         "rows-left-out",
         "bakabt-out-of-range",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests: Prowlarr's default (BakaBT sets none of its own).

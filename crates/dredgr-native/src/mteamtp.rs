@@ -30,7 +30,6 @@ use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::{Clock, Timestamp, days_from_civil};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
@@ -39,25 +38,11 @@ use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 use crate::btn::push_json_string;
 use crate::lenient::{parse_int32, parse_int64};
 use crate::strict::{List, Nested, Row, Strict, Wrong, key};
-use crate::{Rows, Setting, SettingKind, Spec, term};
+use crate::{Rows, Setting, Spec, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "apiKey",
-        label: "API Key",
-        kind: SettingKind::Password,
-        help: "API Key from the Site (Found in User Control Panel => Laboratory)",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "freeleechOnly",
-        label: "Freeleech Only",
-        kind: SettingKind::Checkbox,
-        help: "Search freeleech releases only",
-        required: false,
-        default: "false",
-    },
+    Setting::password("apiKey", "API Key", "API Key from the Site (Found in User Control Panel => Laboratory)", true),
+    Setting::FREELEECH_ONLY,
 ];
 
 pub const SPEC: Spec = Spec {
@@ -67,14 +52,10 @@ pub const SPEC: Spec = Spec {
     description: "M-Team TP (MTTP) is a CHINESE Private Torrent Tracker for HD MOVIES / TV / 3X",
     language: "zh-CN",
     links: &["https://kp.m-team.cc/", "https://tp.m-team.cc/", "https://pt.m-team.cc/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "mteamtp-out-of-range", "mteamtp-magnet"],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests: Prowlarr's rate limit for M-Team.

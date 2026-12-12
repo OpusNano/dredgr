@@ -32,7 +32,6 @@ pub const SPEC: Spec = Spec {
     name: "SubsPlease",
     implementation: "SubsPlease",
     description: "SubsPlease - A better HorribleSubs/Erai replacement",
-    language: "en-US",
     links: &["https://subsplease.org/", "https://subsplease.mrunblock.bond/", "https://subsplease.nocensor.click/"],
     legacy: &["https://subsplease.nocensor.space/"],
     privacy: Privacy::Public,
@@ -45,9 +44,7 @@ pub const SPEC: Spec = Spec {
         "subsplease-no-date",
         "magnet-in-backoff",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests: Prowlarr's default (SubsPlease sets none of its own).

@@ -27,7 +27,6 @@ use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::Timestamp;
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::{Regex, Replacement};
 use dredgr_engine::release::{Release, Releases};
@@ -44,22 +43,8 @@ use crate::{Rows, Setting, SettingKind, Spec, multi_values, push_pair, term};
 const RELEASE_TYPES: &[(&str, &str)] = &[("1", "P2P"), ("2", "Scene"), ("3", "O Scene")];
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "apiKey",
-        label: "API Key",
-        kind: SettingKind::Password,
-        help: "Site API Key",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "productsOnly",
-        label: "Products Only",
-        kind: SettingKind::Checkbox,
-        help: "Limit search to torrents linked to a product",
-        required: false,
-        default: "false",
-    },
+    Setting::password("apiKey", "API Key", "Site API Key", true),
+    Setting::checkbox("productsOnly", "Products Only", "Limit search to torrents linked to a product"),
     Setting {
         name: "releaseTypes",
         label: "Release Types",
@@ -77,8 +62,6 @@ pub const SPEC: Spec = Spec {
     description: "A German general tracker",
     language: "de-DE",
     links: &["https://torrent-syndikat.org/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &[
@@ -89,9 +72,7 @@ pub const SPEC: Spec = Spec {
         "torrentsyndikat-links",
         "native-select-options",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Prowlarr's spacing between requests to the site (its default).

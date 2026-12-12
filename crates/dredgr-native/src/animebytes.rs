@@ -26,7 +26,6 @@ use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::{Clock, Timestamp, days_from_civil};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::filter::html_decode;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::{Regex, Replacement};
@@ -39,54 +38,12 @@ use crate::strict::{Both, Kind, Nested, NestedList, Row, Strict, Texts, Wrong, k
 use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "username",
-        label: "Username",
-        kind: SettingKind::Text,
-        help: "Site Username",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "passkey",
-        label: "Passkey",
-        kind: SettingKind::Password,
-        help: "Site Passkey",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "freeleechOnly",
-        label: "Freeleech Only",
-        kind: SettingKind::Checkbox,
-        help: "Search freeleech torrents only",
-        required: false,
-        default: "false",
-    },
-    Setting {
-        name: "excludeRaw",
-        label: "Exclude RAW",
-        kind: SettingKind::Checkbox,
-        help: "Exclude RAW torrents from results",
-        required: false,
-        default: "false",
-    },
-    Setting {
-        name: "excludeHentai",
-        label: "Exclude Hentai",
-        kind: SettingKind::Checkbox,
-        help: "Exclude Hentai torrents from results",
-        required: false,
-        default: "false",
-    },
-    Setting {
-        name: "searchByYear",
-        label: "Search By Year",
-        kind: SettingKind::Checkbox,
-        help: "Send a year at the end of the term as a parameter of its own",
-        required: false,
-        default: "false",
-    },
+    Setting::USERNAME,
+    Setting::password("passkey", "Passkey", "Site Passkey", true),
+    Setting::checkbox("freeleechOnly", "Freeleech Only", "Search freeleech torrents only"),
+    Setting::checkbox("excludeRaw", "Exclude RAW", "Exclude RAW torrents from results"),
+    Setting::checkbox("excludeHentai", "Exclude Hentai", "Exclude Hentai torrents from results"),
+    Setting::checkbox("searchByYear", "Search By Year", "Send a year at the end of the term as a parameter of its own"),
     Setting {
         name: "enableSonarrCompatibility",
         label: "Enable Sonarr Compatibility",
@@ -134,16 +91,12 @@ pub const SPEC: Spec = Spec {
     name: "AnimeBytes",
     implementation: "AnimeBytes",
     description: "AnimeBytes (AB) is the largest private torrent tracker that specialises in anime and anime-related content.",
-    language: "en-US",
     links: &["https://animebytes.tv/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "animebytes-out-of-range"],
-    pages: false,
     lengths: &[("passkey", &[32, 48, 56])],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests: AnimeBytes' own (Prowlarr's `RateLimit`).

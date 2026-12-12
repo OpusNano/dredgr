@@ -23,7 +23,6 @@ use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping};
 use dredgr_engine::date::{Clock, FixedZone, Timestamp};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::Regex;
 use dredgr_engine::release::{Release, Releases, tags};
@@ -49,16 +48,12 @@ pub const SPEC: Spec = Spec {
     name: "Nebulance",
     implementation: "Nebulance",
     description: "Nebulance (NBL) is a ratioless Private Torrent Tracker for TV",
-    language: "en-US",
     links: &["https://nebulance.io/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "nebulance-out-of-range"],
     pages: true,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests: Prowlarr's default (Nebulance sets none of its own).

@@ -46,14 +46,7 @@ use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting { name: "email", label: "Email", kind: SettingKind::Text, help: "Site Email", required: true, default: "" },
-    Setting {
-        name: "password",
-        label: "Password",
-        kind: SettingKind::Password,
-        help: "Site Password",
-        required: true,
-        default: "",
-    },
+    Setting::PASSWORD,
 ];
 
 const DECLARED: &[&str] = &[

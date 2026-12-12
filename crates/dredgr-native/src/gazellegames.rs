@@ -28,7 +28,6 @@ use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id, wanted};
 use dredgr_engine::date::{Clock, Timestamp, UTC};
-use dredgr_engine::definition::Privacy;
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
@@ -37,33 +36,12 @@ use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::lenient::{parse_int32, parse_int64};
 use crate::newton::{Fields, Item, ListOf, Newton};
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting {
-        name: "apikey",
-        label: "API Key",
-        kind: SettingKind::Password,
-        help: "API Key from the Site (Found in Settings => Access Settings)",
-        required: true,
-        default: "",
-    },
-    Setting {
-        name: "searchGroupNames",
-        label: "Search Group Names",
-        kind: SettingKind::Checkbox,
-        help: "Search releases by group names",
-        required: false,
-        default: "false",
-    },
-    Setting {
-        name: "freeleechOnly",
-        label: "Freeleech Only",
-        kind: SettingKind::Checkbox,
-        help: "Search freeleech releases only",
-        required: false,
-        default: "false",
-    },
+    Setting::password("apikey", "API Key", "API Key from the Site (Found in Settings => Access Settings)", true),
+    Setting::checkbox("searchGroupNames", "Search Group Names", "Search releases by group names"),
+    Setting::FREELEECH_ONLY,
 ];
 
 pub const SPEC: Spec = Spec {
@@ -71,10 +49,7 @@ pub const SPEC: Spec = Spec {
     name: "GazelleGames",
     implementation: "GazelleGames",
     description: "GazelleGames (GGn) is a Private Torrent Tracker for GAMES",
-    language: "en-US",
     links: &["https://gazellegames.net/"],
-    legacy: &[],
-    privacy: Privacy::Private,
     settings: SETTINGS,
     compared_with: "3.1.0.5799",
     declared: &[
@@ -84,9 +59,7 @@ pub const SPEC: Spec = Spec {
         "gazellegames-passkey",
         "gazellegames-out-of-range",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// The least time between two requests (Prowlarr's default rate limit).

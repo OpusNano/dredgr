@@ -48,7 +48,6 @@ pub const SPEC: Spec = Spec {
     name: "AudioBook Bay",
     implementation: "AudioBookBay",
     description: "AudioBook Bay (ABB) is a Public Torrent Tracker for AUDIOBOOKS",
-    language: "en-US",
     links: &[
         "https://audiobookbay.lu/",
         "http://audiobookbay.is/",
@@ -80,9 +79,7 @@ pub const SPEC: Spec = Spec {
         "audiobookbay-title-characters",
         "audiobookbay-peers",
     ],
-    pages: false,
-    lengths: &[],
-    query_limit: None,
+    ..Spec::DEFAULT
 };
 
 /// Least time between two requests to the site: Jackett's (6.1 s), the only evidence of what
