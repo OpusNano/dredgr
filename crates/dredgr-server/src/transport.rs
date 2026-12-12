@@ -2517,6 +2517,36 @@ pub(crate) mod tests {
         drop(silent);
     }
 
+    /// Connections are kept apart by the way they went (pools keyed by proxy): one made straight
+    /// never carries a request meant for a proxy, nor the other way round, nor one made through
+    /// another proxy, also to the same site.
+    #[tokio::test]
+    async fn connections_are_kept_apart_by_proxy() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let (url, site_accepted) = counting_site(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok", false).await;
+        let (a, _, a_accepted) = crate::proxy::testing::start(Default::default()).await;
+        let (b, _, b_accepted) = crate::proxy::testing::start(Default::default()).await;
+        let mut t = Transport::default();
+        let ask = async |t: &Transport| {
+            assert_eq!(get(t, &url, Duration::from_secs(5)).await.map(|r| r.body), Ok(b"ok".to_vec()))
+        };
+        ask(&t).await;
+        t.proxy = Some(Arc::new(proxy(Kind::Socks5, a, "", "")));
+        ask(&t).await;
+        t.proxy = Some(Arc::new(proxy(Kind::Socks5, b, "", "")));
+        ask(&t).await;
+        t.proxy = Some(Arc::new(proxy(Kind::Socks5, a, "", "")));
+        ask(&t).await;
+        t.proxy = None;
+        ask(&t).await;
+        assert_eq!(
+            (site_accepted.load(SeqCst), a_accepted.load(SeqCst), b_accepted.load(SeqCst)),
+            (3, 1, 1),
+            "straight, through a, through b: one connection each, each used again"
+        );
+        assert_eq!(t.idle.lock().expect("idle").len(), 3);
+    }
+
     /// Through a proxy that resolves the site's name, the site's address is not known: its
     /// certificate is checked unless validation is disabled, where straight a site addressed as
     /// this machine is not (the proxy's `localhost` is not this machine). An address in the URL,
