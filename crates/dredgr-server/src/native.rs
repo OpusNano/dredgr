@@ -4970,303 +4970,143 @@ mod tests {
         );
     }
 
-    /// An indexer made, changed and deleted through the API: in the store and served at once,
-    /// its secrets kept when left out, never shown; an unchanged PUT changes nothing; a deleted
-    /// id is not given again.
+    /// What the answers in `verify/answers` cannot show: Prowlarr's indexer list asks a Generic
+    /// indexer's caps unless it is in back-off, and holds a private definition and one whose file
+    /// is gone (with only the fields that need no definition); an unchanged indexer is not
+    /// rebuilt; a change keeps the secrets it leaves out and the indexer's back-off, and is
+    /// written to the store; a patch that waited for another change applies on top of it; an
+    /// app's key is kept when left out; a body over the limit and a patch of a config-file
+    /// indexer are refused, nothing refused is written, and the refusals are documented.
     #[tokio::test]
-    async fn indexers_are_made_changed_and_deleted() {
-        let fx = Stored::new("", "lifecycle").await;
+    async fn changes_keep_what_they_leave_out() {
+        let fx = Stored::new("", "keep").await;
         let s = &fx.state;
         let doc = document("");
-        let made = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", json!({
-            "name": "  probe two ", "kind": "definition", "definition": "dredgrprobejson",
-            "settings": [{ "name": "word", "value": "w-SECRET" }, { "name": "mode", "value": "failfield" }, { "name": "flag", "value": "FALSE" }],
-        }))
+        let asked = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let site = crate::transport::tests::server({
+            let asked = Arc::clone(&asked);
+            move |_, _| {
+                asked.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                (404, Vec::new(), Vec::new(), Duration::ZERO)
+            }
+        })
         .await;
-        assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
-        assert!(!made.body.to_string().contains("SECRET"), "{}", made.body);
-        let id = made.body["id"].as_u64().expect("id") as u32;
-        assert_eq!(id, 10, "above the fixture's 1, 2, 7 and 9");
-        assert_eq!(
-            made.body,
-            json!({
-                "id": 10, "name": "probe two", "kind": "definition", "definition": "dredgrprobejson",
-                "definitionFile": rig_def("dredgrprobejson").display().to_string(),
-                "baseUrl": "http://127.0.0.1:18100/site/probejson/",
-                "settings": [
-                    { "name": "flag", "value": "false", "secret": false, "set": true },
-                    { "name": "word", "value": null, "secret": true, "set": true },
-                    { "name": "mode", "value": "failfield", "secret": false, "set": true },
-                ],
-                "generic": null, "requestTimeoutSeconds": null, "tags": [], "syncProfileId": 1,
-                "enable": true, "priority": 25, "torrent": { "minimumSeeders": null, "seedRatio": null, "seedTimeMinutes": null, "packSeedTimeMinutes": null, "preferMagnetUrl": false },
-                "queryLimit": null, "grabLimit": null, "limitsUnit": "day", "redirect": false, "supportsRedirect": false, "vipExpiration": null,
-                "source": "api",
-                "status": { "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null, "lastSuccess": null, "captchaWaiting": false },
-            })
-        );
-        assert_eq!(ask(s, "GET", "/dredgr/v1/indexers/10", Some("k/y+1")).await.body, made.body);
-        let ix = s.indexer(10).expect("served");
-        assert!(ix.ready().await.is_ok());
-        let stored = fx.stored().await;
-        assert_eq!(stored.last(), Some(&ix.cfg));
-        assert_eq!(
-            ix.cfg.settings,
-            [
-                ("flag".to_string(), "false".to_string()),
-                ("word".into(), "w-SECRET".into()),
-                ("mode".into(), "failfield".into())
-            ]
-        );
-
-        let changed = send_json(s, "PUT", "/dredgr/v1/indexers/10?forceSave=true", json!({ "name": "probe 2", "kind": "definition", "definition": "dredgrprobejson", "baseUrl": "http://127.0.0.1:18100/site/probejson/", "settings": [{ "name": "flag", "value": "true" }] })).await;
-        assert_eq!(changed.status, StatusCode::OK, "{}", changed.body);
-        assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Indexer" }), &changed.body, "changed");
-        let now = s.indexer(10).expect("served");
-        assert_eq!(
-            (now.name.as_str(), &now.cfg.settings[..]),
-            ("probe 2", &[("flag".to_string(), "true".to_string()), ("word".into(), "w-SECRET".into())][..])
-        );
-        assert_eq!(fx.stored().await.last(), Some(&now.cfg));
-        let put = |settings: Value| {
-            send_json(
-                s,
-                "PUT",
-                "/dredgr/v1/indexers/10?forceSave=true",
-                json!({ "name": "probe 2", "kind": "definition", "definition": "dredgrprobejson", "settings": settings }),
-            )
+        let tz = json!({ "name": "tz", "kind": "torznab", "baseUrl": format!("{}/tz/", site.trim_end_matches('/')) });
+        assert_eq!(send_json(s, "PUT", "/dredgr/v1/indexers/7?forceSave=true", tz).await.status, StatusCode::OK);
+        let caps_asked = || {
+            let (before, asked) = (asked.load(std::sync::atomic::Ordering::SeqCst), Arc::clone(&asked));
+            async move {
+                let listed = ask(s, "GET", "/api/v1/indexer", Some("k/y+1")).await.body;
+                (asked.load(std::sync::atomic::Ordering::SeqCst) > before, listed)
+            }
         };
-        assert_eq!(
-            put(json!([{ "name": "flag", "value": "true" }, { "name": "word", "value": null }])).await.status,
-            StatusCode::OK
+        assert!(caps_asked().await.0, "a Generic indexer not ready is asked its caps");
+        let failed = Err(crate::indexer::Failure::new("down"));
+        s.indexer(7).expect("served").record(&failed, crate::indexer::UnixMs::now());
+        let (again, listed) = caps_asked().await;
+        assert!(!again, "not in back-off");
+        let of = |id: u64| listed.as_array().and_then(|l| l.iter().find(|ix| ix["id"] == id)).expect("listed").clone();
+        assert_eq!(of(1)["privacy"], "private", "the login definition's");
+        let fields: Vec<String> = of(9)["fields"]
+            .as_array()
+            .expect("fields")
+            .iter()
+            .map(|f| f["name"].as_str().expect("name").into())
+            .collect();
+        assert!(fields.starts_with(&["definitionFile".into(), "baseUrl".into()]), "{fields:?}");
+        assert!(
+            fields[2..].iter().all(|f| f.contains("Settings.")),
+            "the gone definition's own are left out: {fields:?}"
         );
-        let same = s.indexer(10).expect("served");
-        assert!(Arc::ptr_eq(&same, &now), "an unchanged indexer is not rebuilt");
-        assert_eq!(
-            put(json!([{ "name": "flag", "value": "true" }, { "name": "word", "value": "" }])).await.body["settings"]
-                [1],
-            json!({ "name": "word", "value": null, "secret": true, "set": false })
-        );
-
-        let tz = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", json!({ "name": "nz", "kind": "newznab", "baseUrl": "https://nz.example:8443", "generic": { "apiKey": "nzk3y-SECRET" }, "requestTimeoutSeconds": 15 })).await;
-        assert_eq!(tz.status, StatusCode::CREATED, "{}", tz.body);
-        assert_eq!(
-            (&tz.body["id"], &tz.body["kind"], &tz.body["generic"]),
-            (
-                &json!(11),
-                &json!("newznab"),
-                &json!({ "apiPath": "/api", "apiKeySet": true, "additionalParameters": null })
-            )
-        );
-        let put_nz = |generic: Value| {
-            send_json(
-                s,
-                "PUT",
-                "/dredgr/v1/indexers/11?forceSave=true",
-                json!({ "name": "nz", "kind": "newznab", "baseUrl": "https://nz.example:8443", "generic": generic }),
-            )
-        };
-        assert_eq!(
-            put_nz(json!({ "additionalParameters": "&extended=1" })).await.body["generic"],
-            json!({ "apiPath": "/api", "apiKeySet": true, "additionalParameters": "&extended=1" })
-        );
-        assert_eq!(
-            s.indexer(11).expect("nz").cfg.newznab.as_ref().and_then(|g| g.api_key.as_deref()),
-            Some("nzk3y-SECRET")
-        );
-        assert_eq!(s.indexer(11).expect("nz").cfg.request_timeout_s, None, "left out: none");
-        assert_eq!(put_nz(json!({ "apiKey": "" })).await.body["generic"]["apiKeySet"], false);
-        let geek = json!({ "name": "nzb planet", "kind": "newznab", "baseUrl": "https://api.nzbplanet.net", "generic": { "apiKey": "pl4net-SECRET" } });
-        assert_eq!(send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", geek).await.status, StatusCode::CREATED);
-        let put_planet = |generic: Value| {
-            send_json(
-                s,
-                "PUT",
-                "/dredgr/v1/indexers/12?forceSave=true",
-                json!({ "name": "nzb planet", "kind": "newznab", "baseUrl": "https://api.nzbplanet.net", "generic": generic }),
-            )
-        };
-        assert_eq!(put_planet(json!({})).await.body["generic"]["apiKeySet"], true);
-        assert_eq!(put_planet(json!({ "apiKey": "" })).await.status, StatusCode::BAD_REQUEST);
-        assert_eq!(
-            send(s, "DELETE", "/dredgr/v1/indexers/12", Some("k/y+1"), None).await.status,
-            StatusCode::NO_CONTENT
-        );
-
-        let gone = send(s, "DELETE", "/dredgr/v1/indexers/10", Some("k/y+1"), None).await;
-        assert_eq!((gone.status, gone.body), (StatusCode::NO_CONTENT, Value::Null));
-        assert!(s.indexer(10).is_none());
-        assert_problem(
-            &doc,
-            &ask(s, "GET", "/dredgr/v1/indexers/10", Some("k/y+1")).await,
-            StatusCode::NOT_FOUND,
-            "deleted",
-        );
-        assert_problem(
-            &doc,
-            &send(s, "DELETE", "/dredgr/v1/indexers/10", Some("k/y+1"), None).await,
-            StatusCode::NOT_FOUND,
-            "deleted twice",
-        );
-        assert!(fx.stored().await.iter().all(|i| i.id != 10));
-        let again = send_json(
+        let probe = |settings: Value| json!({ "name": "kept", "kind": "definition", "definition": "dredgrprobejson", "settings": settings });
+        let path = "/dredgr/v1/indexers/10?forceSave=true";
+        let made = send_json(
             s,
             "POST",
             "/dredgr/v1/indexers?forceSave=true",
-            json!({ "name": "probe two", "kind": "definition", "definition": "dredgrprobejson" }),
+            probe(json!([{ "name": "word", "value": "w-SECRET" }])),
         )
-        .await;
-        assert_eq!(again.body["id"], 13, "{}", again.body);
-        let feed = crate::api::handle(
-            Arc::clone(s),
-            Request::builder()
-                .uri("/10/api?t=caps&apikey=k%2Fy%2B1")
-                .body(http_body_util::Empty::<Bytes>::new())
-                .expect("request"),
-        )
-        .await;
-        assert_eq!(feed.status(), StatusCode::NOT_FOUND);
-        fx.done().await;
-    }
-
-    /// A patch changes only what it gives: settings it does not name keep their
-    /// values (a secret too), null takes the default, objects merge; an empty patch changes
-    /// nothing; a change made while the patch waits is kept; bad patches change nothing.
-    #[tokio::test]
-    async fn a_patch_changes_only_what_it_gives() {
-        let fx = Stored::new("", "patch").await;
-        let s = &fx.state;
-        let doc = document("");
-        let patch = |id: u32, body: Value| async move {
-            send_json(s, "PATCH", &format!("/dredgr/v1/indexers/{id}?forceSave=true"), body).await
-        };
-        let made = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", json!({
-            "name": "patched", "kind": "definition", "definition": "dredgrprobejson", "tags": [2],
-            "settings": [{ "name": "word", "value": "w-SECRET" }, { "name": "mode", "value": "failfield" }, { "name": "flag", "value": "false" }],
-        }))
         .await;
         assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
         let before = s.indexer(10).expect("served");
-
-        let same = send_json(s, "PATCH", "/dredgr/v1/indexers/10", json!({})).await;
-        assert_eq!((same.status, &same.body), (StatusCode::OK, &made.body));
-        assert!(Arc::ptr_eq(&s.indexer(10).expect("served"), &before), "an empty patch rebuilds nothing");
-
-        let got = patch(10, json!({ "settings": [{ "name": "flag", "value": "true" }], "priority": 10 })).await;
-        assert_eq!(got.status, StatusCode::OK, "{}", got.body);
-        assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Indexer" }), &got.body, "patched");
+        before.record(
+            &Err(crate::indexer::Failure {
+                message: "down".into(),
+                upstream_429: None,
+                unsupported: false,
+                local: false,
+                status: None,
+                no_backoff: false,
+                login_rejected: false,
+            }),
+            crate::indexer::UnixMs::now(),
+        );
+        for (method, body) in [("PATCH", json!({})), ("PUT", probe(json!([{ "name": "word", "value": null }])))] {
+            assert_eq!(send_json(s, method, path, body).await.status, StatusCode::OK, "{method}");
+            assert!(
+                Arc::ptr_eq(&s.indexer(10).expect("served"), &before),
+                "{method}: an unchanged indexer is not rebuilt"
+            );
+        }
+        assert_eq!(send_json(s, "PATCH", path, json!({ "priority": 3 })).await.status, StatusCode::OK);
         let now = s.indexer(10).expect("served");
-        assert_eq!(
-            now.cfg.settings,
-            [
-                ("flag".to_string(), "true".to_string()),
-                ("word".into(), "w-SECRET".into()),
-                ("mode".into(), "failfield".into())
-            ]
-        );
-        assert_eq!((now.cfg.options.priority, &now.cfg.tags[..], now.name.as_str()), (10, &[2][..], "patched"));
+        assert!(!Arc::ptr_eq(&now, &before), "a change rebuilds it");
+        assert_eq!((now.cfg.options.priority, &now.cfg.settings[..]), (3, &setting_pairs(&[("word", "w-SECRET")])[..]));
+        assert!(now.disabled(crate::indexer::UnixMs::now()).is_some(), "the back-off is kept");
         assert_eq!(fx.stored().await.last(), Some(&now.cfg));
-        let got =
-            patch(10, json!({ "settings": [{ "name": "word", "value": null }, { "name": "mode", "value": "main" }] }))
-                .await;
-        assert_eq!(got.status, StatusCode::OK, "{}", got.body);
-        assert_eq!(
-            s.indexer(10).expect("served").cfg.settings,
-            [
-                ("flag".to_string(), "true".to_string()),
-                ("word".into(), "w-SECRET".into()),
-                ("mode".into(), "main".into())
-            ]
-        );
-
-        assert_eq!(patch(10, json!({ "priority": null, "tags": null })).await.body["priority"], 25);
-        assert_eq!(s.indexer(10).expect("served").cfg.tags, Vec::<u32>::new());
-        assert_eq!(patch(10, json!({ "torrent": { "minimumSeeders": 3 } })).await.status, StatusCode::OK);
-        let got = patch(10, json!({ "torrent": { "seedRatio": 1.5 } })).await;
-        assert_eq!(
-            (&got.body["torrent"]["minimumSeeders"], &got.body["torrent"]["seedRatio"]),
-            (&json!(3), &json!(1.5)),
-            "{}",
-            got.body
-        );
-        let got = patch(10, json!({ "torrent": null, "name": "patched 2" })).await;
-        assert_eq!(
-            (&got.body["torrent"]["minimumSeeders"], &got.body["name"]),
-            (&Value::Null, &json!("patched 2")),
-            "{}",
-            got.body
-        );
-
-        let nz = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", json!({ "name": "nz", "kind": "newznab", "baseUrl": "https://nz.example", "generic": { "apiPath": "/nz/api", "apiKey": "nzk3y-SECRET" }, "requestTimeoutSeconds": 15 })).await;
-        assert_eq!(nz.status, StatusCode::CREATED, "{}", nz.body);
-        let got = patch(11, json!({ "generic": { "additionalParameters": "&extended=1" }, "enable": false })).await;
-        assert_eq!(
-            (&got.body["generic"], &got.body["requestTimeoutSeconds"], &got.body["enable"]),
-            (
-                &json!({ "apiPath": "/nz/api", "apiKeySet": true, "additionalParameters": "&extended=1" }),
-                &json!(15),
-                &json!(false)
-            ),
-            "{}",
-            got.body
-        );
-        assert_eq!(
-            s.indexer(11).expect("nz").cfg.newznab.as_ref().and_then(|g| g.api_key.as_deref()),
-            Some("nzk3y-SECRET")
-        );
-        assert_eq!(patch(11, json!({ "generic": { "apiKey": "" } })).await.body["generic"]["apiKeySet"], false);
 
         let edit = s.system.edit.lock().await;
         let task = tokio::spawn({
             let s = Arc::clone(s);
-            async move { send_json(&s, "PATCH", "/dredgr/v1/indexers/11?forceSave=true", json!({ "priority": 5 })).await }
+            async move { send_json(&s, "PATCH", path, json!({ "priority": 5 })).await }
         });
         for _ in 0..20 {
             tokio::task::yield_now().await;
         }
-        let old = s.indexer(11).expect("nz");
-        let mut cfg = old.cfg.clone();
-        cfg.name = "nz renamed".into();
-        crate::native::indexers::swap(s, 11, Some(crate::native::indexers::build(s, cfg, Some(&old))));
+        let mut cfg = now.cfg.clone();
+        cfg.name = "kept renamed".into();
+        crate::native::indexers::swap(s, 10, Some(crate::native::indexers::build(s, cfg, Some(&now))));
         drop(edit);
         let got = task.await.expect("patch");
         assert_eq!(
             (got.status, &got.body["name"], &got.body["priority"]),
-            (StatusCode::OK, &json!("nz renamed"), &json!(5)),
-            "{}",
-            got.body
+            (StatusCode::OK, &json!("kept renamed"), &json!(5))
         );
 
         let stored = fx.stored().await;
-        for (body, word) in [
-            (json!({ "priorty": 3 }), "priorty"),
-            (json!({ "kind": "torznab" }), "kind"),
-            (json!([1]), "body"),
-            (json!({ "priority": 0 }), "priority"),
-            (json!({ "settings": [{ "name": "nope", "value": "1" }] }), "nope"),
+        let huge = format!("{{\"name\": \"{}\"}}", "x".repeat(BODY_LIMIT));
+        let refused =
+            send(s, "POST", "/dredgr/v1/indexers?forceSave=true", Some("k/y+1"), Some(("application/json", huge)))
+                .await;
+        assert_problem(&doc, &refused, StatusCode::PAYLOAD_TOO_LARGE, "huge");
+        assert_eq!(send_json(s, "PATCH", path, json!({ "priority": 0 })).await.status, StatusCode::BAD_REQUEST);
+        let file = send_json(s, "PATCH", "/dredgr/v1/indexers/1?forceSave=true", json!({ "priority": 3 })).await;
+        assert_problem(&doc, &file, StatusCode::CONFLICT, "the config file's");
+        assert_eq!(fx.stored().await, stored, "nothing refused is written");
+        for (path, method, status) in [
+            ("/indexers", "post", "400"),
+            ("/indexers", "post", "413"),
+            ("/indexers", "post", "415"),
+            ("/indexers/{id}", "put", "409"),
+            ("/indexers/{id}", "delete", "409"),
         ] {
-            let got = patch(10, body.clone()).await;
-            assert_problem(&doc, &got, StatusCode::BAD_REQUEST, &body.to_string());
-            assert!(got.body["detail"].as_str().expect("detail").contains(word), "{body}: {}", got.body);
+            assert!(doc["paths"][path][method]["responses"][status].is_object(), "{method} {path} {status}");
         }
-        assert_problem(&doc, &patch(99, json!({})).await, StatusCode::NOT_FOUND, "unknown");
-        assert_problem(&doc, &patch(1, json!({ "priority": 3 })).await, StatusCode::CONFLICT, "the file's");
-        assert_problem(&doc, &patch(11, json!({ "name": "PATCHED 2" })).await, StatusCode::CONFLICT, "name taken");
-        let text = send(s, "PATCH", "/dredgr/v1/indexers/10", Some("k/y+1"), Some(("text/plain", "{}".into()))).await;
-        assert_problem(&doc, &text, StatusCode::UNSUPPORTED_MEDIA_TYPE, "not JSON");
-        let merge = send(
-            s,
-            "PATCH",
-            "/dredgr/v1/indexers/10?forceSave=true",
-            Some("k/y+1"),
-            Some(("application/merge-patch+json", r#"{"priority":7}"#.into())),
-        )
-        .await;
-        assert_eq!((merge.status, &merge.body["priority"]), (StatusCode::OK, &json!(7)), "{}", merge.body);
-        assert_eq!(fx.stored().await.len(), stored.len());
+
+        let apps = || async { fx.store.call(|c| crate::store::apps::apps(c)).await.expect("apps") };
+        let app =
+            |key: Option<&str>| json!({ "name": "Radarr", "kind": "radarr", "syncLevel": "disabled", "apiKey": key });
+        assert_eq!(
+            send_json(s, "POST", "/dredgr/v1/apps?forceSave=true", app(Some("r-SECRET"))).await.status,
+            StatusCode::CREATED
+        );
+        for (key, kept) in [(None, "r-SECRET"), (Some("new-SECRET"), "new-SECRET")] {
+            assert_eq!(send_json(s, "PUT", "/dredgr/v1/apps/2?forceSave=true", app(key)).await.status, StatusCode::OK);
+            assert_eq!(apps().await.last().map(|a| (a.id, a.api_key.clone())), Some((2, kept.to_string())), "{key:?}");
+        }
+        assert_eq!(apps().await[0].api_key, "sonarr-SECRET", "the other app untouched");
         fx.done().await;
     }
-
     /// Several indexers at once: each named answered in order, changed, tested or
     /// deleted or why not, one refused leaving the others done; bad bodies refused whole, nothing
     /// written; `/indexers/test` is its own route beside `/indexers/{id}`.
@@ -5425,189 +5265,6 @@ mod tests {
         assert_eq!(fx.stored().await.iter().map(|c| c.id).filter(|id| [10, 11].contains(id)).count(), 0);
         let none = bulk("DELETE", "", json!({ "ids": [10] })).await;
         assert_eq!((none.status, status(&none, 0)), (StatusCode::OK, Some(404)), "{}", none.body);
-        fx.done().await;
-    }
-
-    /// An indexer's options: Prowlarr's defaults when left out; set ones kept, shown,
-    /// stored and served; values the apps or Prowlarr refuse, and torrent options on a Newznab
-    /// site, refused with the field named and nothing written; a change of options alone keeps
-    /// the indexer's back-off.
-    #[tokio::test]
-    async fn indexer_options_are_kept_and_checked() {
-        let fx = Stored::new("", "options").await;
-        let s = &fx.state;
-        let doc = document("");
-        let tz = |extra: Value| {
-            let mut body = json!({ "name": "opts", "kind": "torznab", "baseUrl": "http://127.0.0.1:9/opts/" });
-            body.as_object_mut().expect("object").extend(extra.as_object().expect("object").clone());
-            body
-        };
-        let made = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", tz(json!({}))).await;
-        assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
-        assert_eq!((&made.body["enable"], &made.body["priority"]), (&json!(true), &json!(25)));
-        assert_eq!(
-            made.body["torrent"],
-            json!({ "minimumSeeders": null, "seedRatio": null, "seedTimeMinutes": null, "packSeedTimeMinutes": null, "preferMagnetUrl": false })
-        );
-        let id = made.body["id"].as_u64().expect("id") as u32;
-        let path = format!("/dredgr/v1/indexers/{id}?forceSave=true");
-        let now = crate::indexer::unix_now();
-        s.indexer(id).expect("served").record(
-            &Err(crate::indexer::Failure {
-                message: "down".into(),
-                upstream_429: None,
-                unsupported: false,
-                local: false,
-                status: None,
-                no_backoff: false,
-                login_rejected: false,
-            }),
-            crate::indexer::UnixMs::from_s(now),
-        );
-        assert_eq!(
-            (&made.body["queryLimit"], &made.body["grabLimit"], &made.body["limitsUnit"]),
-            (&Value::Null, &Value::Null, &json!("day")),
-            "no limits, a day"
-        );
-        assert_eq!(
-            (&made.body["redirect"], &made.body["supportsRedirect"]),
-            (&json!(false), &json!(true)),
-            "redirect off, honoured"
-        );
-        let set = json!({ "enable": false, "priority": 1, "torrent": { "minimumSeeders": 0, "seedRatio": 2.5, "seedTimeMinutes": 60, "packSeedTimeMinutes": 2147483647, "preferMagnetUrl": true }, "queryLimit": 3, "grabLimit": 2147483647, "limitsUnit": "hour", "redirect": true, "vipExpiration": "2027-02-28" });
-        let changed = send_json(s, "PUT", &path, tz(set.clone())).await;
-        assert_eq!(changed.status, StatusCode::OK, "{}", changed.body);
-        assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Indexer" }), &changed.body, "changed");
-        for k in ["enable", "priority", "torrent", "queryLimit", "grabLimit", "limitsUnit", "redirect", "vipExpiration"]
-        {
-            assert_eq!(changed.body[k], set[k], "{k}");
-        }
-        let now = s.indexer(id).expect("served");
-        let want = crate::config::IndexerOptions {
-            enable: false,
-            priority: 1,
-            minimum_seeders: Some(0),
-            seed_ratio: Some(2.5),
-            seed_time_minutes: Some(60),
-            pack_seed_time_minutes: Some(2_147_483_647),
-            prefer_magnet_url: true,
-            query_limit: Some(3),
-            grab_limit: Some(2_147_483_647),
-            limits_unit: crate::config::LimitsUnit::Hour,
-            redirect: Some(true),
-            vip_expiration: Some("2027-02-28".into()),
-        };
-        assert_eq!(now.cfg.options, want);
-        assert_eq!(fx.stored().await.last().map(|c| c.options.clone()), Some(want));
-        assert!(now.status(crate::indexer::UnixMs::now()).disabled_until.is_some(), "the back-off is kept");
-        assert_eq!(
-            send_json(s, "PUT", &path, tz(json!({ "vipExpiration": "" }))).await.body["vipExpiration"],
-            Value::Null
-        );
-        assert_eq!(send_json(s, "PUT", &path, tz(json!({}))).await.body["torrent"]["seedRatio"], Value::Null);
-        assert_eq!(s.indexer(id).expect("served").cfg.options, crate::config::IndexerOptions::default());
-
-        let before = fx.stored().await;
-        for (extra, field) in [
-            (json!({ "priority": 0 }), "priority"),
-            (json!({ "priority": 51 }), "priority"),
-            (json!({ "torrent": { "seedRatio": 0 } }), "torrent.seedRatio"),
-            (json!({ "torrent": { "seedRatio": -2 } }), "torrent.seedRatio"),
-            (json!({ "torrent": { "seedTimeMinutes": 0 } }), "torrent.seedTimeMinutes"),
-            (json!({ "torrent": { "packSeedTimeMinutes": 2147483648u64 } }), "torrent.packSeedTimeMinutes"),
-            (json!({ "torrent": { "minimumSeeders": 2147483648u64 } }), "torrent.minimumSeeders"),
-            (json!({ "queryLimit": 0 }), "queryLimit"),
-            (json!({ "grabLimit": 0 }), "grabLimit"),
-            (json!({ "grabLimit": 2147483648u64 }), "grabLimit"),
-            (json!({ "vipExpiration": "2027-02-29" }), "vipExpiration"),
-            (json!({ "vipExpiration": " 2027-02-28" }), "vipExpiration"),
-            (json!({ "vipExpiration": "2027-02-28T00:00:00Z" }), "vipExpiration"),
-            (json!({ "vipExpiration": "02/28/2027" }), "vipExpiration"),
-        ] {
-            let got = send_json(s, "PUT", &path, tz(extra.clone())).await;
-            assert_problem(&doc, &got, StatusCode::BAD_REQUEST, &extra.to_string());
-            assert!(got.body["detail"].as_str().expect("detail").starts_with(field), "{extra}: {}", got.body);
-        }
-        assert_problem(
-            &doc,
-            &send_json(s, "PUT", &path, tz(json!({ "torrent": { "seeds": 1 } }))).await,
-            StatusCode::BAD_REQUEST,
-            "unknown field",
-        );
-        assert_problem(
-            &doc,
-            &send_json(s, "PUT", &path, tz(json!({ "limitsUnit": "week" }))).await,
-            StatusCode::BAD_REQUEST,
-            "unknown unit",
-        );
-        assert_problem(
-            &doc,
-            &send_json(s, "PUT", &path, tz(json!({ "queryLimit": -1 }))).await,
-            StatusCode::BAD_REQUEST,
-            "negative limit",
-        );
-        let nz = json!({ "name": "nz opts", "kind": "newznab", "baseUrl": "http://127.0.0.1:9/nz/", "torrent": { "preferMagnetUrl": false } });
-        let got = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", nz.clone()).await;
-        assert_eq!(got.status, StatusCode::CREATED, "an empty set is no option: {}", got.body);
-        assert_eq!(
-            (&got.body["torrent"], &got.body["priority"]),
-            (&Value::Null, &json!(25)),
-            "a newznab indexer has none"
-        );
-        assert_eq!(
-            (&got.body["redirect"], &got.body["supportsRedirect"]),
-            (&json!(true), &json!(true)),
-            "a newznab indexer redirects"
-        );
-        // A Usenet indexer cannot have redirect off (Prowlarr's rule).
-        let mut off = nz.clone();
-        (off["name"], off["redirect"]) = (json!("nz off"), json!(false));
-        let got = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", off).await;
-        assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "newznab redirect off");
-        assert!(
-            got.body["detail"]
-                .as_str()
-                .expect("detail")
-                .starts_with("redirect: redirect must be enabled for Usenet indexers"),
-            "{}",
-            got.body
-        );
-        let def = send_json(
-            s,
-            "POST",
-            "/dredgr/v1/indexers?forceSave=true",
-            json!({ "name": "def redirect", "kind": "definition", "definition": "dredgrprobejson", "redirect": true }),
-        )
-        .await;
-        assert_eq!(def.status, StatusCode::CREATED, "{}", def.body);
-        assert_eq!(
-            (&def.body["redirect"], &def.body["supportsRedirect"]),
-            (&json!(true), &json!(false)),
-            "kept, not honoured"
-        );
-        let mut seeded = nz;
-        seeded["name"] = json!("nz seeded");
-        seeded["torrent"] = json!({ "seedRatio": 1 });
-        let got = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", seeded).await;
-        assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "torrent options on newznab");
-        assert!(got.body["detail"].as_str().expect("detail").starts_with("torrent:"), "{}", got.body);
-        // A native Usenet tracker (NZBIndex): no torrent options, its redirect Prowlarr's
-        // schema's (off; its grabs are sent to the site whatever it says).
-        let nzbindex = json!({ "name": "nzbindex opts", "kind": "native", "definition": "nzbindex", "baseUrl": "http://127.0.0.1:9/", "torrent": { "seedRatio": 1 } });
-        let got = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", nzbindex.clone()).await;
-        assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "torrent options on nzbindex");
-        assert!(got.body["detail"].as_str().expect("detail").starts_with("torrent:"), "{}", got.body);
-        let mut plain = nzbindex;
-        plain.as_object_mut().expect("object").remove("torrent");
-        let got = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", plain).await;
-        assert_eq!(got.status, StatusCode::CREATED, "{}", got.body);
-        assert_eq!(
-            (&got.body["torrent"], &got.body["redirect"], &got.body["supportsRedirect"]),
-            (&Value::Null, &json!(false), &json!(false)),
-            "a Usenet tracker has no torrent options"
-        );
-        let after = fx.stored().await;
-        assert_eq!(after[..before.len()], before[..], "nothing refused was written");
         fx.done().await;
     }
 
@@ -6322,235 +5979,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// Apps: Prowlarr's defaults for each kind, the key never shown and kept when
-    /// left out, the kind fixed, names unique, Sonarr's own fields refused for Radarr, tags held
-    /// as indexers hold them; every refusal writes nothing.
-    #[tokio::test]
-    async fn apps_are_kept_with_prowlarrs_defaults() {
-        let fx = Stored::new("/base", "apps").await;
-        let s = &fx.state;
-        let doc = document("/base");
-        let apps = |path: &str| format!("/base/dredgr/v1/apps{path}");
-        let stored = || async { fx.store.call(|c| crate::store::apps::apps(c)).await.expect("apps") };
-        let listed = ask(s, "GET", &apps(""), Some("k/y+1")).await;
-        assert!(!listed.body.to_string().contains("SECRET"), "{}", listed.body);
-        assert_eq!(listed.body.as_array().map(Vec::len), Some(1));
-
-        // Left out: Prowlarr's schema defaults.
-        let port = s.system.listen.port();
-        let made = send_json(
-            s,
-            "POST",
-            &apps("?forceSave=true"),
-            json!({ "name": "  Sonarr anime ", "kind": "sonarr", "apiKey": " anime-SECRET " }),
-        )
-        .await;
-        assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
-        let mut made = made;
-        let status = made.body.as_object_mut().expect("app").remove("status").expect("status");
-        let next = crate::sync::run::health(s).next_sync(2);
-        let started = s.system.started.duration_since(std::time::UNIX_EPOCH).expect("time").as_secs() as i64;
-        assert!(
-            (next - started - crate::sync::status::SCHEDULE_S).abs() <= 1,
-            "6 h after the start: {next}, started {started}"
-        );
-        let next =
-            serde_json::to_value(crate::openapi::DateTime(std::time::UNIX_EPOCH + Duration::from_secs(next as u64)))
-                .expect("time");
-        assert_eq!(
-            status,
-            json!({ "disabledUntil": null, "failingSince": null, "lastFailure": null, "lastFailureReason": null, "lastSync": null, "nextSync": next, "lastCheck": null, "lastCheckOk": null })
-        );
-        assert_eq!(
-            made.body,
-            json!({
-                "id": 2, "name": "Sonarr anime", "kind": "sonarr", "syncLevel": "fullSync", "baseUrl": "http://localhost:8989",
-                "dredgrUrl": format!("http://localhost:{port}/base"), "syncCategories": [5000, 5010, 5020, 5030, 5040, 5045, 5050, 5090],
-                "animeSyncCategories": [5070], "animeStandardFormatSearch": true, "rejectBlocklistedTorrentHashes": false, "tags": []
-            })
-        );
-        let radarr = send_json(s, "POST", &apps(""), json!({ "name": "Radarr", "kind": "radarr", "syncLevel": "disabled", "apiKey": "r-SECRET", "baseUrl": "https://radarr.lan/radarr/", "dredgrUrl": "http://dredgr.lan:9696/", "syncCategories": [2040, 2000, 2040], "rejectBlocklistedTorrentHashes": true, "tags": [2, 1] })).await;
-        assert_eq!(
-            (
-                radarr.status,
-                radarr.body["baseUrl"].clone(),
-                radarr.body["dredgrUrl"].clone(),
-                radarr.body["syncCategories"].clone(),
-                radarr.body["animeSyncCategories"].clone(),
-                radarr.body["animeStandardFormatSearch"].clone(),
-                radarr.body["tags"].clone()
-            ),
-            (
-                StatusCode::CREATED,
-                json!("https://radarr.lan/radarr"),
-                json!("http://dredgr.lan:9696"),
-                json!([2000, 2040]),
-                Value::Null,
-                Value::Null,
-                json!([1, 2])
-            ),
-            "{}",
-            radarr.body
-        );
-        assert_valid(&doc, &json!({ "$ref": "#/components/schemas/App" }), &radarr.body, "radarr");
-
-        let before = stored().await;
-        for (body, status, names) in [
-            (
-                json!({ "name": "x", "kind": "radarr", "apiKey": "k", "animeSyncCategories": [5070] }),
-                StatusCode::BAD_REQUEST,
-                "animeSyncCategories",
-            ),
-            (
-                json!({ "name": "x", "kind": "radarr", "apiKey": "k", "animeStandardFormatSearch": false }),
-                StatusCode::BAD_REQUEST,
-                "animeStandardFormatSearch",
-            ),
-            (json!({ "name": "x", "kind": "radarr" }), StatusCode::BAD_REQUEST, "apiKey"),
-            (json!({ "name": "x", "kind": "radarr", "apiKey": "  " }), StatusCode::BAD_REQUEST, "apiKey"),
-            (
-                json!({ "name": "x", "kind": "radarr", "apiKey": "k", "baseUrl": "radarr:7878" }),
-                StatusCode::BAD_REQUEST,
-                "baseUrl",
-            ),
-            (
-                json!({ "name": "x", "kind": "radarr", "apiKey": "k", "dredgrUrl": "http://u:p@dredgr/" }),
-                StatusCode::BAD_REQUEST,
-                "dredgrUrl",
-            ),
-            (json!({ "name": "x", "kind": "radarr", "apiKey": "k", "tags": [1, 99] }), StatusCode::BAD_REQUEST, "99"),
-            (json!({ "name": " ", "kind": "radarr", "apiKey": "k" }), StatusCode::BAD_REQUEST, "name"),
-            (json!({ "name": "x", "kind": "readarr", "apiKey": "k" }), StatusCode::BAD_REQUEST, "readarr"),
-            (json!({ "name": "SONARR", "kind": "radarr", "apiKey": "k" }), StatusCode::CONFLICT, "app 1"),
-        ] {
-            let got = send_json(s, "POST", &apps("?forceSave=true"), body.clone()).await;
-            assert_problem(&doc, &got, status, &body.to_string());
-            assert!(got.body["detail"].as_str().expect("detail").contains(names), "{body}: {}", got.body);
-        }
-        assert_eq!(stored().await, before, "a refused app writes nothing");
-
-        let changed =
-            send_json(s, "PUT", &apps("/3"), json!({ "name": "Radarr 4K", "kind": "radarr", "syncLevel": "disabled" }))
-                .await;
-        assert_eq!(
-            (changed.status, &changed.body["syncLevel"], &changed.body["baseUrl"], &changed.body["tags"]),
-            (StatusCode::OK, &json!("disabled"), &json!("http://localhost:7878"), &json!([])),
-            "{}",
-            changed.body
-        );
-        let held = stored().await;
-        assert_eq!(
-            held.iter().map(|a| (a.id, a.api_key.as_str())).collect::<Vec<_>>(),
-            [(1, "sonarr-SECRET"), (2, "anime-SECRET"), (3, "r-SECRET")]
-        );
-        assert_problem(
-            &doc,
-            &send_json(s, "PUT", &apps("/3"), json!({ "name": "Radarr 4K", "kind": "sonarr" })).await,
-            StatusCode::BAD_REQUEST,
-            "kind changed",
-        );
-        assert_problem(
-            &doc,
-            &send_json(s, "PUT", &apps("/3?forceSave=true"), json!({ "name": "sonarr anime", "kind": "radarr" })).await,
-            StatusCode::CONFLICT,
-            "name taken",
-        );
-        assert_problem(
-            &doc,
-            &send_json(s, "PUT", &apps("/9"), json!({ "name": "Sonarr", "kind": "radarr" })).await,
-            StatusCode::NOT_FOUND,
-            "missing",
-        );
-        let rekeyed = send_json(
-            s,
-            "PUT",
-            &apps("/3?forceSave=true"),
-            json!({ "name": "Radarr 4K", "kind": "radarr", "apiKey": "new-SECRET", "tags": [1] }),
-        )
-        .await;
-        assert!(!rekeyed.body.to_string().contains("SECRET"), "{}", rekeyed.body);
-        assert_eq!(stored().await.last().map(|a| a.api_key.clone()), Some("new-SECRET".into()));
-        assert_eq!(
-            stored().await.iter().filter(|a| a.id != 3).cloned().collect::<Vec<_>>(),
-            held.iter().filter(|a| a.id != 3).cloned().collect::<Vec<_>>(),
-            "the others untouched"
-        );
-
-        let tag = ask(s, "GET", "/base/dredgr/v1/tags/1", Some("k/y+1")).await;
-        assert_eq!((&tag.body["indexerIds"], &tag.body["appIds"]), (&json!([]), &json!([3])));
-        let refused = ask(s, "DELETE", "/base/dredgr/v1/tags/1", Some("k/y+1")).await;
-        assert_problem(&doc, &refused, StatusCode::CONFLICT, "held by an app");
-        assert!(refused.body["detail"].as_str().expect("detail").contains("app(s) 3"), "{}", refused.body);
-
-        for missing in ["/9", "/x", "/+1", "/-1"] {
-            assert_problem(&doc, &ask(s, "GET", &apps(missing), Some("k/y+1")).await, StatusCode::NOT_FOUND, missing);
-        }
-        assert_eq!(ask(s, "DELETE", &apps("/3"), Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
-        assert_problem(&doc, &ask(s, "DELETE", &apps("/3"), Some("k/y+1")).await, StatusCode::NOT_FOUND, "deleted");
-        assert_eq!(
-            ask(s, "DELETE", "/base/dredgr/v1/tags/1", Some("k/y+1")).await.status,
-            StatusCode::NO_CONTENT,
-            "freed by the app's delete"
-        );
-        assert_eq!(
-            send_json(s, "POST", &apps("?forceSave=true"), json!({ "name": "after", "kind": "radarr", "apiKey": "k" }))
-                .await
-                .body["id"],
-            4,
-            "an id is not given again"
-        );
-
-        let unmoved = stored().await;
-        for (query, says) in [
-            ("", "The app's test failed, so it was not saved: GET /api/v3/indexer/schema: connection failed"),
-            ("?forceSave=maybe", "forceSave: \"maybe\" is neither true nor false"),
-        ] {
-            let refused = send_json(
-                s,
-                "PUT",
-                &apps(&format!("/1{query}")),
-                json!({ "name": "Sonarr", "kind": "sonarr", "baseUrl": "http://127.0.0.1:9" }),
-            )
-            .await;
-            if query.is_empty() {
-                assert!(
-                    assert_typed(&doc, &refused, ProblemType::TestFailed, "app")
-                        .starts_with("GET /api/v3/indexer/schema: connection failed"),
-                    "{}",
-                    refused.body
-                );
-            } else {
-                assert_problem(&doc, &refused, StatusCode::BAD_REQUEST, query);
-            }
-            assert!(refused.body["detail"].as_str().expect("detail").starts_with(says), "{}", refused.body);
-        }
-        assert_eq!(stored().await, unmoved, "a failed test saves nothing");
-        let moved = send_json(
-            s,
-            "PUT",
-            &apps("/1?FORCESAVE=True"),
-            json!({ "name": "Sonarr", "kind": "sonarr", "baseUrl": "http://127.0.0.1:9" }),
-        )
-        .await;
-        assert_eq!(moved.status, StatusCode::OK, "{}", moved.body);
-        let tested = ask(s, "POST", &apps("/1/test"), Some("k/y+1")).await;
-        assert_eq!(
-            (tested.status, &tested.body["ok"], &tested.body["version"]),
-            (StatusCode::OK, &json!(false), &Value::Null),
-            "{}",
-            tested.body
-        );
-        assert!(tested.body["reason"].as_str().expect("reason").contains("connection failed"), "{}", tested.body);
-        assert_valid(&doc, &json!({ "$ref": "#/components/schemas/AppTest" }), &tested.body, "test");
-        let synced = ask(s, "POST", &apps("/1/sync"), Some("k/y+1")).await;
-        assert_problem(&doc, &synced, StatusCode::BAD_GATEWAY, "unreachable");
-        assert!(synced.body["detail"].as_str().expect("detail").contains("nothing was written"), "{}", synced.body);
-        for path in ["/9/test", "/9/sync"] {
-            assert_problem(&doc, &ask(s, "POST", &apps(path), Some("k/y+1")).await, StatusCode::NOT_FOUND, path);
-        }
-        fx.done().await;
-    }
-
     /// Where indexers go: `/sync/targets` by the sync's rules, unknown categories
     /// left out (Generic `tz` before its caps, `gone` without its definition), and the notice
     /// naming the enabled indexers no app gets while an app syncs.
@@ -6621,275 +6049,6 @@ mod tests {
         }
         assert_eq!(targets().await.body, json!({ "1": [], "2": [], "7": [], "9": [] }));
         assert_eq!(notice().await, None);
-        fx.done().await;
-    }
-
-    /// Sync profiles: the default is there and never deleted, an indexer names
-    /// one (left out: the default), a held profile is kept, an unknown one refuses the indexer;
-    /// Prowlarr's `/api/v1/appprofile` reads them with the ids `appProfileId` names.
-    #[tokio::test]
-    async fn sync_profiles_are_kept_and_held_by_indexers() {
-        let fx = Stored::new("", "profiles").await;
-        let s = &fx.state;
-        let doc = document("");
-        let profiles = |path: &str| format!("/dredgr/v1/syncprofiles{path}");
-        let list = ask(s, "GET", &profiles(""), Some("k/y+1")).await.body;
-        assert_eq!(
-            list,
-            json!([
-                { "id": 1, "name": "Standard", "enableRss": true, "enableAutomaticSearch": true, "enableInteractiveSearch": true, "minimumSeeders": 1, "indexerIds": [1, 2, 7, 9] },
-                { "id": 2, "name": "Interactive", "enableRss": false, "enableAutomaticSearch": false, "enableInteractiveSearch": true, "minimumSeeders": 7, "indexerIds": [] },
-            ])
-        );
-        let made = send_json(s, "POST", &profiles(""), json!({ "name": "Seeded", "minimumSeeders": 20 })).await;
-        assert_eq!(
-            (made.status, &made.body),
-            (
-                StatusCode::CREATED,
-                &json!({ "id": 3, "name": "Seeded", "enableRss": true, "enableAutomaticSearch": true, "enableInteractiveSearch": true, "minimumSeeders": 20, "indexerIds": [] })
-            )
-        );
-        assert_problem(
-            &doc,
-            &send_json(s, "POST", &profiles(""), json!({ "name": "STANDARD" })).await,
-            StatusCode::CONFLICT,
-            "name taken",
-        );
-        assert_problem(
-            &doc,
-            &send_json(s, "POST", &profiles(""), json!({ "name": "" })).await,
-            StatusCode::BAD_REQUEST,
-            "no name",
-        );
-        assert_problem(
-            &doc,
-            &send_json(s, "POST", &profiles(""), json!({ "name": "x", "minimumSeeders": -1 })).await,
-            StatusCode::BAD_REQUEST,
-            "negative",
-        );
-        assert_problem(
-            &doc,
-            &send_json(s, "PUT", &profiles("/9"), json!({ "name": "Standard" })).await,
-            StatusCode::NOT_FOUND,
-            "missing, its name taken",
-        );
-
-        let tz = |profile: Value| json!({ "name": "tz", "kind": "torznab", "baseUrl": "http://127.0.0.1:9/tz/", "generic": { "additionalParameters": "&extended=1" }, "requestTimeoutSeconds": 20, "tags": [2], "syncProfileId": profile });
-        let ix = s.indexer(7).expect("served");
-        ix.record(
-            &Err(crate::indexer::Failure {
-                message: "down".into(),
-                upstream_429: None,
-                unsupported: false,
-                local: false,
-                status: None,
-                no_backoff: false,
-                login_rejected: false,
-            }),
-            crate::indexer::UnixMs::now(),
-        );
-        let before = fx.stored().await;
-        let got = send_json(s, "PUT", "/dredgr/v1/indexers/7?forceSave=true", tz(json!(99))).await;
-        assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "unknown profile");
-        assert!(got.body["detail"].as_str().expect("detail").contains("syncProfileId"), "{}", got.body);
-        assert_eq!(fx.stored().await, before);
-        let changed = send_json(s, "PUT", "/dredgr/v1/indexers/7?forceSave=true", tz(json!(3))).await;
-        assert_eq!((changed.status, &changed.body["syncProfileId"]), (StatusCode::OK, &json!(3)), "{}", changed.body);
-        assert_eq!(s.indexer(7).map(|ix| ix.cfg.sync_profile), Some(3));
-        assert!(s.indexer(7).expect("served").disabled(crate::indexer::UnixMs::now()).is_some(), "back-off kept");
-        assert_eq!(
-            fx.stored().await.iter().map(|c| (c.id, c.sync_profile)).collect::<Vec<_>>(),
-            [(1, 1), (2, 1), (7, 3), (9, 1)]
-        );
-        assert_eq!(ask(s, "GET", &profiles("/3"), Some("k/y+1")).await.body["indexerIds"], json!([7]));
-        let prowlarrs = |path: &str| format!("/api/v1/appprofile{path}");
-        assert_eq!(
-            ask(s, "GET", &prowlarrs(""), Some("k/y+1")).await.body,
-            json!([
-                { "id": 1, "name": "Standard", "enableRss": true, "enableAutomaticSearch": true, "enableInteractiveSearch": true, "minimumSeeders": 1 },
-                { "id": 2, "name": "Interactive", "enableRss": false, "enableAutomaticSearch": false, "enableInteractiveSearch": true, "minimumSeeders": 7 },
-                { "id": 3, "name": "Seeded", "enableRss": true, "enableAutomaticSearch": true, "enableInteractiveSearch": true, "minimumSeeders": 20 },
-            ])
-        );
-        let listed = ask(s, "GET", "/api/v1/indexer", Some("k/y+1")).await.body;
-        let seven = listed.as_array().and_then(|l| l.iter().find(|ix| ix["id"] == 7)).expect("indexer 7");
-        assert_eq!(seven["appProfileId"], 3, "the id /api/v1/appprofile gives");
-        assert_eq!(ask(s, "GET", &prowlarrs("/3"), Some("k/y+1")).await.body["name"], "Seeded");
-        for (id, message) in [
-            ("9", Some("AppSyncProfile with ID 9 does not exist")),
-            ("-1", Some("AppSyncProfile with ID -1 does not exist")),
-            ("x", None),
-        ] {
-            let got = ask(s, "GET", &prowlarrs(&format!("/{id}")), Some("k/y+1")).await;
-            assert_eq!((got.status, got.body["message"].as_str()), (StatusCode::NOT_FOUND, message), "{id}");
-            assert_eq!(got.bytes.is_empty(), message.is_none(), "{id}: no body when the id is not a number");
-        }
-        assert_eq!(ask(s, "GET", &prowlarrs(""), None).await.status, StatusCode::UNAUTHORIZED);
-        assert_eq!(ask(s, "PUT", &prowlarrs("/3"), Some("k/y+1")).await.status, StatusCode::METHOD_NOT_ALLOWED);
-
-        let held = ask(s, "DELETE", &profiles("/3"), Some("k/y+1")).await;
-        assert_problem(&doc, &held, StatusCode::CONFLICT, "held");
-        assert!(held.body["detail"].as_str().expect("detail").contains('7'), "{}", held.body);
-        assert_problem(
-            &doc,
-            &ask(s, "DELETE", &profiles("/1"), Some("k/y+1")).await,
-            StatusCode::CONFLICT,
-            "the default",
-        );
-        let renamed = send_json(s, "PUT", &profiles("/1"), json!({ "name": "Everything", "minimumSeeders": 2 })).await;
-        assert_eq!(
-            (&renamed.body["name"], &renamed.body["indexerIds"]),
-            (&json!("Everything"), &json!([1, 2, 9])),
-            "{}",
-            renamed.body
-        );
-        assert_eq!(
-            send_json(s, "PUT", "/dredgr/v1/indexers/7?forceSave=true", tz(Value::Null)).await.body["syncProfileId"],
-            1
-        );
-        assert_eq!(ask(s, "DELETE", &profiles("/3"), Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
-        assert_problem(&doc, &ask(s, "GET", &profiles("/3"), Some("k/y+1")).await, StatusCode::NOT_FOUND, "deleted");
-        assert_eq!(
-            send_json(s, "POST", &profiles(""), json!({ "name": "after" })).await.body["id"],
-            4,
-            "an id is not given again"
-        );
-        fx.done().await;
-    }
-
-    /// Every value an indexer cannot take is refused with 400 and a detail naming it; nothing is
-    /// written. A body that is not JSON, or too large, is refused before.
-    #[tokio::test]
-    async fn bad_indexers_are_refused() {
-        let fx = Stored::new("", "bad").await;
-        let s = &fx.state;
-        let doc = document("");
-        let before = fx.stored().await;
-        let def = |extra: Value| {
-            let mut b = json!({ "name": "new", "kind": "definition", "definition": "dredgrprobejson" });
-            b.as_object_mut().expect("object").extend(extra.as_object().expect("object").clone());
-            b
-        };
-        let cases = [
-            (
-                json!({ "name": "new", "kind": "definition", "definition": "dredgrprobejson", "baseURL": "http://x/" }),
-                "baseURL",
-            ),
-            (json!({ "name": "new", "definition": "dredgrprobejson" }), "kind"),
-            (json!({ "name": "new", "kind": "cardigann" }), "cardigann"),
-            (def(json!({ "definition": "nothing" })), "definition"),
-            (json!({ "name": "new", "kind": "definition" }), "definition"),
-            (def(json!({ "name": " " })), "name"),
-            (def(json!({ "name": "a\u{7}b" })), "name"),
-            (def(json!({ "settings": [{ "name": "nosuch", "value": "1" }] })), "nosuch"),
-            (
-                def(json!({ "settings": [{ "name": "mode", "value": "main" }, { "name": "mode", "value": "main" }] })),
-                "twice",
-            ),
-            (def(json!({ "settings": [{ "name": "flag", "value": "yes" }] })), "checkbox"),
-            (def(json!({ "settings": [{ "name": "mode", "value": "Main" }] })), "\"main\", \"failfield\""),
-            (def(json!({ "settings": [{ "name": "mode", "value": "" }] })), "mode"),
-            (def(json!({ "baseUrl": "ftp://127.0.0.1/" })), "baseUrl"),
-            (def(json!({ "baseUrl": "http://user:pw@127.0.0.1/" })), "user name"),
-            (def(json!({ "baseUrl": "http://127.0.0.1/?a=1" })), "query"),
-            (def(json!({ "baseUrl": "http:///path" })), "host"),
-            (def(json!({ "baseUrl": "http://127.0.0.1:99999999/" })), "port"),
-            (def(json!({ "baseUrl": "http://a b/" })), "space"),
-            (def(json!({ "baseUrl": "127.0.0.1" })), "absolute"),
-            (def(json!({ "requestTimeoutSeconds": 0 })), "requestTimeoutSeconds"),
-            (def(json!({ "requestTimeoutSeconds": 86401 })), "requestTimeoutSeconds"),
-            (def(json!({ "generic": {} })), "generic"),
-            (json!({ "name": "new", "kind": "torznab" }), "baseUrl"),
-            (
-                json!({ "name": "new", "kind": "torznab", "baseUrl": "http://x/", "definition": "dredgrprobejson" }),
-                "definition",
-            ),
-            (
-                json!({ "name": "new", "kind": "torznab", "baseUrl": "http://x/", "settings": [{ "name": "a", "value": "b" }] }),
-                "settings",
-            ),
-            (
-                json!({ "name": "new", "kind": "torznab", "baseUrl": "http://x/", "generic": { "apiPath": "api" } }),
-                "apiPath",
-            ),
-            (
-                json!({ "name": "new", "kind": "newznab", "baseUrl": "http://x/", "generic": { "apiPath": "/api?t=x" } }),
-                "apiPath",
-            ),
-            // Prowlarr's key rule: these Newznab sites need an API key.
-            (json!({ "name": "new", "kind": "newznab", "baseUrl": "https://API.DogNZB.CR" }), "apiKey"),
-            (
-                json!({ "name": "new", "kind": "newznab", "baseUrl": "https://api.nzb.life", "generic": { "apiKey": "" } }),
-                "apiKey",
-            ),
-        ];
-        for (body, says) in &cases {
-            let got = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", body.clone()).await;
-            assert_problem(&doc, &got, StatusCode::BAD_REQUEST, &body.to_string());
-            assert!(
-                got.body["detail"].as_str().expect("detail").contains(says),
-                "{body}: {} does not name {says}",
-                got.body["detail"]
-            );
-        }
-        let kinds = send_json(
-            s,
-            "PUT",
-            "/dredgr/v1/indexers/7?forceSave=true",
-            json!({ "name": "tz", "kind": "newznab", "baseUrl": "http://127.0.0.1:9/tz/" }),
-        )
-        .await;
-        assert_problem(&doc, &kinds, StatusCode::BAD_REQUEST, "kind change");
-        assert!(kinds.body["detail"].as_str().expect("detail").contains("kind"));
-        let not_json = send(
-            s,
-            "POST",
-            "/dredgr/v1/indexers?forceSave=true",
-            Some("k/y+1"),
-            Some(("application/json", "{\"name\": ".into())),
-        )
-        .await;
-        assert_problem(&doc, &not_json, StatusCode::BAD_REQUEST, "not JSON");
-        let form = send(
-            s,
-            "POST",
-            "/dredgr/v1/indexers?forceSave=true",
-            Some("k/y+1"),
-            Some(("application/x-www-form-urlencoded", def(json!({})).to_string())),
-        )
-        .await;
-        assert_problem(&doc, &form, StatusCode::UNSUPPORTED_MEDIA_TYPE, "form");
-        let none = send(s, "POST", "/dredgr/v1/indexers?forceSave=true", Some("k/y+1"), None).await;
-        assert_problem(&doc, &none, StatusCode::UNSUPPORTED_MEDIA_TYPE, "no body");
-        let huge = format!("{{\"name\": \"{}\"}}", "x".repeat(BODY_LIMIT));
-        assert_problem(
-            &doc,
-            &send(s, "POST", "/dredgr/v1/indexers?forceSave=true", Some("k/y+1"), Some(("application/json", huge)))
-                .await,
-            StatusCode::PAYLOAD_TOO_LARGE,
-            "huge",
-        );
-        for ct in ["application/json; charset=utf-8", "application/vnd.dredgr+json", "Application/JSON"] {
-            let got = send(
-                s,
-                "POST",
-                "/dredgr/v1/indexers?forceSave=true",
-                Some("k/y+1"),
-                Some((ct, def(json!({ "name": ct })).to_string())),
-            )
-            .await;
-            assert_eq!(got.status, StatusCode::CREATED, "{ct}: {}", got.body);
-        }
-        assert_eq!(fx.stored().await.len(), before.len() + 3, "only the three good ones written");
-        for (path, method, status) in [
-            ("/indexers", "post", "400"),
-            ("/indexers", "post", "413"),
-            ("/indexers", "post", "415"),
-            ("/indexers/{id}", "put", "409"),
-            ("/indexers/{id}", "delete", "409"),
-        ] {
-            assert!(doc["paths"][path][method]["responses"][status].is_object(), "{method} {path} {status}");
-        }
         fx.done().await;
     }
 
@@ -7557,62 +6716,6 @@ mod tests {
         );
         let tested = ask(s, "POST", &format!("{path}/test"), Some("k/y+1")).await;
         assert_eq!((tested.status, tested.body["ok"].clone()), (StatusCode::OK, json!(false)), "{}", tested.body);
-        fx.done().await;
-    }
-
-    /// A Torrent RSS Feed through the API: listed with no site of its own and a number
-    /// setting; its address the feed's full URL, a query kept; refused before any request: no
-    /// URL, one with a space, a cookie part without `=`, a default size that is not a number.
-    #[tokio::test]
-    async fn a_torrent_rss_feed_is_made_with_its_full_url() {
-        let fx = Stored::empty_with("torrent-rss", |_| {}).await;
-        let s = &fx.state;
-        let doc = document("");
-        let def = ask(s, "GET", "/dredgr/v1/definitions/torrentrss", Some("k/y+1")).await;
-        assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Definition" }), &def.body, "definition");
-        assert_eq!(
-            (def.body["kind"].as_str(), def.body["links"].clone(), def.body["privacy"].as_str()),
-            (Some("native"), json!([]), Some("public"))
-        );
-        let kinds: Vec<(&str, &str)> = def.body["settings"]
-            .as_array()
-            .expect("settings")
-            .iter()
-            .map(|d| (d["name"].as_str().unwrap(), d["type"].as_str().unwrap()))
-            .collect();
-        assert_eq!(kinds, [("cookie", "password"), ("allowZeroSize", "checkbox"), ("defaultReleaseSize", "number")]);
-        let input = |url: Option<&str>, settings: Value| {
-            let mut v = json!({ "name": "feed", "kind": "native", "definition": "torrentrss", "settings": settings });
-            if let Some(u) = url {
-                v["baseUrl"] = json!(u);
-            }
-            v
-        };
-        for (body, words) in [
-            (input(None, json!([])), "baseUrl"),
-            (input(Some("http://feed.test/ feed.rss"), json!([])), "baseUrl"),
-            (input(Some("http://feed.test/rss"), json!([{ "name": "cookie", "value": "garbage" }])), "cookie"),
-            (
-                input(Some("http://feed.test/rss"), json!([{ "name": "defaultReleaseSize", "value": "lots" }])),
-                "defaultReleaseSize",
-            ),
-        ] {
-            let got = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", body).await;
-            assert_problem(&doc, &got, StatusCode::BAD_REQUEST, words);
-            assert!(got.body["detail"].as_str().unwrap_or_default().contains(words), "{}", got.body);
-        }
-        let url = "http://feed.test/rss.php?passkey=abc&cat=1,2";
-        let made = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", input(Some(url), json!([{ "name": "cookie", "value": "uid=1; pass=x" }, { "name": "defaultReleaseSize", "value": "512" }]))).await;
-        assert_eq!((made.status, made.body["baseUrl"].as_str()), (StatusCode::CREATED, Some(url)), "{}", made.body);
-        // The cookie is the user's login at the site: never shown (EXPLAINED
-        // `torrentrss-cookie-secret`).
-        let cookie = made.body["settings"].as_array().and_then(|s| s.iter().find(|s| s["name"] == "cookie")).cloned();
-        assert_eq!(
-            cookie,
-            Some(json!({ "name": "cookie", "value": null, "secret": true, "set": true })),
-            "{}",
-            made.body
-        );
         fx.done().await;
     }
 

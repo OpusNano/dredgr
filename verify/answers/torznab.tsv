@@ -5,3 +5,4 @@
 38 GET /1/api?t=tvsearch&season=one&apikey=k	93e68888d972
 39 GET /1/api?t=search&q=show	b17d47ccbabf
 40 GET /9/api?t=caps&apikey=k	d962125dfc77
+73 GET /3/api?t=caps&apikey=k	6df210750845
