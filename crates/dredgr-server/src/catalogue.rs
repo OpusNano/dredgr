@@ -289,6 +289,13 @@ mod tests {
 
     const RIG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs");
 
+    fn def(name: &str, settings: &str) -> String {
+        format!(
+            "---\nid: {name}\nname: {name} site\ndescription: d\nlanguage: en-US\ntype: private\nencoding: UTF-8\nlinks:\n  - https://{name}.example/\ncaps:\n  categorymappings:\n    - {{id: 1, cat: Movies}}\n  modes:\n    search: [q]\n{settings}search:\n  paths:\n    - path: browse\n  rows:\n    selector: tr\n  fields:\n    title:\n      selector: a\n    download:\n      selector: a\n      attribute: href\n    size:\n      text: 1\n    seeders:\n      text: 1\n"
+        )
+    }
+
+    /// The rig's definitions all load, each under its file's name, in order; one that is not a
     /// definition is not offered.
     #[test]
     fn lists_a_folder() {
@@ -379,5 +386,96 @@ mod tests {
             [("korsar".to_string(), "sort".to_string()), ("rousi-pro".into(), "type".into())],
             "settings whose default is not among their options: a new one needs a rule, not a silent default"
         );
+    }
+
+    /// The first folder wins for a name in both, even when its file is refused; a changed file is read again, a removed one
+    /// forgotten, a broken one not offered; no `settings` key means a user name and a password.
+    #[test]
+    fn folders_in_order_and_changes() {
+        let (custom, more) = (dir("custom"), dir("more"));
+        std::fs::write(custom.join("same.yml"), def("same", "settings: []\n")).expect("write");
+        std::fs::write(
+            more.join("same.yml"),
+            def("same", "settings:\n  - {name: cookie, type: text, label: Cookie}\n"),
+        )
+        .expect("write");
+        std::fs::write(more.join("plain.yml"), def("plain", "")).expect("write");
+        std::fs::write(more.join("broken.yml"), "id: broken\nname: [").expect("write");
+        std::fs::write(more.join("notes.txt"), "not a definition").expect("write");
+        std::fs::write(custom.join("hidden.yml"), "id: hidden\nname: [").expect("write");
+        std::fs::write(more.join("hidden.yml"), def("hidden", "")).expect("write");
+        let absent = std::env::temp_dir().join(format!("dredgr-catalogue-{}-absent", std::process::id())).join("x");
+        assert!(!absent.parent().expect("parent").exists());
+        let c = Catalogue::new(vec![custom.clone(), absent, more.clone()]);
+        let all = c.list();
+        assert_eq!(all.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), ["plain", "same"]);
+        assert_eq!(all[1].path, custom.join("same.yml"));
+        assert!(all[1].settings.is_empty());
+        assert_eq!(
+            all[0].settings.iter().map(|s| (s.name.as_str(), s.kind.as_str())).collect::<Vec<_>>(),
+            [("username", "text"), ("password", "password")]
+        );
+        assert!(all[0].is_secret("username") && all[0].is_secret("password") && all[0].is_secret("undeclared"));
+        assert!(c.find("broken").is_none());
+        assert!(c.find("hidden").is_none(), "a refused custom definition is not replaced by a later folder's");
+        assert!(c.describe(&more.join("broken.yml")).is_err_and(|e| e.contains("broken.yml")));
+        let files: Vec<(String, PathBuf, String)> = c
+            .files()
+            .into_iter()
+            .map(|f| {
+                let state = match f.state {
+                    FileState::Offered(s) => format!("offered {}", s.path.display()),
+                    FileState::Refused(why) => format!("refused {why}"),
+                    FileState::Hidden(by) => format!("hidden by {}", by.display()),
+                    FileState::Dropped => "dropped".to_string(),
+                };
+                (f.id, f.path, state)
+            })
+            .collect();
+        let (b, h, p, s) =
+            (more.join("broken.yml"), custom.join("hidden.yml"), more.join("plain.yml"), custom.join("same.yml"));
+        assert_eq!(
+            files.iter().map(|f| (f.0.as_str(), &f.1)).collect::<Vec<_>>(),
+            [
+                ("broken", &b),
+                ("hidden", &h),
+                ("hidden", &more.join("hidden.yml")),
+                ("plain", &p),
+                ("same", &s),
+                ("same", &more.join("same.yml"))
+            ]
+        );
+        assert!(files[0].2.starts_with(&format!("refused {}: line ", b.display())), "{}", files[0].2);
+        assert!(files[1].2.starts_with("refused "));
+        assert_eq!(files[2].2, format!("hidden by {}", h.display()));
+        assert_eq!(
+            (files[3].2.clone(), files[4].2.clone(), files[5].2.clone()),
+            (
+                format!("offered {}", p.display()),
+                format!("offered {}", s.display()),
+                format!("hidden by {}", s.display())
+            )
+        );
+        assert!(
+            all.iter().all(|s| s.verification == crate::coverage::of(&[0; 20]) && s.verification.level == 0),
+            "a definition the corpus run never saw is at L0"
+        );
+
+        std::fs::remove_file(custom.join("same.yml")).expect("remove");
+        // Another size, so the change shows even where the clock does not move between writes.
+        std::fs::write(
+            more.join("plain.yml"),
+            def("plain", "settings:\n  - {name: sort, type: select, default: a, options: {a: A, b: B}}\n"),
+        )
+        .expect("write");
+        let all = c.list();
+        assert_eq!(all[1].path, more.join("same.yml"), "the later folder's, once the first has none");
+        assert_eq!(
+            all[0].settings[0].options,
+            [("a".to_string(), "A".to_string()), ("b".to_string(), "B".to_string())]
+        );
+        assert!(!all[0].is_secret("sort"));
+        assert!(!c.files.lock().unwrap().contains_key(&custom.join("same.yml")), "a removed file is forgotten");
+        let _ = (std::fs::remove_dir_all(&custom), std::fs::remove_dir_all(&more));
     }
 }
