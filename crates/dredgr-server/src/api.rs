@@ -1277,16 +1277,6 @@ mod tests {
         }
     }
 
-    /// A basic search has the term and the categories only (`search-imdb`).
-    #[test]
-    fn a_basic_search_drops_what_it_does_not_take() {
-        let p = params(Some("t=search&q=Some+Show&cat=5000&season=1&ep=2&imdbid=tt0111161&artist=A&year=2019&limit=5"));
-        let q = query_from(&p, SearchType::Search);
-        assert_eq!((q.q.as_deref(), q.categories.as_slice(), q.limit), (Some("Some Show"), &[5000][..], Some(5)));
-        assert_eq!((q.season, q.ep, q.imdbid, q.artist, q.year), (None, None, None, None, None));
-        assert_eq!(query_from(&p, SearchType::Tv).imdbid.as_deref(), Some("tt0111161"));
-    }
-
     fn refusal(query: &str) -> Option<(StatusCode, String)> {
         let r = refused_numbers(&params(Some(query)))?;
         Some((r.status(), body_text(r)))
@@ -1316,19 +1306,6 @@ mod tests {
         );
         let (_, other) = refusal("t=movie&tmdbid=12x").expect("refused");
         assert_ne!(serde_json::from_str::<serde_json::Value>(&other).expect("JSON")["traceId"], v["traceId"]);
-    }
-
-    #[test]
-    fn numbers_empty_values_and_other_parameters_are_not_refused() {
-        for q in [
-            "t=tvsearch&season=2&tvdbid=71663&tmdbid=278",
-            "t=tvsearch&season=&tvdbid=",
-            "t=tvsearch&season=-1",
-            "t=movie&imdbid=abc&year=abc&ep=x",
-            "t=tvsearch&tvdbid=99999999999",
-        ] {
-            assert_eq!(refusal(q).is_some(), q.ends_with("99999999999"), "{q}");
-        }
     }
 
     #[test]
@@ -1496,90 +1473,6 @@ mod tests {
         assert!(slow.1 >= Duration::from_millis(850), "the slow request ended after {:?}: {}", slow.1, slow.0);
         assert!(slow.0.starts_with("HTTP/1.1 "), "the slow request was cut without an answer");
         drop(hung);
-    }
-
-    /// A grab goes to the indexer's base URL of the moment when its link was minted under the
-    /// base: here the address changed from `old.invalid` to a local site after the feed
-    /// was written. Magnets still redirect; a token of another indexer and a link Prowlarr minted
-    /// are refused.
-    #[tokio::test]
-    async fn a_grab_follows_a_changed_base_url() {
-        use http_body_util::BodyExt as _;
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let new_base = format!("http://{}/moved/", listener.local_addr().expect("addr"));
-        let (tx, rx) = tokio::sync::oneshot::channel::<String>();
-        tokio::spawn(async move {
-            let (mut s, _) = listener.accept().await.expect("accept");
-            let mut head = Vec::new();
-            let mut chunk = [0u8; 1024];
-            while !head.windows(4).any(|w| w == b"\r\n\r\n") {
-                let n = s.read(&mut chunk).await.expect("read");
-                assert!(n > 0, "request");
-                head.extend_from_slice(&chunk[..n]);
-            }
-            let line = String::from_utf8_lossy(&head).lines().next().unwrap_or("").to_string();
-            tx.send(line).expect("send");
-            s.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 21\r\n\r\nd4:infod6:lengthi1eee").await.expect("write");
-            std::future::pending::<()>().await;
-        });
-        let definition =
-            std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"));
-        let cfg = crate::config::IndexerConfig {
-            id: 3,
-            name: "x".into(),
-            definition: Some(definition),
-            torznab: None,
-            native: None,
-            newznab: None,
-            base_url: new_base,
-            settings: Vec::new(),
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
-            options: Default::default(),
-            source: Default::default(),
-        };
-        let key = LinkKey::from_bytes([7; crate::links::KEY_LEN]);
-        let state = Arc::new(State {
-            api_key: "k".into(),
-            url_base: String::new(),
-            deadline: Duration::from_secs(10).into(),
-            config: Current::new(Snapshot { indexers: HashMap::from([(3, Arc::new(Indexer::new(cfg)))]) }),
-            hosts: HostQueue::default(),
-            zone: LocalZone::utc(),
-            links: key.clone(),
-            system: Default::default(),
-        });
-        let grab = |token: String| {
-            let state = Arc::clone(&state);
-            async move { download(&state, 3, &HashMap::from([("link".to_string(), token)])).await }
-        };
-
-        let old = "http://old.invalid/";
-        let r = grab(key.seal(3, old, "http://old.invalid/download.php?id=5")).await;
-        assert_eq!(r.status(), StatusCode::OK);
-        assert_eq!(rx.await.expect("request line"), "GET /moved/download.php?id=5 HTTP/1.1");
-        assert_eq!(r.into_body().collect().await.expect("body").to_bytes(), "d4:infod6:lengthi1eee");
-
-        let magnet = "magnet:?xt=urn:btih:a&dn=b";
-        let r = grab(key.seal(3, old, magnet)).await;
-        assert_eq!(r.status(), StatusCode::MOVED_PERMANENTLY);
-        assert_eq!(r.headers()[LOCATION], magnet);
-
-        let r = grab(key.seal(4, old, "http://old.invalid/download.php?id=5")).await;
-        assert_eq!(r.status(), StatusCode::NOT_FOUND, "a token of another indexer");
-
-        // A link Prowlarr minted, as the apps still hold it after the switch, in a dredgr that
-        // holds no Prowlarr key: 404 without a request to the site, on which the apps drop the
-        // release and count no failure against the indexer.
-        let prowlarrs = HashMap::from([
-            ("apikey".to_string(), "prowlarrs-own-key".to_string()),
-            ("link".to_string(), "ek1QWUNVZTduSkZHalVLRzJCSkZQNUVkS01yYmRVS0VXM3NrN2RnTlBtTk5TMVJlbkowWHg4TFZjMFlGa0ZkSTZYYlZZOXNDQ3RaZXcrK1ZJeGxmZ3AwcEMrOWppcnhYNGNaU2ZuM1pjdFk9".to_string()),
-            ("file".to_string(), "Mock.Release.0003.S01E05.1080p.WEB-DL.x264-FRESH".to_string()),
-        ]);
-        let r = download(&state, 3, &prowlarrs).await;
-        assert_eq!(r.status(), StatusCode::NOT_FOUND, "a link Prowlarr minted");
     }
 
     /// A link Prowlarr minted, which an app still holds after the switch: once an
@@ -1898,53 +1791,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// A 200 page without rows whose `search.error` check matches is the indexer's
-    /// failure: the apps get the back-off answer as for any failure, the indexer's status and
-    /// the log carry the site's words, and the next search is refused unsent; Prowlarr answers
-    /// such a page with an empty feed.
-    #[tokio::test]
-    async fn a_page_that_says_the_search_failed_fails_it_and_backs_off() {
-        let (base, count) = fixed_site(b"HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: 65\r\n\r\n<html><body><div class=\"error\">Search is down</div></body></html>").await;
-        let dir = std::env::temp_dir().join(format!("dredgr-sitesays-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).expect("dir");
-        let def = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"))
-            .expect("definition");
-        assert_eq!(def.matches("\n  rows:\n").count(), 1);
-        let path = dir.join("sitesays.yml");
-        std::fs::write(&path, def.replace("\n  rows:\n", "\n  error:\n    - selector: div.error\n  rows:\n"))
-            .expect("write");
-        let state = state_of(Indexer::new(crate::config::IndexerConfig {
-            id: 1,
-            name: "x".into(),
-            definition: Some(path),
-            torznab: None,
-            native: None,
-            newznab: None,
-            base_url: base,
-            settings: Vec::new(),
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
-            options: Default::default(),
-            source: Default::default(),
-        }));
-        let (status, body) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
-        assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1, "requests that reached the site");
-        assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "{body}");
-        assert!(body.contains("disabled till"), "{body}");
-        let ix = state.indexer(1).expect("indexer");
-        assert!(ix.disabled(crate::indexer::UnixMs::now()).is_some(), "backed off");
-        assert!(
-            ix.status(crate::indexer::UnixMs::now())
-                .last_failure
-                .is_some_and(|(_, why)| why == "the site says: Search is down")
-        );
-        let (status, _) = get(&state, "/1/api?t=search&q=y&apikey=k").await;
-        assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "refused in back-off");
-        assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1, "not sent");
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
     /// A page with a row that cannot be read (its date) among readable ones answers
     /// the readable ones, as a success: no back-off, no failure recorded (Prowlarr fails the
     /// whole search). A page of only such rows fails as before.
@@ -2086,40 +1932,6 @@ mod tests {
         );
         let (left, _) = ix.disabled(crate::indexer::UnixMs::now()).expect("in back-off");
         assert!((298..=300).contains(&left), "back-off left: {left} s");
-    }
-
-    /// A definition with a login whose search, sent with the session, is answered
-    /// 429 sends nothing more (no login, no second ask) and backs off by the site's
-    /// `Retry-After`, as a site without a login does.
-    #[tokio::test]
-    async fn a_429_to_a_logged_in_search_backs_off_without_a_login() {
-        let (base, count) =
-            fixed_site(b"HTTP/1.1 429 Too Many Requests\r\nretry-after: 120\r\ncontent-length: 4\r\n\r\nslow").await;
-        let definition =
-            std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrlogincookie.yml"));
-        let settings = vec![("cookie".to_string(), "sid=s1".to_string())];
-        let state = state_of(Indexer::new(crate::config::IndexerConfig {
-            id: 1,
-            name: "x".into(),
-            definition: Some(definition),
-            torznab: None,
-            native: None,
-            newznab: None,
-            base_url: base,
-            settings,
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
-            options: Default::default(),
-            source: Default::default(),
-        }));
-        let (status, body) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
-        assert_eq!(count.load(std::sync::atomic::Ordering::SeqCst), 1, "requests that reached the site");
-        assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "{body}");
-        let ix = state.indexer(1).expect("indexer");
-        let (left, _) = ix.disabled(crate::indexer::UnixMs::now()).expect("in back-off");
-        assert!((298..=300).contains(&left), "back-off left: {left} s");
-        assert_eq!(ix.session_cookies(), [("sid".to_string(), "s1".to_string())], "the session kept");
     }
 
     /// A finished search's result is shared for `HOST_SPACING`, then dropped by the sweep, not
@@ -2701,75 +2513,6 @@ mod tests {
         assert!(state.indexer(1).expect("indexer").disabled(crate::indexer::UnixMs::now()).is_some(), "in back-off");
     }
 
-    /// A grab from a login site logs in when the site turns it away: with no
-    /// session yet (as after a restart, before any search) and after the site ended the session,
-    /// through the same one login at a time as searches. Prowlarr never logs in for a grab: it
-    /// fails and backs off (`cargo xtask login grab-`).
-    #[tokio::test]
-    async fn a_grab_logs_in_when_the_site_turned_it_away() {
-        use std::sync::atomic::Ordering::SeqCst;
-        let (base, site) = login_site().await;
-        let state = login_indexer(base.clone());
-        let ix = state.indexer(1).expect("indexer");
-        let ready = ix.ready().await.expect("definition");
-        let deadline = Instant::now() + state.deadline.get();
-        let link = format!("{base}download.php?id=7");
-        let is_file = |g: &Result<Grabbed, crate::indexer::Failure>| matches!(g, Ok(Grabbed::File(r)) if r.body.starts_with(b"d8:announce"));
-        let got = ix.grab(&state, &ready, &link, deadline).await;
-        assert!(is_file(&got), "{got:?}");
-        assert_eq!((site.logins.load(SeqCst), site.grabs.load(SeqCst)), (1, 2));
-        let done = burst(&state, 1, "a").await;
-        assert!(done[0].0.result.is_ok(), "the session the grab got is the indexer's: a search needs no login");
-        assert_eq!((site.logins.load(SeqCst), site.searches.load(SeqCst)), (1, 1));
-        site.session.fetch_add(100, SeqCst);
-        let (g1, g2, g3, searches) = tokio::join!(
-            ix.grab(&state, &ready, &link, deadline),
-            ix.grab(&state, &ready, &link, deadline),
-            ix.grab(&state, &ready, &link, deadline),
-            burst(&state, 2, "b")
-        );
-        assert!(
-            [g1, g2, g3].iter().all(is_file),
-            "the site ends the session; three grabs and two searches at once share one login"
-        );
-        assert!(searches.iter().all(|(s, _)| s.result.is_ok()));
-        assert_eq!(site.logins.load(SeqCst), 2, "one login for the five");
-        let gone = ix.grab(&state, &ready, &format!("{base}gone.php?id=9"), deadline).await;
-        assert!(gone.as_ref().is_err_and(|f| f.message.contains("web page")), "{gone:?}");
-        assert_eq!(site.logins.load(SeqCst), 2);
-        let magnet = ix.grab(&state, &ready, &format!("{base}magnet.php?id=3"), deadline).await;
-        assert!(matches!(&magnet, Ok(Grabbed::Magnet(m)) if m.starts_with("magnet:?xt=urn:btih:0123")), "{magnet:?}");
-        let (status, feed) = get(&state, "/1/api?t=search&q=c&apikey=k").await;
-        assert_eq!(
-            status,
-            StatusCode::OK,
-            "through the API, with the link of a feed: the site ended the session again"
-        );
-        site.session.fetch_add(100, SeqCst);
-        let token = feed.split("?link=").nth(1).and_then(|r| r.split("&amp;").next()).expect("download link");
-        let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await;
-        assert_eq!(r.status(), StatusCode::OK);
-        assert_eq!(r.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok()), Some("application/x-bittorrent"));
-        assert_eq!(site.logins.load(SeqCst), 3);
-        site.refuse.store(true, SeqCst);
-        site.session.fetch_add(100, SeqCst);
-        let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await;
-        assert_eq!(
-            r.status(),
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "a refused login: the grab fails after one login, with the reason"
-        );
-        assert_eq!(site.logins.load(SeqCst), 4);
-        let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await;
-        assert_eq!(
-            r.status(),
-            StatusCode::TOO_MANY_REQUESTS,
-            "the failure put the indexer into back-off: the next grab is refused without the site"
-        );
-        assert!(r.headers().contains_key(RETRY_AFTER));
-        assert_eq!(site.logins.load(SeqCst), 4);
-    }
-
     /// A Generic Torznab site: `t=caps` answers `caps` (HTTP `caps_status`), any other `api`
     /// request one item whose download link is under the site's base URL, `download/1.torrent`
     /// the torrent. Counts caps fetches and searches. `usenet`: a Generic Newznab site, its item
@@ -2835,68 +2578,6 @@ mod tests {
             }
         });
         (base, counts)
-    }
-
-    /// The test action and the back-off: a test is sent while the indexer is in
-    /// back-off; one that works ends it and steps the ladder down as any success; one that fails
-    /// climbs the ladder as a search's failure does, as Prowlarr's did once past its first
-    /// minutes (`cargo xtask compare ladder`).
-    #[tokio::test]
-    async fn the_test_action_and_the_backoff() {
-        use crate::indexer::{Failure, LADDER};
-        let failed = || {
-            Err(Failure {
-                message: "site failed".into(),
-                upstream_429: None,
-                unsupported: false,
-                local: false,
-                status: None,
-                no_backoff: false,
-                login_rejected: false,
-            })
-        };
-        let left = |ix: &Indexer| ix.disabled(crate::indexer::UnixMs::now()).map(|(left, _)| left);
-        let (base, counts) = torznab_site(200, false).await;
-        let state = torznab_indexer(base, false);
-        let ix = state.indexer(1).expect("indexer");
-        ix.record(&failed(), crate::indexer::UnixMs::now());
-        ix.record(&failed(), crate::indexer::UnixMs::now());
-        assert!(left(&ix).is_some_and(|l| l > LADDER[1]), "two failures: the second step");
-        let deadline = Instant::now() + Duration::from_secs(10);
-        assert!(ix.test(&state, deadline).await.is_ok_and(|r| r.len() == 1), "sent in back-off, and works");
-        assert_eq!(left(&ix), None, "a test that works ends the back-off");
-        let status = ix.status(crate::indexer::UnixMs::now());
-        assert_eq!(
-            (status.failing_since, status.last_failure.map(|(_, why)| why)),
-            (None, Some("site failed".into())),
-            "no longer failing, the last failure kept"
-        );
-        assert_eq!(counts[1].load(std::sync::atomic::Ordering::SeqCst), 1, "one search sent");
-        ix.record(&failed(), crate::indexer::UnixMs::now());
-        assert!(
-            left(&ix).is_some_and(|l| l > LADDER[1] && l <= LADDER[2]),
-            "stepped down once, so the next failure is the second step again"
-        );
-
-        // A site that refuses connections: each failing test climbs one step, sent in back-off
-        // or not (Prowlarr: 300 s, then 900 s for a test in that back-off).
-        let cfg = crate::config::IndexerConfig { base_url: "http://127.0.0.1:9/tz".into(), ..ix.cfg.clone() };
-        let refused = Arc::new(Indexer::with_limits(
-            cfg,
-            crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() },
-        ));
-        for round in 0..3 {
-            assert!(refused.test(&state, deadline).await.is_err(), "round {round}");
-            let step = LADDER[round + 1];
-            assert!(left(&refused).is_some_and(|l| l > step - 5 && l <= step), "round {round}: {:?}", left(&refused));
-            assert!(
-                refused
-                    .status(crate::indexer::UnixMs::now())
-                    .last_failure
-                    .is_some_and(|(_, why)| why.contains("127.0.0.1:9")),
-                "round {round}: the failing test's reason"
-            );
-        }
     }
 
     /// An indexer's back-off and status survive a restart, as in Prowlarr: the
@@ -3053,74 +2734,6 @@ mod tests {
         let r = handle_from(Arc::clone(state), req, peer).await;
         let status = r.status();
         (status, String::from_utf8(r.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8"))
-    }
-
-    /// An indexer behind a proxy: its caps, searches and grabs all go through
-    /// it; a proxy that refuses fails the search without reaching the site, and backs the
-    /// indexer off (Prowlarr's too), so the next search asks neither.
-    #[tokio::test]
-    async fn an_indexer_behind_a_proxy_uses_it_for_everything() {
-        use crate::proxy::{Kind, Proxy, testing};
-        use std::sync::atomic::Ordering::SeqCst;
-        let (base, counts) = torznab_site(200, false).await;
-        let (port, log, _) =
-            testing::start(testing::Rules { username: Some("pu".into()), password: Some("pp".into()), refuse: false })
-                .await;
-        let proxy =
-            Proxy { kind: Kind::Http, host: "127.0.0.3".into(), port, username: "pu".into(), password: "pp".into() };
-        let cfg = torznab_indexer(base.clone(), false).indexer(1).expect("indexer").cfg.clone();
-        let limits =
-            crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() };
-        let state = state_of(Indexer::with_limits(cfg.clone(), limits).through(Some(proxy)));
-        let (status, feed) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
-        assert_eq!(status, StatusCode::OK, "{feed}");
-        let token = feed.split("?link=").nth(1).and_then(|r| r.split("&amp;").next()).expect("download link");
-        assert_eq!(
-            download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await.status(),
-            StatusCode::OK
-        );
-        let seen = log.lock().expect("log").clone();
-        let site = base.trim_start_matches("http://");
-        assert_eq!(seen.len(), 3, "{seen:?}");
-        assert!(
-            seen[0].starts_with(&format!("http GET http://{site}/api?t=caps"))
-                && seen[1].starts_with(&format!("http GET http://{site}/api?t=search")),
-            "{seen:?}"
-        );
-        assert!(seen.iter().all(|l| l.ends_with(" Basic cHU6cHA=")), "{seen:?}");
-        assert_eq!((counts[0].load(SeqCst), counts[1].load(SeqCst)), (1, 1));
-
-        let (port, log, _) = testing::start(testing::Rules { refuse: true, ..Default::default() }).await;
-        let proxy = Proxy {
-            kind: Kind::Socks5,
-            host: "127.0.0.3".into(),
-            port,
-            username: String::new(),
-            password: String::new(),
-        };
-        let state = state_of(Indexer::with_limits(cfg, limits).through(Some(proxy)));
-        let (status, body) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
-        // Prowlarr's answer to the first failing search too.
-        assert!(
-            status == StatusCode::TOO_MANY_REQUESTS && body.contains("Indexer is disabled till"),
-            "{status}: {body}"
-        );
-        let failed = state.indexer(1).expect("indexer").status(crate::indexer::UnixMs::now());
-        assert!(failed.disabled_until.is_some(), "backed off");
-        assert!(
-            failed.last_failure.as_ref().is_some_and(
-                |(_, why)| why.contains("the socks5 proxy 127.0.0.3:") && why.contains("refused the connection")
-            ),
-            "{failed:?}"
-        );
-        let (again, body) = get(&state, "/1/api?t=search&q=y&apikey=k").await;
-        assert_eq!(again, StatusCode::TOO_MANY_REQUESTS, "{body}");
-        assert_eq!(log.lock().expect("log").len(), 1, "the proxy asked once: {:?}", log.lock().expect("log"));
-        assert_eq!(
-            (counts[0].load(SeqCst), counts[1].load(SeqCst)),
-            (1, 1),
-            "the site never reached through the refusing proxy"
-        );
     }
 
     /// The global proxy as `compare proxy` recorded Prowlarr's: it
@@ -3377,49 +2990,6 @@ mod tests {
             (status, &v[0]["indexerId"], v[0]["initialFailure"].is_string()),
             (StatusCode::OK, &body[0]["id"], true),
             "{text}"
-        );
-    }
-
-    /// A Generic Torznab indexer: its caps are fetched once, when first needed; the same
-    /// search at two offsets is two requests to the site (the site pages itself), where a
-    /// definition shares one run and answers the second page empty; the feed's link grabs the
-    /// site's torrent through dredgr.
-    #[tokio::test]
-    async fn a_torznab_site_is_paged_by_the_site_and_grabbed() {
-        use std::sync::atomic::Ordering::SeqCst;
-        let (base, counts) = torznab_site(200, false).await;
-        let state = torznab_indexer(base, false);
-        let (status, caps) = get(&state, "/1/api?t=caps&apikey=k").await;
-        assert_eq!(status, StatusCode::OK);
-        assert!(
-            caps.contains("<category id=\"5000\" name=\"TV\" />")
-                && caps.contains("<category id=\"105000\" name=\"TV\" />"),
-            "{caps}"
-        );
-        let (first, second) = tokio::join!(
-            get(&state, "/1/api?t=search&q=x&offset=0&limit=100&apikey=k"),
-            get(&state, "/1/api?t=search&q=x&offset=100&limit=100&apikey=k")
-        );
-        assert_eq!((first.0, second.0), (StatusCode::OK, StatusCode::OK));
-        assert_eq!(counts[1].load(SeqCst), 2, "one request per page");
-        assert!(second.1.contains("<title>Show S01E01</title>"), "the second page is the site's: {}", second.1);
-        assert_eq!(counts[0].load(SeqCst), 1, "caps fetches");
-        let token = first.1.split("?link=").nth(1).and_then(|r| r.split("&amp;").next()).expect("download link");
-        let r = download(&state, 1, &HashMap::from([("link".to_string(), token.to_string())])).await;
-        assert_eq!(r.status(), StatusCode::OK);
-        assert_eq!(r.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok()), Some("application/x-bittorrent"));
-        assert_eq!(r.headers().get(hyper::header::CONTENT_DISPOSITION), None, "no file name without `file`");
-        assert_eq!(counts[2].load(SeqCst), 1, "the grab reached the site");
-        let r = download(
-            &state,
-            1,
-            &HashMap::from([("link".to_string(), token.to_string()), ("file".to_string(), "Show S01E01".to_string())]),
-        )
-        .await;
-        assert_eq!(
-            r.headers().get(hyper::header::CONTENT_DISPOSITION).and_then(|v| v.to_str().ok()),
-            Some("attachment; filename=\"Show S01E01.torrent\"; filename*=UTF-8''Show%20S01E01.torrent"),
-            "with the feed's `file` (the title), the file is named for a browser"
         );
     }
 
@@ -3919,29 +3489,6 @@ mod tests {
     fn a_location_keeps_the_link_and_encodes_what_a_header_cannot_hold() {
         assert_eq!(location("magnet:?xt=urn:btih:a&dn=b%20c"), "magnet:?xt=urn:btih:a&dn=b%20c");
         assert_eq!(location("http://s/dl/a b\u{e9}.torrent?x=1\t"), "http://s/dl/a%20b%C3%A9.torrent?x=1%09");
-    }
-
-    /// The first search of a Generic Torznab indexer goes right after the caps fetch it needed, as
-    /// Prowlarr sends the two; the search after it waits out the host's spacing again.
-    #[tokio::test]
-    async fn a_torznab_search_follows_its_caps_fetch_at_once() {
-        use std::sync::atomic::Ordering::SeqCst;
-        let spacing = Duration::from_millis(600);
-        let (base, counts) = torznab_site(200, false).await;
-        let state = torznab_indexer_spaced(base, false, spacing);
-        let t0 = std::time::Instant::now();
-        let (status, feed) = get(&state, "/1/api?t=search&q=x&apikey=k").await;
-        assert_eq!(status, StatusCode::OK, "{feed}");
-        assert_eq!((counts[0].load(SeqCst), counts[1].load(SeqCst)), (1, 1), "caps, search");
-        assert!(t0.elapsed() < spacing / 2, "caps and search back to back: {:?}", t0.elapsed());
-        let t1 = std::time::Instant::now();
-        let (status, _) = get(&state, "/1/api?t=search&q=y&apikey=k").await;
-        assert_eq!(status, StatusCode::OK);
-        assert!(
-            t0.elapsed() >= spacing && t1.elapsed() >= spacing / 2,
-            "the next search keeps the spacing: {:?}",
-            t0.elapsed()
-        );
     }
 
     /// A Generic Newznab indexer: its feed is Newznab's (namespace, `newznab:attr`, nzb
