@@ -47,331 +47,51 @@ pub(super) const PASS: &str = "dredgr-pass-fake-0000-0003";
 
 #[cfg(test)]
 mod tests {
-    use serde_json::Value;
+    use super::super::Phase;
+    use super::super::dicmusic::tests::{all, common_backoffs, golden, item, step, upstream};
+    use super::{FILES, PASS, USER};
 
-    use super::super::{Phase, digest};
-    use super::{AJAX, FILES, LOGIN, PASS, USER};
-    use crate::rig;
-
-    fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!(
-            "verify/golden/prowlarr-{}/native/{}.json",
-            rig::pin("PROWLARR_VERSION"),
-            phase.stem(&super::TRACKER)
-        ));
-        let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(
-            doc["digest"],
-            digest(&super::TRACKER, phase).as_str(),
-            "the model changed: `cargo xt compare native greatposterwall`"
-        );
-        doc
-    }
-
-    fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        let group = doc["groups"]
-            .as_array()
-            .expect("groups")
-            .iter()
-            .find(|x| x["name"] == g)
-            .unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"]
-            .as_array()
-            .expect("steps")
-            .iter()
-            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
-            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
-    }
-
-    /// A request: its method and URI.
-    type Ask = (String, String);
-
-    fn upstream(s: &Value) -> Vec<Ask> {
-        s["upstream"]
-            .as_array()
-            .map(|u| {
-                u.iter()
-                    .map(|x| {
-                        (x["method"].as_str().unwrap_or("").to_string(), x["uri"].as_str().unwrap_or("").to_string())
-                    })
-                    .collect()
-            })
-            .unwrap_or_default()
-    }
-
-    fn items(s: &Value) -> &[Value] {
-        s["items"].as_array().map_or(&[], Vec::as_slice)
-    }
-
-    /// The item of torrent `id`.
-    fn item(s: &Value, id: i64) -> &Value {
-        items(s)
-            .iter()
-            .find(|i| i["guid"].as_str().is_some_and(|g| g.ends_with(&format!("&torrentid={id}"))))
-            .unwrap_or_else(|| panic!("no torrent {id}"))
-    }
-
-    /// The requests: `ajax.php?action=browse&order_by=time&order_way=desc`, then `freetorrent`,
-    /// `searchstr` (dots as spaces, the IMDb id in place of the term), `filter_cat[1]` only for a
-    /// category mapped to the site's one; searches the caps lack ask nothing (TV, TMDb, year), as
-    /// do pages past the first. No session after the add: the first search is redirected, logs in
-    /// (`POST login.php`, the form as given, spaces kept) and asks again; a cookie setting never
-    /// logs in, even with credentials.
+    /// The login form of a first search and the files asked with a token where Prowlarr's
+    /// request was refused and dredgr's is not: the replay compares neither.
     #[test]
     fn greatposterwall_asks_prowlarrs_requests() {
-        let doc = golden(Phase::Cases);
-        let base = format!("/{AJAX}?action=browse&order_by=time&order_way=desc");
-        let one = |q: &str| vec![("GET".to_string(), format!("{base}{q}"))];
-        let want: Vec<(&str, &str, Vec<Ask>)> = vec![
-            ("modes-a", "q-dots", one("&searchstr=Some+Film+2024")),
-            ("modes-a", "q-special", one("&searchstr=Caf%C3%A9++co+%2B1+quoted+a%27b-c+100%25+%E6%97%A5%E6%9C%AC")),
-            ("modes-a", "spaces", one("&searchstr=lead++and+++trail")),
-            ("modes-b", "movie-q-dots", one("&searchstr=Some+Film%3A+2024!")),
-            ("modes-b", "movie-imdb-q", one("&searchstr=tt0111161")),
-            ("modes-b", "movie-imdb-bare", one("&searchstr=tt0111161")),
-            ("modes-b", "movie-tmdb", vec![]),
-            ("modes-b", "movie-year", vec![]),
-            ("modes-c", "tv-q", one("&searchstr=Some+Show+S01E02")),
-            ("modes-c", "tv-imdb", vec![]),
-            ("cats-a", "movies-hd", vec![]),
-            ("cats-a", "custom", one("&filter_cat[1]=1")),
-            ("cats-b", "tv", vec![]),
-            ("cats-b", "movies-other", vec![]),
-            ("paging", "limit-offset", vec![]),
-            ("paging", "offset-only", vec![]),
-            ("free-only", "movie-imdb", one("&freetorrent=1&searchstr=tt0111161")),
-            ("cookie", "rss", one("")),
-        ];
-        for (g, case, expected) in want {
-            assert_eq!(upstream(step(&doc, g, "search", Some(case))), expected, "{g} {case}");
-        }
-        let login = ("POST".to_string(), format!("/{LOGIN}"));
+        let doc = golden(&super::TRACKER, Phase::Cases);
         assert_eq!(
-            upstream(step(&doc, "cats-b", "search", Some("part-mapped"))),
-            [one("&filter_cat[1]=1")[0].clone(), login.clone(), one("&filter_cat[1]=1")[0].clone()]
-        );
-        let first = &step(&doc, "modes-a", "search", Some("rss"))["upstream"][1];
-        assert_eq!(first["body"], format!("username={USER}&password={PASS}&keeplogged=1"));
-        assert_eq!(
-            step(&doc, "creds-escape", "add", None)["upstream"][1]["body"],
-            "username=+dredgr+user%26%3D%2B%C3%A9+&password=p%40ss+w%26rd%3D%2B%25%3B%C3%A9&keeplogged=1"
-        );
-        assert_eq!(upstream(step(&doc, "cookie-and-creds", "add", None)), one(""));
-        assert_eq!(
-            upstream(step(&doc, "login", "search", Some("renewed"))).len(),
-            3,
-            "a session the site ended is logged in again"
-        );
-        assert_eq!(
-            (
-                step(&doc, "cookie", "search", Some("ended"))["status"].as_u64(),
-                upstream(step(&doc, "cookie", "search", Some("ended"))).len()
-            ),
-            (Some(429), 1),
-            "with a cookie setting an ended session fails the search"
+            step(&doc, "modes-a", "search", Some("rss"))["upstream"][1]["body"],
+            format!("username={USER}&password={PASS}&keeplogged=1")
         );
         let file = |q: &str| vec![("GET".to_string(), format!("/{FILES}?action=download&{q}"))];
-        let grabs = |g: &str| {
-            all(&doc, g, "grab")
-                .into_iter()
-                .map(|s| (s["status"].as_u64().unwrap_or(0), upstream(s)))
-                .collect::<Vec<_>>()
-        };
-        let refusal_not_asked_again =
-            "`usetoken=1` on what can use a token and is not free; a refusal not asked again without it";
+        let grabs: Vec<_> = all(&doc, "token-preferred", "grab")
+            .into_iter()
+            .map(|s| (s["status"].as_u64().unwrap_or(0), upstream(s)))
+            .collect();
         assert_eq!(
-            grabs("token-preferred"),
+            grabs,
             [
                 (200, file("id=9102")),
                 (200, file("id=9309&usetoken=1")),
                 (500, file("id=9309&usetoken=1")),
                 (429, vec![])
-            ],
-            "{refusal_not_asked_again}"
+            ]
         );
-        assert_eq!(
-            grabs("token-required"),
-            [(200, file("id=9309&usetoken=1")), (500, file("id=9309&usetoken=1"))],
-            "{refusal_not_asked_again}"
-        );
-        assert_eq!(grabs("rows"), [(200, file("id=9102")), (200, file("id=9308"))]);
     }
 
-    /// Every step of kind `kind` in group `g`, in order.
-    fn all<'a>(doc: &'a Value, g: &str, kind: &str) -> Vec<&'a Value> {
-        let group = doc["groups"]
-            .as_array()
-            .expect("groups")
-            .iter()
-            .find(|x| x["name"] == g)
-            .unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"].as_array().expect("steps").iter().filter(|s| s["step"] == kind).collect()
-    }
-
-    /// Rows: newest first by `time` read as UTC+8 (ties in the site's order), an RSS search
-    /// cut to 50, other searches every row (no limit, no term filter); categories Movies plus
-    /// HD for `1080p`, `1080i`, `720p` exactly, UHD for `2160p`, SD for anything else; the free
-    /// flags give 0/1 (neutral 0/0), a known free type overrides them; titles HTML-decoded once
-    /// and trimmed, a blank one left out; the cover made absolute against the site; IMDb ids
-    /// only as `tt` and digits or digits; tokens required leave out what can use none.
+    /// The values the replay does not compare, as Prowlarr's answer declares them different:
+    /// `time` read as UTC+8 with an offset, seeders below 0 and peers past 32 bits.
     #[test]
     fn greatposterwall_reads_rows_as_observed() {
-        let doc = golden(Phase::Cases);
-        let rss = step(&doc, "rows", "search", Some("rss"));
-        assert_eq!(items(rss).len(), 19);
-        let order: Vec<i64> = items(rss)
-            .iter()
-            .map(|i| i["guid"].as_str().and_then(|g| g.rsplit('=').next()).and_then(|x| x.parse().ok()).unwrap_or(0))
-            .collect();
-        assert_eq!(
-            order,
-            [
-                9102, 9310, 9309, 9308, 9307, 9306, 9305, 9304, 9101, 9104, 9205, 9204, 9203, 9202, 9201, 9302, 9301,
-                9303, 9103
-            ]
-        );
-        assert_eq!(item(rss, 9102)["pubDate"], "Thu, 12 Nov 2026 00:00:00 +0000");
-        let cats: Vec<&str> = [9101, 9102, 9104, 9201, 9203, 9204, 9205]
-            .iter()
-            .map(|&id| item(rss, id)["category"].as_str().unwrap_or(""))
-            .collect();
-        assert_eq!(cats, ["2000,2040", "2000,2045", "2000,2030", "2000,2040", "2000,2030", "2000,2030", "2000,2030"]);
-        let factors: Vec<(&str, &str)> = [9101, 9102, 9103, 9104, 9304, 9305, 9306, 9307, 9308, 9309, 9310]
-            .iter()
-            .map(|&id| {
-                (
-                    item(rss, id)["attr:downloadvolumefactor"].as_str().unwrap_or(""),
-                    item(rss, id)["attr:uploadvolumefactor"].as_str().unwrap_or(""),
-                )
-            })
-            .collect();
-        assert_eq!(
-            factors,
-            [
-                ("1", "1"),
-                ("0", "1"),
-                ("0", "0"),
-                ("0", "1"),
-                ("0.75", "1"),
-                ("0.5", "1"),
-                ("0.25", "1"),
-                ("0", "1"),
-                ("0", "0"),
-                ("1", "1"),
-                ("0.5", "1")
-            ]
-        );
-        assert_eq!(
-            (item(rss, 9301)["title"].as_str(), item(rss, 9302)["title"].as_str()),
-            (Some("Café & <Spécial> \"Quoted\" 2022 1080p"), Some("Spaced.Film.2022.720p-GRP"))
-        );
-        assert!(item(rss, 9201)["attr:coverurl"].as_str().is_some_and(|c| c.ends_with(":18100/static/covers/902.jpg")));
-        assert_eq!(
-            (
-                item(rss, 9301)["attr:coverurl"].as_str(),
-                item(rss, 9301)["attr:imdb"].as_str(),
-                item(rss, 9201)["attr:imdb"].as_str()
-            ),
-            (None, Some("12345678"), None)
-        );
-        assert_eq!(
-            item(rss, 9101)["comments"].as_str().and_then(|c| c.split_once("/torrents.php")).map(|x| x.1),
-            Some("?id=901&torrentid=9101")
-        );
-        assert_eq!(
-            (item(rss, 9101)["attr:minimumratio"].as_str(), item(rss, 9101)["attr:minimumseedtime"].as_str()),
-            (Some("1"), Some("172800"))
-        );
-        for (g, case, n) in [
-            ("paging", "rss", 50),
-            ("paging", "movie-rss", 50),
-            ("paging", "limit-big", 50),
-            ("paging", "keyword", 80),
-            ("paging", "limit-small", 80),
-            ("filter", "none", 19),
-            ("free-only", "rss", 19),
-            ("token-required", "rss", 18),
-            ("cats-a", "movies", 19),
-            ("file-empty", "file-empty", 3),
-            ("file-blank", "file-blank", 3),
-        ] {
-            assert_eq!(items(step(&doc, g, "search", Some(case))).len(), n, "{g} {case}");
-        }
+        let doc = golden(&super::TRACKER, Phase::Cases);
         let one = |g: &str| item(step(&doc, g, "search", Some(g)), 9101).clone();
-        assert_eq!(one("file-entities")["title"], "A's &amp; B\u{a0}C A &unknown;");
-        assert_eq!(one("time-date")["pubDate"], "Mon, 09 Nov 2026 16:00:00 +0000");
         assert_eq!(one("time-offset")["pubDate"], "Tue, 10 Nov 2026 03:34:56 +0000");
-        assert_eq!(one("imdb-bare")["attr:imdb"], "0111161");
-        assert!(one("imdb-upper")["attr:imdb"].is_null() && one("imdb-zero")["attr:imdb"].is_null());
-        assert_eq!(one("res-spaced")["category"], "2000,2030");
-        assert_eq!(one("free-spaced")["attr:downloadvolumefactor"], "1");
-        assert_eq!(
-            (one("seed-neg")["attr:seeders"].as_str(), one("seed-neg")["attr:peers"].as_str()),
-            (Some("-3"), Some("1"))
-        );
+        assert_eq!(one("seed-neg")["attr:seeders"], "-3");
         assert_eq!(one("leech-sum")["attr:peers"], "-2147483631");
     }
 
-    /// Failures: a status other than 200 (5xx asked again), a redirect, an answer not of
-    /// `application/json` (a charset allowed), JSON Newtonsoft refuses (the wrong kind
-    /// for a typed field, no `results`) fail the search and back the indexer off; a status
-    /// other than `success` (case kept), no `response` or no rows are no releases. A grab
-    /// failing (but 404, answered 410) backs off; a magnet is answered 301.
+    /// Prowlarr's status for a row it fails on where dredgr's search lists it, and the back-off
+    /// a failure leaves: the replay compares neither.
     #[test]
     fn greatposterwall_fails_as_observed() {
-        let doc = golden(Phase::Cases);
-        for g in [
-            "e400",
-            "e401",
-            "e403",
-            "e429",
-            "e500",
-            "redirect-login",
-            "redirect-other",
-            "html",
-            "notjson",
-            "response-list",
-            "results-null",
-            "results-missing",
-            "pages-text",
-            "list",
-            "empty-body",
-            "text-plain",
-            "no-type",
-        ] {
-            assert_eq!(
-                (
-                    step(&doc, g, "search", Some("keyword"))["status"].as_u64(),
-                    step(&doc, g, "search", Some("after"))["status"].as_u64()
-                ),
-                (Some(429), Some(429)),
-                "{g}"
-            );
-        }
-        assert_eq!(
-            (
-                step(&doc, "bom", "search", Some("keyword"))["status"].as_u64(),
-                step(&doc, "bom", "search", Some("after"))["status"].as_u64()
-            ),
-            (Some(200), Some(200)),
-            "bom: skipped on 3.1"
-        );
-        for g in [
-            "failure",
-            "bad-creds-200",
-            "failure-rows",
-            "status-upper",
-            "status-missing",
-            "response-null",
-            "results-empty",
-            "object",
-        ] {
-            let s = step(&doc, g, "search", Some("keyword"));
-            assert_eq!((s["status"].as_u64(), items(s).len()), (Some(200), 0), "{g}");
-        }
-        for g in ["trailing-comma", "comment", "charset"] {
-            assert_eq!(items(step(&doc, g, "search", Some("keyword"))).len(), 4, "{g}");
-        }
+        let doc = golden(&super::TRACKER, Phase::Cases);
         for case in [
             "id-big",
             "file-null",
@@ -385,56 +105,10 @@ mod tests {
             "edition-text",
             "file-missing",
             "time-missing",
-            "gid-float",
-            "torrents-null",
         ] {
             assert_eq!(step(&doc, case, "search", Some(case))["status"], 429, "{case}");
         }
-        for (g, status, after) in [
-            ("grab-403", 500, 429),
-            ("grab-404", 410, 200),
-            ("grab-500", 500, 429),
-            ("grab-html", 500, 429),
-            ("grab-bad", 500, 429),
-            ("grab-magnet", 301, 200),
-            ("grab-redirect", 200, 200),
-            ("grab-login", 500, 429),
-            ("grab-session-ended", 500, 429),
-        ] {
-            assert_eq!(
-                (
-                    step(&doc, g, "grab", None)["status"].as_u64(),
-                    step(&doc, g, "search", Some("after"))["status"].as_u64()
-                ),
-                (Some(status), Some(after)),
-                "{g}"
-            );
-        }
-        for g in ["add-none", "add-user-only", "add-blank", "add-cookie-blank", "add-none-force"] {
-            assert_eq!(
-                (step(&doc, g, "add", None)["status"].as_u64(), upstream(step(&doc, g, "add", None)).len()),
-                (Some(400), 0),
-                "{g}: what the validator refuses asks nothing"
-            );
-        }
-        for g in ["login-500", "login-403", "login-429", "login-json", "login-banned", "cookie-and-creds"] {
-            assert_eq!(
-                step(&doc, g, "force", None)["status"],
-                400,
-                "{g}: a login failing refuses the add, `forceSave` too"
-            );
-        }
-        let clock = golden(Phase::Clocked);
-        for (g, backoff, asks) in [
-            ("c-401", 60, 3),
-            ("c-403", 60, 1),
-            ("c-429", 3600, 1),
-            ("c-429-after", 300, 1),
-            ("c-503", 60, 3),
-            ("c-login-wrong", 60, 3),
-        ] {
-            let s = step(&clock, g, "search", Some("limited"));
-            assert_eq!((s["indexer_status"]["backoff_s"].as_i64(), upstream(s).len()), (Some(backoff), asks), "{g}");
-        }
+        assert_eq!(step(&doc, "grab-session-ended", "search", Some("after"))["status"], 429);
+        common_backoffs(&golden(&super::TRACKER, Phase::Clocked));
     }
 }

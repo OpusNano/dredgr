@@ -72,11 +72,6 @@ mod tests {
     fn alpharatio_fails_as_observed() {
         let doc = golden(&super::TRACKER, Phase::Cases);
         let clock = golden(&super::TRACKER, Phase::Clocked);
-        common_fails(
-            &doc,
-            &clock,
-            &["add-none", "add-user-only", "add-blank", "add-none-force"],
-            &["login-500", "login-403", "login-429", "login-json", "login-banned"],
-        );
+        common_fails(&doc, &clock);
     }
 }

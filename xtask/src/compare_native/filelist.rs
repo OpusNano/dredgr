@@ -71,69 +71,37 @@ mod tests {
             .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
-    /// Each request's query after `api.php?`, its credentials checked.
-    fn queries(s: &Value, auth: &str) -> Vec<String> {
-        s["upstream"]
-            .as_array()
-            .expect("upstream")
-            .iter()
-            .map(|u| {
-                assert_eq!(u["method"], "GET");
-                let headers = u["headers"].as_array().expect("headers");
-                assert!(headers.iter().any(|h| h[0] == "authorization" && h[1] == auth), "{headers:?}");
-                assert!(headers.iter().any(|h| h[0] == "accept" && h[1] == "application/json"), "{headers:?}");
-                u["uri"].as_str().and_then(|x| x.strip_prefix("/api.php?")).expect("the API's path").to_string()
-            })
-            .collect()
+    /// Each request of `s` carries the credentials `auth` and asks for JSON.
+    fn check_headers(s: &Value, auth: &str) {
+        for u in s["upstream"].as_array().expect("upstream") {
+            let headers = u["headers"].as_array().expect("headers");
+            assert!(headers.iter().any(|h| h[0] == "authorization" && h[1] == auth), "{headers:?}");
+            assert!(headers.iter().any(|h| h[0] == "accept" && h[1] == "application/json"), "{headers:?}");
+        }
     }
 
-    fn titles(s: &Value) -> Vec<String> {
-        s["items"]
-            .as_array()
-            .map(|i| i.iter().map(|x| x["title"].as_str().unwrap_or("").to_string()).collect())
-            .unwrap_or_default()
-    }
-
-    /// The queries: `latest-torrents` without a term or id (a season alone too); a show's season
-    /// and episode before `type` and `query`; a daily show's date in the term, its IMDb search
-    /// not asked; categories in the caps' order; `freeleech=1`; an offset asks nothing.
+    /// The request headers (the replay compares none): the credentials as Basic (UTF-8 bytes,
+    /// spaces kept), and the files fetched without them.
     #[test]
     fn filelist_asks_prowlarrs_queries() {
         let doc = golden(Phase::Cases);
         let auth = basic(USER, PASSKEY);
-        let want: &[(&str, &str, &[&str])] = &[
-            ("modes-a", "rss", &["action=latest-torrents"]),
-            ("modes-a", "movie-q", &["action=search-torrents&type=name&query=Some+Film+The+Return+(2019)"]),
-            ("modes-b", "movie-imdb-q", &["action=search-torrents&type=imdb&query=tt0111161"]),
-            ("modes-b", "movie-tmdb", &[]),
-            ("modes-c", "tv-season-ep", &["action=search-torrents&season=1&episode=2&type=name&query=Some+Show"]),
-            ("modes-c", "tv-daily", &["action=search-torrents&type=name&query=Some+Show+2024.11.05"]),
-            ("modes-d", "tv-imdb-only", &["action=search-torrents&season=1&episode=2&type=imdb&query=tt0320037"]),
-            ("modes-d", "tv-imdb-daily", &[]),
-            (
-                "modes-d",
-                "tv-daily-bad",
-                &["action=search-torrents&season=2024&episode=13%2F45&type=name&query=Some+Show"],
-            ),
-            ("modes-d", "tv-season0", &["action=search-torrents&season=0&type=name&query=Some+Show"]),
-            ("modes-d", "tv-season-only", &["action=latest-torrents"]),
-            ("cats-a", "mixed", &["action=latest-torrents&category=3%2C4%2C19%2C28%2C21"]),
-            ("cats-b", "unmapped", &[]),
-            ("paging", "limit-offset", &[]),
-            (
-                "freeleech",
-                "keyword",
-                &[
-                    "action=search-torrents&type=name&query=film&category=25%2C6%2C26%2C20%2C2%2C3%2C4%2C19%2C1%2C28&freeleech=1",
-                ],
-            ),
-        ];
-        for (g, case, expected) in want {
-            let s = step(&doc, g, "search", Some(case));
-            assert_eq!(queries(s, &auth), expected.iter().map(|c| c.to_string()).collect::<Vec<_>>(), "{g} {case}");
+        for (g, case) in [
+            ("modes-a", "rss"),
+            ("modes-a", "movie-q"),
+            ("modes-b", "movie-imdb-q"),
+            ("modes-c", "tv-season-ep"),
+            ("modes-d", "tv-imdb-only"),
+            ("cats-a", "mixed"),
+            ("freeleech", "keyword"),
+            ("creds-spaces", "rss"),
+        ] {
+            check_headers(step(&doc, g, "search", Some(case)), &auth);
         }
-        queries(step(&doc, "creds-spaces", "search", Some("rss")), &auth);
-        queries(step(&doc, "creds-wide", "search", Some("rss")), &basic("dredgrusér", "dredgr-passkey-fake-é&=+ 1"));
+        check_headers(
+            step(&doc, "creds-wide", "search", Some("rss")),
+            &basic("dredgrusér", "dredgr-passkey-fake-é&=+ 1"),
+        );
         let grab = &step(&doc, "creds-spaces", "grab", None)["upstream"][0];
         assert_eq!(
             (grab["uri"].as_str(), grab["headers"].as_array().map(Vec::len)),
@@ -142,17 +110,11 @@ mod tests {
         );
     }
 
-    /// Rows: the site's order; no title or a category the site's map lacks dropped (its case
-    /// ignored, its spaces not); `RO Dubbed`'s custom category twice; which values fail the search
-    /// (System.Text.Json; booleans only 0 or 1; no description; a date with a zone).
+    /// Prowlarr's status for a value it fails the search on where dredgr's lists the row: the
+    /// replay compares none (`LEFT_OUT_WHERE_PROWLARR_FAILS`).
     #[test]
     fn filelist_reads_rows_as_observed() {
         let doc = golden(Phase::Cases);
-        let rss = step(&doc, "rows", "search", Some("rss"));
-        assert_eq!(titles(rss)[..2], ["Some Film 2019 1080p BluRay x264-GRP", "Some Show S01E02 1080p WEB-DL"]);
-        assert_eq!(titles(rss).len(), 14);
-        assert_eq!(rss["items"][4]["category"], "2010,100028,5020,100028");
-        assert_eq!(rss["items"][0]["pubDate"], "Tue, 10 Nov 2026 10:34:56 +0000");
         for case in [
             "id-neg",
             "freeleech-2",
@@ -168,42 +130,12 @@ mod tests {
         ] {
             assert_eq!(step(&doc, case, "search", Some(case))["status"], 429, "{case}");
         }
-        for (case, items) in [
-            ("name-null", 2),
-            ("category-spaces", 2),
-            ("id-big", 3),
-            ("upload-date", 3),
-            ("imdb-space", 3),
-            ("keys-upper", 3),
-        ] {
-            assert_eq!(titles(step(&doc, case, "search", Some(case))).len(), items, "{case}");
-        }
     }
 
-    /// Failures: 401 asked twice, 5xx three times; `{"error"` at the very start, a type that is not
-    /// `application/json` (its case kept) and an answer that is no list fail; every failure the
-    /// generic ladder, 429 an hour without `Retry-After`.
+    /// The back-off a failure leaves and the requests of the search in it: the replay compares
+    /// neither.
     #[test]
     fn filelist_fails_as_observed() {
-        let doc = golden(Phase::Cases);
-        for (g, asks) in [
-            ("e401", 2),
-            ("e500", 3),
-            ("e503", 3),
-            ("e400", 1),
-            ("e429", 1),
-            ("error-200", 1),
-            ("error-200-space", 1),
-            ("json-upper", 1),
-            ("bom", 1),
-            ("object", 1),
-        ] {
-            let s = step(&doc, g, "search", Some("keyword"));
-            assert_eq!((s["status"].as_u64(), s["upstream"].as_array().map(Vec::len)), (Some(429), Some(asks)), "{g}");
-        }
-        for g in ["charset", "json-suffix", "results-empty"] {
-            assert_eq!(step(&doc, g, "search", Some("keyword"))["status"], 200, "{g}");
-        }
         let clock = golden(Phase::Clocked);
         for (g, backoff, asks) in [
             ("c-401", 60, 2),
