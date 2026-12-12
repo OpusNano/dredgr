@@ -712,24 +712,13 @@ mod replay {
             ..IndexerOptions::default()
         };
         let mut cfg = IndexerConfig {
-            id: 1,
             name: "tzlim".into(),
-            definition: None,
             torznab: Some(generic),
-            native: None,
-            newznab: None,
-            base_url: format!("http://{addr}/site/tzlim"),
-            settings: Vec::new(),
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
             options,
-            source: Default::default(),
+            ..IndexerConfig::test(1, format!("http://{addr}/site/tzlim"))
         };
 
-        let dir = std::env::temp_dir().join(format!("dredgr-xtask-limits-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).expect("dir");
+        let dir = dredgr_server::testkit::dir("xtask-limits");
         let store = dredgr_server::store::Store::open(&dir).expect("store");
         let file = vec![cfg.clone()];
         store

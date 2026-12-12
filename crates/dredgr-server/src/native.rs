@@ -1672,19 +1672,11 @@ mod tests {
     fn fixture_indexers() -> Vec<IndexerConfig> {
         let ix =
             |id: u32, name: &str, definition: Option<std::path::PathBuf>, settings: &[(&str, &str)]| IndexerConfig {
-                id,
                 name: name.into(),
                 definition,
-                torznab: None,
-                native: None,
-                newznab: None,
-                base_url: format!("http://127.0.0.1:9/{name}/"),
                 settings: setting_pairs(settings),
-                request_timeout_s: None,
-                tags: Vec::new(),
-                sync_profile: 1,
-                options: Default::default(),
                 source: crate::config::Source::File,
+                ..IndexerConfig::test(id, format!("http://127.0.0.1:9/{name}/"))
             };
         let mut generic = ix(7, "tz", None, &[]);
         generic.torznab = Some(crate::config::TorznabConfig {
@@ -4166,21 +4158,8 @@ mod tests {
             }
             let generic =
                 crate::config::TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
-            let mut cfg = IndexerConfig {
-                id: id as u32,
-                name: name.clone(),
-                definition: None,
-                torznab: None,
-                native: None,
-                newznab: None,
-                base_url: "http://127.0.0.1:9/vip/".into(),
-                settings: Vec::new(),
-                request_timeout_s: None,
-                tags: Vec::new(),
-                sync_profile: 1,
-                options: Default::default(),
-                source: Default::default(),
-            };
+            let mut cfg =
+                IndexerConfig { name: name.clone(), ..IndexerConfig::test(id as u32, "http://127.0.0.1:9/vip/") };
             if add["kind"] == "Newznab" {
                 cfg.newznab = Some(generic);
             } else {
@@ -4692,14 +4671,10 @@ mod tests {
             id: 9,
             name: "imported".into(),
             url: url("/imported"),
-            put: false,
-            username: String::new(),
-            password: String::new(),
             on_health_issue: false,
-            include_health_warnings: false,
             on_health_restored: false,
             on_grab: true,
-            tags: Vec::new(),
+            ..crate::store::webhooks::Webhook::test()
         };
         s.system
             .store
@@ -7191,19 +7166,11 @@ mod tests {
         /// The indexer of `dredgrlogincaptcha` on this site, its requests 1 ms apart.
         fn indexer(&self, id: u32) -> Arc<crate::indexer::Indexer> {
             let cfg = IndexerConfig {
-                id,
                 name: format!("captcha{id}"),
                 definition: Some(rig_def("dredgrlogincaptcha")),
-                torznab: None,
-                native: None,
-                newznab: None,
-                base_url: format!("http://127.0.0.1:{}/site/", self.port),
                 settings: setting_pairs(&[("username", "bob"), ("password", "s3cret")]),
-                request_timeout_s: None,
-                tags: Vec::new(),
-                sync_profile: 1,
-                options: Default::default(),
                 source: crate::config::Source::Api,
+                ..IndexerConfig::test(id, format!("http://127.0.0.1:{}/site/", self.port))
             };
             let limits =
                 crate::transport::Limits { spacing: Duration::from_millis(1), ..crate::transport::Limits::default() };

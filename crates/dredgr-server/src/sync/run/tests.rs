@@ -256,21 +256,7 @@ fn caps(categories: &[(u32, &str)]) -> String {
 const RIG_DEFS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs");
 
 fn indexer(id: u32, name: &str, base_url: &str) -> IndexerConfig {
-    IndexerConfig {
-        id,
-        name: name.into(),
-        definition: None,
-        torznab: None,
-        native: None,
-        newznab: None,
-        base_url: base_url.into(),
-        settings: Vec::new(),
-        request_timeout_s: None,
-        tags: Vec::new(),
-        sync_profile: 1,
-        options: Default::default(),
-        source: crate::config::Source::Api,
-    }
+    IndexerConfig { name: name.into(), source: crate::config::Source::Api, ..IndexerConfig::test(id, base_url) }
 }
 
 struct Fixture {

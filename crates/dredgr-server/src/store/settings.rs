@@ -72,9 +72,7 @@ mod tests {
 
     #[test]
     fn settings_are_set_replaced_and_deleted_together() {
-        let dir = std::env::temp_dir().join(format!("dredgr-store-settings-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).expect("dir");
+        let dir = crate::testkit::dir("store-settings");
         let mut c = Connection::open(dir.join("s.db")).expect("open");
         for step in crate::store::MIGRATIONS {
             c.execute_batch(step).expect("migration");

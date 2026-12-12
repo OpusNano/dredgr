@@ -345,10 +345,7 @@ mod tests {
     use crate::store::apps::{App, Entry, SyncProfile, key_digest};
 
     fn dir(name: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("dredgr-import-apply-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(&d).expect("dir");
-        d
+        crate::testkit::dir(&format!("import-apply-{name}"))
     }
 
     fn rt() -> tokio::runtime::Runtime {
@@ -418,11 +415,10 @@ mod tests {
             put: true,
             username: "hu".into(),
             password: "hooksecret".into(),
-            on_health_issue: true,
             include_health_warnings: true,
             on_health_restored: false,
             on_grab: true,
-            tags: Vec::new(),
+            ..crate::store::webhooks::Webhook::test()
         }
     }
 

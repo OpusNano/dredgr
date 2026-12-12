@@ -591,9 +591,7 @@ mod tests {
     /// opened read-only, defensive and with its schema untrusted, and the scratch copy is gone.
     #[test]
     fn a_wal_database_is_read_read_only() {
-        let d = std::env::temp_dir().join(format!("dredgr-import-wal-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(&d).expect("dir");
+        let d = crate::testkit::dir("import-wal");
         let made = d.join("made.db");
         let c = rusqlite::Connection::open(&made).expect("open");
         let mode: String = c.query_row("PRAGMA journal_mode = WAL", [], |r| r.get(0)).expect("wal");

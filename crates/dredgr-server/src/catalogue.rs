@@ -281,10 +281,7 @@ mod tests {
     use super::*;
 
     fn dir(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("dredgr-catalogue-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(&d).expect("dir");
-        d
+        crate::testkit::dir(&format!("catalogue-{name}"))
     }
 
     const RIG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs");

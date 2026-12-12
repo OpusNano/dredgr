@@ -1016,19 +1016,10 @@ pub(crate) mod replay {
             let (torznab, newznab) =
                 if settings.protocol == Protocol::Usenet { (None, Some(generic)) } else { (Some(generic), None) };
             let cfg = IndexerConfig {
-                id: indexer_id,
                 name: name.to_string(),
-                definition: None,
                 torznab,
-                native: None,
                 newznab,
-                base_url: format!("http://{addr}/{path}"),
-                settings: Vec::new(),
-                request_timeout_s: None,
-                tags: Vec::new(),
-                sync_profile: 1,
-                options: Default::default(),
-                source: Default::default(),
+                ..IndexerConfig::test(indexer_id, format!("http://{addr}/{path}"))
             };
             let limits = dredgr_server::transport::Limits {
                 spacing: std::time::Duration::from_millis(20),

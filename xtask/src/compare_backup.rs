@@ -1306,9 +1306,7 @@ mod apply_replay {
     fn the_backup_imported_by_the_command() {
         let (b, _api, plan, _catalogue) = planned();
         let now = b.history.iter().map(|e| e.at).max().expect("history") + 60;
-        let dir = std::env::temp_dir().join(format!("dredgr-import-apply-replay-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).expect("dir");
+        let dir = dredgr_server::testkit::dir("import-apply-replay");
         let config_file = dir.join("dredgr.json");
         let data = dir.join("data");
         let defs = super::plan_replay::upstream();

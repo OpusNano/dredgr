@@ -362,10 +362,7 @@ mod tests {
     use crate::store::{MIGRATIONS, Store};
 
     fn dir(name: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("dredgr-store-ix-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(&d).expect("dir");
-        d
+        crate::testkit::dir(&format!("store-ix-{name}"))
     }
 
     fn rt() -> tokio::runtime::Runtime {

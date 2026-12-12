@@ -468,10 +468,7 @@ mod tests {
     use dredgr_engine::search::{Query, SearchType};
 
     fn dir(name: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("dredgr-store-history-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(&d).expect("dir");
-        d
+        crate::testkit::dir(&format!("store-history-{name}"))
     }
 
     fn rt() -> tokio::runtime::Runtime {
@@ -480,19 +477,10 @@ mod tests {
 
     fn generic(id: u32) -> IndexerConfig {
         IndexerConfig {
-            id,
             name: format!("site {id}"),
-            definition: None,
             torznab: Some(Default::default()),
-            native: None,
-            newznab: None,
-            base_url: "http://x/".into(),
-            settings: Vec::new(),
-            request_timeout_s: None,
-            tags: Vec::new(),
             sync_profile: crate::store::apps::DEFAULT_PROFILE,
-            options: Default::default(),
-            source: Default::default(),
+            ..IndexerConfig::test(id, "http://x/")
         }
     }
 

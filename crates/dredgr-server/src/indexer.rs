@@ -1909,19 +1909,9 @@ mod tests {
     fn a_query_and_a_grab_as_debug_lines() {
         use crate::history::{Entry, Event, Route, Upstream, What};
         let cfg = IndexerConfig {
-            id: 4,
             name: "s".into(),
-            definition: None,
             torznab: Some(Default::default()),
-            native: None,
-            newznab: None,
-            base_url: "http://127.0.0.1:9/".into(),
-            settings: Vec::new(),
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
-            options: Default::default(),
-            source: Default::default(),
+            ..IndexerConfig::test(4, "http://127.0.0.1:9/")
         };
         let ix = Indexer::new(cfg);
         let query = Query {
@@ -1984,21 +1974,8 @@ mod tests {
             api_key: Some("KEY-SECRET".into()),
             additional_parameters: None,
         };
-        let cfg = IndexerConfig {
-            id: 4,
-            name: "s".into(),
-            definition: None,
-            torznab: Some(tz),
-            native: None,
-            newznab: None,
-            base_url: "http://127.0.0.1:9/".into(),
-            settings: Vec::new(),
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
-            options: Default::default(),
-            source: Default::default(),
-        };
+        let cfg =
+            IndexerConfig { name: "s".into(), torznab: Some(tz), ..IndexerConfig::test(4, "http://127.0.0.1:9/") };
         let ix = Indexer::new(cfg.clone());
         assert_eq!(ix.status(UnixMs::from_s(1_000)), Status::default());
         ix.record(&Err(Failure::new("refused for /api?apikey=KEY-SECRET")), UnixMs::from_s(1_000));
@@ -2071,21 +2048,8 @@ mod tests {
     #[test]
     fn the_time_left_is_never_short_across_a_second_boundary() {
         let tz = crate::config::TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
-        let cfg = IndexerConfig {
-            id: 4,
-            name: "s".into(),
-            definition: None,
-            torznab: Some(tz),
-            native: None,
-            newznab: None,
-            base_url: "http://127.0.0.1:9/".into(),
-            settings: Vec::new(),
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
-            options: Default::default(),
-            source: Default::default(),
-        };
+        let cfg =
+            IndexerConfig { name: "s".into(), torznab: Some(tz), ..IndexerConfig::test(4, "http://127.0.0.1:9/") };
         let ix = Indexer::new(cfg);
         ix.record(&Err(Failure::new("refused")), UnixMs(10_900));
         assert_eq!(ix.disabled(UnixMs(10_901)), Some((60, 70)), "at once");

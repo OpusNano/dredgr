@@ -27,9 +27,7 @@ impl Drop for Scratch {
 }
 
 fn scratch(name: &str) -> Scratch {
-    let d = std::env::temp_dir().join(format!("dredgr-upstream-{}-{name}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&d);
-    std::fs::create_dir_all(&d).expect("dir");
+    let d = crate::testkit::dir(&format!("upstream-{name}"));
     Scratch(d)
 }
 
@@ -405,19 +403,8 @@ async fn an_indexer_takes_its_changed_definition() {
     let path = data.join("x.yml");
     std::fs::write(&path, rig_def("dredgrbenchhtml")).expect("write");
     let cfg = crate::config::IndexerConfig {
-        id: 4,
-        name: "x".into(),
         definition: Some(path.clone()),
-        torznab: None,
-        native: None,
-        newznab: None,
-        base_url: "http://127.0.0.1:9/".into(),
-        settings: Vec::new(),
-        request_timeout_s: None,
-        tags: Vec::new(),
-        sync_profile: 1,
-        options: Default::default(),
-        source: Default::default(),
+        ..crate::config::IndexerConfig::test(4, "http://127.0.0.1:9/")
     };
     let st = state(&data, "");
     crate::native::indexers::swap(&st, 4, Some(Arc::new(crate::indexer::Indexer::new(cfg))));
@@ -617,19 +604,9 @@ async fn several_sources_in_order_one_failing() {
         "the record of dredgr before 1.4"
     );
     let cfg = crate::config::IndexerConfig {
-        id: 4,
-        name: "x".into(),
         definition: Some(old.join("x.yml")),
-        torznab: None,
-        native: None,
-        newznab: None,
-        base_url: "http://127.0.0.1:9/".into(),
-        settings: Vec::new(),
-        request_timeout_s: None,
-        tags: Vec::new(),
-        sync_profile: 1,
-        options: Default::default(),
         source: crate::config::Source::Api,
+        ..crate::config::IndexerConfig::test(4, "http://127.0.0.1:9/")
     };
     crate::native::indexers::swap(&st, 4, Some(Arc::new(crate::indexer::Indexer::new(cfg))));
     let on = |st: &crate::api::State| st.indexer(4).and_then(|ix| ix.cfg.definition.clone()).expect("its file");
@@ -730,19 +707,10 @@ async fn the_blocklisted_definitions_follow_the_setting() {
     assert_eq!(st.system.catalogue.find("therarbg").map(|f| f.path.clone()), Some(folder.join("therarbg.yml")));
 
     let cfg = crate::config::IndexerConfig {
-        id: 7,
         name: "t".into(),
         definition: Some(folder.join("therarbg.yml")),
-        torznab: None,
-        native: None,
-        newznab: None,
-        base_url: "http://127.0.0.1:9/".into(),
-        settings: Vec::new(),
-        request_timeout_s: None,
-        tags: Vec::new(),
-        sync_profile: 1,
-        options: Default::default(),
         source: crate::config::Source::Api,
+        ..crate::config::IndexerConfig::test(7, "http://127.0.0.1:9/")
     };
     crate::native::indexers::swap(&st, 7, Some(Arc::new(crate::indexer::Indexer::new(cfg))));
     offer(false);

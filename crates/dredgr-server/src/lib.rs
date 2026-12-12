@@ -41,6 +41,8 @@ pub mod settings;
 pub mod solver;
 pub mod store;
 pub mod sync;
+#[doc(hidden)]
+pub mod testkit;
 pub mod timer;
 pub mod tls;
 pub mod torznab;

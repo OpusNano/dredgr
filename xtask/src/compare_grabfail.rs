@@ -678,37 +678,13 @@ mod replay {
         let cfg = if kind == "torznab" {
             let tz = TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
             IndexerConfig {
-                id: 1,
                 name: site.clone(),
-                definition: None,
                 torznab: Some(tz),
-                native: None,
-                newznab: None,
-                base_url: url.trim_end_matches('/').to_string(),
-                settings: Vec::new(),
-                request_timeout_s: None,
-                tags: Vec::new(),
-                sync_profile: 1,
-                options: Default::default(),
-                source: Default::default(),
+                ..IndexerConfig::test(1, url.trim_end_matches('/').to_string())
             }
         } else {
             let def = rig::root().join(format!("rig/defs/{CARDIGANN}.yml"));
-            IndexerConfig {
-                id: 1,
-                name: site.clone(),
-                definition: Some(def),
-                torznab: None,
-                native: None,
-                newznab: None,
-                base_url: url.clone(),
-                settings: Vec::new(),
-                request_timeout_s: None,
-                tags: Vec::new(),
-                sync_profile: 1,
-                options: Default::default(),
-                source: Default::default(),
-            }
+            IndexerConfig { name: site.clone(), definition: Some(def), ..IndexerConfig::test(1, url.clone()) }
         };
         let state = Arc::new(State {
             api_key: "k".into(),

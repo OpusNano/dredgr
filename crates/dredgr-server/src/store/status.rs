@@ -73,10 +73,7 @@ mod tests {
     use crate::store::{Saver, Store};
 
     fn dir(name: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("dredgr-store-status-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(&d).expect("dir");
-        d
+        crate::testkit::dir(&format!("store-status-{name}"))
     }
 
     fn rt() -> tokio::runtime::Runtime {
@@ -85,23 +82,13 @@ mod tests {
 
     fn generic(id: u32) -> IndexerConfig {
         IndexerConfig {
-            id,
             name: format!("site {id}"),
-            definition: None,
             torznab: Some(crate::config::TorznabConfig {
                 api_path: "/api".into(),
                 api_key: None,
                 additional_parameters: None,
             }),
-            native: None,
-            newznab: None,
-            base_url: format!("https://site{id}.example/"),
-            settings: Vec::new(),
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
-            options: Default::default(),
-            source: Default::default(),
+            ..IndexerConfig::test(id, format!("https://site{id}.example/"))
         }
     }
 

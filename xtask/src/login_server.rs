@@ -198,19 +198,10 @@ fn state_for(g: &Value, addr: std::net::SocketAddr) -> Arc<State> {
         .map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string()))
         .collect();
     let cfg = IndexerConfig {
-        id: 1,
         name: name.into(),
         definition: Some(def),
-        torznab: None,
-        native: None,
-        newznab: None,
-        base_url: format!("http://{addr}/{path}"),
         settings,
-        request_timeout_s: None,
-        tags: Vec::new(),
-        sync_profile: 1,
-        options: Default::default(),
-        source: Default::default(),
+        ..IndexerConfig::test(1, format!("http://{addr}/{path}"))
     };
     Arc::new(State {
         api_key: "k".into(),

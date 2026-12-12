@@ -137,10 +137,7 @@ mod tests {
     use crate::store::{Saver, Store};
 
     fn dir(name: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("dredgr-store-sess-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(&d).expect("dir");
-        d
+        crate::testkit::dir(&format!("store-sess-{name}"))
     }
 
     fn rt() -> tokio::runtime::Runtime {
@@ -149,19 +146,10 @@ mod tests {
 
     fn definition(id: u32, user: &str) -> IndexerConfig {
         IndexerConfig {
-            id,
             name: format!("site {id}"),
             definition: Some("/defs/site.yml".into()),
-            torznab: None,
-            native: None,
-            newznab: None,
-            base_url: format!("https://site{id}.example/"),
             settings: vec![("username".into(), user.into()), ("password".into(), "secret".into())],
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
-            options: Default::default(),
-            source: Default::default(),
+            ..IndexerConfig::test(id, format!("https://site{id}.example/"))
         }
     }
 

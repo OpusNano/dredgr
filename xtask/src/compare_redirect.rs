@@ -650,21 +650,8 @@ mod replay {
             additional_parameters: None,
         };
         let defs = rig::root().join("rig/defs");
-        let mut cfg = IndexerConfig {
-            id,
-            name: site.into(),
-            definition: None,
-            torznab: None,
-            native: None,
-            newznab: None,
-            base_url: url,
-            settings: Vec::new(),
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
-            options: IndexerOptions::default(),
-            source: Default::default(),
-        };
+        let mut cfg =
+            IndexerConfig { name: site.into(), options: IndexerOptions::default(), ..IndexerConfig::test(id, url) };
         match (site, kind) {
             (_, "newznab") => cfg.newznab = Some(generic(Some(SITE_KEY))),
             ("rdpub", _) => cfg.definition = Some(defs.join("dredgrbenchjson.yml")),

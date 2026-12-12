@@ -1573,14 +1573,7 @@ mod tests {
             id,
             name: name.into(),
             url: url.into(),
-            put: false,
-            username: String::new(),
-            password: String::new(),
-            on_health_issue: true,
-            include_health_warnings: false,
-            on_health_restored: true,
-            on_grab: false,
-            tags: Vec::new(),
+            ..crate::store::webhooks::Webhook::test()
         };
         assert_eq!(
             p.webhooks,

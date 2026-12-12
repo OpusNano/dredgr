@@ -223,19 +223,7 @@ mod tests {
     }
 
     fn hook(name: &str) -> Webhook {
-        Webhook {
-            id: 0,
-            name: name.into(),
-            url: "http://127.0.0.1:9/h".into(),
-            put: false,
-            username: String::new(),
-            password: String::new(),
-            on_health_issue: true,
-            include_health_warnings: false,
-            on_health_restored: true,
-            on_grab: false,
-            tags: Vec::new(),
-        }
+        Webhook { name: name.into(), url: "http://127.0.0.1:9/h".into(), ..Webhook::test() }
     }
 
     #[test]

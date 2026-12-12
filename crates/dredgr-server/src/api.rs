@@ -1235,21 +1235,7 @@ mod tests {
     /// it can be smaller than it.
     #[test]
     fn a_grab_stays_out_of_a_requests_future() {
-        let state = state_of(Indexer::new(crate::config::IndexerConfig {
-            id: 1,
-            name: "x".into(),
-            definition: None,
-            torznab: None,
-            native: None,
-            newznab: None,
-            base_url: "http://127.0.0.1:9/".into(),
-            settings: Vec::new(),
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
-            options: Default::default(),
-            source: Default::default(),
-        }));
+        let state = state_of(Indexer::new(crate::config::IndexerConfig::test(1, "http://127.0.0.1:9/")));
         let req = Request::builder().uri("/1/download").body(http_body_util::Empty::<Bytes>::new()).expect("request");
         let request = std::mem::size_of_val(&handle_from(state.clone(), req, None));
         let who = Grabber { source: String::new(), event_source: String::new(), peer: None };
@@ -1530,19 +1516,9 @@ mod tests {
         let definition =
             std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"));
         let cfg = crate::config::IndexerConfig {
-            id: 1,
-            name: "x".into(),
             definition: Some(definition),
-            torznab: None,
-            native: None,
-            newznab: None,
-            base_url: base,
-            settings: Vec::new(),
             request_timeout_s: timeout_s,
-            tags: Vec::new(),
-            sync_profile: 1,
-            options: Default::default(),
-            source: Default::default(),
+            ..crate::config::IndexerConfig::test(1, base)
         };
         Arc::new(State {
             api_key: "k".into(),
@@ -1571,13 +1547,7 @@ mod tests {
         std::fs::write(&path, def.replace("settings: []\n", settings)).expect("write");
         let set = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
         let cfg = crate::config::IndexerConfig {
-            id: 1,
-            name: "x".into(),
             definition: Some(path),
-            torznab: None,
-            native: None,
-            newznab: None,
-            base_url: "http://127.0.0.1:9/".into(),
             settings: set(&[
                 ("username", "alice.b"),
                 ("password", "s3cr3t pw&x"),
@@ -1586,11 +1556,7 @@ mod tests {
                 ("sort", "seeders"),
                 ("freeleech", "true"),
             ]),
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
-            options: Default::default(),
-            source: Default::default(),
+            ..crate::config::IndexerConfig::test(1, "http://127.0.0.1:9/")
         };
         let ix = Indexer::new(cfg);
         let ready = ix.ready().await.expect("compiles");
@@ -1627,19 +1593,9 @@ mod tests {
             additional_parameters: None,
         };
         let ix = Indexer::new(crate::config::IndexerConfig {
-            id: 2,
             name: "tz".into(),
-            definition: None,
             torznab: Some(tz),
-            native: None,
-            newznab: None,
-            base_url: "http://127.0.0.1:9/".into(),
-            settings: Vec::new(),
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
-            options: Default::default(),
-            source: Default::default(),
+            ..crate::config::IndexerConfig::test(2, "http://127.0.0.1:9/")
         });
         assert_eq!(
             ix.redact("GET /api?t=caps&apikey=k%2Fy%2B1 (k/y+1)"),
@@ -1650,19 +1606,10 @@ mod tests {
         let bare = dir.join("bare.yml");
         std::fs::write(&bare, def.replace("settings: []\n", "")).expect("write");
         let cfg = crate::config::IndexerConfig {
-            id: 3,
             name: "bare".into(),
             definition: Some(bare),
-            torznab: None,
-            native: None,
-            newznab: None,
-            base_url: "http://127.0.0.1:9/".into(),
             settings: set(&[("username", "bob.c"), ("password", "hunter22"), ("other", "x-other-1")]),
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
-            options: Default::default(),
-            source: Default::default(),
+            ..crate::config::IndexerConfig::test(3, "http://127.0.0.1:9/")
         };
         let ix = Indexer::new(cfg);
         ix.ready().await.expect("compiles");
@@ -1688,19 +1635,9 @@ mod tests {
         let state_with = |settings: &[(&str, &str)]| {
             let settings = settings.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
             state_of(Indexer::new(crate::config::IndexerConfig {
-                id: 1,
-                name: "x".into(),
                 definition: Some(path.clone()),
-                torznab: None,
-                native: None,
-                newznab: None,
-                base_url: base.clone(),
                 settings,
-                request_timeout_s: None,
-                tags: Vec::new(),
-                sync_profile: 1,
-                options: Default::default(),
-                source: Default::default(),
+                ..crate::config::IndexerConfig::test(1, base.clone())
             }))
         };
         let state = state_with(&[]);
@@ -1761,19 +1698,8 @@ mod tests {
             Some(std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml")));
         let indexer = |base: String| {
             Indexer::new(crate::config::IndexerConfig {
-                id: 1,
-                name: "x".into(),
                 definition: def.clone(),
-                torznab: None,
-                native: None,
-                newznab: None,
-                base_url: base,
-                settings: Vec::new(),
-                request_timeout_s: None,
-                tags: Vec::new(),
-                sync_profile: 1,
-                options: Default::default(),
-                source: Default::default(),
+                ..crate::config::IndexerConfig::test(1, base)
             })
         };
 
@@ -2053,19 +1979,9 @@ mod tests {
             std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchlogin.yml"));
         let settings = vec![("username".to_string(), "u".to_string()), ("password".to_string(), password.to_string())];
         crate::config::IndexerConfig {
-            id: 1,
-            name: "x".into(),
             definition: Some(definition),
-            torznab: None,
-            native: None,
-            newznab: None,
-            base_url: base,
             settings,
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
-            options: Default::default(),
-            source: Default::default(),
+            ..crate::config::IndexerConfig::test(1, base)
         }
     }
 
@@ -2301,19 +2217,10 @@ mod tests {
             ("pid".to_string(), " x ".to_string()),
         ];
         let cfg = crate::config::IndexerConfig {
-            id: 1,
             name: "az".into(),
-            definition: None,
-            torznab: None,
             native: Some("avistaz".into()),
-            newznab: None,
-            base_url: base,
             settings,
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
-            options: Default::default(),
-            source: Default::default(),
+            ..crate::config::IndexerConfig::test(1, base)
         };
         let limits = crate::transport::Limits {
             spacing: Duration::from_millis(20),
@@ -2415,19 +2322,9 @@ mod tests {
     async fn anilibria_asks_a_searchs_releases_together() {
         let (base, asked) = anilibria_site(20).await;
         let cfg = crate::config::IndexerConfig {
-            id: 1,
             name: "al".into(),
-            definition: None,
-            torznab: None,
             native: Some("anilibria".into()),
-            newznab: None,
-            base_url: base,
-            settings: Vec::new(),
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
-            options: Default::default(),
-            source: Default::default(),
+            ..crate::config::IndexerConfig::test(1, base)
         };
         let gap = Duration::from_millis(100);
         let limits =
@@ -2601,19 +2498,9 @@ mod tests {
     fn torznab_indexer(base: String) -> Arc<State> {
         let tz = crate::config::TorznabConfig { api_path: "/api".into(), ..Default::default() };
         let cfg = crate::config::IndexerConfig {
-            id: 1,
             name: "tz".into(),
-            definition: None,
             torznab: Some(tz),
-            native: None,
-            newznab: None,
-            base_url: base,
-            settings: Vec::new(),
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
-            options: Default::default(),
-            source: Default::default(),
+            ..crate::config::IndexerConfig::test(1, base)
         };
         let limits =
             crate::transport::Limits { spacing: Duration::from_millis(20), ..crate::transport::Limits::default() };
@@ -2980,19 +2867,9 @@ mod tests {
             ..Default::default()
         };
         let cfg = crate::config::IndexerConfig {
-            id: 1,
             name: "tz".into(),
-            definition: None,
             torznab: Some(tz),
-            native: None,
-            newznab: None,
-            base_url: base,
-            settings: Vec::new(),
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
-            options: Default::default(),
-            source: Default::default(),
+            ..crate::config::IndexerConfig::test(1, base)
         };
         let store = Store::open(&dir).expect("open");
         let stored = store.call(move |c| Ok(sync_file(c, &[cfg]).expect("sync").0)).await.expect("store");

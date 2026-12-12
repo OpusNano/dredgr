@@ -348,23 +348,16 @@ fn main() {
         .map(|i| {
             let id = i as u32 + 1;
             let cfg = IndexerConfig {
-                id,
                 name: format!("{}{i}", kind_of(i)),
                 definition: Some(root.join(format!("rig/defs/dredgrbench{}.yml", kind_of(i)))),
-                torznab: None,
-                native: None,
-                newznab: None,
-                base_url: if tls {
-                    format!("https://127.0.3.{}:{MOCK_TLS_PORT}/site/{}{i}/", i + 1, kind_of(i))
-                } else {
-                    format!("http://127.0.3.{}:{MOCK_PORT}/site/{}{i}/", i + 1, kind_of(i))
-                },
-                settings: Vec::new(),
-                request_timeout_s: None,
-                tags: Vec::new(),
-                sync_profile: 1,
-                options: Default::default(),
-                source: Default::default(),
+                ..IndexerConfig::test(
+                    id,
+                    if tls {
+                        format!("https://127.0.3.{}:{MOCK_TLS_PORT}/site/{}{i}/", i + 1, kind_of(i))
+                    } else {
+                        format!("http://127.0.3.{}:{MOCK_PORT}/site/{}{i}/", i + 1, kind_of(i))
+                    },
+                )
             };
             (id, Arc::new(Indexer::new(cfg)))
         })

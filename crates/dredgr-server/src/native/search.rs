@@ -1128,19 +1128,10 @@ mod tests {
             std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchjson.yml"));
         let options = crate::config::IndexerOptions { enable, ..Default::default() };
         IndexerConfig {
-            id,
             name: format!("ix{id}"),
             definition: Some(definition),
-            torznab: None,
-            native: None,
-            newznab: None,
-            base_url: base.into(),
-            settings: Vec::new(),
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
             options,
-            source: Default::default(),
+            ..IndexerConfig::test(id, base)
         }
     }
 

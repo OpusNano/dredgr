@@ -488,19 +488,10 @@ mod replay {
                 if preset.kind == Kind::Newznab { (None, Some(generic)) } else { (Some(generic), None) };
             assert_eq!(preset.base_url.matches('/').count(), 2, "{name}: a base URL without a path");
             let cfg = IndexerConfig {
-                id,
                 name: name.into(),
-                definition: None,
                 torznab,
-                native: None,
                 newznab,
-                base_url: format!("http://{addr}"),
-                settings: Vec::new(),
-                request_timeout_s: None,
-                tags: Vec::new(),
-                sync_profile: 1,
-                options: Default::default(),
-                source: Default::default(),
+                ..IndexerConfig::test(id, format!("http://{addr}"))
             };
             let limits = dredgr_server::transport::Limits {
                 spacing: std::time::Duration::from_millis(20),

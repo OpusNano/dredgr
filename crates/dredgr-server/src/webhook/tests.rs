@@ -30,19 +30,7 @@ fn prowlarr_events_replayed() {
     let checks = every_check();
     let check_of = |source: &str| checks.iter().copied().find(|c| super::source(*c) == source);
     // The receivers as the recorder sets them up: every event, and errors only.
-    let hook = |warnings: bool| Webhook {
-        id: 0,
-        name: String::new(),
-        url: String::new(),
-        put: false,
-        username: String::new(),
-        password: String::new(),
-        on_health_issue: true,
-        include_health_warnings: warnings,
-        on_health_restored: true,
-        on_grab: false,
-        tags: Vec::new(),
-    };
+    let hook = |warnings: bool| Webhook { include_health_warnings: warnings, ..Webhook::test() };
     let receivers = [("hookall", hook(true)), ("hookerr", hook(false))];
     let as_dredgr = |mut body: Value| {
         let o = body.as_object_mut().expect("a body");
@@ -142,14 +130,10 @@ fn levels_and_kinds_wanted() {
         id: 1,
         name: "w".into(),
         url: "http://h/".into(),
-        put: false,
-        username: String::new(),
-        password: String::new(),
         on_health_issue: issue,
         include_health_warnings: warnings,
         on_health_restored: restored,
-        on_grab: false,
-        tags: Vec::new(),
+        ..Webhook::test()
     };
     let e = |restored: bool, level: HealthLevel| Event {
         restored,
@@ -187,17 +171,11 @@ fn prowlarr_grabs_replayed() {
     let g: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("golden")).expect("json");
     let tag = g["tag"].as_u64().expect("tag") as u32;
     let hook = |on_grab: bool, tags: Vec<u32>| Webhook {
-        id: 0,
-        name: String::new(),
-        url: String::new(),
-        put: false,
-        username: String::new(),
-        password: String::new(),
         on_health_issue: false,
-        include_health_warnings: false,
         on_health_restored: false,
         on_grab,
         tags,
+        ..Webhook::test()
     };
     let receivers = [
         ("hgall", hook(true, vec![])),
