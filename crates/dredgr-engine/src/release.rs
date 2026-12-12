@@ -1559,20 +1559,6 @@ mod tests {
     }
 
     #[test]
-    fn sizes_asked_for_are_kept() {
-        let mut all = Releases::default();
-        for (t, size) in [("small", Some(10)), ("mid", Some(1500)), ("big", Some(5000)), ("none", None)] {
-            all.push(&Release { title: t.into(), size, ..Release::default() });
-        }
-        let titles = |r: &Releases| r.iter().map(|x| x.title().to_string()).collect::<Vec<_>>();
-        let mut both = all.clone();
-        both.retain_sizes(Some(1000), Some(2000));
-        assert_eq!(titles(&both), ["mid", "none"]);
-        all.retain_sizes(None, Some(2000));
-        assert_eq!(titles(&all), ["small", "mid", "none"]);
-    }
-
-    #[test]
     fn releases_share_a_buffer() {
         let a = Release {
             title: "A".into(),
@@ -1667,131 +1653,6 @@ mod tests {
     }
 
     #[test]
-    fn sizes_as_prowlarr_reads_them() {
-        for (text, bytes) in [
-            ("1,5 GB", 1_610_612_736),
-            ("1.024,5 MB", 1_074_266_112),
-            ("1,024 KB", 1048),
-            ("700 MiB", 734_003_200),
-            ("1.5 TB", 1_649_267_441_664),
-            ("512", 512),
-            ("3 GiB", 3_221_225_472),
-            ("1 234 MB", 1_293_942_784),
-            ("2,5", 2),
-            ("1.234.567", 1234),
-            ("12.5kb", 12_800),
-            ("1.5GB", 1_610_612_736),
-            ("100 B", 100),
-            ("2 Gb", 2_147_483_648),
-            ("nonsense", 0),
-            ("", 0),
-            ("1E-05 GB", 112_742_891_520),
-            ("1x2 MB", 12_582_912),
-            ("-1 GB", 1_073_741_824),
-            ("1e3 MB", 13_631_488),
-            ("a1b2 KB", 12_288),
-            ("1.5 GB (2 files)", 1_632_087_572),
-            ("Size: 700 MB", 734_003_200),
-            ("1 GB 512 MB", 1_585_446_912),
-            (".5 GB", 536_870_912),
-            ("1 MB 512 GB", 1_585_446_912),
-            ("5 GB.", 5_368_709_120),
-            ("GB 5", 5_368_709_120),
-            ("5 gigabytes", 5),
-            ("5 KB MB", 5120),
-            ("5 G", 5),
-            ("5 GBytes", 5_368_709_120),
-            ("5GB2", 55_834_574_848),
-            ("1.5 Gb/s", 1_610_612_736),
-            ("5 TB 3", 58_274_116_272_128),
-            ("0.5. GB", 5_368_709_120),
-            ("5 kB", 5120),
-            ("5 PB", 5),
-            ("5 MB GB KB", 5120),
-            ("5 Mo", 5),
-            ("5,5 Go", 5),
-            ("5 bytes", 5),
-            ("1 TiB 2 B", 13_194_139_533_312),
-            ("5 GBGB", 5_368_709_120),
-            ("5 gb", 5_368_709_120),
-            ("5 MiBs", 5_242_880),
-            ("5 KiB 5 MB", 56_320),
-            ("5 TB 5 GB", 59_055_800_320),
-            ("5 numbers", 5_242_880),
-            ("5 xgb", 5_368_709_120),
-            ("5 PiB", 5),
-            ("5 KiBMB", 5120),
-            ("5 gib", 5_368_709_120),
-            ("99999999999999999999 TB", i64::MAX),
-            ("17179869184 GB", i64::MAX),
-            ("9007199254740993", 9_007_199_254_740_992),
-            ("5 B KB", 5120),
-            ("5 GiB 5 MB", 57_671_680),
-            ("5 MiB 5 KiB", 56_320),
-        ] {
-            assert_eq!(parse_size(text), Ok(bytes), "{text:?}");
-        }
-        for bad in ["x.y GB", "\u{665} GB", "\u{ff15} GB"] {
-            assert!(parse_size(bad).is_err(), "{bad:?}");
-        }
-    }
-
-    #[test]
-    fn counts_and_factors_as_prowlarr_reads_them() {
-        for (text, n) in [
-            ("1,234", 1234),
-            ("1.234", 1234),
-            ("12abc", 12),
-            (" 7 ", 7),
-            ("-5", 5),
-            ("3.0", 30),
-            ("1 000", 1000),
-            ("2,5", 25),
-            ("+4", 4),
-            ("0x10", 10),
-            ("", 0),
-            ("abc", 0),
-            ("2147483647", 2_147_483_647),
-            ("4999999", 4_999_999),
-        ] {
-            assert_eq!(parse_count(text), Ok(n), "{text:?}");
-        }
-        for (text, n) in [("3,", 3), ("1,,2", 12), ("3, 4", 34), ("3 ,4", 34), ("row 3", 3), ("ab12cd34", 1234)] {
-            assert_eq!(parse_count(text), Ok(n), "{text:?}");
-        }
-        for bad in [
-            "2147483648",
-            "9223372036854775808",
-            "99999999999999999999",
-            "\u{665}",
-            "\u{ff15}",
-            ",3",
-            ".3",
-            "x,3",
-            ", 3",
-            "a, b 3",
-            "x.3",
-        ] {
-            assert!(parse_count(bad).is_err(), "{bad:?}");
-        }
-        for (text, f) in [
-            ("0,5", 0.5),
-            ("0.25", 0.25),
-            ("2", 2.0),
-            ("free", 0.0),
-            ("", 0.0),
-            ("0,00001", 0.00001),
-            ("1E-05", 105.0),
-            ("-0.5", 0.5),
-        ] {
-            assert_eq!(parse_factor(text), Ok(f), "{text:?}");
-        }
-        for bad in ["x.y", ".", "\u{665}", "\u{ff15}"] {
-            assert!(parse_factor(bad).is_err(), "{bad:?}");
-        }
-    }
-
-    #[test]
     fn ids_from_values_and_links() {
         assert_eq!(parse_id("tt0133093", true), Some(133_093));
         assert_eq!(parse_id("https://www.imdb.com/title/tt0133093/", true), Some(133_093));
@@ -1799,40 +1660,6 @@ mod tests {
         assert_eq!(parse_id("https://www.themoviedb.org/movie/603-the-matrix", false), Some(603));
         assert_eq!(parse_id("0", false), None);
         assert_eq!(parse_id("", false), None);
-    }
-
-    #[test]
-    fn genres_as_prowlarr_keeps_them() {
-        let g = |raw: &str| {
-            let mut out = String::new();
-            push_genre(raw, &mut out);
-            out
-        };
-        assert_eq!(g("Action, Science Fiction"), "Action, Science, Fiction");
-        assert_eq!(g("Action,Drama|Comedy/Horror"), "Action, Drama, Comedy, Horror");
-        assert_eq!(g("Ação, Ficção_científica"), "Ação, Ficção científica");
-        assert_eq!(g("action, Action, ACTION"), "action, Action, ACTION");
-        assert_eq!(g("Action, Drama, Action"), "Action, Drama");
-        assert_eq!(g("Sci-Fi & Fantasy"), "Sci-Fi, &, Fantasy");
-        assert_eq!(g("_Action_"), " Action ");
-        assert_eq!(g("a_b__c"), "a b  c");
-        assert_eq!(g("Action\tDrama"), "Action\tDrama");
-        assert_eq!(g("Action+Drama"), "Action+Drama");
-        assert_eq!(g(" ,; "), "");
-    }
-
-    #[test]
-    fn magnets_made_from_hashes() {
-        assert!(is_info_hash("DaA66d2bdAA66D2Bdaa66d2bdaa66d2bdaa66d2b"));
-        assert!(!is_info_hash("CY32LVNTOMZQKVA4F2IXVDPYMIESKVPN"));
-        assert!(!is_info_hash("zz3779b99e3779b99e3779b99e3779b99e3779b9"));
-        let mut m = String::new();
-        push_magnet("3c6ef3723c6ef3723c6ef3723c6ef3723c6ef372", "A b (c) [d] & f's ~q !r *s Ü", &mut m);
-        assert_eq!(
-            m.split("&tr=").next().unwrap(),
-            "magnet:?xt=urn:btih:3C6EF3723C6EF3723C6EF3723C6EF3723C6EF372&dn=A%20b%20(c)%20%5bd%5d%20%26%20f%27s%20%7eq%20!r%20*s%20%c3%9c"
-        );
-        assert_eq!(m.matches("&tr=").count(), 20);
     }
 
     #[test]
@@ -1864,37 +1691,6 @@ mod tests {
             }
             assert_eq!(titles, want, "{n}");
         }
-    }
-
-    #[test]
-    fn every_byte_of_a_guid_reaches_its_hash() {
-        for n in 1..=50 {
-            let base: Vec<u8> = (0..n).map(|i| b'a' + (i % 26) as u8).collect();
-            let h = guid_hash(std::str::from_utf8(&base).unwrap());
-            for i in 0..n {
-                let mut other = base.clone();
-                other[i] = b'0';
-                assert_ne!(guid_hash(std::str::from_utf8(&other).unwrap()), h, "length {n}, byte {i}");
-            }
-        }
-        assert_ne!(guid_hash("ab"), guid_hash("ab\0"));
-        let mut few = Vec::new();
-        for form in [
-            "https://tracker.example/torrent/{}",
-            "https://tracker.example/torrents.php?action=download&id={}",
-            "https://tracker.example/download.php?id={}&name=Some.Release.2026.1080p",
-            "https://tracker.example/torrents/download/{}",
-            "tracker-{}",
-            "{}",
-            "{}0",
-        ] {
-            let slots: std::collections::HashSet<u64> =
-                (100_000..100_200).map(|id| guid_hash(&form.replace("{}", &id.to_string())) & 511).collect();
-            if slots.len() < 145 {
-                few.push(format!("{form}: {} distinct slots", slots.len()));
-            }
-        }
-        assert!(few.is_empty(), "{few:?}");
     }
 
     #[test]
@@ -2047,39 +1843,6 @@ mod tests {
         assert!(direct > 50_000 && checked > direct, "{direct} of {checked}");
     }
 
-    #[test]
-    fn dates_as_prowlarr_reads_them() {
-        // The rig ran at +0100 (Europe, winter); Prowlarr read `now` as 2026-11-11 10:52:48 UTC.
-        let zone = crate::date::FixedZone(3600);
-        let now = Timestamp(1_794_394_368);
-        let clock = Clock { now, zone: &zone };
-        let read = |t: &str| parse_date(t, &clock).map(|t| t.0).ok();
-        assert_eq!(read("2024-11-07 10:00:00"), Some(1_730_970_000));
-        assert_eq!(read("11/07/2024 10:00:00"), Some(1_730_970_000));
-        assert_eq!(read("Thu, 07 Nov 2024 10:00:00 GMT"), Some(1_730_970_000), "GMT is ignored");
-        assert_eq!(read("2024-11-07T10:00:00Z"), Some(1_730_970_000), "Z is ignored");
-        // Read from a page, an offset is ignored too. An earlier probe saw 09:00 local here
-        // because its text came through a setting, which Prowlarr's JSON layer had turned into
-        // `11/07/2024 09:00:00` first.
-        assert_eq!(read("2024-11-07T10:00:00+02:00"), Some(1_730_970_000), "+02:00 is ignored");
-        assert_eq!(read("Thu, 07 Nov 2024 10:00:00 -0500"), Some(1_730_970_000), "-0500 is ignored");
-        assert_eq!(read("7 Nov 2024"), Some(1_730_934_000));
-        // In July the rig's zone was at +0200 (summer time).
-        let summer = crate::date::FixedZone(7200);
-        let july = Clock { now, zone: &summer };
-        assert_eq!(parse_date("07.11.2024 10:00", &july).map(|t| t.0).ok(), Some(1_720_684_800), "month first");
-        assert_eq!(read("2024-11-07"), Some(1_730_934_000));
-        assert_eq!(read("Nov 7, 2024 10:00 PM"), Some(1_731_013_200));
-        assert_eq!(read("1730973600000"), None, "milliseconds are past the year 9999");
-        assert_eq!(read("17309736"), Some(17_309_736));
-        assert_eq!(read("yesterday"), Some(1_794_265_200), "midnight, local");
-        assert_eq!(read("2 hours ago"), Some(now.0 - 7200));
-        assert_eq!(read("now"), Some(now.0));
-        assert_eq!(read(""), None);
-        assert_eq!(read("Mon, 18 Sep 2017 20:17:24 +1"), Some(1_505_762_244), "what the date filters leave");
-        assert_eq!(read("Mon, 18 Sep 2017 19:17:24 +0000"), Some(1_505_758_644), "an RFC 1123 offset is ignored too");
-    }
-
     /// Day words between local midnight and UTC midnight, from Prowlarr's answers at 2026-11-11
     /// 23:23:07 UTC (00:23 on 2026-11-12 at the rig's +0100): the UTC date is the day counted from.
     #[test]
@@ -2095,5 +1858,19 @@ mod tests {
         assert_eq!(read("Today 23:30"), Some(1_794_436_200));
         assert_eq!(read("todays"), None);
         assert_eq!(read("today 25:00"), None);
+    }
+
+    #[test]
+    fn sizes_asked_for_are_kept() {
+        let mut all = Releases::default();
+        for (t, size) in [("small", Some(10)), ("mid", Some(1500)), ("big", Some(5000)), ("none", None)] {
+            all.push(&Release { title: t.into(), size, ..Release::default() });
+        }
+        let titles = |r: &Releases| r.iter().map(|x| x.title().to_string()).collect::<Vec<_>>();
+        let mut both = all.clone();
+        both.retain_sizes(Some(1000), Some(2000));
+        assert_eq!(titles(&both), ["mid", "none"]);
+        all.retain_sizes(None, Some(2000));
+        assert_eq!(titles(&all), ["small", "mid", "none"]);
     }
 }

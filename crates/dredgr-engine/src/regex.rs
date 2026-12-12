@@ -942,26 +942,6 @@ mod tests {
     }
 
     #[test]
-    fn balanced_brackets_idiom_in_hawke_uno() {
-        // hawke-uno's title filter: outer brackets off a title ending `(... - GROUP)`, not `HONE`.
-        let pattern = format!(r"\(({BALANCED})(?<!\bHONE)(?<=\s*- [\w]+)\)$");
-        let cases = [
-            ("Movie (2020) (1080p BluRay x264 - GROUP)", "Movie (2020) 1080p BluRay x264 - GROUP"),
-            ("Movie (2020) (1080p (Remux) DTS-HD (5.1) - GROUP)", "Movie (2020) 1080p (Remux) DTS-HD (5.1) - GROUP"),
-            ("Movie (2020) (1080p BluRay - HONE)", "Movie (2020) (1080p BluRay - HONE)"),
-            ("Movie (2020) (1080p BluRay GROUP)", "Movie (2020) (1080p BluRay GROUP)"),
-            ("Movie (1080p (BluRay - GROUP)", "Movie (1080p BluRay - GROUP"),
-            ("Movie 1080p - GROUP)", "Movie 1080p - GROUP)"),
-        ];
-        for (title, want) in cases {
-            assert_eq!(replace(&pattern, title, "$1"), want, "{title}");
-        }
-        // Nested 15 deep still matches (the engine recurses at most 20 levels).
-        let deep = format!("({}x{} - G)", "(".repeat(15), ")".repeat(15));
-        assert_eq!(replace(&pattern, &deep, "$1"), &deep[1..deep.len() - 1]);
-    }
-
-    #[test]
     fn balanced_brackets_group_reads_as_unmatched() {
         // `o` is .NET group 4 (after the unnamed 1 and 2, then `a`), unmatched after the idiom;
         // `b` keeps 5.

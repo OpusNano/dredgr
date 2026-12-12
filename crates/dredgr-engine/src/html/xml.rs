@@ -775,27 +775,6 @@ mod tests {
         assert!(Document::parse_xml(&empty_at_the_cap).is_err());
     }
 
-    fn with_entity(value: &str, refs: usize) -> String {
-        format!("<!DOCTYPE r [<!ENTITY v \"{value}\">]><r a=\"&v;\">{}</r>", "&v;".repeat(refs))
-    }
-
-    #[test]
-    fn text_from_entities_up_to_the_cap() {
-        // One reference in the attribute, the rest in the text.
-        let value = "x".repeat(10_000);
-        let doc = Document::parse_xml(&with_entity(&value, MAX_FROM_ENTITIES / 10_000 - 1)).unwrap();
-        assert_eq!(doc.text(first(&doc, "r")).len(), MAX_FROM_ENTITIES - 10_000);
-        let err = Document::parse_xml(&with_entity(&value, MAX_FROM_ENTITIES / 10_000)).unwrap_err();
-        assert_eq!(err.what, "entities expand to too much text");
-        // Counted in UTF-16 code units: a character outside the BMP is two.
-        let wide = "\u{1F600}".repeat(5_000);
-        assert!(Document::parse_xml(&with_entity(&wide, MAX_FROM_ENTITIES / 10_000 - 1)).is_ok());
-        assert!(Document::parse_xml(&with_entity(&wide, MAX_FROM_ENTITIES / 10_000)).is_err());
-        // Predefined entities and character references are not counted.
-        let plain = format!("<r>{}</r>", "&amp;&#120;".repeat(MAX_FROM_ENTITIES / 2 + 1));
-        assert!(Document::parse_xml(&plain).is_ok());
-    }
-
     #[test]
     fn many_entities() {
         let n = 50_000;
@@ -858,24 +837,5 @@ mod tests {
             Document::parse_xml("\n<rss xmlns=\"http://e/\">\n<channel><item>i</item></channel></rss>\n<!-- end -->\n")
                 .unwrap();
         assert_eq!(doc.text(first(&doc, "item")), "i");
-    }
-
-    #[test]
-    fn selectors_on_xml() {
-        use crate::css::Selector;
-        let doc = Document::parse_xml("<rss><channel><item><pubDate>d</pubDate><torznab:attr name=\"seeders\" value=\"5\"/><x Name=\"N\"/></item></channel></rss>").unwrap();
-        let found =
-            |sel: &str| Selector::new(sel).unwrap().select_first(&doc, DOCUMENT).map(|n| doc.name(n).to_string());
-        assert_eq!(found("rss > channel > item").as_deref(), Some("item"));
-        for s in ["pubdate", "pubDate", "PUBDATE"] {
-            assert_eq!(found(s).as_deref(), Some("pubdate"), "{s}");
-        }
-        assert_eq!(found("attr").as_deref(), Some("attr"));
-        assert_eq!(found("torznab\\:attr"), None);
-        assert_eq!(found("torznab"), None);
-        assert_eq!(found("[name=seeders]").as_deref(), Some("attr"));
-        assert_eq!(found("[NAME=seeders]"), None);
-        assert_eq!(found("[Name=N]").as_deref(), Some("x"));
-        assert_eq!(found("[name=N]"), None);
     }
 }

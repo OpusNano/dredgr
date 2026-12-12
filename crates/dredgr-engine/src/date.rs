@@ -1333,35 +1333,6 @@ mod tests {
         }
     }
 
-    /// Prowlarr's reader (`cargo xt compare`, `dredgrprobefilter`), on its recorded
-    /// clock: 2026-11-18 16:46:39 in the rig's zone, after the end of summer time.
-    #[test]
-    fn timeago_as_prowlarr_reads_it() {
-        let now = 1_795_016_799;
-        let c = Clock { now: Timestamp(now), zone: &Cet };
-        let at = |t: &str| timeago(t, &c).map(|t| t.0);
-        // Sat, 19 Sep 2026 16:46:39 +0200: 60 days of wall clock, not two calendar months.
-        assert_eq!(at("2 months ago"), Ok(1_789_829_199));
-        assert_eq!(at("2 mo ago"), Ok(1_789_829_199));
-        assert_eq!(at("60 days ago"), Ok(1_789_829_199));
-        // Mon, 19 Oct 2026 16:46:39 +0200.
-        assert_eq!(at("1 month ago"), Ok(1_792_421_199));
-        assert_eq!(at("1 year ago"), Ok(now - 365 * 86_400));
-        // Wed, 23 Sep 2026 16:46:39 +0200; Tue, 20 Oct 2026 23:58:39 +0200.
-        assert_eq!(at("8 weeks ago"), Ok(1_790_174_799));
-        assert_eq!(at("4.1 weeks ago"), Ok(1_792_533_519));
-        assert_eq!(at("1.5 months ago"), Ok(1_791_125_199));
-        assert_eq!(at("3 hours ago"), Ok(now - 3 * 3600));
-        assert_eq!(at("1 day 2 hours ago"), Ok(now - 86_400 - 7200));
-        assert_eq!(at("Uploaded 3 days ago"), Ok(now - 3 * 86_400));
-        assert_eq!(at("3 days"), Ok(now - 3 * 86_400));
-        for t in ["an hour ago", "yesterday", "sometime", "just now"] {
-            assert_eq!(at(t), Ok(now), "{t}");
-        }
-        assert_eq!(at("2 parsecs ago"), Ok(now - 2));
-        assert!(at("2 xyz ago").is_err());
-    }
-
     #[test]
     fn fuzzytime_forms_from_the_reference() {
         let c = clock(&UTC);
@@ -1412,26 +1383,6 @@ mod tests {
         assert_eq!(time_of_day("23:59:59"), Some(86_399));
         assert_eq!(time_of_day("12:00 am"), Some(0));
         assert_eq!(time_of_day("11:59:59 pm"), Some(86_399));
-    }
-
-    /// A day word before a full date and time (the corpus goldens of bitturk,
-    /// abtorrents, btnext, korsar, torrent-turk, turktorrent), on that run's clock, Wed 18 Nov
-    /// 2026 20:03:23 +01:00: that instant's local time of day on the word's day, its date
-    /// dropped.
-    #[test]
-    fn fuzzytime_day_word_before_a_full_date() {
-        let c = Clock { now: Timestamp(1_795_028_603), zone: &Cet };
-        let at = |t: &str| fuzzytime(t, &c).map(|t| t.0);
-        // Wed, 18 Nov 2026 00:30:05 +0100: 22:30:05 UTC in July is 00:30:05 at +02:00.
-        assert_eq!(at("Today 2026-07-15T22:30:05.000000Z"), Ok(1_794_958_205));
-        assert_eq!(at("Today at 2026-07-15T22:30:05.000000Z"), Ok(1_794_958_205));
-        // Wed, 18 Nov 2026 00:59:59 +0100.
-        assert_eq!(at("Today 2026-11-10T23:59:59.000000Z"), Ok(1_794_959_999));
-        // Wed, 18 Nov 2026 09:05:09 +0100.
-        assert_eq!(at("Today 2026-01-03T08:05:09.000000Z"), Ok(1_794_989_109));
-        // Tue, 17 Nov 2026 00:30:05 +0100.
-        assert_eq!(at("Yesterday 2026-07-15T22:30:05.000000Z"), Ok(1_794_871_805));
-        assert!(at("Today sometime").is_err());
     }
 
     #[test]

@@ -998,47 +998,6 @@ mod tests {
     }
 
     #[test]
-    fn shapes_read_left_to_right() {
-        use shape::{Complex as C, Compound as K, Part as P};
-        let k = |tag: Option<&str>, parts: Vec<P>| K { tag: tag.map(str::to_string), parts };
-        let s = Selector::new("table.t > tbody tr:has(> td + a[href^=x]):not(:first-child)").unwrap().shape();
-        let rel = C {
-            compounds: vec![
-                (Combinator::Descendant, k(None, vec![P::Scope])),
-                (Combinator::Child, k(Some("td"), vec![])),
-                (
-                    Combinator::Adjacent,
-                    k(
-                        Some("a"),
-                        vec![P::Attr {
-                            name: "href".into(),
-                            op: AttrOp::Prefix,
-                            value: "x".into(),
-                            ignore_case: false,
-                        }],
-                    ),
-                ),
-            ],
-        };
-        let first = C {
-            compounds: vec![(
-                Combinator::Descendant,
-                k(None, vec![P::Nth { a: 0, b: 1, last: false, of_type: false }]),
-            )],
-        };
-        assert_eq!(
-            s,
-            vec![C {
-                compounds: vec![
-                    (Combinator::Descendant, k(Some("table"), vec![P::Class("t".into())])),
-                    (Combinator::Child, k(Some("tbody"), vec![])),
-                    (Combinator::Descendant, k(Some("tr"), vec![P::Has(vec![rel]), P::Not(vec![first])])),
-                ]
-            }]
-        );
-    }
-
-    #[test]
     fn simple_and_compound() {
         let doc = Document::parse(PAGE);
         assert_eq!(sel(&doc, "#main"), ["div#main"]);

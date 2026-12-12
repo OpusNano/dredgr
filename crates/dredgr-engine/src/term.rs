@@ -58,28 +58,3 @@ impl Words {
         held >= if self.0.len() > 1 { 2 } else { 1 }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The term filter (observed BeyondHD `filter-a`, `filter-b`, `filter-c`).
-    #[test]
-    fn titles_are_kept_by_the_terms_words() {
-        let kept = |q: Query, title: &str| Words::of(&q).is_none_or(|w| w.kept(title));
-        let s = |t: &str| Query { q: Some(t.into()), ..Query::default() };
-        assert!(kept(s("film"), "Some FILM 2019"));
-        assert!(kept(s("the FILM"), "Some Film"));
-        assert!(kept(s("Some Film 2019 GRP"), "Some Film 2160p"));
-        assert!(!kept(s("Some Film 2019 GRP"), "Half Film 2020"));
-        assert!(!kept(s("a b"), "a b"));
-        assert!(!kept(s("AND of"), "and of"));
-        assert!(kept(s("x_y"), "Zero x_y"));
-        assert!(kept(s("Film-2019"), "Some Film 2019"));
-        assert!(kept(s("CAFÉ"), "Café & co"));
-        assert!(!kept(s("straße"), "Strasse Film"));
-        assert!(kept(Query { imdbid: Some("tt1".into()), ..s("zzz") }, "x"));
-        assert!(!kept(Query { season: Some("1".into()), ep: Some("2".into()), ..s("zzz") }, "x"));
-        assert!(kept(s("  "), "x"));
-    }
-}

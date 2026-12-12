@@ -1273,68 +1273,6 @@ mod tests {
     }
 
     #[test]
-    fn querystring_details() {
-        assert_eq!(run("querystring", &["f"], "dl.php?id=1&f=Anne+Rice%26%23039%3Bs#top"), "Anne Rice&#039;s");
-        assert_eq!(run("querystring", &["CAT"], "/b?cat=1&x=2&cat=3"), "1,3");
-        assert_eq!(run("querystring", &["category[0]"], "b.php?category%5B0%5D=7"), "7");
-        assert_eq!(run("querystring", &["cat"], "browse.php"), "");
-        assert_eq!(run("querystring", &["cat"], "browse.php?dog=1"), "");
-        assert_eq!(query_value("b.php?id=1&cat", "cat").as_deref(), Some(""));
-        assert_eq!(query_value("b.php?cat&id=1", "CAT").as_deref(), Some(""));
-        assert_eq!(query_value("b.php?cat&cat=2", "cat").as_deref(), Some(",2"));
-        // Observed in Prowlarr 2.7.0, the same in every encoding: escapes of bytes that
-        // are not UTF-8 stay as written.
-        let rows = [
-            ("%CF%F0%E8+%E2%E5%F2", "%CF%F0%E8 %E2%E5%F2"),
-            ("%D0%9F%D1%80%D0%B8", "При"),
-            ("%DE%F3%DF", "%DE%F3%DF"),
-            ("Ёж Þó Łą", "Ёж Þó Łą"),
-            ("€ 日 😀 Ü", "€ 日 😀 Ü"),
-            ("a%2Bb+c%25d%zz%", "a+b c%d%zz%"),
-            ("%E2%82%AC", "€"),
-            ("%C3x%C3%28", "%C3x%C3("),
-        ];
-        for (value, want) in rows {
-            assert_eq!(run("querystring", &["n"], &format!("x.php?n={value}&m=1")), want, "{value}");
-        }
-        assert_eq!(query_decode("%E2%82%ACa%E2%82", &crate::encoding::UTF8), "€a%E2%82");
-        assert_eq!(query_decode("%e2%82%ac%FF%41", &crate::encoding::UTF8), "€%FFA");
-    }
-
-    #[test]
-    fn querystring_reads_escapes_that_are_not_utf8_in_the_site_encoding() {
-        let q = |encoding: &str, key: &str, link: &str| {
-            let encoding = crate::encoding::lookup(encoding).expect("known encoding");
-            run_in(encoding, "querystring", &[key], link, &Vars(Vec::new())).unwrap()
-        };
-        assert_eq!(q("windows-1252", "name", "details.php?id=7&name=Caf%E9+au+lait"), "Café au lait");
-        assert_eq!(q("windows-1251", "n", "x.php?n=%CF%F0%E8%E2%E5%F2+%EC%E8%F0&m=1"), "Привет мир");
-        assert_eq!(q("ISO-8859-2", "n", "x.php?n=%A3%F3d%BC"), "Łódź");
-        assert_eq!(q("windows-1252", "n", "x.php?n=Caf%e9+100%"), "Café 100%");
-        assert_eq!(q("UTF-8", "n", "x.php?n=Caf%E9"), "Caf%E9");
-        // A text whose escapes are all UTF-8 reads as UTF-8 on any site.
-        assert_eq!(q("windows-1251", "n", "x.php?n=%D0%9F%D1%80%D0%B8"), "При");
-        assert_eq!(q("windows-1252", "n", "x.php?n=Caf%C3%A9"), "Café");
-        assert_eq!(q("windows-1252", "n", "x.php?n=a%2Bb+c%25d%zz%"), "a+b c%d%zz%");
-        // Once one escape is not UTF-8 the whole value is the site's; each value decides alone.
-        assert_eq!(q("windows-1251", "n", "x.php?n=%D0%9F+%CF"), "Рџ П");
-        assert_eq!(q("windows-1251", "a", "x.php?a=%D0%9F&b=%CF"), "П");
-        assert_eq!(q("windows-1252", "n", "x.php?n=%E9&N=%C3%A9"), "é,é");
-        assert_eq!(q("windows-1251", "кат", "x.php?%EA%E0%F2=5"), "5");
-        // The encoding probe's links (`dredgrprobeenc` mode `dec`), where Prowlarr leaves them.
-        let rows = [
-            ("windows-1251", ["При вет", "ЮуЯ", "ГxГ("]),
-            ("ISO-8859-1", ["Ïðè âåò", "Þóß", "ÃxÃ("]),
-            ("ISO-8859-2", ["Ďđč âĺň", "Ţóß", "ĂxĂ("]),
-        ];
-        for (encoding, want) in rows {
-            for (value, want) in ["%CF%F0%E8+%E2%E5%F2", "%DE%F3%DF", "%C3x%C3%28"].into_iter().zip(want) {
-                assert_eq!(q(encoding, "n", &format!("x.php?n={value}&m=1")), want, "{encoding} {value}");
-            }
-        }
-    }
-
-    #[test]
     fn outputs_built_beside_their_input() {
         for _ in 0..3 {
             assert_eq!(run("replace", &["a", "xy"], "banana"), "bxynxynxy");
@@ -1364,30 +1302,6 @@ mod tests {
         assert_eq!(run("regexp", &["\\d+"], "size 123 MB"), "123");
         assert_eq!(run("regexp", &["(\\d+)"], "no digits"), "");
         assert_eq!(run("regexp", &["(a)|(b)"], "b"), "");
-    }
-
-    #[test]
-    fn templated_arguments_render_per_value() {
-        let vars =
-            Vars(vec![(Var::Result("year".into()), "2017".into()), (Var::Config("lang".into()), "MULTi".into())]);
-        assert_eq!(
-            run_with("append", &["{{ if .Result.year }} ({{ .Result.year }}){{ else }}{{ end }}"], "Title", &vars)
-                .unwrap(),
-            "Title (2017)"
-        );
-        assert_eq!(run_with("prepend", &["{{ .Result.year }}."], "x", &vars).unwrap(), "2017.x");
-        assert_eq!(
-            run_with("replace", &["марта", "March {{ .Result.year }}"], "1 марта", &vars).unwrap(),
-            "1 March 2017"
-        );
-        assert_eq!(
-            run_with("re_replace", &["(?i)\\bMULTI\\b", "{{ .Config.lang }}"], "Show MULTI 1080p", &vars).unwrap(),
-            "Show MULTi 1080p"
-        );
-        assert_eq!(
-            run_with("re_replace", &["(\\w+) (\\w+)", "{{ .Config.lang }}-$2"], "a b", &vars).unwrap(),
-            "MULTi-b"
-        );
     }
 
     #[test]

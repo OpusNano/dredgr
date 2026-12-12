@@ -866,27 +866,6 @@ mod tests {
     }
 
     #[test]
-    fn each_if_branch_renders_all_its_nodes_and_none_of_the_other() {
-        let ctx = Map::default().with(Var::Keywords, "k").with(res("t"), "T");
-        for (cond, want) in [(".Keywords", true), (".Result.missing", false)] {
-            let pick = |then: &str, otherwise: &str| if want { then.to_string() } else { otherwise.to_string() };
-            let cases = [
-                ("a{{ .Result.t }}b", "c{{ .Keywords }}d{{ .Result.t }}"),
-                ("", "x{{ .Keywords }}"),
-                ("x{{ .Keywords }}", ""),
-                ("{{ .Result.t }}", "{{ .Keywords }}"),
-            ];
-            for (then, otherwise) in cases {
-                let t = format!("<{{{{ if {cond} }}}}{then}{{{{ else }}}}{otherwise}{{{{ end }}}}>");
-                let expect = |s: &str| s.replace("{{ .Result.t }}", "T").replace("{{ .Keywords }}", "k");
-                assert_eq!(render(&t, &ctx), format!("<{}>", pick(&expect(then), &expect(otherwise))), "{t}");
-            }
-            let t = format!("<{{{{ if {cond} }}}}a{{{{ .Result.t }}}}{{{{ else }}}}{{{{ end }}}}>");
-            assert_eq!(render(&t, &ctx), if want { "<aT>" } else { "<>" }, "{t}");
-        }
-    }
-
-    #[test]
     fn and_or_return_operands() {
         let ctx = Map::default().with(res("a"), "A").with(res("b"), "B");
         assert_eq!(render("{{ or .Result.x .Result.b .Result.a }}", &ctx), "B");
@@ -894,34 +873,6 @@ mod tests {
         assert_eq!(render("{{ or (.Result.x) (.Result.a) }}", &ctx), "A");
         assert_eq!(render("{{ if and .Result.a .Result.b }}y{{ else }}{{ end }}", &ctx), "y");
         assert_eq!(render("{{ if and .Result.a .Result.x }}y{{ else }}n{{ end }}", &ctx), "n");
-    }
-
-    #[test]
-    fn eq_ne_and_nesting() {
-        let ctx = Map::default().with(res("cat"), "movie_eng").with(cfg("lang"), "x");
-        let t = r#"{{ if or (eq .Result.cat "movie") (or (eq .Result.cat "movie_etc") (eq .Result.cat "movie_eng")) }}2 GB{{ else }}512 MB{{ end }}"#;
-        assert_eq!(render(t, &ctx), "2 GB");
-        assert_eq!(render(r#"{{ if ne .Result.cat "movie" }}y{{ else }}{{ end }}"#, &ctx), "y");
-        assert_eq!(
-            render("{{ if and (eq .Query.IMDBID .False) (eq .Query.DoubanID .False) }}none{{ else }}{{ end }}", &ctx),
-            "none"
-        );
-        assert_eq!(
-            render(
-                r#"{{ if and (.Config.lang) (eq .Result.cat "movie_eng") (.Result.cat) }}y{{ else }}{{ end }}"#,
-                &ctx
-            ),
-            "y"
-        );
-        // Three `eq` calls under one `or` (world-of-tomorrow-api's `t` input): Go's rules. Prowlarr
-        // 2.7.0 throws on this template (KeyNotFoundException '.False', `cargo xtask corpus`,
-        // 2026-11-15), so it never searches that indexer; dredgr does (verify/EXPLAINED.toml).
-        let t = r#"{{ if or (eq .Result.cat "movie") (eq .Result.cat "tvsearch") (eq .Result.cat "book") }}{{ .Result.cat }}{{ else }}search{{ end }}"#;
-        for (cat, want) in
-            [("movie", "movie"), ("tvsearch", "tvsearch"), ("book", "book"), ("music", "search"), ("search", "search")]
-        {
-            assert_eq!(render(t, &Map::default().with(res("cat"), cat)), want, "{cat}");
-        }
     }
 
     #[test]

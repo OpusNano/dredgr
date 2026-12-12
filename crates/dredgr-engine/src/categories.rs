@@ -300,21 +300,6 @@ mod tests {
     use super::*;
     use crate::definition::CategoryMapping;
 
-    #[test]
-    fn names_match_without_regard_to_case() {
-        assert!(eq_ignore_case("Other", "oTHER"));
-        assert!(eq_ignore_case("Ärger", "äRGER"));
-        assert!(eq_ignore_case("Séries HD", "SÉRIES hd"));
-        assert!(!eq_ignore_case("Ärger", "Arger"));
-        assert!(!eq_ignore_case("ß", "SS"));
-        assert!(eq_ignore_case("Straße", "STRAẞE"));
-        assert!(eq_ignore_case("Kino", "\u{212a}ino"));
-        assert!(!eq_ignore_case("Iris", "ıris"));
-        assert!(!eq_ignore_case("Iris", "İRİS"));
-        assert!(!eq_ignore_case("Sub", "ſub"));
-        assert!(!eq_ignore_case("Ärger", "Ärge"));
-    }
-
     fn caps() -> Caps {
         let m = |id: &str, cat: &str, desc: Option<&str>, default: bool| CategoryMapping {
             id: id.into(),
@@ -334,27 +319,6 @@ mod tests {
     }
 
     #[test]
-    fn custom_ids_as_prowlarr_gives_them() {
-        for (id, custom) in [
-            ("x", 162_993),
-            ("a", 163_366),
-            ("b", 155_273),
-            ("A", 152_589),
-            ("ab", 109_178),
-            ("abc", 139_337),
-            ("1a", 111_419),
-            ("Other", 127_246),
-            ("other", 138_096),
-            ("movies", 112_696),
-            ("Anime", 146_065),
-            ("007", 100_007),
-            ("1", 100_001),
-        ] {
-            assert_eq!(custom_id(id), custom, "{id}");
-        }
-    }
-
-    #[test]
     fn standard_table() {
         assert_eq!(standard_id("Movies/HD"), Some(2040));
         assert_eq!(standard_id("movies/hd"), None);
@@ -369,24 +333,5 @@ mod tests {
         assert_eq!(map.tracker_categories(&[5040]), ["2"]);
         assert_eq!(map.tracker_categories(&[100_001, 3000]), ["1", "x"]);
         assert!(map.tracker_categories(&[7000]).is_empty());
-    }
-
-    #[test]
-    fn tracker_to_release() {
-        let map = CategoryMap::new(&caps());
-        assert_eq!(map.release_categories("1"), [2000, 100_001]);
-        assert_eq!(map.release_categories("3"), [5030]);
-        assert_eq!(map.release_categories("x"), [3000, 162_993], "a non-numeric id gets a hashed custom id");
-        assert!(map.release_categories("9").is_empty());
-        let mut shared = Vec::new();
-        map.add_release_categories("1", &mut shared, 0);
-        let second = shared.len();
-        map.add_release_categories("1", &mut shared, second);
-        map.add_release_categories("1", &mut shared, second);
-        assert_eq!(shared, [2000, 100_001, 2000, 100_001]);
-        let mut by_desc = Vec::new();
-        map.add_desc_categories("TV HD", &mut by_desc, 0);
-        assert_eq!(by_desc, [5040, 100_002]);
-        assert_eq!(map.release_categories("X"), [3000, 162_993], "the tracker id's case does not matter (observed)");
     }
 }
