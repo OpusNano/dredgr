@@ -142,7 +142,18 @@ pub fn dir(data_dir: &Path) -> PathBuf {
 /// Whether a line at `level` is written.
 #[inline]
 pub fn enabled(level: Level) -> bool {
-    level as u8 <= LEVEL.load(Ordering::Relaxed)
+    level as u8 <= LEVEL.load(Ordering::Relaxed) || capturing()
+}
+
+#[cfg(test)]
+fn capturing() -> bool {
+    CAPTURES_LIVE.load(Ordering::Relaxed) > 0
+}
+
+#[cfg(not(test))]
+#[inline(always)]
+fn capturing() -> bool {
+    false
 }
 
 pub fn level() -> Level {
@@ -219,8 +230,12 @@ type CaptureSink = Arc<Mutex<Vec<String>>>;
 #[cfg(test)]
 static CAPTURES: Mutex<Vec<CaptureSink>> = Mutex::new(Vec::new());
 
-/// Every line written while it lives, as written (other tests' lines included: tests run at
-/// once in one process).
+#[cfg(test)]
+static CAPTURES_LIVE: AtomicUsize = AtomicUsize::new(0);
+
+/// Every line written while it lives, as written, at every level whatever the level setting
+/// (other tests' lines included: tests run at once in one process, and any of them may change
+/// the setting).
 #[cfg(test)]
 pub struct Capture(CaptureSink);
 
@@ -229,6 +244,7 @@ impl Capture {
     pub fn start() -> Capture {
         let sink = Arc::default();
         CAPTURES.lock().unwrap_or_else(|e| e.into_inner()).push(Arc::clone(&sink));
+        CAPTURES_LIVE.fetch_add(1, Ordering::Relaxed);
         Capture(sink)
     }
 
@@ -241,6 +257,7 @@ impl Capture {
 impl Drop for Capture {
     fn drop(&mut self) {
         CAPTURES.lock().unwrap_or_else(|e| e.into_inner()).retain(|s| !Arc::ptr_eq(s, &self.0));
+        CAPTURES_LIVE.fetch_sub(1, Ordering::Relaxed);
     }
 }
 

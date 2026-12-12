@@ -7377,7 +7377,6 @@ mod tests {
         .await;
         let s = &fx.state;
         crate::log::hide::keep("api key", [DREDGR_KEY]);
-        crate::log::set_level(crate::log::Level::Debug);
         let capture = crate::log::Capture::start();
 
         let refuse = Arc::new(AtomicBool::new(true));
