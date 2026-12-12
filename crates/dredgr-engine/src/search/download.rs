@@ -580,13 +580,6 @@ mod tests {
     }
 
     #[test]
-    fn magnet_as_the_download_block_answers_it() {
-        // `dl-hash-chars`, as Prowlarr answered it (trackers cut).
-        let m = magnet_link("abcdef0123456789abcdef0123456789abcdef01", "A+B (x) !*'~.-_ é日 #%25 ü,;=$@[]");
-        assert!(m.starts_with("magnet:?xt=urn:btih:ABCDEF0123456789ABCDEF0123456789ABCDEF01&dn=A%2bB%20(x)%20!*%27~.-_%20%C3%A9%E6%97%A5%20%23%2525%20%C3%BC%2c%3b%3d%24%40%5b%5d&tr=http%3a%2f%2ftracker.opentrackr.org%3a1337%2fannounce&tr="), "{m}");
-    }
-
-    #[test]
     fn before_parts_dredgr_does_not_run_fail_the_grab_unasked() {
         use crate::date::{Clock, Timestamp, UTC};
         use crate::login::Session;

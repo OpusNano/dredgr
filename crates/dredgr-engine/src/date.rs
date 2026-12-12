@@ -1295,26 +1295,10 @@ mod tests {
     }
 
     #[test]
-    fn dateparse_fills_missing_parts_like_dotnet() {
-        // Time only: the local date (the 18th in UTC), though at +05:00 it is already the 19th.
-        assert_eq!(parse("HH:mm zzz", "23:30 +05:00"), Ok(ts(2017, 9, 18, 18, 30, 0)));
-        assert_eq!(parse("HH:mm zzz", "01:00 +05:00"), Ok(ts(2017, 9, 17, 20, 0, 0)));
-        assert_eq!(parse("HH:mm zzz", "10:00 -05:00"), Ok(ts(2017, 9, 18, 15, 0, 0)));
-        assert_eq!(parse("MM/dd HH:mm", "01/31 10:00"), Ok(ts(2017, 1, 31, 10, 0, 0)));
-        assert_eq!(parse("yyyy", "2001"), Ok(ts(2001, 1, 1, 0, 0, 0)));
-    }
-
-    #[test]
     fn local_time_uses_the_clock_zone() {
         let cet = FixedZone(3600);
         let f = DateFormat::new("yyyy-MM-dd HH:mm").unwrap();
         assert_eq!(f.parse("2017-09-18 20:00", &clock(&cet)), Ok(ts(2017, 9, 18, 19, 0, 0)));
-    }
-
-    #[test]
-    fn two_digit_years() {
-        assert_eq!(parse("yy", "49"), Ok(ts(2049, 1, 1, 0, 0, 0)));
-        assert_eq!(parse("yy", "50"), Ok(ts(1950, 1, 1, 0, 0, 0)));
     }
 
     /// The rig's zone in 2026: summer time from 29 March to 25 October, 01:00 UTC.

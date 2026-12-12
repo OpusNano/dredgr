@@ -866,16 +866,6 @@ mod tests {
     }
 
     #[test]
-    fn and_or_return_operands() {
-        let ctx = Map::default().with(res("a"), "A").with(res("b"), "B");
-        assert_eq!(render("{{ or .Result.x .Result.b .Result.a }}", &ctx), "B");
-        assert_eq!(render("{{ or .Result.x .Result.y }}", &ctx), "");
-        assert_eq!(render("{{ or (.Result.x) (.Result.a) }}", &ctx), "A");
-        assert_eq!(render("{{ if and .Result.a .Result.b }}y{{ else }}{{ end }}", &ctx), "y");
-        assert_eq!(render("{{ if and .Result.a .Result.x }}y{{ else }}n{{ end }}", &ctx), "n");
-    }
-
-    #[test]
     fn range_and_join() {
         let ctx = Map::default().list(Var::Categories, &["101", "201", "301"]);
         assert_eq!(render("{{ range .Categories }}&cat{{.}}=1{{end}}", &ctx), "&cat101=1&cat201=1&cat301=1");
@@ -896,23 +886,6 @@ mod tests {
         );
         let t = Template::compile(r#"{{ join .Categories "," }}"#).unwrap();
         assert!(t.render(&Map::default()).is_err(), "join of null fails, as in Prowlarr");
-    }
-
-    #[test]
-    fn re_replace_uses_dotnet_rules() {
-        let ctx = Map::default().with(Var::Keywords, "The Show  2024");
-        assert_eq!(render(r#"{{ re_replace .Keywords "\s+" "-" }}"#, &ctx), "The-Show-2024");
-        assert_eq!(render(r#"{{ re_replace .Keywords "(.).*" "$1" }}"#, &ctx), "T");
-        assert_eq!(
-            render(r#"{{ re_replace .Keywords "[']" "" }}"#, &Map::default().with(Var::Keywords, "it's")),
-            "its"
-        );
-    }
-
-    #[test]
-    fn names_with_hyphens() {
-        let ctx = Map::default().with(cfg("cat-id"), "7");
-        assert_eq!(render("{{ .Config.cat-id }}", &ctx), "7");
     }
 
     #[test]

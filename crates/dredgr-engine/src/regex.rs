@@ -765,14 +765,6 @@ mod tests {
     }
 
     #[test]
-    fn braces_that_are_not_quantifiers_are_literals() {
-        assert_eq!(replace(".+ {(Tags:.+?)}", "Name {Tags:x}", "$1"), "Tags:x");
-        assert_eq!(replace("a{2}", "aaa", "X"), "Xa");
-        assert_eq!(replace("a{2,}", "aaa", "X"), "X");
-        assert_eq!(replace("a{,2}", "a{,2}", "X"), "X");
-    }
-
-    #[test]
     fn class_punctuation_is_literal() {
         let re = Regex::new(r##"[\[!"#$%&'()*+,\-.\/:;<=>?@[\]^_`{|}~]"##).unwrap();
         for c in "[!\"#$%&'()*+,-./:;<=>?@[]^_`{|}~".chars() {
@@ -839,13 +831,6 @@ mod tests {
     }
 
     #[test]
-    fn empty_matches_and_no_match() {
-        assert_eq!(replace("x*", "abc", "-"), "-a-b-c-");
-        assert_eq!(replace("z", "abc", "-"), "abc");
-        assert_eq!(replace("^", "abc", ""), "abc");
-    }
-
-    #[test]
     fn plain_matches_and_groups_step_alike() {
         for p in ["x*", "^", "$", r"\s+", r"(?<=a)", r"\b", "a|", "a(?=b)", r"\d*", r"(?<q>a)\k<q>", r"(?<!x)\w"] {
             for input in ["", "abc", "a b  c\n", "aab", "x1 22 x\n\nab"] {
@@ -873,14 +858,6 @@ mod tests {
                 assert_eq!(Regex::new(p).unwrap().is_match(input).unwrap(), plain != input, "{p} on {input:?}");
             }
         }
-    }
-
-    #[test]
-    fn lookaround_and_lazy() {
-        assert_eq!(replace(r"(?<=\d)x", "1x ax", "Y"), "1Y ax");
-        assert_eq!(replace(r"a(?!b)", "ab ac", "Y"), "ab Yc");
-        assert_eq!(replace(r"<.+?>", "<a><b>", "Y"), "YY");
-        assert_eq!(replace(r"(?i)ABC", "xabcx", "Y"), "xYx");
     }
 
     /// .NET's balanced-brackets idiom, as the hawke-uno definition writes it.

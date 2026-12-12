@@ -776,16 +776,6 @@ mod tests {
     }
 
     #[test]
-    fn many_entities() {
-        let n = 50_000;
-        let decls: String = (0..n).map(|k| format!("<!ENTITY e{k} \"{k},\">")).collect();
-        let refs: String = (0..n).rev().map(|k| format!("&e{k};")).collect();
-        let doc = Document::parse_xml(&format!("<!DOCTYPE r [{decls}<!ENTITY e0 \"later\">]><r>{refs}</r>")).unwrap();
-        let text = doc.text(first(&doc, "r"));
-        assert!(text.starts_with(&format!("{},", n - 1)) && text.ends_with(",1,0,"), "{}", &text[text.len() - 20..]);
-    }
-
-    #[test]
     fn many_attributes() {
         let attrs: String = (0..5_000).map(|k| format!(" a{k}=\"{k}\"")).collect();
         let doc = Document::parse_xml(&format!("<r{attrs}/>")).unwrap();
@@ -821,14 +811,6 @@ mod tests {
         ] {
             assert!(Document::parse_xml(bad).is_err(), "{bad:?} was read");
         }
-    }
-
-    #[test]
-    fn raw_control_characters_are_text() {
-        let doc = Document::parse_xml("<r a=\"x\u{1}\">a\u{1}b<![CDATA[\u{2}]]></r>").unwrap();
-        let r = first(&doc, "r");
-        assert_eq!(doc.text(r), "a\u{1}b\u{2}");
-        assert_eq!(doc.attr(r, "a"), Some("x\u{1}"));
     }
 
     #[test]

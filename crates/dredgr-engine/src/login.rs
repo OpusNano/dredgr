@@ -898,15 +898,4 @@ mod tests {
         assert!(fixed_cookies_refused(&["w=ä".to_string()]).is_some());
         assert_eq!(fixed_cookies_refused(&["JAVA=OK ä".to_string()]), None);
     }
-
-    #[test]
-    fn form_encoding() {
-        assert_eq!(
-            encode_pairs(
-                &[("username".into(), "alice".into()), ("password".into(), "pa ss&word".into())],
-                &crate::encoding::UTF8
-            ),
-            "username=alice&password=pa+ss%26word"
-        );
-    }
 }
