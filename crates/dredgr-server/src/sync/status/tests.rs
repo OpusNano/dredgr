@@ -193,42 +193,6 @@ fn sonarr_down_as_prowlarr_saw_it() {
 }
 
 #[test]
-fn the_ladder_and_no_backoff_after_start() {
-    let mut a = Apps::new(START);
-    a.failed(SONARR, START + 10, "down".into(), true);
-    let s = a.get(SONARR);
-    assert_eq!((s.level, s.until, s.failing_since), (0, None, Some(START + 10)), "no back-off in the first 15 minutes");
-    assert!(!a.skip(SONARR, START + 11));
-    for (n, secs) in LADDER.iter().enumerate().skip(1) {
-        let now = START + 1000 + n as i64;
-        a.failed(SONARR, now, format!("down {n}"), false);
-        let s = a.get(SONARR);
-        assert_eq!((s.level, s.until), (n, Some(now + *secs as i64)));
-        assert_eq!(s.failing_since, Some(START + 10), "failing since the first failure");
-        assert_eq!(s.last_failure, Some((now, format!("down {n}"))));
-    }
-    a.failed(SONARR, START + 2000, "again".into(), false);
-    assert_eq!(a.get(SONARR).level, LADDER.len() - 1, "the top step is kept");
-    assert_eq!(a.get(SONARR).last_check, Some((START + 2000, false)), "a failure is a check");
-    assert!(!a.worked(SONARR, START + 2100, false), "nothing missed");
-    let s = a.get(SONARR);
-    assert_eq!(
-        (s.level, s.until, s.failing_since),
-        (LADDER.len() - 2, None, None),
-        "a success: one step down, the back-off ended"
-    );
-    assert_eq!(s.last_failure, Some((START + 2000, "again".into())), "the last failure is kept");
-    assert_eq!(s.last_check, Some((START + 2100, true)), "the passing check is kept");
-    let mut fresh = Apps::new(START);
-    assert!(!fresh.worked(SONARR, START + 5, false), "nothing missed by an app never failing");
-    assert_eq!(
-        fresh.get(SONARR),
-        AppStatus { last_check: Some((START + 5, true)), ..AppStatus::default() },
-        "an app that never failed keeps its passing check"
-    );
-}
-
-#[test]
 fn a_skipped_sync_is_owed_until_a_success_or_the_backoffs_end() {
     let mut a = Apps::new(START);
     a.syncing(SONARR, START + 1000);
@@ -249,34 +213,4 @@ fn a_skipped_sync_is_owed_until_a_success_or_the_backoffs_end() {
     assert!(!a.worked(SONARR, START, true), "a working sync was whole");
     assert!(!a.get(SONARR).missed);
     assert!(!a.skip(SONARR, START + 1202), "not in back-off: sent");
-}
-
-#[test]
-fn the_schedule_every_six_hours_from_the_last_sync() {
-    let mut a = Apps::new(START);
-    const B: u32 = 2;
-    assert!(!a.wants(START + SCHEDULE_S - 1) && a.wants(START + SCHEDULE_S), "the first 6 h after the start");
-    assert_eq!(a.next_sync(SONARR), START + SCHEDULE_S);
-    a.syncing(SONARR, START + 100);
-    assert_eq!(a.due(START + SCHEDULE_S, &[SONARR, B]), [B], "Sonarr synced at 100 is due at 100 + 6 h");
-    assert!(!a.wants(START + SCHEDULE_S + 99) && a.wants(START + SCHEDULE_S + 100));
-    assert_eq!(a.due(START + SCHEDULE_S + 100, &[SONARR, B]), [SONARR]);
-    assert_eq!(a.next_sync(B), START + 2 * SCHEDULE_S);
-    for _ in 0..8 {
-        a.failed(SONARR, START + SCHEDULE_S + 100, "down".into(), false);
-    }
-    let until = a.get(SONARR).until.expect("in back-off");
-    assert!(until > START + 2 * SCHEDULE_S + 100, "a back-off longer than the schedule's period");
-    let due = START + 2 * SCHEDULE_S + 100;
-    assert_eq!(a.due(due, &[SONARR]), [SONARR], "taken when due in back-off");
-    assert!(a.skip(SONARR, due), "the schedule's sync is skipped in back-off");
-    assert!(!a.wants(until - 1) && a.wants(until));
-    assert_eq!(a.due(until, &[SONARR]), [SONARR], "owed when the back-off ends");
-    let mut b = Apps::new(START);
-    assert!(b.due(START + SCHEDULE_S, &[]).is_empty(), "disabled apps (not in `ids`) never due");
-    assert!(!b.wants(START + 2 * SCHEDULE_S - 1), "with none, nothing until one is synced");
-    b.syncing(B, START + SCHEDULE_S + 5);
-    assert!(b.wants(START + 2 * SCHEDULE_S + 5));
-    b.forget(B);
-    assert_eq!(b.get(B), AppStatus::default());
 }

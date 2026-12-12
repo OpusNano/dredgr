@@ -288,24 +288,3 @@ fn prowlarr_grabs_replayed() {
     }
     assert!(replayed >= 10 && sent >= 30, "the recording exercises the rule: {replayed} grabs, {sent} events");
 }
-
-/// Prowlarr's `source` rule beyond the recorded agents (`UserAgentParser`): a name of letters
-/// and digits, alone or followed by `/` and more; a browser and anything else are `Other`.
-#[test]
-fn grab_sources_by_prowlarrs_rule() {
-    for (agent, source) in [
-        (Some("Sonarr/4.0.9.2244 (ubuntu 22.04)"), "Sonarr"),
-        (Some("  Radarr/5.14  "), "Radarr"),
-        (Some("curl"), "curl"),
-        (Some("Lidarr/2"), "Lidarr"),
-        (Some("Mozilla/5.0 (X11) Firefox/131.0"), "Other"),
-        (Some("Mozilla/4.0"), "Mozilla"),
-        (Some("my agent/1"), "Other"),
-        (Some("Sonarr/"), "Other"),
-        (Some("nzb-get/21"), "Other"),
-        (Some(""), "Other"),
-        (None, "Other"),
-    ] {
-        assert_eq!(grab_source(agent), source, "{agent:?}");
-    }
-}

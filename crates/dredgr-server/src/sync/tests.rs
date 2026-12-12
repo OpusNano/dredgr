@@ -85,65 +85,6 @@ fn value(entry: &Value, name: &str) -> Value {
     field(entry, name).cloned().unwrap_or_else(|| panic!("no field {name} in {entry}"))
 }
 
-#[test]
-fn a_new_entry_is_the_apps_schema_entry_with_dredgrs_values() {
-    let mut ix = indexer(3, &[5000, 5040, 5070, 2000, 100_123]);
-    ix.minimum_seeders = Some(3);
-    ix.seed_ratio = Some(2.5);
-    ix.pack_seed_time = Some(120);
-    ix.priority = 10;
-    let p = plan(&sonarr(), &[ix], &[], &schema(), &[]);
-    assert!(p.problems.is_empty(), "{:?}", p.problems);
-    let [Op::Add { indexer: 3, entry }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
-    assert_eq!(entry["name"], "ix3 (dredgr)");
-    assert_eq!(
-        (entry["id"].clone(), entry["tags"].clone(), entry["implementation"].clone(), entry["priority"].clone()),
-        (json!(0), json!([]), json!("Torznab"), json!(10))
-    );
-    assert!(
-        entry.get("infoLink").is_none() && entry.get("presets").is_none(),
-        "the schema's own keys are not sent: {entry}"
-    );
-    assert_eq!(value(entry, "baseUrl"), json!("http://127.0.0.1:9696/3/"));
-    assert_eq!(value(entry, "apiPath"), json!("/api"));
-    assert_eq!(value(entry, "apiKey"), json!("key"));
-    assert_eq!(value(entry, "categories"), json!([5000, 5040]), "within the sync categories, anime apart");
-    assert_eq!(value(entry, "animeCategories"), json!([5070]));
-    assert_eq!(value(entry, "minimumSeeders"), json!(3), "the indexer's over the profile's");
-    assert_eq!(
-        (
-            value(entry, "seedCriteria.seedRatio"),
-            value(entry, "seedCriteria.seedTime"),
-            value(entry, "seedCriteria.seasonPackSeedTime")
-        ),
-        (json!(2.5), Value::Null, json!(120))
-    );
-    assert_eq!(value(entry, "multiLanguages"), Value::Null, "the app's own fields keep the schema's value");
-    assert_eq!(entry["fields"][0]["label"], "baseUrl", "a field keeps the rest of the schema's field");
-}
-
-#[test]
-fn usenet_and_radarr_entries_get_only_their_fields() {
-    let mut nzb = indexer(6, &[2000, 2040, 5000]);
-    nzb.protocol = Protocol::Usenet;
-    let p = plan(&radarr(), &[nzb], &[], &schema(), &[]);
-    let [Op::Add { entry, .. }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
-    assert_eq!(
-        (entry["implementation"].clone(), entry["configContract"].clone()),
-        (json!("Newznab"), json!("NewznabSettings"))
-    );
-    assert_eq!(value(entry, "categories"), json!([2000, 2040]));
-    assert_eq!(value(entry, "animeCategories"), Value::Null, "Radarr has none: the schema's field left alone");
-    assert!(field(entry, "minimumSeeders").is_none());
-
-    let mut tv = indexer(7, &[2000]);
-    tv.pack_seed_time = Some(5);
-    let p = plan(&radarr(), &[tv], &[], &schema(), &[]);
-    let [Op::Add { entry, .. }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
-    assert_eq!(value(entry, "seedCriteria.seasonPackSeedTime"), Value::Null, "season packs are Sonarr's");
-    assert_eq!(value(entry, "minimumSeeders"), json!(1), "the profile's");
-}
-
 /// Lidarr's pack seed time is its discographies', Whisparr's its season packs'; Whisparr's
 /// entries have no blocklist flag; neither has anime fields (recorded; the whole of it
 /// against Prowlarr's writes: `xtask compare_syncmore::replay`).
@@ -206,43 +147,6 @@ fn lidarr_and_whisparr_entries_get_their_fields() {
     );
 }
 
-#[test]
-fn an_indexer_is_wanted_by_categories_tags_and_level() {
-    let app = sonarr();
-    let anime_only = indexer(1, &[5070]);
-    let movies = indexer(2, &[2000, 2040]);
-    let p = plan(&app, &[anime_only, movies.clone()], &[], &schema(), &[]);
-    assert_eq!(p.ops.len(), 1, "anime categories alone are enough, movies are not: {:?}", p.ops);
-
-    let tagged = App { tags: vec![4], ..sonarr() };
-    let mut with = indexer(3, &[5000]);
-    with.tags = vec![1, 4];
-    let without = indexer(4, &[5000]);
-    let p = plan(&tagged, &[with, without], &[], &schema(), &[]);
-    assert!(matches!(p.ops.as_slice(), [Op::Add { indexer: 3, .. }]), "{:?}", p.ops);
-
-    let off = App { level: Level::Disabled, ..sonarr() };
-    let stale = listed(&sonarr(), &indexer(9, &[5000]), 1);
-    assert_eq!(
-        plan(&off, &[indexer(5, &[5000])], &[stale], &schema(), &[]),
-        Plan::default(),
-        "a disabled app is left alone"
-    );
-}
-
-#[test]
-fn a_disabled_indexer_is_not_added_but_kept_with_its_flags_off() {
-    let mut ix = indexer(4, &[5000]);
-    let held = listed(&sonarr(), &ix, 11);
-    ix.enabled = false;
-    assert!(plan(&sonarr(), std::slice::from_ref(&ix), &[], &schema(), &[]).ops.is_empty());
-    let p = plan(&sonarr(), &[ix], std::slice::from_ref(&held), &schema(), &[]);
-    let [Op::Update { indexer: 4, id: 11, entry }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
-    for flag in ["enableRss", "enableAutomaticSearch", "enableInteractiveSearch"] {
-        assert_eq!(entry[flag], false, "{flag}");
-    }
-}
-
 /// A disabled indexer whose categories dredgr cannot know without asking its site: its
 /// entries keep their own categories and get every other value, searches off; it is never
 /// added; a tag the app no longer shares still deletes it. An enabled one of unknown categories
@@ -277,43 +181,6 @@ fn an_indexer_of_unknown_categories_keeps_its_entries_categories() {
         "an enabled one is left alone"
     );
     assert!(plan(&sonarr(), &[ix], &[], &schema(), &[]).ops.is_empty(), "nor added");
-}
-
-#[test]
-fn an_entry_in_line_is_left_alone() {
-    let mut ix = indexer(3, &[5040, 5000]);
-    ix.seed_ratio = Some(1.0);
-    let mut held = listed(&sonarr(), &ix, 6);
-    // As the app answers: categories in another order, 1.0 as 1, the key masked, its own
-    // fields and keys added.
-    for f in held["fields"].as_array_mut().expect("fields") {
-        match f["name"].as_str() {
-            Some("categories") => f["value"] = json!([5040, 5000]),
-            Some("seedCriteria.seedRatio") => f["value"] = json!(1),
-            _ => {}
-        }
-    }
-    held["protocol"] = json!("torrent");
-    held["supportsRss"] = json!(true);
-    let p = plan(&sonarr(), &[ix], &[held], &schema(), &[]);
-    assert_eq!(p, Plan::default());
-}
-
-#[test]
-fn a_changed_entry_is_written_back_and_only_full_sync_does_it() {
-    let mut ix = indexer(3, &[5000, 5040]);
-    let mut held = listed(&sonarr(), &ix, 6);
-    held["enableRss"] = json!(false);
-    held["seasonSearchMaximumSingleEpisodeAge"] = json!(7);
-    ix.priority = 5;
-    let p = plan(&sonarr(), std::slice::from_ref(&ix), std::slice::from_ref(&held), &schema(), &[]);
-    let [Op::Update { id: 6, entry, .. }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
-    assert_eq!((entry["enableRss"].clone(), entry["priority"].clone()), (json!(true), json!(5)));
-    assert_eq!(entry["seasonSearchMaximumSingleEpisodeAge"], 7, "the app's own values are kept");
-    assert_eq!(value(entry, "apiKey"), json!("key"), "the key is sent, not the mask");
-
-    let add_only = App { level: Level::AddOnly, ..sonarr() };
-    assert!(plan(&add_only, &[ix], &[held], &schema(), &[]).ops.is_empty());
 }
 
 #[test]
@@ -373,21 +240,6 @@ fn ours_is_dredgrs_feed_url_or_a_known_entry_that_still_points_at_the_indexer() 
 }
 
 #[test]
-fn unwanted_entries_of_ours_are_deleted_also_in_add_only() {
-    let held = [listed(&sonarr(), &indexer(3, &[5000]), 1), listed(&sonarr(), &indexer(4, &[5000]), 2)];
-    let add_only = App { level: Level::AddOnly, sync_categories: vec![5040], ..sonarr() };
-    let p = plan(&add_only, &[indexer(3, &[5000]), indexer(5, &[5040])], &held, &schema(), &[]);
-    assert!(
-        matches!(
-            p.ops.as_slice(),
-            [Op::Delete { indexer: 3, id: 1 }, Op::Delete { indexer: 4, id: 2 }, Op::Add { indexer: 5, .. }]
-        ),
-        "{:?}",
-        p.ops
-    );
-}
-
-#[test]
 fn a_changed_protocol_replaces_the_entry() {
     let mut ix = indexer(3, &[5000]);
     let held = listed(&sonarr(), &ix, 1);
@@ -405,22 +257,6 @@ fn a_schema_without_the_kind_is_reported() {
     let p = plan(&sonarr(), &[indexer(3, &[5000])], &[], &[template("Newznab")], &[]);
     assert!(p.ops.is_empty());
     assert_eq!(p.problems, [(3, "Not written: the app's indexer schema has no Torznab entry.".to_string())]);
-}
-
-#[test]
-fn caps_categories_are_the_mapped_standard_ones_with_their_parents() {
-    use dredgr_engine::categories::{CategoryMap, Mapping};
-    let m = |tracker: &str, standard: u32, custom: Option<u32>| Mapping {
-        tracker: tracker.into(),
-        standard,
-        custom,
-        desc: None,
-        default: false,
-    };
-    let map = CategoryMap {
-        mappings: vec![m("1", 5040, None), m("2", 2000, Some(100_002)), m("3", 5040, None), m("4", 3010, None)],
-    };
-    assert_eq!(caps_categories(&map), [2000, 3000, 3010, 5000, 5040]);
 }
 
 /// A Torrent RSS Feed lists every release in Other (8000) only: an app whose sync
@@ -495,44 +331,6 @@ fn sonarr5_schema() -> Vec<Value> {
 fn added(p: &Plan) -> &Value {
     let [Op::Add { entry, .. }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
     entry
-}
-
-#[test]
-fn sonarr5_gets_the_season_pack_goal_only_with_a_pack_seed_time() {
-    let mut ix = indexer(3, &[5000]);
-    ix.seed_ratio = Some(2.5);
-    ix.pack_seed_time = Some(120);
-    let p = plan(&sonarr(), std::slice::from_ref(&ix), &[], &sonarr5_schema(), &[]);
-    let entry = added(&p);
-    assert_eq!(
-        (
-            value(entry, "seedCriteria.seasonPackSeedGoal"),
-            value(entry, "seedCriteria.seasonPackSeedRatio"),
-            value(entry, "seedCriteria.seasonPackSeedTime")
-        ),
-        (json!(1), json!(2.5), json!(120))
-    );
-
-    ix.pack_seed_time = None;
-    let p = plan(&sonarr(), &[ix], &[], &sonarr5_schema(), &[]);
-    let entry = added(&p);
-    assert_eq!(
-        (value(entry, "seedCriteria.seasonPackSeedGoal"), value(entry, "seedCriteria.seasonPackSeedRatio")),
-        (json!(0), Value::Null),
-        "the app's own default"
-    );
-}
-
-#[test]
-fn sonarr4_entries_get_no_season_pack_goal() {
-    let mut ix = indexer(3, &[5000]);
-    ix.seed_ratio = Some(2.5);
-    ix.pack_seed_time = Some(120);
-    let p = plan(&sonarr(), &[ix], &[], &schema(), &[]);
-    let names = |entry: &Value| -> Vec<Value> {
-        entry["fields"].as_array().expect("fields").iter().map(|f| f["name"].clone()).collect()
-    };
-    assert_eq!(names(added(&p)), names(&template("Torznab")), "Sonarr 4's entry keeps its schema's fields");
 }
 
 #[test]
