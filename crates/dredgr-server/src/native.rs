@@ -2539,16 +2539,13 @@ mod tests {
         );
     }
 
+    /// The log, what the answers in `verify/answers` cannot show: a folder with no log yet, and
+    /// pages (whose `next` holds the file's inode) going on into the older file.
     #[tokio::test]
     async fn the_log_is_read_newest_first_by_level_and_in_pages() {
         let dir = std::env::temp_dir().join(format!("dredgr-native-{}-logs", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let s = state("", System { data_dir: dir.clone(), ..System::default() });
-        assert_eq!(
-            ask(&s, "GET", "/dredgr/v1/system/status", Some("k/y+1")).await.body["logFile"],
-            Value::Null,
-            "the tests write no log file"
-        );
         let got = ask(&s, "GET", "/dredgr/v1/logs", Some("k/y+1")).await;
         assert_eq!(
             (got.status, &got.body),
@@ -2563,8 +2560,6 @@ mod tests {
             "2026-11-18T12:35:00.001Z DEBUG GET /x\n2026-11-18T12:35:01.000Z ERROR the store\n",
         )
         .unwrap();
-        let got = ask(&s, "GET", "/dredgr/v1/logs", Some("k/y+1")).await;
-        assert_eq!(got.status, StatusCode::OK, "{}", got.body);
         let words = |b: &Value| {
             b["entries"]
                 .as_array()
@@ -2573,15 +2568,6 @@ mod tests {
                 .map(|e| format!("{} {}", e["level"].as_str().unwrap(), e["message"].as_str().unwrap()))
                 .collect::<Vec<_>>()
         };
-        assert_eq!(
-            words(&got.body),
-            ["error the store", "debug GET /x", "warn a search failed:\nthe site said no", "info started"]
-        );
-        assert_eq!(got.body["entries"][0]["at"], "2026-11-18T12:35:01.000Z");
-        assert_eq!(got.body["entries"][1]["at"], "2026-11-18T12:35:00.001Z");
-        assert_eq!(got.body["next"], Value::Null);
-        let got = ask(&s, "GET", "/dredgr/v1/logs?level=warn", Some("k/y+1")).await;
-        assert_eq!(words(&got.body), ["error the store", "warn a search failed:\nthe site said no"]);
         let got = ask(&s, "GET", "/dredgr/v1/logs?limit=2", Some("k/y+1")).await;
         assert_eq!(words(&got.body), ["error the store", "debug GET /x"]);
         let next = got.body["next"].as_str().expect("a next page").to_string();
@@ -2592,12 +2578,6 @@ mod tests {
             "the second page goes on into the older file"
         );
         assert_eq!(got.body["next"], Value::Null, "the second page is the last");
-        for bad in ["level=verbose", "limit=0", "limit=1001", "limit=x", "before=12", "before="] {
-            let got = ask(&s, "GET", &format!("/dredgr/v1/logs?{bad}"), Some("k/y+1")).await;
-            assert_eq!(got.status, StatusCode::BAD_REQUEST, "{bad}: {}", got.body);
-        }
-        // Prowlarr's word for its most is taken as `debug`.
-        assert_eq!(words(&ask(&s, "GET", "/dredgr/v1/logs?level=trace", Some("k/y+1")).await.body).len(), 4);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -3624,9 +3604,10 @@ mod tests {
         fx.done().await;
     }
 
-    /// The settings: the file's are the file's (409, nothing changed); the others
-    /// are checked whole, saved, and the live ones used at once; the address and URL base wait
-    /// for the next start, which reads them from the store; the API key is never shown.
+    /// The settings, what the answers in `verify/answers` cannot show: the file's, the
+    /// environment's and the flags' are theirs (409, nothing changed); the others are saved, and
+    /// the live ones used at once; the address and URL base wait for the next start, which reads
+    /// them from the store; the API key is never shown; a stopped store changes nothing.
     #[tokio::test]
     async fn settings_are_kept_and_used_as_they_say() {
         use crate::settings::{Name, Settings};
@@ -3640,47 +3621,11 @@ mod tests {
         let rows = || async { fx.store.call(|c| crate::store::settings::load(c)).await.expect("rows") };
 
         let got = ask(s, "GET", "/dredgr/v1/settings", Some("k/y+1")).await;
-        assert_eq!(
-            got.body,
-            json!({
-                "deadlineSeconds": 95, "certificateValidation": "disabled", "listen": "127.0.0.1:9696", "urlBase": "",
-                "sources": { "deadlineSeconds": "default", "certificateValidation": "file", "listen": "default", "urlBase": "default", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "default", "logLevel": "default", "backupFolder": "default", "backupIntervalDays": "default", "backupRetentionDays": "default", "authenticationMethod": "default", "authenticationRequired": "default", "allowedHosts": "default", "trustCgnatIpAddresses": "default", "offerBlocklistedDefinitions": "default" },
-                "defaults": {
-                    "deadlineSeconds": 95, "certificateValidation": "enabled", "listen": "127.0.0.1:9696", "urlBase": "", "globalProxy": null,
-                    "definitionsUrl": crate::upstream::DEFAULT_URL, "historyDays": 30, "logLevel": "info",
-                    "backupFolder": "", "backupIntervalDays": 7, "backupRetentionDays": 28, "authenticationMethod": "none", "authenticationRequired": "enabled", "allowedHosts": [], "trustCgnatIpAddresses": false, "offerBlocklistedDefinitions": false,
-                },
-                "listenInUse": "127.0.0.1:9696", "urlBaseInUse": "", "globalProxy": null,
-                "definitionsUrl": crate::upstream::DEFAULT_URL, "historyDays": 30, "logLevel": "info",
-                "backupFolder": "", "backupFolderInUse": s.system.data_dir.join("backups").to_string_lossy(), "backupIntervalDays": 7, "backupRetentionDays": 28, "authenticationMethod": "none", "authenticationRequired": "enabled", "allowedHosts": [], "trustCgnatIpAddresses": false, "offerBlocklistedDefinitions": false,
-            })
-        );
+        assert_eq!(got.body["sources"]["certificateValidation"], "file", "{}", got.body);
         assert!(!got.body.to_string().contains("k/y+1"));
 
         let got = send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "deadlineSeconds": 30, "listen": "0.0.0.0:9697", "urlBase": "dredgr/", "historyDays": 0, "backupFolder": "elsewhere", "backupIntervalDays": 1 })).await;
         assert_eq!(got.status, StatusCode::OK, "{}", got.body);
-        assert_eq!(
-            (
-                got.body["deadlineSeconds"].clone(),
-                got.body["listen"].clone(),
-                got.body["urlBase"].clone(),
-                got.body["historyDays"].clone()
-            ),
-            (json!(30), json!("0.0.0.0:9697"), json!("/dredgr"), json!(0))
-        );
-        assert_eq!(
-            (got.body["listenInUse"].clone(), got.body["urlBaseInUse"].clone()),
-            (json!("127.0.0.1:9696"), json!(""))
-        );
-        assert_eq!(
-            got.body["sources"],
-            json!({ "deadlineSeconds": "api", "certificateValidation": "file", "listen": "api", "urlBase": "api", "globalProxy": "default", "definitionsUrl": "default", "historyDays": "api", "logLevel": "default", "backupFolder": "api", "backupIntervalDays": "api", "backupRetentionDays": "default", "authenticationMethod": "default", "authenticationRequired": "default", "allowedHosts": "default", "trustCgnatIpAddresses": "default", "offerBlocklistedDefinitions": "default" })
-        );
-        assert_eq!(
-            (got.body["backupFolderInUse"].clone(), got.body["backupIntervalDays"].clone()),
-            (json!(s.system.data_dir.join("elsewhere").to_string_lossy()), json!(1)),
-            "the scheduled backups' folder and interval in use from the next check"
-        );
         assert_eq!(s.deadline.get(), Duration::from_secs(30), "in use at once");
         assert_eq!(s.system.settings.lock().expect("lock").values.history_days, 0, "in use at once");
         assert_eq!(s.url_base, "", "the URL base waits for the next start");
@@ -3705,26 +3650,6 @@ mod tests {
                 StatusCode::CONFLICT,
                 "certificate_validation",
             ),
-            (
-                json!({ "deadlineSeconds": 0 }),
-                StatusCode::BAD_REQUEST,
-                "deadlineSeconds: 0 s is not between 1 and 600 s",
-            ),
-            (json!({ "deadlineSeconds": 50, "listen": "nowhere" }), StatusCode::BAD_REQUEST, "listen: "),
-            (json!({ "deadlineSeconds": 50, "urlBase": "/a b" }), StatusCode::BAD_REQUEST, "urlBase: "),
-            (
-                json!({ "deadlineSeconds": 50, "definitionsUrl": "ftp://a/p.zip" }),
-                StatusCode::BAD_REQUEST,
-                "definitionsUrl: \"ftp://a/p.zip\" is not an http or https URL",
-            ),
-            (
-                json!({ "deadlineSeconds": 50, "historyDays": 36_501 }),
-                StatusCode::BAD_REQUEST,
-                "historyDays: 36501 days is not between 0 and 36500",
-            ),
-            (json!({ "deadlineSeconds": -1 }), StatusCode::BAD_REQUEST, "expected u64"),
-            (json!({ "deadline": 50 }), StatusCode::BAD_REQUEST, "unknown field `deadline`"),
-            (json!({ "apiKey": "new" }), StatusCode::BAD_REQUEST, "unknown field `apiKey`"),
         ] {
             let got = send_json(s, "PATCH", "/dredgr/v1/settings", body.clone()).await;
             assert_problem(&doc, &got, status, &body.to_string());
@@ -3736,52 +3661,27 @@ mod tests {
         assert_eq!(rows().await, saved);
 
         let got = send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "logLevel": "warn" })).await;
-        assert_eq!(
-            (got.status, got.body["logLevel"].clone(), got.body["sources"]["logLevel"].clone()),
-            (StatusCode::OK, json!("warn"), json!("api"))
-        );
+        assert_eq!(got.status, StatusCode::OK);
         assert_eq!(crate::log::level(), crate::log::Level::Warn, "in use at once");
-        assert_problem(
-            &doc,
-            &send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "logLevel": "trace" })).await,
-            StatusCode::BAD_REQUEST,
-            "trace",
-        );
-        let got = ask(s, "DELETE", "/dredgr/v1/settings/logLevel", Some("k/y+1")).await;
-        assert_eq!((got.status, got.body["logLevel"].clone()), (StatusCode::OK, json!("info")));
+        assert_eq!(ask(s, "DELETE", "/dredgr/v1/settings/logLevel", Some("k/y+1")).await.status, StatusCode::OK);
         assert_eq!(crate::log::level(), crate::log::Level::Info);
         assert_eq!(rows().await, saved);
 
         let got = send_json(s, "PATCH", "/dredgr/v1/settings", json!({ "definitionsUrl": "" })).await;
-        assert_eq!(
-            (got.status, got.body["definitionsUrl"].clone(), got.body["sources"]["definitionsUrl"].clone()),
-            (StatusCode::OK, json!(""), json!("api"))
-        );
+        assert_eq!(got.status, StatusCode::OK);
         assert_eq!(s.system.settings.lock().expect("lock").values.definitions_url, "");
         let got = ask(s, "DELETE", "/dredgr/v1/settings/definitionsUrl", Some("k/y+1")).await;
-        assert_eq!(
-            (got.status, got.body["definitionsUrl"].clone()),
-            (StatusCode::OK, json!(crate::upstream::DEFAULT_URL))
-        );
+        assert_eq!(got.status, StatusCode::OK);
         assert_eq!(rows().await, saved);
 
         let got = ask(s, "DELETE", "/dredgr/v1/settings/deadlineSeconds", Some("k/y+1")).await;
-        assert_eq!(
-            (got.status, got.body["deadlineSeconds"].clone(), got.body["sources"]["deadlineSeconds"].clone()),
-            (StatusCode::OK, json!(95), json!("default"))
-        );
+        assert_eq!(got.status, StatusCode::OK);
         assert_eq!(s.deadline.get(), Duration::from_secs(95));
         assert_problem(
             &doc,
             &ask(s, "DELETE", "/dredgr/v1/settings/certificateValidation", Some("k/y+1")).await,
             StatusCode::CONFLICT,
             "file's",
-        );
-        assert_problem(
-            &doc,
-            &ask(s, "DELETE", "/dredgr/v1/settings/deadline_s", Some("k/y+1")).await,
-            StatusCode::NOT_FOUND,
-            "unknown",
         );
         let saved = rows().await;
         assert_eq!(
@@ -3847,28 +3747,17 @@ mod tests {
             json!({ "certificateValidation": "disabledForLocalAddresses" }),
         )
         .await;
-        assert_eq!((got.status, got.body["sources"]["certificateValidation"].clone()), (StatusCode::OK, json!("api")));
+        assert_eq!(got.status, StatusCode::OK);
         assert_eq!(s.system.validation.get(), crate::tls::Validation::DisabledForLocalAddresses);
 
         let given = json!({ "globalProxy": { "kind": "socks5", "host": "[::1]", "port": 1080, "username": "gu", "password": "gp/9", "bypass": [" *.example.org ", "192.168.1.*"] } });
         let got = send_json(s, "PATCH", "/dredgr/v1/settings", given).await;
         assert_eq!(got.status, StatusCode::OK, "{}", got.body);
-        let unseen = json!({ "failingSince": null, "lastFailure": null, "lastFailureReason": null, "lastCheck": null, "lastCheckOk": null });
-        assert_eq!(
-            got.body["globalProxy"],
-            json!({ "kind": "socks5", "host": "::1", "port": 1080, "username": "gu", "passwordSet": true, "bypass": ["*.example.org", "192.168.1.*"], "bypassLocal": true, "status": unseen })
-        );
-        assert_eq!(got.body["sources"]["globalProxy"], "api");
-        assert!(!got.body.to_string().contains("gp/9"));
         let live = s.system.global_proxy.get().expect("in use at once");
         assert_eq!((live.proxy.address().as_str(), live.proxy.password.as_str()), ("[::1]:1080", "gp/9"));
         assert!(!live.carries("a.example.org") && !live.carries("localhost") && live.carries("tracker.example"));
         let kept = json!({ "globalProxy": { "kind": "socks5", "host": "::1", "port": 1081, "username": "gu", "bypassLocal": false } });
-        let got = send_json(s, "PATCH", "/dredgr/v1/settings", kept).await;
-        assert_eq!(
-            (got.status, got.body["globalProxy"]["bypass"].clone(), got.body["globalProxy"]["passwordSet"].clone()),
-            (StatusCode::OK, json!([]), json!(true))
-        );
+        assert_eq!(send_json(s, "PATCH", "/dredgr/v1/settings", kept).await.status, StatusCode::OK);
         let live = s.system.global_proxy.get().expect("in use");
         assert_eq!((live.proxy.port, live.proxy.password.as_str(), live.carries("localhost")), (1081, "gp/9", true));
         s.system.global_proxy.failed(&live.proxy, 20, "refused".into());
@@ -3899,26 +3788,6 @@ mod tests {
                 .as_ref(),
             Some(&*live)
         );
-        for (body, says) in [
-            (
-                json!({ "globalProxy": { "kind": "socks5", "host": "p", "port": 1080, "username": "u", "password": "" } }),
-                "globalProxy: SOCKS5 takes a user name and a password together",
-            ),
-            (
-                json!({ "globalProxy": { "kind": "http", "host": "p", "port": 0 } }),
-                "globalProxy: give the proxy's host and port",
-            ),
-            (
-                json!({ "globalProxy": { "kind": "http", "host": "p", "port": 1, "bypass": ["http://x/"] } }),
-                "globalProxy: the bypass entry",
-            ),
-            (json!({ "globalProxy": { "kind": "ftp", "host": "p", "port": 1 } }), "unknown variant"),
-        ] {
-            let got = send_json(s, "PATCH", "/dredgr/v1/settings", body.clone()).await;
-            assert_problem(&doc, &got, StatusCode::BAD_REQUEST, &body.to_string());
-            assert!(got.body["detail"].as_str().expect("detail").contains(says), "{body}: {}", got.body);
-        }
-        assert_eq!(s.system.global_proxy.get().map(|g| g.proxy.port), Some(1081), "nothing changed");
         let got = send_json(
             s,
             "PATCH",
@@ -3926,18 +3795,9 @@ mod tests {
             json!({ "globalProxy": { "kind": "http", "host": "proxy.lan", "port": 3128 } }),
         )
         .await;
-        assert_eq!(
-            (got.status, got.body["globalProxy"]["passwordSet"].clone()),
-            (StatusCode::OK, json!(false)),
-            "{}",
-            got.body
-        );
+        assert_eq!(got.status, StatusCode::OK, "{}", got.body);
         assert_eq!(s.system.global_proxy.get().map(|g| g.proxy.password.clone()), Some(String::new()));
-        let got = ask(s, "DELETE", "/dredgr/v1/settings/globalProxy", Some("k/y+1")).await;
-        assert_eq!(
-            (got.status, got.body["globalProxy"].clone(), got.body["sources"]["globalProxy"].clone()),
-            (StatusCode::OK, Value::Null, json!("default"))
-        );
+        assert_eq!(ask(s, "DELETE", "/dredgr/v1/settings/globalProxy", Some("k/y+1")).await.status, StatusCode::OK);
         assert!(s.system.global_proxy.get().is_none(), "off at once");
         assert!(!rows().await.iter().any(|r| r.0 == "globalProxy"));
 

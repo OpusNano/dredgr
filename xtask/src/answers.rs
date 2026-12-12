@@ -340,7 +340,53 @@ mod replay {
         "webhooks DELETE /dredgr/v1/webhooks/2",
         "webhooks DELETE /dredgr/v1/webhooks/2",
         "webhooks GET /dredgr/v1/webhooks",
+        r#"settings PATCH /dredgr/v1/settings {"deadlineSeconds":30,"listen":"0.0.0.0:9697","urlBase":"dredgr/","historyDays":0,"backupFolder":"elsewhere","backupIntervalDays":1}"#,
+        r#"settings PATCH /dredgr/v1/settings {"deadlineSeconds":0}"#,
+        r#"settings PATCH /dredgr/v1/settings {"deadlineSeconds":50,"listen":"nowhere"}"#,
+        r#"settings PATCH /dredgr/v1/settings {"deadlineSeconds":50,"urlBase":"/a b"}"#,
+        r#"settings PATCH /dredgr/v1/settings {"deadlineSeconds":50,"definitionsUrl":"ftp://a/p.zip"}"#,
+        r#"settings PATCH /dredgr/v1/settings {"deadlineSeconds":50,"historyDays":36501}"#,
+        r#"settings PATCH /dredgr/v1/settings {"deadlineSeconds":-1}"#,
+        r#"settings PATCH /dredgr/v1/settings {"deadline":50}"#,
+        r#"settings PATCH /dredgr/v1/settings {"apiKey":"new"}"#,
+        r#"settings PATCH /dredgr/v1/settings {"logLevel":"trace"}"#,
+        "settings PATCH /dredgr/v1/settings {}",
+        r#"settings PATCH /dredgr/v1/settings {"definitionsUrl":""}"#,
+        "settings DELETE /dredgr/v1/settings/definitionsUrl",
+        "settings DELETE /dredgr/v1/settings/deadlineSeconds",
+        "settings DELETE /dredgr/v1/settings/deadline_s",
+        r#"settings PATCH /dredgr/v1/settings {"certificateValidation":"disabledForLocalAddresses"}"#,
+        r#"settings PATCH /dredgr/v1/settings {"globalProxy":{"kind":"socks5","host":"[::1]","port":1080,"username":"gu","password":"gp/9","bypass":[" *.example.org ","192.168.1.*"]}}"#,
+        r#"settings PATCH /dredgr/v1/settings {"globalProxy":{"kind":"socks5","host":"::1","port":1081,"username":"gu","bypassLocal":false}}"#,
+        r#"settings PATCH /dredgr/v1/settings {"globalProxy":{"kind":"socks5","host":"p","port":1080,"username":"u","password":""}}"#,
+        r#"settings PATCH /dredgr/v1/settings {"globalProxy":{"kind":"http","host":"p","port":0}}"#,
+        r#"settings PATCH /dredgr/v1/settings {"globalProxy":{"kind":"http","host":"p","port":1,"bypass":["http://x/"]}}"#,
+        r#"settings PATCH /dredgr/v1/settings {"globalProxy":{"kind":"ftp","host":"p","port":1}}"#,
+        "settings GET /dredgr/v1/settings",
+        r#"settings PATCH /dredgr/v1/settings {"globalProxy":{"kind":"http","host":"proxy.lan","port":3128}}"#,
+        "settings DELETE /dredgr/v1/settings/globalProxy",
+        "settings DELETE /dredgr/v1/settings/certificateValidation",
+        "settings DELETE /dredgr/v1/settings/historyDays",
+        "settings DELETE /dredgr/v1/settings/listen",
+        "settings DELETE /dredgr/v1/settings/urlBase",
+        "settings DELETE /dredgr/v1/settings/backupFolder",
+        "settings DELETE /dredgr/v1/settings/backupIntervalDays",
+        "settings GET /dredgr/v1/settings",
+        "history GET /dredgr/v1/logs",
+        "history GET /dredgr/v1/logs?level=warn",
+        "history GET /dredgr/v1/logs?level=verbose",
+        "history GET /dredgr/v1/logs?limit=0",
+        "history GET /dredgr/v1/logs?limit=1001",
+        "history GET /dredgr/v1/logs?limit=x",
+        "history GET /dredgr/v1/logs?before=12",
+        "history GET /dredgr/v1/logs?before=",
+        "history GET /dredgr/v1/logs?level=trace",
     ];
+
+    /// The log files the server reads `/logs` from: the older one, then the one written now.
+    const LOG_OLDER: &str =
+        "2026-11-18T12:34:56.789Z INFO  started\n2026-11-18T12:34:57.000Z WARN  a search failed:\n  the site said no\n";
+    const LOG_NEWER: &str = "2026-11-18T12:35:00.001Z DEBUG GET /x\n2026-11-18T12:35:01.000Z ERROR the store\n";
 
     /// The JSON keys whose values differ from run to run or from machine to machine: the
     /// version, build and host, wall-clock times the held clock does not drive, and durations.
@@ -420,6 +466,10 @@ mod replay {
         let dir = std::env::temp_dir().join(format!("dredgr-answers-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let store = dredgr_server::store::Store::open(&dir).expect("store");
+        let logs = dredgr_server::log::dir(&dir);
+        std::fs::create_dir_all(&logs).expect("logs folder");
+        std::fs::write(logs.join("dredgr.1.txt"), LOG_OLDER).expect("older log");
+        std::fs::write(logs.join("dredgr.txt"), LOG_NEWER).expect("newer log");
         let root = crate::rig::root();
         let system = System {
             started: std::time::UNIX_EPOCH + std::time::Duration::from_secs(NOW as u64),
