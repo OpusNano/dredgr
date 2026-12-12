@@ -381,6 +381,14 @@ mod replay {
         "history GET /dredgr/v1/logs?before=12",
         "history GET /dredgr/v1/logs?before=",
         "history GET /dredgr/v1/logs?level=trace",
+        r#"prowlarr POST /dredgr/v1/indexers?forceSave=true {"name":"Cardi B","kind":"definition","definition":"dredgrprobejson","settings":[{"name":"word","value":"w0rd-SECRET"},{"name":"mode","value":"failfield"},{"name":"flag","value":"false"}],"requestTimeoutSeconds":30,"tags":[2]}"#,
+        r#"prowlarr POST /dredgr/v1/indexers?forceSave=true {"name":"form login","kind":"definition","definition":"dredgrloginform","baseUrl":"http://127.0.0.1:9/","settings":[{"name":"username","value":"alice.b"},{"name":"password","value":"s3cr3t-SECRET"}]}"#,
+        "prowlarr GET /api/v1/indexer?apikey=k",
+        "prowlarr POST /api/v1/indexer/testall?apikey=k",
+        "prowlarr GET /api/v1/indexerstatus?apikey=k",
+        "prowlarr GET /api/v1/indexerstats?indexers=4,%201,&apikey=k",
+        "prowlarr GET /api/v1/indexerstats?tags=x&apikey=k",
+        "prowlarr GET /api/v1/indexerstats?protocols=Usenet&apikey=k",
     ];
 
     /// The log files the server reads `/logs` from: the older one, then the one written now.

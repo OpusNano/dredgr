@@ -2929,41 +2929,6 @@ mod tests {
         }
     }
 
-    /// Prowlarr's `POST /api/v1/indexer/testall`: each enabled indexer tested, 400 when
-    /// one fails, with Prowlarr's validation failure naming why; `indexerstatus` then lists it.
-    #[tokio::test]
-    async fn prowlarrs_testall_reports_a_failing_indexer() {
-        use http_body_util::BodyExt as _;
-        let s = torznab_indexer("http://127.0.0.1:9/".into(), false);
-        let req = Request::builder()
-            .method("POST")
-            .uri("/api/v1/indexer/testall")
-            .header("x-api-key", "k")
-            .body(http_body_util::Empty::<Bytes>::new())
-            .expect("request");
-        let r = handle(Arc::clone(&s), req).await;
-        let status = r.status();
-        let body: serde_json::Value =
-            serde_json::from_slice(&r.into_body().collect().await.expect("body").to_bytes()).expect("JSON");
-        assert_eq!(
-            (status, body.as_array().map(Vec::len), &body[0]["isValid"]),
-            (StatusCode::BAD_REQUEST, Some(1), &serde_json::json!(false)),
-            "{body}"
-        );
-        let failure = &body[0]["validationFailures"][0];
-        assert!(
-            failure["errorMessage"].as_str().is_some_and(|m| !m.is_empty()) && failure["severity"] == "error",
-            "{body}"
-        );
-        let (status, text) = get(&s, "/api/v1/indexerstatus?apikey=k").await;
-        let v: serde_json::Value = serde_json::from_str(&text).expect("JSON");
-        assert_eq!(
-            (status, &v[0]["indexerId"], v[0]["initialFailure"].is_string()),
-            (StatusCode::OK, &body[0]["id"], true),
-            "{text}"
-        );
-    }
-
     /// A grab's file name as Prowlarr writes it (every value recorded by `cargo xt compare`:
     /// torrentrss, redacted, rutracker): a token bare, else quoted; anything not ASCII `_` in
     /// `filename`, whole in `filename*`.

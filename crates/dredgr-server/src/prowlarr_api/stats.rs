@@ -240,16 +240,4 @@ mod tests {
             assert_eq!(agent(source), label, "{source}");
         }
     }
-
-    #[test]
-    fn lists_refuse_what_they_cannot_read() {
-        let p = crate::api::params(Some("indexers=1,%202,&tags=x&protocols=Torrent"));
-        assert_eq!(list(&p, "indexers", |s| s.parse::<u32>().ok()), Ok(Some(vec![1, 2])));
-        assert_eq!(list(&p, "tags", |s| s.parse::<u32>().ok()), Err(invalid("tags", "x")));
-        assert_eq!(
-            list(&p, "protocols", |s| ["torrent", "usenet"].into_iter().find(|w| w.eq_ignore_ascii_case(s))),
-            Ok(Some(vec!["torrent"]))
-        );
-        assert_eq!(list(&p, "startDate", |s| Some(s.len())), Ok(None));
-    }
 }
