@@ -1061,6 +1061,38 @@ async fn an_app_down_is_left_alone_then_caught_up() {
     }
 }
 
+/// One app failing while another works is a warning naming only it; once every app that syncs
+/// fails, it is an error saying dredgr reaches no app. A disabled app counts in neither.
+#[tokio::test]
+async fn one_app_failing_of_several_is_a_warning() {
+    let fx = Fixture::new("one-of-two", "dredgr-k3y").await;
+    let s = &fx.state;
+    let app = |name: &str| json!({ "name": name, "kind": "sonarr", "baseUrl": fx.app_url, "apiKey": APP_KEY, "dredgrUrl": "http://127.0.0.1:9696" });
+    let (status, made) = api(s, "POST", "/apps", Some(app("Sonarr 2"))).await;
+    assert_eq!((status, &made["id"]), (201, &json!(2)), "{made}");
+    let mut disabled = app("Sonarr 3");
+    disabled["syncLevel"] = json!("disabled");
+    let (status, made) = api(s, "POST", "/apps", Some(disabled)).await;
+    assert_eq!((status, &made["id"]), (201, &json!(3)), "{made}");
+    settled(s).await;
+    let health = || async { api(s, "GET", "/health/checks", None).await.1 };
+    assert_eq!(health().await, json!([]));
+
+    let now = crate::indexer::unix_now();
+    health_of(s).failed(1, now - 100, "down".into(), false);
+    health_of(s).failed(3, now - 100, "down".into(), false);
+    assert_eq!(
+        health().await,
+        json!([{ "check": "appsFailing", "level": "warning", "message": "Apps failing: Sonarr.", "indexers": [], "definitions": [], "apps": [1], "proxies": [], "webhooks": [] }])
+    );
+    health_of(s).failed(2, now - 100, "down".into(), false);
+    assert_eq!(
+        health().await,
+        json!([{ "check": "appsFailing", "level": "error", "message": "Apps failing: Sonarr, Sonarr 2; dredgr reaches no app.", "indexers": [], "definitions": [], "apps": [1, 2], "proxies": [], "webhooks": [] }])
+    );
+    fx.done().await;
+}
+
 fn health_of(s: &State) -> std::sync::MutexGuard<'_, crate::sync::status::Apps> {
     health(s)
 }
