@@ -4530,19 +4530,6 @@ mod tests {
             refused.body
         );
         assert_eq!(send_json(s, "POST", "/dredgr/v1/webhooks?forceSave=true", down).await.status, StatusCode::CREATED);
-        for (body, why) in [
-            (json!({ "name": "x", "url": "http://u:p@h/" }), "credentials in the URL"),
-            (json!({ "name": "x", "url": "ftp://h/" }), "not HTTP"),
-            (json!({ "name": "All", "url": url("/") }), "a name taken"),
-        ] {
-            let r = send_json(s, "POST", "/dredgr/v1/webhooks?forceSave=true", body).await;
-            assert!(
-                r.status == StatusCode::BAD_REQUEST || r.status == StatusCode::CONFLICT,
-                "{why}: {} {}",
-                r.status,
-                r.body
-            );
-        }
         let tested = send_json(s, "POST", "/dredgr/v1/webhooks/3/test", json!(null)).await;
         assert_eq!(
             (tested.body["ok"].clone(), tested.body["reason"].as_str().is_some_and(|r| r.contains("500"))),
@@ -4642,7 +4629,6 @@ mod tests {
             StatusCode::OK
         );
         assert_eq!(ask(s, "DELETE", "/dredgr/v1/webhooks/2", Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
-        assert_eq!(ask(s, "DELETE", "/dredgr/v1/webhooks/2", Some("k/y+1")).await.status, StatusCode::NOT_FOUND);
         let listed = ask(s, "GET", "/dredgr/v1/webhooks", Some("k/y+1")).await.body;
         assert_eq!(
             listed.as_array().map(|a| a.iter().map(|w| w["id"].clone()).collect::<Vec<_>>()),
@@ -4721,12 +4707,11 @@ mod tests {
     /// Grab events (golden `webhook/grab.json`, replayed by `webhook::tests`): after a
     /// grab through an indexer's download link, a failed one and a magnet too, a `Grab` event to
     /// each webhook that wants grabs and has no tags or shares one with the indexer; none for a
-    /// grab refused before the site. Tags of webhooks must exist and keep the tag from deletion.
+    /// grab refused before the site.
     #[tokio::test]
     async fn webhooks_are_sent_grabs() {
         let fx = Stored::empty("webhookgrabs").await;
         let s = &fx.state;
-        let doc = document("");
         let (port, got) = receiver().await;
         let take = || std::mem::take(&mut *got.lock().expect("log"));
         let url = |p: &str| format!("http://127.0.0.1:{port}{p}");
@@ -4743,14 +4728,6 @@ mod tests {
             assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
             ids.push(r.body["id"].as_u64().expect("id") as u32);
         }
-        let unknown = send_json(
-            s,
-            "POST",
-            "/dredgr/v1/webhooks?forceSave=true",
-            json!({ "name": "x", "url": url("/x"), "onGrab": true, "tags": [99] }),
-        )
-        .await;
-        assert_problem(&doc, &unknown, StatusCode::BAD_REQUEST, "an unknown tag");
         for (name, path, grabs, tags) in [
             ("grabs", "/grabs", true, json!([])),
             ("tagged", "/tagged", true, json!([tag])),
@@ -4767,11 +4744,6 @@ mod tests {
             assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
             assert_eq!((r.body["onGrab"].clone(), r.body["tags"].clone()), (json!(grabs), tags));
         }
-        let held = ask(s, "GET", &format!("/dredgr/v1/tags/{tag}"), Some("k/y+1")).await;
-        assert_eq!(held.body["webhookIds"], json!([2]), "{}", held.body);
-        let refused = ask(s, "DELETE", &format!("/dredgr/v1/tags/{tag}"), Some("k/y+1")).await;
-        assert_eq!(refused.status, StatusCode::CONFLICT);
-        assert!(refused.body["detail"].as_str().is_some_and(|d| d.contains("webhook(s) 2")), "{}", refused.body);
         let got2 = Arc::clone(&got);
         let events = move |n: usize| {
             let got = Arc::clone(&got2);
@@ -4854,7 +4826,6 @@ mod tests {
             .status,
             StatusCode::OK
         );
-        assert_eq!(ask(s, "GET", &format!("/dredgr/v1/tags/{tag}"), Some("k/y+1")).await.body["webhookIds"], json!([]));
         let _ = grab(ids[1], "magnet:?xt=urn:btih:3333333333333333333333333333333333333333", "Again", "Radarr/5").await;
         assert_eq!(events(2).await.into_iter().map(|r| r.0).collect::<Vec<_>>(), ["/down", "/grabs"]);
         let imported = crate::store::webhooks::Webhook {
@@ -5312,17 +5283,15 @@ mod tests {
         fx.done().await;
     }
 
-    /// Proxies: an indexer goes through the proxy of lowest id sharing a tag
-    /// with it, from the request after the change on (its requests reach that proxy), keeping
-    /// its back-off; a proxy without a shared tag carries nothing; deleting proxies hands the
-    /// indexer to the next, then straight; a password is kept unless given and never shown; a
-    /// tag a proxy holds is not deleted; what a proxy cannot take is refused.
+    /// Proxies, what the answers in `verify/answers` cannot show: an indexer goes through the
+    /// proxy of lowest id sharing a tag with it, from the request after the change on (its
+    /// requests reach that proxy), keeping its back-off; a password left out is kept and sent;
+    /// deleting proxies hands the indexer to the next, then straight.
     #[tokio::test]
     async fn proxies_carry_the_indexers_sharing_their_tags() {
         use crate::proxy::testing;
         let fx = Stored::empty("proxies").await;
         let s = &fx.state;
-        let doc = document("");
         for label in ["a", "b"] {
             assert_eq!(
                 send_json(s, "POST", "/dredgr/v1/tags", json!({ "label": label })).await.status,
@@ -5341,12 +5310,7 @@ mod tests {
         let (http_port, http_log, _) = testing::start(testing::Rules::default()).await;
         let (socks_port, socks_log, _) = testing::start(testing::Rules::default()).await;
         let p1 = send_json(s, "POST", "/dredgr/v1/proxies", json!({ "name": "One", "kind": "http", "host": "127.0.0.3", "port": http_port, "username": "pu", "password": "pp-SECRET", "tags": [2] })).await;
-        assert_eq!(
-            (p1.status, &p1.body["id"], &p1.body["indexerIds"], &p1.body["passwordSet"]),
-            (StatusCode::CREATED, &json!(1), &json!([]), &json!(true)),
-            "{}",
-            p1.body
-        );
+        assert_eq!(p1.status, StatusCode::CREATED, "{}", p1.body);
         let p2 = send_json(
             s,
             "POST",
@@ -5354,12 +5318,7 @@ mod tests {
             json!({ "name": "Two", "kind": "socks5", "host": "127.0.0.3", "port": socks_port, "tags": [1] }),
         )
         .await;
-        assert_eq!(
-            (p2.status, &p2.body["id"], &p2.body["indexerIds"]),
-            (StatusCode::CREATED, &json!(2), &json!([ix])),
-            "{}",
-            p2.body
-        );
+        assert_eq!(p2.status, StatusCode::CREATED, "{}", p2.body);
         let via = |s: &Arc<State>| s.indexer(ix).expect("indexer").proxy().map(|p| p.port);
         assert_eq!(via(s), Some(socks_port));
         assert_eq!(
@@ -5375,13 +5334,7 @@ mod tests {
         assert!(backed_off.is_some(), "the site is closed: the test backs it off");
 
         let changed = send_json(s, "PUT", "/dredgr/v1/proxies/1?forceSave=true", json!({ "name": "One", "kind": "http", "host": "127.0.0.3", "port": http_port, "username": "pu", "tags": [1, 2] })).await;
-        assert_eq!(
-            (changed.status, &changed.body["indexerIds"], &changed.body["passwordSet"]),
-            (StatusCode::OK, &json!([ix]), &json!(true)),
-            "{}",
-            changed.body
-        );
-        assert_eq!(ask(s, "GET", "/dredgr/v1/proxies/2", Some("k/y+1")).await.body["indexerIds"], json!([]));
+        assert_eq!(changed.status, StatusCode::OK, "{}", changed.body);
         assert_eq!(via(s), Some(http_port));
         assert_eq!(s.indexer(ix).expect("indexer").status(crate::indexer::UnixMs::now()).disabled_until, backed_off);
         assert_eq!(
@@ -5395,65 +5348,11 @@ mod tests {
                     && l.ends_with(" Basic cHU6cHAtU0VDUkVU")),
             "the kept password sent: {seen:?}"
         );
-        let listed = ask(s, "GET", "/dredgr/v1/proxies", Some("k/y+1")).await;
-        assert_valid(
-            &doc,
-            &json!({ "type": "array", "items": { "$ref": "#/components/schemas/Proxy" } }),
-            &listed.body,
-            "list",
-        );
-        assert!(!listed.body.to_string().contains("SECRET"), "{}", listed.body);
-        let tag = ask(s, "DELETE", "/dredgr/v1/tags/1", Some("k/y+1")).await;
-        assert!(
-            tag.status == StatusCode::CONFLICT
-                && tag.body["detail"].as_str().is_some_and(|d| d.contains("proxy(ies) 1, 2")),
-            "{}",
-            tag.body
-        );
-        assert_eq!(ask(s, "GET", "/dredgr/v1/tags/1", Some("k/y+1")).await.body["proxyIds"], json!([1, 2]));
-
-        for (body, status) in [
-            (
-                json!({ "name": "x", "kind": "socks4", "host": "127.0.0.3", "port": 1, "password": "p" }),
-                StatusCode::BAD_REQUEST,
-            ),
-            (
-                json!({ "name": "x", "kind": "socks5", "host": "127.0.0.3", "port": 1, "username": "u" }),
-                StatusCode::BAD_REQUEST,
-            ),
-            (json!({ "name": "x", "kind": "http", "host": "http://proxy", "port": 1 }), StatusCode::BAD_REQUEST),
-            (json!({ "name": "x", "kind": "http", "host": "proxy", "port": 0 }), StatusCode::BAD_REQUEST),
-            (json!({ "name": "x", "kind": "http", "host": "proxy", "port": 1, "tags": [9] }), StatusCode::BAD_REQUEST),
-            (json!({ "name": " ", "kind": "http", "host": "proxy", "port": 1 }), StatusCode::BAD_REQUEST),
-            (json!({ "name": "TWO", "kind": "http", "host": "proxy", "port": 1 }), StatusCode::CONFLICT),
-        ] {
-            let got = send_json(s, "POST", "/dredgr/v1/proxies", body.clone()).await;
-            assert_problem(&doc, &got, status, &body.to_string());
-        }
-        assert_eq!(ask(s, "GET", "/dredgr/v1/proxies", Some("k/y+1")).await.body.as_array().map(Vec::len), Some(2));
 
         assert_eq!(ask(s, "DELETE", "/dredgr/v1/proxies/1", Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
         assert_eq!(via(s), Some(socks_port));
         assert_eq!(ask(s, "DELETE", "/dredgr/v1/proxies/2", Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
         assert_eq!(via(s), None);
-        assert_problem(
-            &doc,
-            &ask(s, "GET", "/dredgr/v1/proxies/2", Some("k/y+1")).await,
-            StatusCode::NOT_FOUND,
-            "deleted",
-        );
-        assert_eq!(
-            send_json(
-                s,
-                "POST",
-                "/dredgr/v1/proxies?forceSave=true",
-                json!({ "name": "Three", "kind": "http", "host": "proxy.example", "port": 8080 })
-            )
-            .await
-            .body["id"],
-            json!(3),
-            "ids are not given again"
-        );
         fx.done().await;
     }
 
@@ -5492,11 +5391,10 @@ mod tests {
         (site, solver, site_log, solver_log)
     }
 
-    /// FlareSolverr among the proxies: kind `flaresolverr` with its URL and
-    /// timeout (60 s when left out), no host or credentials; bound by tags as a proxy, the
-    /// lowest id of its kind: an indexer it carries passes the site's check (its test
-    /// action too, as its searches will run), through the proxy that carries it too, if any;
-    /// values of the other kind refused; tested before each save.
+    /// FlareSolverr among the proxies, what the answers in `verify/answers` cannot show: bound
+    /// by tags as a proxy, the lowest id of its kind, it carries an indexer past the site's check
+    /// (its test action too, as its searches will run), through the proxy that carries it too, if
+    /// any; tested before each save, with its timeout (60 s when left out).
     #[tokio::test]
     async fn a_flaresolverr_carries_the_indexers_sharing_its_tags() {
         let fx = Stored::empty("solvers").await;
@@ -5532,11 +5430,10 @@ mod tests {
         .await;
         assert_eq!(fs.status, StatusCode::CREATED, "{}", fs.body);
         assert_valid(&doc, &json!({ "$ref": "#/components/schemas/Proxy" }), &fs.body, "solver");
-        let passed = fs.body["status"]["lastCheck"].clone();
-        assert!(passed.is_string(), "its test before the save is its first check: {}", fs.body);
-        assert_eq!(
-            fs.body,
-            json!({ "id": 1, "name": "fs", "kind": "flaresolverr", "host": null, "port": null, "username": "", "passwordSet": false, "url": solver, "timeoutSeconds": 60, "tags": [1], "namedIndexerIds": [], "indexerIds": [ix], "source": "api", "status": { "failingSince": null, "lastFailure": null, "lastFailureReason": null, "lastCheck": passed, "lastCheckOk": true } })
+        assert!(
+            fs.body["status"]["lastCheck"].is_string() && fs.body["status"]["lastCheckOk"] == true,
+            "its test before the save is its first check: {}",
+            fs.body
         );
         assert_eq!(
             std::mem::take(&mut *solver_log.lock().expect("log")),
@@ -5559,12 +5456,7 @@ mod tests {
             json!({ "name": "web", "kind": "http", "host": "127.0.0.3", "port": 3128, "tags": [1] }),
         )
         .await;
-        assert_eq!(
-            (p2.status, &p2.body["id"], &p2.body["indexerIds"], &p2.body["url"]),
-            (StatusCode::CREATED, &json!(2), &json!([ix]), &Value::Null),
-            "{}",
-            p2.body
-        );
+        assert_eq!(p2.status, StatusCode::CREATED, "{}", p2.body);
         let carried = s.indexer(ix).expect("indexer");
         assert_eq!(
             (carried.solver().map(|x| x.url.as_str()), carried.proxy().map(|p| p.port)),
@@ -5577,12 +5469,7 @@ mod tests {
             json!({ "name": "web2", "kind": "socks5", "host": "127.0.0.4", "port": 1080, "tags": [1] }),
         )
         .await;
-        assert_eq!(
-            (p3.status, &p3.body["id"], &p3.body["indexerIds"]),
-            (StatusCode::CREATED, &json!(3), &json!([])),
-            "{}",
-            p3.body
-        );
+        assert_eq!(p3.status, StatusCode::CREATED, "{}", p3.body);
         let moved = send_json(
             s,
             "PUT",
@@ -5590,12 +5477,7 @@ mod tests {
             json!({ "name": "fs", "kind": "flaresolverr", "url": solver, "timeoutSeconds": 5, "tags": [2] }),
         )
         .await;
-        assert_eq!(
-            (moved.status, &moved.body["timeoutSeconds"], &moved.body["indexerIds"]),
-            (StatusCode::OK, &json!(5), &json!([])),
-            "{}",
-            moved.body
-        );
+        assert_eq!(moved.status, StatusCode::OK, "{}", moved.body);
         let carried = s.indexer(ix).expect("indexer");
         assert_eq!((carried.solver(), carried.proxy().map(|p| p.port)), (None, Some(3128)));
         let changed = send_json(
@@ -5605,12 +5487,7 @@ mod tests {
             json!({ "name": "web", "kind": "flaresolverr", "url": solver, "tags": [1] }),
         )
         .await;
-        assert_eq!(
-            (changed.status, &changed.body["host"], &changed.body["indexerIds"]),
-            (StatusCode::OK, &Value::Null, &json!([ix])),
-            "{}",
-            changed.body
-        );
+        assert_eq!(changed.status, StatusCode::OK, "{}", changed.body);
         let carried = s.indexer(ix).expect("indexer");
         assert_eq!((carried.solver().is_some(), carried.proxy().map(|p| p.port)), (true, Some(1080)));
         let back = send_json(
@@ -5621,49 +5498,15 @@ mod tests {
         )
         .await;
         assert_eq!((back.status, &back.body["indexerIds"]), (StatusCode::OK, &json!([ix])), "{}", back.body);
-        let all = send_json(s, "GET", "/dredgr/v1/proxies", Value::Null).await;
-        assert_eq!(
-            all.body
-                .as_array()
-                .expect("proxies")
-                .iter()
-                .map(|p| (p["id"].as_u64(), p["indexerIds"].clone()))
-                .collect::<Vec<_>>(),
-            [(Some(1), json!([ix])), (Some(2), json!([])), (Some(3), json!([ix]))],
-            "{}",
-            all.body
-        );
         assert_eq!(s.indexer(ix).expect("indexer").solver().map(|x| x.timeout.as_secs()), Some(5));
         let stored = fx.store.call(|c| crate::store::proxies::load(c)).await.expect("load");
         assert_eq!(stored.iter().map(|p| p.via.word()).collect::<Vec<_>>(), ["flaresolverr", "flaresolverr", "socks5"]);
 
-        for body in [
-            json!({ "name": "x", "kind": "flaresolverr", "url": solver, "host": "h", "port": 1 }),
-            json!({ "name": "x", "kind": "flaresolverr", "url": solver, "username": "u" }),
-            json!({ "name": "x", "kind": "flaresolverr" }),
-            json!({ "name": "x", "kind": "flaresolverr", "url": "localhost:8191" }),
-            json!({ "name": "x", "kind": "flaresolverr", "url": solver, "timeoutSeconds": 0 }),
-            json!({ "name": "x", "kind": "flaresolverr", "url": solver, "timeoutSeconds": 601 }),
-            json!({ "name": "x", "kind": "http", "host": "h", "port": 1, "url": solver }),
-            json!({ "name": "x", "kind": "http", "host": "h", "port": 1, "timeoutSeconds": 60 }),
-            json!({ "name": "x", "kind": "http", "host": "h" }),
-        ] {
-            let got = send_json(s, "POST", "/dredgr/v1/proxies?forceSave=true", body.clone()).await;
-            assert_problem(&doc, &got, StatusCode::BAD_REQUEST, &body.to_string());
-        }
         let tested = ask(s, "POST", "/dredgr/v1/proxies/1/test", Some("k/y+1")).await;
         assert_eq!(
             (tested.status, &tested.body),
             (StatusCode::OK, &json!({ "ok": true, "reason": null, "sites": [] }))
         );
-        let listed = ask(s, "GET", "/dredgr/v1/proxies", Some("k/y+1")).await;
-        assert_valid(
-            &doc,
-            &json!({ "type": "array", "items": { "$ref": "#/components/schemas/Proxy" } }),
-            &listed.body,
-            "list",
-        );
-        assert_eq!(listed.body.as_array().map(Vec::len), Some(3));
         for id in [3, 2, 1] {
             assert_eq!(
                 ask(s, "DELETE", &format!("/dredgr/v1/proxies/{id}"), Some("k/y+1")).await.status,
@@ -5676,11 +5519,10 @@ mod tests {
         fx.done().await;
     }
 
-    /// The proxy test: before a save, and on demand, the proxy reaches the site
-    /// of each enabled indexer it would carry (one try a site; a disabled indexer's site is not
-    /// tried); a failing test saves nothing (400, the reason, `forceSave` named), unless
-    /// `forceSave`; a proxy carrying nothing is tried alone; a missing tag or a taken name is
-    /// refused before any test; nothing is recorded for the indexers.
+    /// The proxy test: before a save, and on demand, the proxy reaches the site of each enabled
+    /// indexer it would carry (one try a site; a disabled indexer's site is not tried); a failing
+    /// test saves nothing (400, the reason, `forceSave` named), unless `forceSave`; a proxy
+    /// carrying nothing is tried alone; nothing is recorded for the indexers.
     #[tokio::test]
     async fn a_proxy_is_tested_on_the_sites_it_carries() {
         use crate::proxy::testing;
@@ -5778,13 +5620,6 @@ mod tests {
             tested.body,
             json!({ "ok": true, "reason": null, "sites": [{ "site": site, "indexerIds": [ids[0], ids[1]], "ok": true, "detail": "a tunnel to the site opened through the proxy" }] })
         );
-        assert_problem(
-            &doc,
-            &ask(s, "POST", "/dredgr/v1/proxies/7/test", Some("k/y+1")).await,
-            StatusCode::NOT_FOUND,
-            "no proxy 7",
-        );
-
         let changed = send_json(s, "PUT", "/dredgr/v1/proxies/1", body("http", http_port, "pp")).await;
         assert_eq!(changed.status, StatusCode::OK, "{}", changed.body);
         assert_eq!(
@@ -5810,172 +5645,7 @@ mod tests {
             failing.body
         );
 
-        let closed_port = crate::REFUSING_PORT;
-        let alone = send_json(
-            s,
-            "POST",
-            "/dredgr/v1/proxies",
-            json!({ "name": "alone", "kind": "http", "host": "127.0.0.3", "port": closed_port }),
-        )
-        .await;
-        assert_typed(&doc, &alone, ProblemType::TestFailed, "unreachable");
-        assert!(
-            alone.body["detail"].as_str().is_some_and(
-                |d| d.contains("cannot connect to the http proxy") && d.contains("it carries no enabled indexer")
-            ),
-            "{}",
-            alone.body
-        );
-        let tag = send_json(
-            s,
-            "POST",
-            "/dredgr/v1/proxies",
-            json!({ "name": "x", "kind": "http", "host": "127.0.0.3", "port": closed_port, "tags": [9] }),
-        )
-        .await;
-        assert_problem(&doc, &tag, StatusCode::BAD_REQUEST, "tag");
-        assert!(
-            tag.body["detail"].as_str().is_some_and(|d| d.starts_with("tags: no tag has the id 9")),
-            "{}",
-            tag.body
-        );
-        let taken = send_json(
-            s,
-            "POST",
-            "/dredgr/v1/proxies",
-            json!({ "name": "VPN", "kind": "http", "host": "127.0.0.3", "port": closed_port }),
-        )
-        .await;
-        assert_problem(&doc, &taken, StatusCode::CONFLICT, "name");
         assert_eq!(send_json(s, "POST", "/dredgr/v1/proxies", json!({ "name": "alone", "kind": "socks5", "host": "127.0.0.3", "port": socks_port, "username": "pu", "password": "pp" })).await.status, StatusCode::CREATED, "reached alone, its credentials taken");
-        fx.done().await;
-    }
-
-    /// Tags as Prowlarr keeps them: labels of letters, digits and `-` in lower case, a
-    /// label that exists gives its tag (in any letter case), a rename onto another's label and
-    /// the delete of a held tag refused, ids never given again; an indexer holds tags that exist,
-    /// each once, in the store and served as saved; a tag-only change keeps the indexer's
-    /// back-off and session.
-    #[tokio::test]
-    async fn tags_are_kept_and_bound_to_indexers() {
-        let fx = Stored::new("", "tags").await;
-        let s = &fx.state;
-        let doc = document("");
-        let tags = |path: &str| format!("/dredgr/v1/tags{path}");
-        let list = |v: &Value| {
-            v.as_array()
-                .expect("list")
-                .iter()
-                .map(|t| {
-                    (
-                        t["id"].as_u64().expect("id"),
-                        t["label"].as_str().expect("label").to_string(),
-                        t["indexerIds"].clone(),
-                    )
-                })
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(
-            list(&ask(s, "GET", &tags(""), Some("k/y+1")).await.body),
-            [(1, "unheld".into(), json!([])), (2, "held".into(), json!([7]))]
-        );
-
-        let movies = send_json(s, "POST", &tags(""), json!({ "label": "Movies" })).await;
-        assert_eq!(
-            (movies.status, &movies.body),
-            (
-                StatusCode::CREATED,
-                &json!({ "id": 3, "label": "movies", "indexerIds": [], "appIds": [], "proxyIds": [], "webhookIds": [] })
-            )
-        );
-        for again in ["movies", "MOVIES"] {
-            assert_eq!(send_json(s, "POST", &tags(""), json!({ "label": again })).await.body, movies.body, "{again}");
-        }
-        for bad in ["", "tv shows", "a_b", "a.b", " padded ", "ünïcode"] {
-            assert_problem(
-                &doc,
-                &send_json(s, "POST", &tags(""), json!({ "label": bad })).await,
-                StatusCode::BAD_REQUEST,
-                bad,
-            );
-        }
-        assert_problem(
-            &doc,
-            &send_json(s, "POST", &tags(""), json!({ "id": 77, "label": "given-id" })).await,
-            StatusCode::BAD_REQUEST,
-            "an id",
-        );
-        assert_problem(
-            &doc,
-            &send_json(s, "PUT", &tags("/3"), json!({ "label": "Held" })).await,
-            StatusCode::CONFLICT,
-            "onto another",
-        );
-        assert_problem(
-            &doc,
-            &send_json(s, "PUT", &tags("/3"), json!({ "label": "bad label" })).await,
-            StatusCode::BAD_REQUEST,
-            "bad rename",
-        );
-        assert_problem(
-            &doc,
-            &send_json(s, "PUT", &tags("/99"), json!({ "label": "x" })).await,
-            StatusCode::NOT_FOUND,
-            "rename missing",
-        );
-        assert_eq!(
-            send_json(s, "PUT", &tags("/3"), json!({ "label": "Films" })).await.body,
-            json!({ "id": 3, "label": "films", "indexerIds": [], "appIds": [], "proxyIds": [], "webhookIds": [] })
-        );
-        for missing in ["/99", "/x", "/+3", "/-1"] {
-            assert_problem(&doc, &ask(s, "GET", &tags(missing), Some("k/y+1")).await, StatusCode::NOT_FOUND, missing);
-        }
-
-        let before = fx.stored().await;
-        let tz = |tags: Value| json!({ "name": "tagged", "kind": "torznab", "baseUrl": "http://127.0.0.1:9/tagged/", "tags": tags });
-        let got = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", tz(json!([3, 99]))).await;
-        assert_problem(&doc, &got, StatusCode::BAD_REQUEST, "unknown tag");
-        assert!(got.body["detail"].as_str().expect("detail").contains("99"), "{}", got.body);
-        assert_eq!(fx.stored().await, before);
-        let made = send_json(s, "POST", "/dredgr/v1/indexers?forceSave=true", tz(json!([3, 1, 3]))).await;
-        assert_eq!((made.status, &made.body["tags"]), (StatusCode::CREATED, &json!([1, 3])), "{}", made.body);
-        let id = made.body["id"].as_u64().expect("id") as u32;
-        assert_eq!(fx.stored().await.last().map(|c| (c.id, c.tags.clone())), Some((id, vec![1, 3])));
-        assert_eq!(ask(s, "GET", &tags("/3"), Some("k/y+1")).await.body["indexerIds"], json!([id]));
-
-        let held = ask(s, "DELETE", &tags("/3"), Some("k/y+1")).await;
-        assert_problem(&doc, &held, StatusCode::CONFLICT, "held");
-        assert!(held.body["detail"].as_str().expect("detail").contains(&id.to_string()), "{}", held.body);
-        let ix = s.indexer(id).expect("served");
-        ix.record(
-            &Err(crate::indexer::Failure {
-                message: "down".into(),
-                upstream_429: None,
-                unsupported: false,
-                local: false,
-                status: None,
-                no_backoff: false,
-                login_rejected: false,
-            }),
-            crate::indexer::UnixMs::now(),
-        );
-        assert!(ix.disabled(crate::indexer::UnixMs::now()).is_some());
-        let changed = send_json(s, "PUT", &format!("/dredgr/v1/indexers/{id}?forceSave=true"), tz(json!([2]))).await;
-        assert_eq!((changed.status, &changed.body["tags"]), (StatusCode::OK, &json!([2])), "{}", changed.body);
-        assert!(s.indexer(id).expect("served").disabled(crate::indexer::UnixMs::now()).is_some(), "back-off kept");
-        assert_eq!(
-            list(&ask(s, "GET", &tags(""), Some("k/y+1")).await.body),
-            [(1, "unheld".into(), json!([])), (2, "held".into(), json!([7, id])), (3, "films".into(), json!([]))]
-        );
-        assert_eq!(
-            send_json(s, "PUT", &format!("/dredgr/v1/indexers/{id}?forceSave=true"), tz(Value::Null)).await.body["tags"],
-            json!([])
-        );
-        assert_eq!(ask(s, "DELETE", &tags("/3"), Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
-        assert_problem(&doc, &ask(s, "DELETE", &tags("/3"), Some("k/y+1")).await, StatusCode::NOT_FOUND, "deleted");
-        assert_eq!(ask(s, "DELETE", "/dredgr/v1/indexers/7", Some("k/y+1")).await.status, StatusCode::NO_CONTENT);
-        assert_eq!(ask(s, "GET", &tags("/2"), Some("k/y+1")).await.body["indexerIds"], json!([]));
-        assert_eq!(send_json(s, "POST", &tags(""), json!({ "label": "after" })).await.body["id"], 4);
         fx.done().await;
     }
 
