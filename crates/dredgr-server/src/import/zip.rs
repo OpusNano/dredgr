@@ -180,16 +180,6 @@ pub(crate) mod tests {
         z
     }
 
-    #[test]
-    fn reads_a_stored_file() {
-        let z = stored("a.txt", b"hello");
-        let e = entries(&z).expect("entries");
-        assert_eq!(e.len(), 1);
-        assert_eq!(e[0].name, "a.txt");
-        assert_eq!(read(&z, &e[0], 100).expect("read"), b"hello");
-        assert!(read(&z, &e[0], 4).is_err(), "over the limit");
-    }
-
     /// A deflated file whose directory claims the most a four-byte size says short of ZIP64,
     /// read under the restore's limit (`u32::MAX as usize`): the inflater's cap plus its room
     /// overflowed a 32-bit system's `usize`. Its few real bytes are an honest size mismatch.

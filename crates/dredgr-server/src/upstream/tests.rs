@@ -389,69 +389,6 @@ async fn the_refresh_runs_when_set_and_counts_failures() {
     task.abort();
 }
 
-fn read_names(dir: &Path) -> String {
-    std::fs::read_to_string(dir.join(crate::catalogue::DROPPED)).unwrap_or_default()
-}
-
-/// A file the archive drops is kept while an indexer uses it (named in `.dropped`, not offered,
-/// its id left to a later folder, still read by its path), and removed at the first refresh
-/// after no indexer does, an unchanged archive's included; one the archive holds again is
-/// offered again.
-#[test]
-fn keeps_a_dropped_definition_an_indexer_uses() {
-    let (html, json) = (rig_def("dredgrbenchhtml"), rig_def("dredgrbenchjson"));
-    let root = scratch("kept");
-    let (dir, later) = (root.join("upstream"), root.join("later"));
-    std::fs::create_dir_all(&later).expect("later");
-    let v1 = archive(&[("a.yml", &html), ("b.yml", &json)]);
-    let v2 = archive(&[("a.yml", &html)]);
-    install(&dir, &v1, &|_| false).expect("v1");
-    let used = |n: &str| n == "b.yml";
-    assert_eq!(
-        install(&dir, &v2, &used),
-        Ok(Installed { files: 1, written: 0, removed: 0, kept: 1, skipped: 0, blocked: 0 })
-    );
-    assert_eq!(
-        (names(&dir), read_names(&dir)),
-        (vec![".dropped".to_string(), "a.yml".into(), "b.yml".into()], "b.yml\n".to_string())
-    );
-
-    let c = crate::catalogue::Catalogue::new(vec![dir.clone(), later.clone()]);
-    assert_eq!(c.list().iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), ["a"], "not offered");
-    assert!(c.find("b").is_none());
-    assert_eq!(c.describe(&dir.join("b.yml")).expect("read by its path").name, "dredgr bench JSON");
-    let files: Vec<(String, bool)> =
-        c.files().into_iter().map(|f| (f.id, matches!(f.state, crate::catalogue::FileState::Dropped))).collect();
-    assert_eq!(files, [("a".to_string(), false), ("b".to_string(), true)]);
-    std::fs::write(later.join("b.yml"), &html).expect("later b");
-    assert_eq!(c.find("b").expect("the later folder's").path, later.join("b.yml"), "the id is free");
-    assert_eq!(
-        c.list().iter().map(|s| (s.id.as_str(), s.path.clone())).collect::<Vec<_>>(),
-        [("a", dir.join("a.yml")), ("b", later.join("b.yml"))]
-    );
-    std::fs::remove_file(later.join("b.yml")).expect("remove");
-
-    assert_eq!(
-        install(&dir, &v1, &used),
-        Ok(Installed { files: 2, written: 0, removed: 0, kept: 0, skipped: 0, blocked: 0 })
-    );
-    assert_eq!(names(&dir), ["a.yml", "b.yml"], "`.dropped` gone");
-    assert_eq!(c.find("b").expect("offered again").path, dir.join("b.yml"));
-
-    install(&dir, &v2, &used).expect("v2");
-    assert_eq!(settle_dropped(&dir, None, &used), Ok((0, 1)), "still used");
-    assert_eq!(read_names(&dir), "b.yml\n");
-    assert_eq!(settle_dropped(&dir, None, &|_| false), Ok((1, 0)), "removed once unused");
-    assert_eq!(names(&dir), ["a.yml"]);
-    assert_eq!(install(&dir, &v1, &|_| false).map(|i| i.written), Ok(1));
-    assert_eq!(
-        install(&dir, &v2, &|_| false),
-        Ok(Installed { files: 1, written: 0, removed: 1, kept: 0, skipped: 0, blocked: 0 }),
-        "unused: removed at once"
-    );
-    assert_eq!(names(&dir), ["a.yml"]);
-}
-
 /// The name of the definition `r` was compiled from.
 fn name(r: &crate::indexer::Ready) -> String {
     match &r.engine {

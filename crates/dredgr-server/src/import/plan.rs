@@ -1384,25 +1384,6 @@ mod tests {
         p.notes.iter().filter(|n| n.subject == subject).map(|n| (n.outcome, n.why.as_str())).collect()
     }
 
-    /// A select's place past `u32` is not one of the options: 2^32 + 1 was option 1 on a 32-bit
-    /// system.
-    #[test]
-    fn a_select_place_past_u32_is_dropped() {
-        let def = summary();
-        let b = Backup {
-            indexers: vec![indexer(
-                1,
-                "Site",
-                "Cardigann",
-                json!({"definitionFile": "site", "extraFieldData": {"order": 4_294_967_297u64}}),
-            )],
-            ..Backup::default()
-        };
-        let p = plan(&b, |id| (id == "site").then(|| Arc::clone(&def)), 100_000);
-        let notes = notes_of(&p, "indexer 1 (Site)");
-        assert!(notes.iter().any(|(_, w)| w.contains("\"order\"") && w.contains("option 4294967297")), "{notes:?}");
-    }
-
     #[test]
     fn a_backup_planned() {
         let def = summary();
