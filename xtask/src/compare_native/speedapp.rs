@@ -35,37 +35,8 @@ pub const RETROFLIX: Tracker = Tracker {
 
 #[cfg(test)]
 mod tests {
-    use serde_json::Value;
-
-    use super::super::{Phase, Tracker, digest};
-    use crate::rig;
-
-    fn golden(t: &Tracker, phase: Phase) -> Value {
-        let path = rig::root().join(format!(
-            "verify/golden/prowlarr-{}/native/{}.json",
-            rig::pin("PROWLARR_VERSION"),
-            phase.stem(t)
-        ));
-        let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(doc["digest"], digest(t, phase).as_str(), "the model changed: `cargo xt compare native {}`", t.name);
-        doc
-    }
-
-    fn group<'a>(doc: &'a Value, name: &str) -> &'a Value {
-        doc["groups"]
-            .as_array()
-            .expect("groups")
-            .iter()
-            .find(|g| g["name"] == name)
-            .unwrap_or_else(|| panic!("no group {name}"))
-    }
-
-    #[test]
-    fn the_goldens_are_of_these_models() {
-        golden(&super::TRACKER, Phase::Cases);
-        golden(&super::TRACKER, Phase::Clocked);
-        golden(&super::RETROFLIX, Phase::Cases);
-    }
+    use super::super::Phase;
+    use super::super::dicmusic::tests::{all, golden, statuses, step, upstream};
 
     /// Prowlarr keeps the token of the indexer's last login in the stored setting `apiKey`
     /// (`kept`: after the add, and after the site's new token met by a test), always the token
@@ -73,11 +44,8 @@ mod tests {
     #[test]
     fn the_token_is_kept_in_api_key() {
         let doc = golden(&super::TRACKER, Phase::Cases);
-        let kept: Vec<&str> = group(&doc, "kept")["steps"]
-            .as_array()
-            .expect("steps")
-            .iter()
-            .filter(|s| s["step"] == "stored")
+        let kept: Vec<&str> = all(&doc, "kept", "stored")
+            .into_iter()
             .map(|s| s["kept"]["settings_api_key"].as_str().expect("a token"))
             .collect();
         assert_eq!(kept, ["tokk1", "tokk1", "tokk2", "tokk2"]);
@@ -96,17 +64,11 @@ mod tests {
     #[test]
     fn prowlarr_searches_before_it_logs_in() {
         let doc = golden(&super::TRACKER, Phase::Cases);
-        let add = &group(&doc, "modes-tv")["steps"][1]["upstream"];
-        let asked: Vec<(&str, &str, u64)> = add
-            .as_array()
-            .expect("upstream")
-            .iter()
-            .map(|u| {
-                (u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"].as_u64().unwrap_or(0))
-            })
-            .collect();
+        let add = step(&doc, "modes-tv", "add", None);
         let search = "/api/torrent?itemsPerPage=100&sort=torrent.createdAt&direction=desc&search=";
-        assert_eq!(asked, [("GET", search, 401), ("POST", "/api/login", 200), ("GET", search, 200)]);
-        assert_eq!(add[1]["body"], r#"{"username":"dredgr@example.test","password":"dredgrpass"}"#);
+        let want = |method: &str, uri: &str| (method.to_string(), uri.to_string());
+        assert_eq!(upstream(add), [want("GET", search), want("POST", "/api/login"), want("GET", search)]);
+        assert_eq!(statuses(add), [401, 200, 200]);
+        assert_eq!(add["upstream"][1]["body"], r#"{"username":"dredgr@example.test","password":"dredgrpass"}"#);
     }
 }

@@ -28,153 +28,35 @@ pub const TRACKER: Tracker = Tracker {
 
 #[cfg(test)]
 mod tests {
-    use serde_json::Value;
-
-    use super::super::{Phase, digest};
-    use crate::rig;
-
-    /// Fake, like the cookies; their dashes keep them from looking like secrets to the pre-push
-    /// check.
-    const PASS: &str = "dredgr-pass-fake-0000-0007";
+    use super::super::Phase;
+    use super::super::dicmusic::tests::{golden, step};
 
     const SESSION2: &str = "shazbat_session=dredgr-session-fake-0022";
 
-    const USER: &str = "dredgr-user";
-
-    fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!(
-            "verify/golden/prowlarr-{}/native/{}.json",
-            rig::pin("PROWLARR_VERSION"),
-            phase.stem(&super::TRACKER)
-        ));
-        let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(
-            doc["digest"],
-            digest(&super::TRACKER, phase).as_str(),
-            "the model changed: `cargo xt compare native shazbat`"
-        );
-        doc
-    }
-
-    fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        let group = doc["groups"]
-            .as_array()
-            .expect("groups")
-            .iter()
-            .find(|x| x["name"] == g)
-            .unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"]
-            .as_array()
-            .expect("steps")
-            .iter()
-            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
-            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
-    }
-
-    fn requests(s: &Value) -> Vec<String> {
-        s["upstream"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|u| format!("{} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or("")))
-            .collect()
-    }
-
-    fn header(u: &Value, name: &str) -> Option<String> {
-        u["headers"]
-            .as_array()
-            .and_then(|h| h.iter().find(|kv| kv[0] == name))
-            .and_then(|kv| kv[1].as_str())
-            .map(str::to_string)
-    }
-
-    /// The login: a search answered with the login page logs in (the form, its fields in
-    /// order) and is asked again; the first two shows' tabs fetched with the session, `Referer`
-    /// the show's page; the term `%20`-escaped, lower case, its season and year cut.
+    /// What the replay does not compare: the first request of a search that logs in, the headers
+    /// of a show's tab (the session, `XMLHttpRequest`, the show's page as `Referer`), and the
+    /// request of a term cleaned of its season and of a date.
     #[test]
-    fn shazbat_logs_in_and_asks_as_prowlarr() {
-        let doc = golden(Phase::Cases);
-        let renewed = step(&doc, "login", "search", Some("renewed"));
-        let search = "GET /search?search=some%20show&portlet=true";
+    fn shazbat_facts_the_replay_skips() {
+        let doc = golden(&super::TRACKER, Phase::Cases);
+        let uri = |g: &str, case: &str, i: usize| {
+            step(&doc, g, "search", Some(case))["upstream"][i]["uri"].as_str().expect("uri").to_string()
+        };
+        assert_eq!(uri("login", "renewed", 0), "/search?search=some%20show&portlet=true");
+        assert_eq!(uri("modes-b", "q-season", 0), "/search?search=some%20show&portlet=true");
+        assert_eq!(uri("modes-c", "q-date", 0), "/search?search=show%20name&portlet=true");
+        let tab = &step(&doc, "login", "search", Some("renewed"))["upstream"][3];
+        let header = |name: &str| {
+            tab["headers"]
+                .as_array()
+                .and_then(|h| h.iter().find(|kv| kv[0] == name))
+                .and_then(|kv| kv[1].as_str())
+                .map(str::to_string)
+        };
         assert_eq!(
-            requests(renewed),
-            [
-                search,
-                "POST /login",
-                search,
-                "GET /show?id=11&show_mode=torrents&portlet=true&tab=true",
-                "GET /show?id=12&show_mode=torrents&portlet=true&tab=true"
-            ]
-        );
-        let form = &renewed["upstream"][1];
-        assert_eq!(form["body"], format!("referer=&query=&tv_timezone=0&username={}&password={}", USER, PASS));
-        let tab = &renewed["upstream"][3];
-        assert_eq!(
-            (header(tab, "cookie").as_deref(), header(tab, "x-requested-with").as_deref()),
+            (header("cookie").as_deref(), header("x-requested-with").as_deref()),
             (Some(SESSION2), Some("XMLHttpRequest"))
         );
-        assert!(header(tab, "referer").is_some_and(|r| r.ends_with("/show?id=11")));
-        let first = |g: &str, case: &str| requests(step(&doc, g, "search", Some(case))).into_iter().next();
-        for (g, case, sent) in [
-            ("modes-b", "q-season", "some%20show"),
-            ("modes-b", "q-sxxexx", "some%20show%20s01e02"),
-            ("modes-b", "q-year-only", "2024"),
-            ("modes-c", "q-date", "show%20name"),
-            ("modes-c", "q-upper", "some%20show%20%C3%A4%C3%B6%20%C4%B0"),
-            ("modes-e", "tv-season-ep", "some%20show"),
-        ] {
-            assert_eq!(first(g, case), Some(format!("GET /search?search={sent}&portlet=true")), "{g} {case}");
-        }
-        assert_eq!(first("modes-d", "q-only-season").as_deref(), Some("GET /torrents"));
-        assert_eq!(requests(step(&doc, "modes-f", "search", Some("movie-q"))), Vec::<String>::new());
-        assert_eq!(
-            requests(step(&doc, "limit-1", "search", Some("keyword"))).len(),
-            4,
-            "the search, the login, the search, one tab"
-        );
-    }
-
-    /// Answers: a search's 429 and 5xx fail, other statuses are read; a show's tab answered
-    /// from 400 or asking to sign in fails the search; a redirect is not followed; a row without
-    /// its title fails it.
-    #[test]
-    fn shazbat_fails_as_observed() {
-        let doc = golden(Phase::Cases);
-        let n = |s: &Value| s["items"].as_array().map_or(0, Vec::len);
-        for (g, status) in [
-            ("e403", 200),
-            ("e404", 200),
-            ("e429", 429),
-            ("e500", 429),
-            ("tab-404", 429),
-            ("tab-500", 429),
-            ("tab-sign-in", 429),
-            ("tab-login-302", 429),
-            ("tab-script", 200),
-            ("redirect-page", 200),
-        ] {
-            assert_eq!(step(&doc, g, "search", Some("keyword"))["status"], status, "{g}");
-        }
-        for g in ["title-in-element", "title-blank", "td-extra", "timestamp-millis"] {
-            assert_eq!(step(&doc, g, "search", Some(g))["status"], 429, "{g}");
-        }
-        assert_eq!(n(step(&doc, "tab-redirect", "search", Some("keyword"))), 2, "the moved tab read empty");
-        assert_eq!(n(step(&doc, "rows", "search", Some("rss"))), 7);
-        for (g, grab, after) in [
-            ("grab-404", 410, 200),
-            ("grab-500", 500, 429),
-            ("grab-html", 500, 429),
-            ("grab-login", 500, 429),
-            ("login-grab", 500, 429),
-        ] {
-            assert_eq!(
-                (
-                    step(&doc, g, "grab", None)["status"].as_u64(),
-                    step(&doc, g, "search", Some("after"))["status"].as_u64()
-                ),
-                (Some(grab), Some(after)),
-                "{g}"
-            );
-        }
+        assert!(header("referer").is_some_and(|r| r.ends_with("/show?id=11")));
     }
 }

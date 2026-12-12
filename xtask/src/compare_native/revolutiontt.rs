@@ -31,66 +31,24 @@ pub const TRACKER: Tracker = Tracker {
 
 #[cfg(test)]
 mod tests {
-    use serde_json::Value;
-
-    use super::super::{Phase, digest};
-    use crate::rig;
+    use super::super::Phase;
+    use super::super::dicmusic::tests::{asked, golden, statuses, step};
 
     const PASS: &str = "dredgr-pass-fake-0000-0012";
 
     const USER: &str = "dredgr-user";
 
-    fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!(
-            "verify/golden/prowlarr-{}/native/{}.json",
-            rig::pin("PROWLARR_VERSION"),
-            phase.stem(&super::TRACKER)
-        ));
-        let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(
-            doc["digest"],
-            digest(&super::TRACKER, phase).as_str(),
-            "the model changed: `cargo xt compare native revolutiontt`"
-        );
-        doc
-    }
-
-    fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        let group = doc["groups"]
-            .as_array()
-            .expect("groups")
-            .iter()
-            .find(|x| x["name"] == g)
-            .unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"]
-            .as_array()
-            .expect("steps")
-            .iter()
-            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
-            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
-    }
-
-    fn asked(s: &Value) -> Vec<String> {
-        s["upstream"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|u| {
-                format!("{} {} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"])
-            })
-            .collect()
-    }
-
-    /// Prowlarr's session (what dredgr's RevolutionTT is built on): a search redirected (not
-    /// followed) fetches the login page, posts the form with its cookie and no Referer, follows
-    /// the redirect and asks once more; logged in on `/logout.php` only; a parent's children in
-    /// the mapping's order; one request per search, no paging; TV with an IMDb id not asked.
+    /// What the replay does not compare: the first search's requests as Prowlarr's session sends
+    /// them (a search redirected, not followed, fetches the login page, posts the form with its
+    /// cookie and no Referer, follows the redirect and asks once more), the status the site gave
+    /// a category search, and three of Prowlarr's counts.
     #[test]
-    fn revolutiontt_logs_in_as_observed() {
-        let doc = golden(Phase::Cases);
+    fn revolutiontt_facts_the_replay_skips() {
+        let doc = golden(&super::TRACKER, Phase::Cases);
         let s = |rest: &str| format!("GET /browse.php?incldead=1&titleonly=1&search={rest}");
+        let first = step(&doc, "login", "search", Some("first"));
         assert_eq!(
-            asked(step(&doc, "login", "search", Some("first"))),
+            asked(first),
             [
                 format!("{} 302", s("")),
                 "GET /login.php 200".into(),
@@ -100,7 +58,7 @@ mod tests {
             ]
         );
         assert_eq!(asked(step(&doc, "login", "search", Some("second"))), [format!("{} 200", s("Some+Film"))]);
-        let post = &step(&doc, "login", "search", Some("first"))["upstream"][2];
+        let post = &first["upstream"][2];
         assert_eq!(post["body"].as_str(), Some(format!("username={USER}&password={PASS}").as_str()));
         let headers = post["headers"].as_array().expect("headers");
         assert!(
@@ -109,62 +67,11 @@ mod tests {
                 .any(|h| h[0] == "cookie" && h[1].as_str().is_some_and(|c| c.starts_with("PHPSESSID=dredgr-landing")))
         );
         assert!(!headers.iter().any(|h| h[0] == "referer"));
-        assert_eq!(step(&doc, "login-logout-relative", "add", None)["status"], 400);
-        assert_eq!(
-            asked(step(&doc, "cats-a", "search", Some("tv-and-movies"))),
-            [format!("{} 200", s("&c23=1&c10=1&c20=1&c12=1&c44=1&c11=1&c19=1&c43=1&c42=1&c45=1&c41=1&c7=1"))]
-        );
-        assert_eq!(
-            asked(step(&doc, "modes-c", "search", Some("movie-imdb-q"))),
-            ["GET /browse.php?incldead=1&titleonly=0&search=tt0111161 200"]
-        );
-        assert_eq!(asked(step(&doc, "modes-b", "search", Some("tv-imdb"))), Vec::<String>::new());
-        assert_eq!(asked(step(&doc, "paging", "search", Some("page-2"))), Vec::<String>::new());
-        assert_eq!(
-            asked(step(&doc, "landing-404", "add", None)).last().map(String::as_str),
-            Some("GET /login.php 404")
-        );
-    }
-
-    /// What Prowlarr fails and what it answers empty or otherwise (the declared differences'
-    /// evidence).
-    #[test]
-    fn revolutiontt_failures_as_observed() {
-        let doc = golden(Phase::Cases);
-        let status = |g: &str| step(&doc, g, "search", Some(g))["status"].as_u64();
-        for (g, want) in [
-            ("cat-none", 429),
-            ("title-no-b", 429),
-            ("banner-plain", 429),
-            ("two-tables", 429),
-            ("date-space", 429),
-            ("banner", 200),
-            ("download-none", 200),
-        ] {
-            assert_eq!(status(g), Some(want), "{g}");
-        }
-        for g in ["e403", "logged-out", "maintenance", "redirect-login"] {
-            assert!(step(&doc, g, "search", Some("keyword"))["items"].as_array().is_none_or(Vec::is_empty), "{g}");
-        }
-        let items = |g: &str, case: &str| step(&doc, g, "search", Some(case))["items"].as_array().map(Vec::len);
-        assert_eq!(
-            (
-                items("no-header", "no-header"),
-                items("thead", "thead"),
-                items("cat-rooted", "cat-rooted"),
-                items("redirect-none", "keyword")
-            ),
-            (Some(7), Some(7), Some(7), Some(3))
-        );
-        let first =
+        assert_eq!(statuses(step(&doc, "cats-a", "search", Some("tv-and-movies"))), [200]);
+        let first_item =
             |g: &str, field: &str| step(&doc, g, "search", Some(g))["items"][0][field].as_str().map(str::to_string);
-        assert_eq!(
-            (
-                first("files-commas", "attr:files"),
-                first("grabs-commas", "attr:grabs"),
-                first("details-rooted", "guid").map(|g| g.contains("//details.php"))
-            ),
-            (Some("1".into()), Some("12".into()), Some(true))
-        );
+        assert_eq!(first_item("files-commas", "attr:files").as_deref(), Some("1"));
+        assert_eq!(first_item("grabs-commas", "attr:grabs").as_deref(), Some("12"));
+        assert!(first_item("details-rooted", "guid").is_some_and(|g| g.contains("//details.php")));
     }
 }

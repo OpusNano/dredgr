@@ -37,9 +37,6 @@ pub(super) const AJAX: &str = "ajax.php";
 pub(super) const FILES: &str = "torrents.php";
 
 #[cfg(test)]
-pub(super) const LOGIN: &str = "login.php";
-
-#[cfg(test)]
 pub(super) const USER: &str = "dredgr-user";
 
 #[cfg(test)]

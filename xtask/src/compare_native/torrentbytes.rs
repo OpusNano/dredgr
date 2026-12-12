@@ -26,67 +26,23 @@ pub const TRACKER: Tracker = Tracker {
 
 #[cfg(test)]
 mod tests {
-    use serde_json::Value;
+    use super::super::Phase;
+    use super::super::dicmusic::tests::{asked, golden, items, step};
 
-    use super::super::{Phase, digest};
-    use crate::rig;
-
-    /// Fake, as are the session cookies; their dashes keep them from looking like secrets to the
-    /// pre-push check.
     const PASS: &str = "dredgr-pass-fake-0000-0011";
 
     const USER: &str = "dredgr-user";
 
-    fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!(
-            "verify/golden/prowlarr-{}/native/{}.json",
-            rig::pin("PROWLARR_VERSION"),
-            phase.stem(&super::TRACKER)
-        ));
-        let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(
-            doc["digest"],
-            digest(&super::TRACKER, phase).as_str(),
-            "the model changed: `cargo xt compare native torrentbytes`"
-        );
-        doc
-    }
-
-    fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        let group = doc["groups"]
-            .as_array()
-            .expect("groups")
-            .iter()
-            .find(|x| x["name"] == g)
-            .unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"]
-            .as_array()
-            .expect("steps")
-            .iter()
-            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
-            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
-    }
-
-    fn asked(s: &Value) -> Vec<String> {
-        s["upstream"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|u| {
-                format!("{} {} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"])
-            })
-            .collect()
-    }
-
-    /// Prowlarr's session: a search without `my.php`
-    /// posts the form, follows the redirect and asks once more; every site category as
-    /// `c<id>=1`; one request per search, no paging.
+    /// What the replay does not compare: the first search's requests as Prowlarr's session sends
+    /// them (a search without `my.php` posts the form, follows the redirect and asks once more),
+    /// the form, and that a blank row in the middle of the table leaves two releases.
     #[test]
-    fn torrentbytes_logs_in_as_observed() {
-        let doc = golden(Phase::Cases);
+    fn torrentbytes_facts_the_replay_skips() {
+        let doc = golden(&super::TRACKER, Phase::Cases);
         let s = |rest: &str| format!("GET /browse.php?incldead=1&search={rest}");
+        let first = step(&doc, "login", "search", Some("first"));
         assert_eq!(
-            asked(step(&doc, "login", "search", Some("first"))),
+            asked(first),
             [
                 format!("{} 200", s("&sc=1")),
                 "POST /takelogin.php 302".into(),
@@ -94,28 +50,11 @@ mod tests {
                 format!("{} 200", s("&sc=1"))
             ]
         );
-        assert_eq!(asked(step(&doc, "login", "search", Some("second"))), [format!("{} 200", s("Some+Film&sc=1"))]);
-        let post = &step(&doc, "login", "search", Some("first"))["upstream"][1];
         assert_eq!(
-            post["body"].as_str(),
+            first["upstream"][1]["body"].as_str(),
             Some(format!("username={USER}&password={PASS}&returnto=%2F&login=Log+in!").as_str())
         );
-        assert_eq!(asked(step(&doc, "paging", "search", Some("page-2"))), Vec::<String>::new());
-        assert_eq!(asked(step(&doc, "cats-a", "search", Some("movies-uhd"))), [format!("{} 200", s("&sc=1&c49=1"))]);
-    }
-
-    /// What Prowlarr fails and what it answers empty or otherwise (the declared differences'
-    /// evidence).
-    #[test]
-    fn torrentbytes_failures_as_observed() {
-        let doc = golden(Phase::Cases);
-        let items = |g: &str, case: &str| step(&doc, g, "search", Some(case))["items"].as_array().map_or(0, Vec::len);
-        assert_eq!(
-            (items("row-blank-middle", "row-blank-middle"), items("row-blank-first", "row-blank-first")),
-            (2, 0)
-        );
-        for (g, case) in [("logged-out", "keyword"), ("maintenance", "keyword"), ("redirect-login", "keyword")] {
-            assert_eq!(items(g, case), 0, "{g}");
-        }
+        let blank = step(&doc, "row-blank-middle", "search", Some("row-blank-middle"));
+        assert_eq!(items(blank).len(), 2);
     }
 }

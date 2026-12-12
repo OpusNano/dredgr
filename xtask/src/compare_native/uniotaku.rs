@@ -24,65 +24,20 @@ pub const TRACKER: Tracker = Tracker {
 
 #[cfg(test)]
 mod tests {
-    use serde_json::Value;
+    use super::super::Phase;
+    use super::super::dicmusic::tests::{asked, golden, items, statuses, step};
 
-    use super::super::{Phase, digest};
-    use crate::rig;
-
-    /// Fake, as are the session cookies; their dashes keep them from looking like secrets to the
-    /// pre-push check.
     const PASS: &str = "dredgr-pass-fake-0000-0015";
 
     const USER: &str = "dredgr-user";
 
-    fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!(
-            "verify/golden/prowlarr-{}/native/{}.json",
-            rig::pin("PROWLARR_VERSION"),
-            phase.stem(&super::TRACKER)
-        ));
-        let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(
-            doc["digest"],
-            digest(&super::TRACKER, phase).as_str(),
-            "the model changed: `cargo xt compare native uniotaku`"
-        );
-        doc
-    }
-
-    fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        let group = doc["groups"]
-            .as_array()
-            .expect("groups")
-            .iter()
-            .find(|x| x["name"] == g)
-            .unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"]
-            .as_array()
-            .expect("steps")
-            .iter()
-            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
-            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
-    }
-
-    fn asked(s: &Value) -> Vec<String> {
-        s["upstream"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|u| {
-                format!("{} {} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"])
-            })
-            .collect()
-    }
-
-    /// Prowlarr's session: a search without the cookies
-    /// follows its redirect to the login page, posts the form (not followed) and asks once
-    /// more; the session then kept, the add's not; a session the site ended is never renewed
-    /// (EXPLAINED `uniotaku-session-ended`); a show's episode not sent.
+    /// What the replay does not compare: Prowlarr's session (a search without the cookies follows
+    /// its redirect to the login page, posts the form, not followed, and asks once more; a session
+    /// the site ended is never renewed) and the row without a details link, which Prowlarr
+    /// answers as a release titled by its group and linked to the site's address.
     #[test]
-    fn uniotaku_logs_in_as_observed() {
-        let doc = golden(Phase::Cases);
+    fn uniotaku_facts_the_replay_skips() {
+        let doc = golden(&super::TRACKER, Phase::Cases);
         let s = |term: &str, status: u16| {
             format!(
                 "GET /torrents_.php?categoria=0&grupo=0&status=0&ordenar=0&start=0&length=100&search[value]={term}&search[regex]=false {status}"
@@ -102,33 +57,14 @@ mod tests {
             first["upstream"][2]["body"].as_str(),
             Some(format!("username={USER}&password={PASS}&manter=1").as_str())
         );
-        assert_eq!(asked(step(&doc, "login", "search", Some("second"))), [s("%25Some%25Anime%25", 200)]);
+        assert_eq!(statuses(step(&doc, "login", "search", Some("second"))), [200]);
         let renewed = step(&doc, "login", "search", Some("renewed"));
-        assert_eq!(
-            (renewed["status"].as_u64(), asked(renewed)),
-            (Some(429), vec![s("%25Some%25Anime%25", 302), "GET /account-login.php?returnto=%2F 200".into()])
-        );
-        assert_eq!(asked(step(&doc, "modes-b", "search", Some("tv-ep")))[0], s("%25Some%25Anime%25", 200));
-        assert_eq!(step(&doc, "login-500-cookies", "add", None)["status"], 400);
-    }
-
-    /// What Prowlarr answers for rows dredgr leaves out (the declared differences' evidence): a
-    /// row without a details link is a release titled by its group, linked to the site's
-    /// address; a missing cell or an unreadable count fails the search; the details page's
-    /// failure does not back the indexer off, the file's does.
-    #[test]
-    fn uniotaku_rows_as_observed() {
-        let doc = golden(Phase::Cases);
-        let search = |g: &str| step(&doc, g, "search", Some(g));
-        let none = &search("details-none")["items"][0];
+        assert_eq!(asked(renewed), [s("%25Some%25Anime%25", 302), "GET /account-login.php?returnto=%2F 200".into()]);
+        assert_eq!(statuses(step(&doc, "modes-b", "search", Some("tv-ep")))[0], 200);
+        let none = &items(step(&doc, "details-none", "search", Some("details-none")))[0];
         assert_eq!(
             (none["title"].as_str(), none["guid"].as_str().map(|g| g.ends_with(":18100/"))),
             (Some(" [SubGrp]"), Some(true))
         );
-        for g in ["cells-seven", "seeders-text", "row-null"] {
-            assert_eq!(search(g)["status"], 429, "{g}");
-        }
-        assert_eq!(step(&doc, "grab-details-404", "search", Some("after"))["status"], 200);
-        assert_eq!(step(&doc, "grab-403", "search", Some("after"))["status"], 429);
     }
 }
