@@ -1,0 +1,7 @@
+34 GET /1/api?t=caps&apikey=k	f57dab2fcfbc
+35 GET /1/api?t=search&q=show&apikey=k	7cf3ec5804cb
+36 GET /1/api?t=search&apikey=k	7cf3ec5804cb
+37 GET /2/api?t=search&q=show&apikey=k	15f6c69518fe
+38 GET /1/api?t=tvsearch&season=one&apikey=k	93e68888d972
+39 GET /1/api?t=search&q=show	b17d47ccbabf
+40 GET /9/api?t=caps&apikey=k	d962125dfc77

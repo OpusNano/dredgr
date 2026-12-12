@@ -303,7 +303,7 @@ pub fn run() -> bool {
 /// dredgr as it was of Prowlarr (the key where it was sent), the answers compared route by route.
 /// A route not served yet answers the router's 404 (401 without the key, as every `/api` route).
 #[cfg(test)]
-mod replay {
+pub(crate) mod replay {
     use std::sync::Arc;
 
     use dredgr_server::api::{self, Snapshot, State, System};
@@ -317,7 +317,7 @@ mod replay {
     /// (`site_config`): caps; a search without terms (the indexer's test) answered with releases;
     /// a search with terms answered too, but by `apifail` with a 500; release 1's torrent, release
     /// 2's a 404.
-    async fn serve_sites() -> std::net::SocketAddr {
+    pub(crate) async fn serve_sites() -> std::net::SocketAddr {
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
         let addr = listener.local_addr().expect("addr");

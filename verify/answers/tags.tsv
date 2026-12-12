@@ -1,0 +1,6 @@
+07 POST /dredgr/v1/tags	db2ead731697
+08 POST /dredgr/v1/tags	e1f9516eaa6c
+09 PUT /dredgr/v1/tags/1	ee912152d9fe
+10 GET /dredgr/v1/tags	37511e7fd364
+11 GET /dredgr/v1/tags/9	ce7840bd6b45
+55 DELETE /dredgr/v1/tags/1	348a6f7c21d6

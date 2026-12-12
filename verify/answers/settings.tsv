@@ -1,0 +1,7 @@
+00 GET /dredgr/v1/system/status	d55a98d4f479
+01 GET /dredgr/v1/health	926b3dbbeacb
+02 GET /dredgr/v1/health/checks	9865b1459510
+03 GET /dredgr/v1/settings	80844e33ffda
+04 PATCH /dredgr/v1/settings	d77c99787de8
+05 PATCH /dredgr/v1/settings	636a3be81925
+06 GET /dredgr/v1/auth	b73f24dad4ac

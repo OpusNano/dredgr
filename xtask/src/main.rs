@@ -1,5 +1,6 @@
 //! Developer tasks for dredgr. Run as `cargo xtask <task>`.
 
+mod answers;
 mod arr;
 mod arr_bench;
 mod arr_grabfail;

@@ -59,7 +59,7 @@ cargo xt login [names]                       # login scenarios through Prowlarr,
 cargo xt corpus                              # every upstream definition; also rewrites coverage/
 cargo xt defs                                # strict loader over all upstream definitions
 cargo xt golden-summary <tracker> [--json]   # a tracker's recordings in short: steps, items, fields, differences
-cargo xt feeds                               # rewrite verify/feeds/ and verify/requests/ after an intended change in what dredgr sends
+cargo xt feeds                               # rewrite verify/feeds/, verify/requests/ and verify/answers/ after an intended change in what dredgr sends
 cargo xt cover <crates>                      # covered code regions of those crates (e.g. dredgr-server dredgr-engine dredgr-native) to .rig/cover/<commit>.tsv
 cargo xt cover --compare <a> <b>             # regions covered at a and not at b (commits or files)
 cargo xt arr [bench|grabfail [dredgr]]      # real *arr apps (need sqlite3)

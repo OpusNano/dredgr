@@ -31,6 +31,9 @@ pub(crate) const DIR: &str = "verify/feeds";
 /// The directory of the request lists, from the checkout's root.
 const REQUESTS_DIR: &str = "verify/requests";
 
+/// The directory of the lists of dredgr's own API answers (`answers`), from the checkout's root.
+const ANSWERS_DIR: &str = "verify/answers";
+
 /// The replay tests that keep a list.
 const TESTS: &[&str] = &[
     "compare::replay::golden_answers_replay_without_differences",
@@ -39,6 +42,7 @@ const TESTS: &[&str] = &[
     "compare_native::replay::every_group_answers_as_prowlarr",
     "compare_native::replay::clocked_groups_answer_as_prowlarr",
     "compare_jackett::replay::every_group_answers_as_jackett",
+    "answers::replay::own_api_answers_match_the_lists",
 ];
 
 /// `cargo xt feeds`: rewrites every list from the replays; their diff is the change in dredgr's
@@ -53,7 +57,7 @@ pub fn run() -> bool {
         .status();
     match status {
         Ok(s) if s.success() => {
-            eprintln!("feeds: lists written in {} and {}", root.join(DIR).display(), root.join(REQUESTS_DIR).display());
+            eprintln!("feeds: lists written in {DIR}, {REQUESTS_DIR} and {ANSWERS_DIR} of {}", root.display());
             true
         }
         Ok(s) => {
@@ -98,6 +102,11 @@ impl Answers {
     /// records each group's line.
     pub(crate) fn requests(list: &'static str) -> Answers {
         Answers { dir: REQUESTS_DIR, list, lines: Default::default() }
+    }
+
+    /// A list of dredgr's own API answers, in [`ANSWERS_DIR`].
+    pub(crate) fn api(list: &'static str) -> Answers {
+        Answers { dir: ANSWERS_DIR, list, lines: Default::default() }
     }
 
     /// Records one case's answer. Panics when the case is already recorded: each case has
