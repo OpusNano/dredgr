@@ -29,7 +29,7 @@ use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 use serde_json::Value;
 
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 pub const SPEC: Spec = Spec {
     id: "nzbindex",
@@ -55,14 +55,12 @@ pub const SPEC: Spec = Spec {
 
 pub const API_KEY: &str = "apiKey";
 
-const SETTINGS: &[Setting] = &[Setting {
-    name: API_KEY,
-    label: "API Key",
-    kind: SettingKind::Password,
-    help: "Site API Key (optional: searching works without one, but with a lower rate limit)",
-    required: false,
-    default: "",
-}];
+const SETTINGS: &[Setting] = &[Setting::password(
+    API_KEY,
+    "API Key",
+    "Site API Key (optional: searching works without one, but with a lower rate limit)",
+    false,
+)];
 
 /// Least time between two requests: Prowlarr's default (NZBIndex sets none of its own).
 pub const SPACING: Duration = Duration::from_secs(2);

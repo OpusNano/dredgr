@@ -146,6 +146,26 @@ impl Setting {
         Self { default: "false", ..Self::new(SettingKind::Checkbox, name, label, help) }
     }
 
+    /// An optional checkbox, on unless unset.
+    pub const fn checkbox_on(name: &'static str, label: &'static str, help: &'static str) -> Self {
+        Self { default: "true", ..Self::new(SettingKind::Checkbox, name, label, help) }
+    }
+
+    /// An optional number.
+    pub const fn number(name: &'static str, label: &'static str, help: &'static str) -> Self {
+        Self::new(SettingKind::Number, name, label, help)
+    }
+
+    /// An optional set of `options`; none chosen means all.
+    pub const fn multi_select(
+        name: &'static str,
+        label: &'static str,
+        help: &'static str,
+        options: &'static [(&'static str, &'static str)],
+    ) -> Self {
+        Self::new(SettingKind::MultiSelect(options), name, label, help)
+    }
+
     /// An optional choice of `options`, `default` (an option's value) chosen unless set.
     pub const fn select(
         name: &'static str,

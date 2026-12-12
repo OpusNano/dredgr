@@ -55,7 +55,7 @@ use dredgr_engine::release::{Release, Releases, resolve_url};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, Step};
 
 use crate::kept::Kept;
-use crate::{Rows, Setting, SettingKind, Spec, term};
+use crate::{Rows, Setting, Spec, term};
 
 pub const SPEC: Spec = Spec {
     id: "mejortorrent",
@@ -82,14 +82,11 @@ pub const SPEC: Spec = Spec {
         "https://www47.mejortorrent.eu/",
     ],
     privacy: Privacy::Public,
-    settings: &[Setting {
-        name: "matchWords",
-        label: "Match words in title",
-        kind: SettingKind::Checkbox,
-        help: "Leave out a search's rows whose title lacks a word of the term (the site's search is loose)",
-        required: false,
-        default: "true",
-    }],
+    settings: &[Setting::checkbox_on(
+        "matchWords",
+        "Match words in title",
+        "Leave out a search's rows whose title lacks a word of the term (the site's search is loose)",
+    )],
     compared_with: "0.25.103",
     declared: &[
         "native-add-empty",

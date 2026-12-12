@@ -30,13 +30,9 @@ use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
 use crate::xspeeds::{GrabRun, session_get};
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
-const SETTINGS: &[Setting] = &[
-    Setting::USERNAME,
-    Setting::PASSWORD,
-    Setting { name: "pin", label: "Pin", kind: SettingKind::Password, help: "Site Pin", required: true, default: "" },
-];
+const SETTINGS: &[Setting] = &[Setting::USERNAME, Setting::PASSWORD, Setting::password("pin", "Pin", "Site Pin", true)];
 
 pub const SPEC: Spec = Spec {
     id: "pretome",

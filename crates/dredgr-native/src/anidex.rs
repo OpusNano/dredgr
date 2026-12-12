@@ -26,7 +26,7 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 /// The languages a search can be held to: the site's id and the language, in Prowlarr's order.
 const LANGUAGES: &[(&str, &str)] = &[
@@ -65,14 +65,12 @@ const LANGUAGES: &[(&str, &str)] = &[
 
 const SETTINGS: &[Setting] = &[
     Setting::checkbox("authorisedOnly", "Authorised Only", "Search authorised torrents only"),
-    Setting {
-        name: "languagesOnly",
-        label: "Languages Only",
-        kind: SettingKind::MultiSelect(LANGUAGES),
-        help: "Search selected languages only. None ticked = ALL.",
-        required: false,
-        default: "",
-    },
+    Setting::multi_select(
+        "languagesOnly",
+        "Languages Only",
+        "Search selected languages only. None ticked = ALL.",
+        LANGUAGES,
+    ),
 ];
 
 pub const SPEC: Spec = Spec {

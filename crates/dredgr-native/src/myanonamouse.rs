@@ -26,7 +26,7 @@ use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchErr
 use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
 
 use crate::iptorrents::{GrabRun, MAX_REDIRECTS};
-use crate::{Rows, Setting, SettingKind, Spec, term};
+use crate::{Rows, Setting, Spec, term};
 
 const TYPES: &[(&str, &str)] = &[
     ("0", "All torrents"),
@@ -109,14 +109,12 @@ const SETTINGS: &[Setting] = &[
     Setting::checkbox("searchInDescription", "Search in description", "Search text in the description"),
     Setting::checkbox("searchInSeries", "Search in series", "Search text in the series"),
     Setting::checkbox("searchInFilenames", "Search in filenames", "Search text in the filenames"),
-    Setting {
-        name: "searchLanguages",
-        label: "Search Languages",
-        kind: SettingKind::MultiSelect(LANGUAGES),
-        help: "Specify the desired languages. If unspecified, all available languages will be searched",
-        required: false,
-        default: "",
-    },
+    Setting::multi_select(
+        "searchLanguages",
+        "Search Languages",
+        "Specify the desired languages. If unspecified, all available languages will be searched",
+        LANGUAGES,
+    ),
     Setting::checkbox(
         "useFreeleechWedge",
         "Use Freeleech Wedges",

@@ -64,7 +64,7 @@ use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, 
 use crate::kept::Kept;
 use crate::mejortorrent::{site_date, site_term, spaced, words};
 use crate::sha256::sha256;
-use crate::{Rows, Setting, SettingKind, Spec};
+use crate::{Rows, Setting, Spec};
 
 pub const SPEC: Spec = Spec {
     id: "dontorrent",
@@ -92,14 +92,11 @@ pub const SPEC: Spec = Spec {
         "https://dontorrent.shopping/",
     ],
     privacy: Privacy::Public,
-    settings: &[Setting {
-        name: "matchWords",
-        label: "Match words in title",
-        kind: SettingKind::Checkbox,
-        help: "Leave out a search's rows whose title lacks a word of the term (the site's search is loose)",
-        required: false,
-        default: "true",
-    }],
+    settings: &[Setting::checkbox_on(
+        "matchWords",
+        "Match words in title",
+        "Leave out a search's rows whose title lacks a word of the term (the site's search is loose)",
+    )],
     compared_with: "0.25.103",
     declared: &[
         "native-add-empty",

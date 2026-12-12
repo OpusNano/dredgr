@@ -41,7 +41,7 @@ use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, Step};
 use serde_json::Value;
 
-use crate::{Rows, Setting, SettingKind, Spec, term};
+use crate::{Rows, Setting, Spec, term};
 
 pub const SPEC: Spec = Spec {
     id: "anilibria",
@@ -53,22 +53,16 @@ pub const SPEC: Spec = Spec {
     legacy: &["https://www.anilibria.tv/", "https://anilibria.top/"],
     privacy: Privacy::Public,
     settings: &[
-        Setting {
-            name: "englishTitleOnly",
-            label: "English title",
-            kind: SettingKind::Checkbox,
-            help: "Name releases by their English (mostly romaji) title instead of the Russian one, so Sonarr can match them",
-            required: false,
-            default: "true",
-        },
-        Setting {
-            name: "addSeasonToTitle",
-            label: "Season in title",
-            kind: SettingKind::Checkbox,
-            help: "Put the season before the episodes (S02E01-E12) for Sonarr",
-            required: false,
-            default: "true",
-        },
+        Setting::checkbox_on(
+            "englishTitleOnly",
+            "English title",
+            "Name releases by their English (mostly romaji) title instead of the Russian one, so Sonarr can match them",
+        ),
+        Setting::checkbox_on(
+            "addSeasonToTitle",
+            "Season in title",
+            "Put the season before the episodes (S02E01-E12) for Sonarr",
+        ),
         Setting::checkbox(
             "addRussianToTitle",
             "RUS in title",

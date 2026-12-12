@@ -28,7 +28,7 @@ use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 use crate::btn::push_json_string;
 use crate::lenient::{Lenient, parse_int32};
 use crate::strict::{Each, Kind, Nested, Row, Wrong, key};
-use crate::{Rows, Setting, SettingKind, Spec, multi_values, push_pair, term};
+use crate::{Rows, Setting, Spec, multi_values, push_pair, term};
 
 const CODECS: &[(&str, &str)] = &[("1", "H.264"), ("2", "MPEG-2"), ("3", "VC-1"), ("4", "XviD"), ("5", "HEVC")];
 const MEDIUMS: &[(&str, &str)] =
@@ -38,39 +38,15 @@ const ORIGINS: &[(&str, &str)] = &[("0", "Undefined"), ("1", "Internal")];
 const SETTINGS: &[Setting] = &[
     Setting::text("username", "Username", "The user name of your HDBits account", true),
     Setting::password("apiKey", "Passkey", "The passkey of your HDBits account (its profile page)", true),
-    Setting {
-        name: "codecs",
-        label: "Codecs",
-        kind: SettingKind::MultiSelect(CODECS),
-        help: "Only releases of these codecs; none chosen: all",
-        required: false,
-        default: "",
-    },
-    Setting {
-        name: "mediums",
-        label: "Mediums",
-        kind: SettingKind::MultiSelect(MEDIUMS),
-        help: "Only releases of these mediums; none chosen: all",
-        required: false,
-        default: "",
-    },
-    Setting {
-        name: "origins",
-        label: "Origins",
-        kind: SettingKind::MultiSelect(ORIGINS),
-        help: "Only releases of these origins; none chosen: all",
-        required: false,
-        default: "",
-    },
+    Setting::multi_select("codecs", "Codecs", "Only releases of these codecs; none chosen: all", CODECS),
+    Setting::multi_select("mediums", "Mediums", "Only releases of these mediums; none chosen: all", MEDIUMS),
+    Setting::multi_select("origins", "Origins", "Only releases of these origins; none chosen: all", ORIGINS),
     Setting::FREELEECH_ONLY,
-    Setting {
-        name: "useFilenames",
-        label: "Use Filenames",
-        kind: SettingKind::Checkbox,
-        help: "Name releases by their torrent's file name (not for XXX and full discs)",
-        required: false,
-        default: "true",
-    },
+    Setting::checkbox_on(
+        "useFilenames",
+        "Use Filenames",
+        "Name releases by their torrent's file name (not for XXX and full discs)",
+    ),
 ];
 
 pub const SPEC: Spec = Spec {

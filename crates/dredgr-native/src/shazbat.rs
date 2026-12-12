@@ -31,7 +31,7 @@ use dredgr_engine::regex::{Regex, Replacement};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 /// The setting of how many shows a search's answer is followed to.
 pub const FETCH_LIMIT: &str = "showPagesFetchLimit";
@@ -39,14 +39,11 @@ pub const FETCH_LIMIT: &str = "showPagesFetchLimit";
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
     Setting::PASSWORD,
-    Setting {
-        name: FETCH_LIMIT,
-        label: "Show Pages Fetch Limit",
-        kind: SettingKind::Number,
-        help: "The number of show pages should Prowlarr fetch when searching. Default: 2.",
-        required: false,
-        default: "",
-    },
+    Setting::number(
+        FETCH_LIMIT,
+        "Show Pages Fetch Limit",
+        "The number of show pages should Prowlarr fetch when searching. Default: 2.",
+    ),
 ];
 
 pub const SPEC: Spec = Spec {

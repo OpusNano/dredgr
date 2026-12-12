@@ -31,17 +31,15 @@ use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::lenient::parse_int32;
 use crate::strict::{Each, Row, Strict, Texts, Wrong, key};
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
-const SETTINGS: &[Setting] = &[Setting {
-    name: "apiKey",
-    label: "API Key",
-    kind: SettingKind::Password,
-    help: "API Key from User Settings > Api Keys. Key must have List and Download permissions",
-    // Prowlarr adds an indexer without one (observed `add-none`, `add-blank`).
-    required: false,
-    default: "",
-}];
+// Prowlarr adds an indexer without one (observed `add-none`, `add-blank`).
+const SETTINGS: &[Setting] = &[Setting::password(
+    "apiKey",
+    "API Key",
+    "API Key from User Settings > Api Keys. Key must have List and Download permissions",
+    false,
+)];
 
 pub const SPEC: Spec = Spec {
     id: "nebulance",

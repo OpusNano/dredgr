@@ -30,16 +30,10 @@ use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 use crate::lenient::{Lenient, parse_int32};
 use crate::strict::{Each, Row, Wrong};
 
-use crate::{Rows, Setting, SettingKind, Spec};
+use crate::{Rows, Setting, Spec};
 
-const SETTINGS: &[Setting] = &[Setting {
-    name: "apiKey",
-    label: "API Key",
-    kind: SettingKind::Password,
-    help: "The API key of your BroadcasTheNet account",
-    required: true,
-    default: "",
-}];
+const SETTINGS: &[Setting] =
+    &[Setting::password("apiKey", "API Key", "The API key of your BroadcasTheNet account", true)];
 
 pub const SPEC: Spec = Spec {
     id: "btn",

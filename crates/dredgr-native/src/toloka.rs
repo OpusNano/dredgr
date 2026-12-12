@@ -34,20 +34,13 @@ use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
 use crate::rutracker::{apply, move_first_tags, net_trim, query_argument, redirect};
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
     Setting::PASSWORD,
     Setting::checkbox("freeleechOnly", "Freeleech Only", "Search Freeleech torrents only"),
-    Setting {
-        name: "stripCyrillicLetters",
-        label: "Strip Cyrillic Letters",
-        kind: SettingKind::Checkbox,
-        help: "",
-        required: false,
-        default: "true",
-    },
+    Setting::checkbox_on("stripCyrillicLetters", "Strip Cyrillic Letters", ""),
 ];
 
 pub const SPEC: Spec = Spec {

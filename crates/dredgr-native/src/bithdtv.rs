@@ -27,16 +27,10 @@ use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
 use crate::iptorrents::{GrabRun, MAX_REDIRECTS, cookie_header};
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
-const SETTINGS: &[Setting] = &[Setting {
-    name: "cookie",
-    label: "Cookie",
-    kind: SettingKind::Password,
-    help: "The site's cookie, as your browser sends it (uid=..; pass=..)",
-    required: true,
-    default: "",
-}];
+const SETTINGS: &[Setting] =
+    &[Setting::password("cookie", "Cookie", "The site's cookie, as your browser sends it (uid=..; pass=..)", true)];
 
 pub const SPEC: Spec = Spec {
     id: "bithdtv",

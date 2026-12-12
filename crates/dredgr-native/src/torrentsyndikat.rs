@@ -37,7 +37,7 @@ use serde_json::Value;
 use crate::iptorrents::MAX_REDIRECTS;
 use crate::scenehd::{kind, number_text, push_uri_escaped, text, whole};
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
-use crate::{Rows, Setting, SettingKind, Spec, multi_values, push_pair, term};
+use crate::{Rows, Setting, Spec, multi_values, push_pair, term};
 
 /// The release types the site filters by: Prowlarr's values, as its schema lists them.
 const RELEASE_TYPES: &[(&str, &str)] = &[("1", "P2P"), ("2", "Scene"), ("3", "O Scene")];
@@ -45,14 +45,12 @@ const RELEASE_TYPES: &[(&str, &str)] = &[("1", "P2P"), ("2", "Scene"), ("3", "O 
 const SETTINGS: &[Setting] = &[
     Setting::password("apiKey", "API Key", "Site API Key", true),
     Setting::checkbox("productsOnly", "Products Only", "Limit search to torrents linked to a product"),
-    Setting {
-        name: "releaseTypes",
-        label: "Release Types",
-        kind: SettingKind::MultiSelect(RELEASE_TYPES),
-        help: "Only releases of these types; none chosen: all",
-        required: false,
-        default: "",
-    },
+    Setting::multi_select(
+        "releaseTypes",
+        "Release Types",
+        "Only releases of these types; none chosen: all",
+        RELEASE_TYPES,
+    ),
 ];
 
 pub const SPEC: Spec = Spec {

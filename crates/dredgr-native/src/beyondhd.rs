@@ -27,7 +27,7 @@ use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 
 use crate::btn::push_json_string;
 use crate::strict::{List, Row, Strict, Wrong, key};
-use crate::{Rows, Setting, SettingKind, Spec, multi_values, term};
+use crate::{Rows, Setting, Spec, multi_values, term};
 
 /// The release types the site filters by: Prowlarr's option values (its enum's numbers) and the
 /// labels sent.
@@ -59,14 +59,7 @@ const SETTINGS: &[Setting] = &[
     Setting::checkbox("limitedOnly", "Limited Only", "Search freeleech releases of limited time only"),
     Setting::checkbox("refundOnly", "Refund Only", "Search refund releases only"),
     Setting::checkbox("rewindOnly", "Rewind Only", "Search rewind releases only"),
-    Setting {
-        name: "searchTypes",
-        label: "Search Types",
-        kind: SettingKind::MultiSelect(TYPES),
-        help: "Only releases of these types; none chosen: all",
-        required: false,
-        default: "",
-    },
+    Setting::multi_select("searchTypes", "Search Types", "Only releases of these types; none chosen: all", TYPES),
 ];
 
 pub const SPEC: Spec = Spec {

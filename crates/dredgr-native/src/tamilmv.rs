@@ -54,7 +54,7 @@ use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchErr
 use serde_json::Value;
 
 use crate::kept::Kept;
-use crate::{Rows, Setting, SettingKind, Spec, term};
+use crate::{Rows, Setting, Spec, term};
 
 pub const SPEC: Spec = Spec {
     id: "tamilmv",
@@ -77,22 +77,16 @@ pub const SPEC: Spec = Spec {
     ],
     privacy: Privacy::Public,
     settings: &[
-        Setting {
-            name: "stripPrefix",
-            label: "Strip website prefix from torrent titles",
-            kind: SettingKind::Checkbox,
-            help: "Drop the site's `www.1TamilMV.<tld> - ` from the start of each title",
-            required: false,
-            default: "true",
-        },
-        Setting {
-            name: "filterSamples",
-            label: "Filter out trailers, samples, and promo releases",
-            kind: SettingKind::Checkbox,
-            help: "Leave out attachments named as trailers, teasers, samples, songs, promos, interviews and the like",
-            required: false,
-            default: "true",
-        },
+        Setting::checkbox_on(
+            "stripPrefix",
+            "Strip website prefix from torrent titles",
+            "Drop the site's `www.1TamilMV.<tld> - ` from the start of each title",
+        ),
+        Setting::checkbox_on(
+            "filterSamples",
+            "Filter out trailers, samples, and promo releases",
+            "Leave out attachments named as trailers, teasers, samples, songs, promos, interviews and the like",
+        ),
     ],
     compared_with: "0.25.103",
     declared: &[

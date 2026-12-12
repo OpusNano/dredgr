@@ -42,7 +42,7 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, UrlBase};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, Step};
 
-use crate::{Rows, Setting, SettingKind, Spec};
+use crate::{Rows, Setting, Spec};
 
 const SETTINGS: &[Setting] = &[
     Setting::password(
@@ -56,14 +56,7 @@ const SETTINGS: &[Setting] = &[
         "Allow Zero Size",
         "Enabling this will allow you to use feeds that don't specify release size, but be careful, size related checks will not be performed.",
     ),
-    Setting {
-        name: "defaultReleaseSize",
-        label: "Default Release Size",
-        kind: SettingKind::Number,
-        help: "Add a default size for feeds with missing sizes.",
-        required: false,
-        default: "",
-    },
+    Setting::number("defaultReleaseSize", "Default Release Size", "Add a default size for feeds with missing sizes."),
 ];
 
 pub const SPEC: Spec = Spec {

@@ -35,27 +35,10 @@ use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, 
 use serde::de::{IgnoredAny, MapAccess};
 
 use crate::newton::{Fields, Item, ListOf, Newton, Unused, read_unused};
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
-/// When a freeleech token is spent (Prowlarr's `RedactedFreeleechTokenAction`).
-const TOKENS: &[(&str, &str)] = &[("0", "Never"), ("1", "Preferred"), ("2", "Required")];
-
-const KEY: Setting = Setting {
-    name: "apikey",
-    label: "API Key",
-    kind: SettingKind::Password,
-    help: "API Key from the Site (Found in Settings => Access Settings)",
-    required: true,
-    default: "",
-};
-const USE_TOKENS: Setting = Setting {
-    name: "useFreeleechToken",
-    label: "Use Freeleech Tokens",
-    kind: SettingKind::Select(TOKENS),
-    help: "When to use freeleech tokens",
-    required: false,
-    default: "0",
-};
+const KEY: Setting =
+    Setting::password("apikey", "API Key", "API Key from the Site (Found in Settings => Access Settings)", true);
 
 /// What sets one of these sites apart (the rest is the one protocol).
 #[derive(Debug)]
@@ -84,7 +67,7 @@ pub const REDACTED: Site = Site {
         legacy: &["https://redacted.ch/"],
         settings: &[
             KEY,
-            USE_TOKENS,
+            Setting::FREELEECH_TOKEN,
             Setting::checkbox(
                 "freeloadOnly",
                 "Freeload Only",
@@ -114,7 +97,7 @@ pub const ORPHEUS: Site = Site {
         implementation: "Orpheus",
         description: "Orpheus (APOLLO) is a Private Torrent Tracker for MUSIC",
         links: &["https://orpheus.network/"],
-        settings: &[KEY, USE_TOKENS],
+        settings: &[KEY, Setting::FREELEECH_TOKEN],
         compared_with: "3.1.0.5799",
         declared: &[
             "native-force-save",

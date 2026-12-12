@@ -35,7 +35,7 @@ use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::iptorrents::MAX_REDIRECTS;
 use crate::strict::{Both, Kind, Nested, NestedList, Row, Strict, Texts, Wrong, key};
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -44,46 +44,31 @@ const SETTINGS: &[Setting] = &[
     Setting::checkbox("excludeRaw", "Exclude RAW", "Exclude RAW torrents from results"),
     Setting::checkbox("excludeHentai", "Exclude Hentai", "Exclude Hentai torrents from results"),
     Setting::checkbox("searchByYear", "Search By Year", "Send a year at the end of the term as a parameter of its own"),
-    Setting {
-        name: "enableSonarrCompatibility",
-        label: "Enable Sonarr Compatibility",
-        kind: SettingKind::Checkbox,
-        help: "Add season information to release names, without which Sonarr matches no season (with false positives)",
-        required: false,
-        default: "true",
-    },
-    Setting {
-        name: "useFilenameForSingleEpisodes",
-        label: "Use Filenames for Single Episodes",
-        kind: SettingKind::Checkbox,
-        help: "Add a release named by the file of a single-file torrent",
-        required: false,
-        default: "true",
-    },
-    Setting {
-        name: "addJapaneseTitle",
-        label: "Add Japanese title as a synonym",
-        kind: SettingKind::Checkbox,
-        help: "Add releases under the Japanese title (kanji, hiragana, katakana)",
-        required: false,
-        default: "true",
-    },
-    Setting {
-        name: "addRomajiTitle",
-        label: "Add Romaji title as a synonym",
-        kind: SettingKind::Checkbox,
-        help: "Add releases under the Romaji title (\"Shingeki no Kyojin\" with Attack on Titan)",
-        required: false,
-        default: "true",
-    },
-    Setting {
-        name: "addAlternativeTitle",
-        label: "Add alternative title as a synonym",
-        kind: SettingKind::Checkbox,
-        help: "Add releases under the alternative titles (\"AoT\" with Attack on Titan)",
-        required: false,
-        default: "true",
-    },
+    Setting::checkbox_on(
+        "enableSonarrCompatibility",
+        "Enable Sonarr Compatibility",
+        "Add season information to release names, without which Sonarr matches no season (with false positives)",
+    ),
+    Setting::checkbox_on(
+        "useFilenameForSingleEpisodes",
+        "Use Filenames for Single Episodes",
+        "Add a release named by the file of a single-file torrent",
+    ),
+    Setting::checkbox_on(
+        "addJapaneseTitle",
+        "Add Japanese title as a synonym",
+        "Add releases under the Japanese title (kanji, hiragana, katakana)",
+    ),
+    Setting::checkbox_on(
+        "addRomajiTitle",
+        "Add Romaji title as a synonym",
+        "Add releases under the Romaji title (\"Shingeki no Kyojin\" with Attack on Titan)",
+    ),
+    Setting::checkbox_on(
+        "addAlternativeTitle",
+        "Add alternative title as a synonym",
+        "Add releases under the alternative titles (\"AoT\" with Attack on Titan)",
+    ),
 ];
 
 pub const SPEC: Spec = Spec {

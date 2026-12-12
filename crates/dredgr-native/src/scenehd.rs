@@ -34,16 +34,9 @@ use serde_json::Value;
 use crate::iptorrents::MAX_REDIRECTS;
 use crate::lenient::parse_int64;
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
-use crate::{Rows, Setting, SettingKind, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
-const SETTINGS: &[Setting] = &[Setting {
-    name: "passkey",
-    label: "Passkey",
-    kind: SettingKind::Password,
-    help: "Site Passkey",
-    required: true,
-    default: "",
-}];
+const SETTINGS: &[Setting] = &[Setting::password("passkey", "Passkey", "Site Passkey", true)];
 
 pub const SPEC: Spec = Spec {
     id: "scenehd",
