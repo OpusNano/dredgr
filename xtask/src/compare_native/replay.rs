@@ -4898,7 +4898,7 @@ async fn replay_group(
                 }
             }
             Step::Test => {
-                let (_, ours) = ids.unwrap_or_else(|| panic!("{label}: a test before the add"));
+                let (_, ours) = ids.unwrap_or_else(|| panic!("{label}: a test before the add: {diffs:?}"));
                 let (status, _, answer) = send("POST", format!("/dredgr/v1/indexers/{ours}/test"), None).await;
                 let answer: Value = serde_json::from_slice(&answer).expect("test answer");
                 let (theirs_ok, ok) = (s["status"] == 200, status == 200 && answer["ok"] == true);
@@ -4909,7 +4909,7 @@ async fn replay_group(
             Step::Search { case, .. } => {
                 let Some((theirs_id, ours_id)) = ids else {
                     // After an add dredgr refuses on purpose (DIFFERENT_ADDS), nothing to ask.
-                    assert!(refused_on_purpose, "{label}: a search before the add");
+                    assert!(refused_on_purpose, "{label}: a search before the add: {diffs:?}");
                     continue;
                 };
                 let query = s["query"].as_str().expect("query").replace("{APIKEY}", "k").replacen(
@@ -5135,7 +5135,7 @@ async fn replay_group(
                 }
             }
             Step::Caps => {
-                let (_, ours_id) = ids.unwrap_or_else(|| panic!("{label}: caps before the add"));
+                let (_, ours_id) = ids.unwrap_or_else(|| panic!("{label}: caps before the add: {diffs:?}"));
                 let (status, retry_after, body) = ask(format!("/{ours_id}/api?t=caps&apikey=k")).await;
                 let ours = String::from_utf8(body).expect("UTF-8").replace(
                     &format!("<server title=\"{}\" />", dredgr_server::torznab::SERVER_TITLE),
@@ -5244,7 +5244,7 @@ async fn replay_group(
             // the token its requests carry, compared with every step's.
             Step::Stored => {}
             Step::Past => {
-                let (_, ours) = ids.unwrap_or_else(|| panic!("{label}: past a back-off before the add"));
+                let (_, ours) = ids.unwrap_or_else(|| panic!("{label}: past a back-off before the add: {diffs:?}"));
                 let ix = state.indexer(ours as u32).expect("the indexer");
                 let moved = match ix.disabled(state.now_ms()) {
                     Some((_, until)) => {
