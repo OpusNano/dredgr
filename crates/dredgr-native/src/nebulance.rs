@@ -21,7 +21,6 @@ use std::fmt;
 use std::sync::OnceLock;
 use std::time::Duration;
 
-use dredgr_engine::categories::{CategoryMap, Mapping};
 use dredgr_engine::date::{Clock, FixedZone, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::Regex;
@@ -77,22 +76,12 @@ pub struct Nebulance {
 
 impl Nebulance {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Nebulance {
-        let mappings = CATEGORIES
-            .iter()
-            .map(|&(tracker, standard)| Mapping {
-                tracker: tracker.to_string(),
-                standard,
-                custom: None,
-                desc: None,
-                default: false,
-            })
-            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep", "imdbid", "tvmazeid"] },
             raw_search: true,
-            map: CategoryMap { mappings },
+            map: crate::plain_category_map(CATEGORIES),
             ..Caps::default()
         };
         // The key as given, spaces too (observed `key-spaces`).

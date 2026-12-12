@@ -282,6 +282,39 @@ impl Spec {
     };
 }
 
+/// The category map of a table of (tracker id, standard category, description): each id is also
+/// offered as the custom category `100000 + id`.
+pub(crate) fn category_map(table: &[(&str, u32, &str)]) -> dredgr_engine::categories::CategoryMap {
+    use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
+    let mappings = table
+        .iter()
+        .map(|&(tracker, standard, desc)| Mapping {
+            tracker: tracker.to_string(),
+            standard,
+            custom: Some(custom_id(tracker)),
+            desc: Some(desc.to_string()),
+            default: false,
+        })
+        .collect();
+    CategoryMap { mappings }
+}
+
+/// The category map of a table of (tracker id, standard category), without custom categories.
+pub(crate) fn plain_category_map(table: &[(&str, u32)]) -> dredgr_engine::categories::CategoryMap {
+    use dredgr_engine::categories::{CategoryMap, Mapping};
+    let mappings = table
+        .iter()
+        .map(|&(tracker, standard)| Mapping {
+            tracker: tracker.to_string(),
+            standard,
+            custom: None,
+            desc: None,
+            default: false,
+        })
+        .collect();
+    CategoryMap { mappings }
+}
+
 /// The trackers Prowlarr has no indexer for, verified against Jackett instead (their
 /// `compared_with` is the Jackett version).
 pub const JACKETT_ONLY: &[&str] =

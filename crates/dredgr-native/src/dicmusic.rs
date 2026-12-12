@@ -11,7 +11,6 @@
 //! ([`crate::gazelle`]). What is its own is here: the settings, the caps (music searches; its
 //! two categories, `1` Music and `2` Applications).
 
-use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::newznab::{Caps, Mode};
 
 use crate::{Setting, Spec};
@@ -59,21 +58,11 @@ const PAGE: u32 = 100;
 const CATEGORIES: &[(&str, u32, &str)] = &[("1", 3000, "Music"), ("2", 4000, "Applications")];
 
 pub(crate) fn caps() -> Caps {
-    let mappings = CATEGORIES
-        .iter()
-        .map(|&(tracker, standard, desc)| Mapping {
-            tracker: tracker.into(),
-            standard,
-            custom: Some(custom_id(tracker)),
-            desc: Some(desc.into()),
-            default: false,
-        })
-        .collect();
     Caps {
         limits: Some((PAGE, PAGE)),
         search: Mode { params: vec!["q"] },
         music: Mode { params: vec!["q", "album", "artist", "label", "year"] },
-        map: CategoryMap { mappings },
+        map: crate::category_map(CATEGORIES),
         ..Caps::default()
     }
 }

@@ -21,7 +21,6 @@
 
 use std::time::Duration;
 
-use dredgr_engine::categories::{CategoryMap, Mapping};
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::html::{DOCUMENT, Document, Kind, NodeId};
@@ -120,21 +119,11 @@ pub(crate) fn fetch_limit(value: &str) -> Result<usize, String> {
 
 impl Shazbat {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Shazbat {
-        let mappings = CATEGORIES
-            .iter()
-            .map(|&(tracker, standard)| Mapping {
-                tracker: tracker.to_string(),
-                standard,
-                custom: None,
-                desc: None,
-                default: false,
-            })
-            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep"] },
-            map: CategoryMap { mappings },
+            map: crate::plain_category_map(CATEGORIES),
             tags: vec![("scene", "Uploader follows scene rules")],
             ..Caps::default()
         };

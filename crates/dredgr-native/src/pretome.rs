@@ -20,7 +20,7 @@
 use std::borrow::Cow;
 use std::time::Duration;
 
-use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
+use dredgr_engine::categories::custom_id;
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::Clock;
 use dredgr_engine::html::{DOCUMENT, Document, Kind, NodeId};
@@ -156,23 +156,13 @@ pub struct PreToMe {
 impl PreToMe {
     /// The three settings required (Prowlarr's validator: checked by the [`Spec`]).
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> PreToMe {
-        let mappings = CATEGORIES
-            .iter()
-            .map(|&(tracker, standard, desc)| Mapping {
-                tracker: tracker.into(),
-                standard,
-                custom: Some(custom_id(tracker)),
-                desc: Some(desc.into()),
-                default: false,
-            })
-            .collect();
         let caps = Caps {
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep", "imdbid"] },
             movie: Mode { params: vec!["q", "imdbid"] },
             music: Mode { params: vec!["q"] },
             book: Mode { params: vec!["q"] },
-            map: CategoryMap { mappings },
+            map: crate::category_map(CATEGORIES),
             ..Caps::default()
         };
         PreToMe {

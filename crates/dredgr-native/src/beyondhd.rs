@@ -18,7 +18,6 @@
 use std::fmt;
 use std::time::Duration;
 
-use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::{Clock, FixedZone, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
@@ -109,22 +108,12 @@ pub struct BeyondHd {
 
 impl BeyondHd {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> BeyondHd {
-        let mappings = CATEGORIES
-            .iter()
-            .map(|&(tracker, standard, desc)| Mapping {
-                tracker: tracker.to_string(),
-                standard,
-                custom: Some(custom_id(tracker)),
-                desc: Some(desc.to_string()),
-                default: false,
-            })
-            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep", "imdbid"] },
             movie: Mode { params: vec!["q", "imdbid", "tmdbid"] },
-            map: CategoryMap { mappings },
+            map: crate::category_map(CATEGORIES),
             tags: vec![
                 ("internal", "Uploader is an internal release group"),
                 ("exclusive", "An exclusive release that must not be uploaded anywhere else"),

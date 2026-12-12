@@ -25,7 +25,6 @@
 use std::borrow::Cow;
 use std::time::Duration;
 
-use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::Timestamp;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::{Regex, Replacement};
@@ -140,23 +139,13 @@ impl TorrentSyndikat {
     /// The settings checked by the [`Spec`] first: the key required, the release types among the
     /// site's.
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> TorrentSyndikat {
-        let mappings = CATEGORIES
-            .iter()
-            .map(|&(tracker, standard, desc)| Mapping {
-                tracker: tracker.to_string(),
-                standard,
-                custom: Some(custom_id(tracker)),
-                desc: Some(desc.to_string()),
-                default: false,
-            })
-            .collect();
         let caps = Caps {
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep"] },
             movie: Mode { params: vec!["q", "imdbid"] },
             music: Mode { params: vec!["q"] },
             book: Mode { params: vec!["q"] },
-            map: CategoryMap { mappings },
+            map: crate::category_map(CATEGORIES),
             ..Caps::default()
         };
         // The enum's names as Prowlarr sends them: `O_Scene` as `O-Scene`.

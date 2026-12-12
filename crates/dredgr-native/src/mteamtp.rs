@@ -28,7 +28,6 @@
 use std::fmt;
 use std::time::Duration;
 
-use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::{Clock, Timestamp, days_from_civil};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
@@ -141,16 +140,6 @@ impl MTeamTp {
     /// characters outside ASCII (Prowlarr's client refuses to send such a header, so the site is
     /// never asked; observed `key-wide`, refused even with `forceSave`).
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Result<MTeamTp, String> {
-        let mappings = CATEGORIES
-            .iter()
-            .map(|&(tracker, standard, desc)| Mapping {
-                tracker: tracker.to_string(),
-                standard,
-                custom: Some(custom_id(tracker)),
-                desc: Some(desc.to_string()),
-                default: false,
-            })
-            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -158,7 +147,7 @@ impl MTeamTp {
             movie: Mode { params: vec!["q", "imdbid"] },
             music: Mode { params: vec!["q"] },
             book: Mode { params: vec!["q"] },
-            map: CategoryMap { mappings },
+            map: crate::category_map(CATEGORIES),
             ..Caps::default()
         };
         let api = api_of(&base).ok_or_else(|| {

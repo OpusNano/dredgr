@@ -20,7 +20,6 @@
 
 use std::time::Duration;
 
-use dredgr_engine::categories::{CategoryMap, Mapping};
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat};
 use dredgr_engine::html::{DOCUMENT, Document, Kind, NodeId};
@@ -127,23 +126,13 @@ impl RevolutionTt {
     /// Both credentials required (Prowlarr's validator, `UserPassTorrentBaseSettings`: checked
     /// by the [`Spec`]).
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> RevolutionTt {
-        let mappings = CATEGORIES
-            .iter()
-            .map(|&(tracker, standard)| Mapping {
-                tracker: tracker.into(),
-                standard,
-                custom: None,
-                desc: None,
-                default: false,
-            })
-            .collect();
         let caps = Caps {
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep"] },
             movie: Mode { params: vec!["q", "imdbid"] },
             music: Mode { params: vec!["q"] },
             book: Mode { params: vec!["q"] },
-            map: CategoryMap { mappings },
+            map: crate::plain_category_map(CATEGORIES),
             ..Caps::default()
         };
         RevolutionTt { base, username: get("username").to_string(), password: get("password").to_string(), caps }

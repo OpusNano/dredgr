@@ -23,7 +23,6 @@
 
 use std::time::Duration;
 
-use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat, UTC};
 use dredgr_engine::html::{DOCUMENT, Document, Kind as NodeKind, NodeId};
@@ -102,21 +101,11 @@ impl Libble {
     /// Both credentials required (Prowlarr's validator, `UserPassTorrentBaseSettings`: checked
     /// by the [`Spec`]); the 2FA code optional.
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Libble {
-        let mappings = CATEGORIES
-            .iter()
-            .map(|&(tracker, standard, desc)| Mapping {
-                tracker: tracker.into(),
-                standard,
-                custom: Some(custom_id(tracker)),
-                desc: Some(desc.into()),
-                default: false,
-            })
-            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
             music: Mode { params: vec!["q", "album", "artist", "label", "year", "genre"] },
-            map: CategoryMap { mappings },
+            map: crate::category_map(CATEGORIES),
             ..Caps::default()
         };
         Libble {

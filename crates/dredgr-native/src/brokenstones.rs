@@ -12,7 +12,6 @@
 //! its own is here: the settings, the caps (basic searches only; its eight categories, several on
 //! one standard category: a search for one asks for each of them).
 
-use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::newznab::{Caps, Mode};
 
 use crate::{Setting, Spec};
@@ -57,20 +56,10 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
 ];
 
 pub(crate) fn caps() -> Caps {
-    let mappings = CATEGORIES
-        .iter()
-        .map(|&(tracker, standard, desc)| Mapping {
-            tracker: tracker.into(),
-            standard,
-            custom: Some(custom_id(tracker)),
-            desc: Some(desc.into()),
-            default: false,
-        })
-        .collect();
     Caps {
         limits: Some((PAGE, PAGE)),
         search: Mode { params: vec!["q"] },
-        map: CategoryMap { mappings },
+        map: crate::category_map(CATEGORIES),
         ..Caps::default()
     }
 }

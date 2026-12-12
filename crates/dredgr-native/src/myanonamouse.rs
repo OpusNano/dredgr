@@ -17,7 +17,6 @@
 
 use std::time::Duration;
 
-use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::{Clock, Timestamp, days_from_civil};
 use dredgr_engine::login::Session;
 use dredgr_engine::newznab::{Caps, Mode};
@@ -279,21 +278,11 @@ pub(crate) const CLASS_KEPT_AS: &str = "dredgr:mam-class";
 
 impl MyAnonamouse {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> MyAnonamouse {
-        let mappings = CATEGORIES
-            .iter()
-            .map(|&(tracker, standard, desc)| Mapping {
-                tracker: tracker.to_string(),
-                standard,
-                custom: Some(custom_id(tracker)),
-                desc: Some(desc.to_string()),
-                default: false,
-            })
-            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
             book: Mode { params: vec!["q"] },
-            map: CategoryMap { mappings },
+            map: crate::category_map(CATEGORIES),
             ..Caps::default()
         };
         let search_type = match get("searchType").trim() {

@@ -26,7 +26,7 @@
 
 use std::time::Duration;
 
-use dredgr_engine::categories::{CategoryMap, Mapping, custom_id, wanted};
+use dredgr_engine::categories::wanted;
 use dredgr_engine::date::{Clock, Timestamp, UTC};
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
@@ -209,20 +209,10 @@ impl GazelleGames {
                 "GazelleGames: setting apikey has characters outside ASCII, which a request header cannot carry".into(),
             );
         }
-        let mappings = CATEGORIES
-            .iter()
-            .map(|&(tracker, standard, desc)| Mapping {
-                tracker: tracker.into(),
-                standard,
-                custom: Some(custom_id(tracker)),
-                desc: Some(desc.into()),
-                default: false,
-            })
-            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
-            map: CategoryMap { mappings },
+            map: crate::category_map(CATEGORIES),
             ..Caps::default()
         };
         Ok(GazelleGames {

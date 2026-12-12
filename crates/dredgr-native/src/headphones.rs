@@ -20,7 +20,6 @@
 
 use std::time::Duration;
 
-use dredgr_engine::categories::{CategoryMap, Mapping};
 use dredgr_engine::date::Clock;
 use dredgr_engine::newznab::{self, Caps, FeedError, Mode, Protocol};
 use dredgr_engine::release::Releases;
@@ -82,17 +81,7 @@ pub struct Headphones {
 impl Headphones {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Headphones {
         let q = || Mode { params: vec!["q"] };
-        let mappings = CATEGORIES
-            .iter()
-            .map(|&(tracker, standard)| Mapping {
-                tracker: tracker.to_string(),
-                standard,
-                custom: None,
-                desc: None,
-                default: false,
-            })
-            .collect();
-        let caps = Caps { search: q(), music: q(), map: CategoryMap { mappings }, ..Caps::default() };
+        let caps = Caps { search: q(), music: q(), map: crate::plain_category_map(CATEGORIES), ..Caps::default() };
         let settings = newznab::Settings {
             protocol: Protocol::Usenet,
             base_url: base.clone(),

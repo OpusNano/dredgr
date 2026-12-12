@@ -18,7 +18,6 @@
 
 use std::time::Duration;
 
-use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::{Clock, DateFormat, Timestamp};
 use dredgr_engine::html::{DOCUMENT, Document, Kind, NodeId};
 use dredgr_engine::login::{LoginError, Session};
@@ -98,16 +97,6 @@ pub struct BakaBt {
 
 impl BakaBt {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> BakaBt {
-        let mappings = CATEGORIES
-            .iter()
-            .map(|&(tracker, standard, desc)| Mapping {
-                tracker: tracker.to_string(),
-                standard,
-                custom: Some(custom_id(tracker)),
-                desc: Some(desc.to_string()),
-                default: false,
-            })
-            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -115,7 +104,7 @@ impl BakaBt {
             movie: Mode { params: vec!["q"] },
             music: Mode { params: vec!["q"] },
             book: Mode { params: vec!["q"] },
-            map: CategoryMap { mappings },
+            map: crate::category_map(CATEGORIES),
             ..Caps::default()
         };
         let on = |n: &str| get(n) == "true";

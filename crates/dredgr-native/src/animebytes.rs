@@ -24,7 +24,6 @@ use std::fmt;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::{Clock, Timestamp, days_from_civil};
 use dredgr_engine::filter::html_decode;
 use dredgr_engine::newznab::{Caps, Mode};
@@ -147,16 +146,6 @@ pub struct AnimeBytes {
 
 impl AnimeBytes {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> AnimeBytes {
-        let mappings = CATEGORIES
-            .iter()
-            .map(|&(tracker, standard, desc)| Mapping {
-                tracker: tracker.to_string(),
-                standard,
-                custom: Some(custom_id(tracker)),
-                desc: Some(desc.to_string()),
-                default: false,
-            })
-            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -164,7 +153,7 @@ impl AnimeBytes {
             movie: Mode { params: vec!["q"] },
             music: Mode { params: vec!["q", "album", "artist", "year"] },
             book: Mode { params: vec!["q"] },
-            map: CategoryMap { mappings },
+            map: crate::category_map(CATEGORIES),
             ..Caps::default()
         };
         let flag = |name: &str, default: bool| match get(name) {

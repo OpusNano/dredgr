@@ -31,7 +31,6 @@
 
 use std::time::Duration;
 
-use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::Clock;
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
@@ -130,16 +129,6 @@ pub struct TorrentNetwork {
 
 impl TorrentNetwork {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> TorrentNetwork {
-        let mappings = CATEGORIES
-            .iter()
-            .map(|&(tracker, standard, desc)| Mapping {
-                tracker: tracker.into(),
-                standard,
-                custom: Some(custom_id(tracker)),
-                desc: Some(desc.into()),
-                default: false,
-            })
-            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -147,7 +136,7 @@ impl TorrentNetwork {
             movie: Mode { params: vec!["q", "genre"] },
             music: Mode { params: vec!["q", "genre"] },
             book: Mode { params: vec!["q", "genre"] },
-            map: CategoryMap { mappings },
+            map: crate::category_map(CATEGORIES),
             ..Caps::default()
         };
         TorrentNetwork {

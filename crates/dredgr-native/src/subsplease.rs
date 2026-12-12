@@ -14,7 +14,6 @@
 
 use std::time::Duration;
 
-use dredgr_engine::categories::{CategoryMap, Mapping};
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
@@ -77,22 +76,12 @@ pub struct SubsPlease {
 
 impl SubsPlease {
     pub(crate) fn new<'s>(base: String, _get: impl Fn(&str) -> &'s str) -> SubsPlease {
-        let mappings = CATEGORIES
-            .iter()
-            .map(|&(tracker, standard)| Mapping {
-                tracker: tracker.to_string(),
-                standard,
-                custom: None,
-                desc: None,
-                default: false,
-            })
-            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep"] },
             movie: Mode { params: vec!["q"] },
-            map: CategoryMap { mappings },
+            map: crate::plain_category_map(CATEGORIES),
             ..Caps::default()
         };
         SubsPlease { base, caps }

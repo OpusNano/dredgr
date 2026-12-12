@@ -33,7 +33,7 @@
 
 use std::time::Duration;
 
-use dredgr_engine::categories::{CategoryMap, Mapping, custom_id, wanted};
+use dredgr_engine::categories::wanted;
 use dredgr_engine::date::{Clock, UTC};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
@@ -124,21 +124,11 @@ pub struct Anilibria {
 
 impl Anilibria {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Anilibria {
-        let mappings = CATEGORIES
-            .iter()
-            .map(|&(tracker, standard, desc)| Mapping {
-                tracker: tracker.into(),
-                standard,
-                custom: Some(custom_id(tracker)),
-                desc: Some(desc.into()),
-                default: false,
-            })
-            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep"] },
-            map: CategoryMap { mappings },
+            map: crate::category_map(CATEGORIES),
             ..Caps::default()
         };
         let on = |name: &str| get(name) == "true";

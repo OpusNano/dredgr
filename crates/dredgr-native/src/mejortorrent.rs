@@ -45,7 +45,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::Duration;
 
-use dredgr_engine::categories::{CategoryMap, Mapping, custom_id, wanted};
+use dredgr_engine::categories::{custom_id, wanted};
 use dredgr_engine::date::{Clock, EuZone, Timestamp, Zone, days_from_civil};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
@@ -169,23 +169,13 @@ struct Plan {
 
 impl MejorTorrent {
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> MejorTorrent {
-        let mappings = CATEGORIES
-            .iter()
-            .map(|&(tracker, standard, desc)| Mapping {
-                tracker: tracker.into(),
-                standard,
-                custom: Some(custom_id(tracker)),
-                desc: Some(desc.into()),
-                default: false,
-            })
-            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep"] },
             movie: Mode { params: vec!["q"] },
             music: Mode { params: vec!["q"] },
-            map: CategoryMap { mappings },
+            map: crate::category_map(CATEGORIES),
             ..Caps::default()
         };
         MejorTorrent { base, caps, match_words: get("matchWords") != "false", kept: Kept::default() }

@@ -29,7 +29,6 @@
 use std::borrow::Cow;
 use std::time::Duration;
 
-use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::{Clock, Timestamp, UTC};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::login::{LoginError, Session};
@@ -201,17 +200,6 @@ pub struct SpeedApp {
 
 impl SpeedApp {
     pub(crate) fn new<'s>(member: &'static Member, base: String, get: impl Fn(&str) -> &'s str) -> SpeedApp {
-        let mappings = member
-            .categories
-            .iter()
-            .map(|&(tracker, standard, desc)| Mapping {
-                tracker: tracker.to_string(),
-                standard,
-                custom: Some(custom_id(tracker)),
-                desc: Some(desc.to_string()),
-                default: false,
-            })
-            .collect();
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -219,7 +207,7 @@ impl SpeedApp {
             movie: Mode { params: vec!["q", "imdbid"] },
             music: Mode { params: vec!["q"] },
             book: Mode { params: vec!["q"] },
-            map: CategoryMap { mappings },
+            map: crate::category_map(member.categories),
             ..Caps::default()
         };
         SpeedApp { member, base, email: get("email").to_string(), password: get("password").to_string(), caps }
