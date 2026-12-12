@@ -32,7 +32,6 @@
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping};
-use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat, UTC};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
@@ -269,35 +268,17 @@ fn form_escape(text: &str, out: &mut String) {
     }
 }
 
-struct Selectors {
-    posts: Selector,
-    hidden: Selector,
-    title: Selector,
-    link: Selector,
-    content: Selector,
-    info: Selector,
-    image: Selector,
-    hash: Selector,
-    page_title: Selector,
-}
-
-fn selectors() -> &'static Selectors {
-    static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        let s = |t: &str| Selector::new(t).expect("AudioBook Bay's selectors compile");
-        Selectors {
-            posts: s("div.post"),
-            hidden: s("div.post.re-ab"),
-            title: s("div[class=\"postTitle\"]"),
-            link: s("div.postTitle h2 a"),
-            content: s("div.postContent"),
-            info: s("div.postInfo"),
-            image: s("img[src]"),
-            hash: s("td:contains(\"Info Hash:\") ~ td"),
-            page_title: s("div.postTitle h1"),
-        }
-    })
-}
+selectors!("AudioBook Bay's";
+    posts: "div.post",
+    hidden: "div.post.re-ab",
+    title: "div[class=\"postTitle\"]",
+    link: "div.postTitle h2 a",
+    content: "div.postContent",
+    info: "div.postInfo",
+    image: "img[src]",
+    hash: "td:contains(\"Info Hash:\") ~ td",
+    page_title: "div.postTitle h1",
+);
 
 /// The post's fields as Jackett's patterns read its text (.NET semantics: `.` stops at a line's
 /// end, `$` is the text's end): format, bitrate, size, date, genres.

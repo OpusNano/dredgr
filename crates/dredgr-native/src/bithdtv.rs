@@ -19,7 +19,6 @@ use std::borrow::Cow;
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
-use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat};
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::newznab::{Caps, Mode};
@@ -246,28 +245,14 @@ fn net_trim(s: &str) -> &str {
     s.trim_matches(char::is_whitespace)
 }
 
-struct Selectors {
-    needseed: Selector,
-    table: Selector,
-    password: Selector,
-    title: Selector,
-    download: Selector,
-}
-
-fn selectors() -> &'static Selectors {
-    static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        let s = |t: &str| Selector::new(t).expect("BitHDTV's selectors compile");
-        Selectors {
-            needseed: s("#needseed"),
-            // `align`'s value in any case, as HTML has it (observed `align-upper`).
-            table: s("table[align=center i] + br + table > tbody"),
-            password: s("input[type=password]"),
-            title: s("a"),
-            download: s("a[href^=\"download.php\"]"),
-        }
-    })
-}
+selectors!("BitHDTV's";
+    needseed: "#needseed",
+    // `align`'s value in any case, as HTML has it (observed `align-upper`).
+    table: "table[align=center i] + br + table > tbody",
+    password: "input[type=password]",
+    title: "a",
+    download: "a[href^=\"download.php\"]",
+);
 
 /// A row's date, `yyyy-MM-ddHH:mm:ss` (the cell's text, its date and time run together).
 fn date_format() -> &'static DateFormat {

@@ -43,7 +43,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, wanted};
-use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, parse_loose};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, Kind, NodeId};
@@ -628,33 +627,16 @@ fn is(re: &Regex, text: &str) -> bool {
     re.is_match(text).unwrap_or(false)
 }
 
-struct Selectors {
-    breadcrumb: Selector,
-    magnet: Selector,
-    attachment: Selector,
-    any_link: Selector,
-    time: Selector,
-    banger: Selector,
-    banger_header: Selector,
-    lists: Selector,
-}
-
-fn selectors() -> &'static Selectors {
-    static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        let s = |t: &str| Selector::new(t).expect("1TamilMV's selectors compile");
-        Selectors {
-            breadcrumb: s(".ipsBreadcrumb a[href], [data-role='breadcrumbList'] a[href], .ipsType_breadcrumb a[href]"),
-            magnet: s("a[href^='magnet:?']"),
-            attachment: s("a[data-fileext='torrent'][href]"),
-            any_link: s("a[href]"),
-            time: s("time[datetime]"),
-            banger: s(".banger-container"),
-            banger_header: s(".banger-header"),
-            lists: s(".banger-container, .ipsType_break, .ipsContained, .cTopicList, .ipsDataList"),
-        }
-    })
-}
+selectors!("1TamilMV's";
+    breadcrumb: ".ipsBreadcrumb a[href], [data-role='breadcrumbList'] a[href], .ipsType_breadcrumb a[href]",
+    magnet: "a[href^='magnet:?']",
+    attachment: "a[data-fileext='torrent'][href]",
+    any_link: "a[href]",
+    time: "time[datetime]",
+    banger: ".banger-container",
+    banger_header: ".banger-header",
+    lists: ".banger-container, .ipsType_break, .ipsContained, .cTopicList, .ipsDataList",
+);
 
 /// Jackett's patterns (.NET semantics, case ignored).
 struct Patterns {

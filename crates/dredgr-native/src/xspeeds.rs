@@ -553,47 +553,23 @@ fn net_trim(s: &str) -> &str {
     s.trim_matches(char::is_whitespace)
 }
 
-struct Selectors {
-    error: Selector,
-    notification: Selector,
-    rows: Selector,
-    title: Selector,
-    download: Selector,
-    genre: Selector,
-    category: Selector,
-    date: Selector,
-    free: Selector,
-    silver: Selector,
-    double: Selector,
-    size: Selector,
-    grabs: Selector,
-    seeders: Selector,
-    leechers: Selector,
-}
-
-fn selectors() -> &'static Selectors {
-    static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        let s = |t: &str| Selector::new(t).expect("XSpeeds' selectors compile");
-        Selectors {
-            error: s(".left_side table:nth-of-type(1) tr:nth-of-type(2)"),
-            notification: s("div.notification-body"),
-            rows: s("table#sortabletable > tbody > tr:has(a[href*=\"details.php?id=\"])"),
-            title: s("div > a[href*=\"details.php?id=\"]"),
-            download: s("a[href*=\"download.php\"]"),
-            genre: s(".tooltip-content > div:nth-of-type(2)"),
-            category: s("td:nth-of-type(1) a"),
-            date: s("td:nth-of-type(2) > div:last-child"),
-            free: s("img[title^=\"Free Torrent\"], img[title^=\"Sitewide Free Torrent\"]"),
-            silver: s("img[title^=\"Silver Torrent\"]"),
-            double: s("img[title^=\"x2 Torrent\"]"),
-            size: s("td:nth-of-type(5)"),
-            grabs: s("td:nth-child(6)"),
-            seeders: s("td:nth-of-type(7)"),
-            leechers: s("td:nth-of-type(8)"),
-        }
-    })
-}
+selectors!("XSpeeds'";
+    error: ".left_side table:nth-of-type(1) tr:nth-of-type(2)",
+    notification: "div.notification-body",
+    rows: "table#sortabletable > tbody > tr:has(a[href*=\"details.php?id=\"])",
+    title: "div > a[href*=\"details.php?id=\"]",
+    download: "a[href*=\"download.php\"]",
+    genre: ".tooltip-content > div:nth-of-type(2)",
+    category: "td:nth-of-type(1) a",
+    date: "td:nth-of-type(2) > div:last-child",
+    free: "img[title^=\"Free Torrent\"], img[title^=\"Sitewide Free Torrent\"]",
+    silver: "img[title^=\"Silver Torrent\"]",
+    double: "img[title^=\"x2 Torrent\"]",
+    size: "td:nth-of-type(5)",
+    grabs: "td:nth-child(6)",
+    seeders: "td:nth-of-type(7)",
+    leechers: "td:nth-of-type(8)",
+);
 
 /// A row's date, `dd-MM-yyyy HH:mm` (the first place the text has it).
 fn date_format() -> &'static DateFormat {

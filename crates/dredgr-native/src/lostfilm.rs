@@ -49,7 +49,6 @@ use std::collections::VecDeque;
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id, wanted};
-use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, Timestamp, days_from_civil};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
@@ -771,59 +770,29 @@ fn path_is_login(url: &str) -> bool {
     path.trim_end_matches('/').rsplit('/').next() == Some("login")
 }
 
-struct Selectors {
-    new_rows: Selector,
-    link: Selector,
-    blocks: Selector,
-    pack: Selector,
-    pack_season: Selector,
-    episodes: Selector,
-    episode_title: Selector,
-    episode_button: Selector,
-    delta: Selector,
-    small: Selector,
-    span: Selector,
-    button: Selector,
-    pane: Selector,
-    meta: Selector,
-    items: Selector,
-    subtitle: Selector,
-    text: Selector,
-    desc: Selector,
-    file: Selector,
-    p: Selector,
-    captcha: Selector,
-}
-
-fn selectors() -> &'static Selectors {
-    static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        let s = |t: &str| Selector::new(t).expect("LostFilm's selectors compile");
-        Selectors {
-            new_rows: s("div.row"),
-            link: s("a"),
-            blocks: s("div.serie-block"),
-            pack: s("div.movie-details-block > div.external-btn"),
-            pack_season: s("div.movie-details-block > div.haveseen-btn"),
-            episodes: s("table.movie-parts-list > tbody > tr"),
-            episode_title: s("td.gamma > div"),
-            episode_button: s("td.zeta > div.external-btn"),
-            delta: s("td.delta"),
-            small: s("span.small-text"),
-            span: s("span"),
-            button: s("div.external-btn"),
-            pane: s("div.title-block > div.details-pane > div.left-box"),
-            meta: s("meta"),
-            items: s("div.inner-box--item"),
-            subtitle: s("div.inner-box--subtitle"),
-            text: s("div.inner-box--text"),
-            desc: s("div.inner-box--desc"),
-            file: s("div.inner-box--link > a"),
-            p: s("p"),
-            captcha: s("img#captcha_pictcha"),
-        }
-    })
-}
+selectors!("LostFilm's";
+    new_rows: "div.row",
+    link: "a",
+    blocks: "div.serie-block",
+    pack: "div.movie-details-block > div.external-btn",
+    pack_season: "div.movie-details-block > div.haveseen-btn",
+    episodes: "table.movie-parts-list > tbody > tr",
+    episode_title: "td.gamma > div",
+    episode_button: "td.zeta > div.external-btn",
+    delta: "td.delta",
+    small: "span.small-text",
+    span: "span",
+    button: "div.external-btn",
+    pane: "div.title-block > div.details-pane > div.left-box",
+    meta: "meta",
+    items: "div.inner-box--item",
+    subtitle: "div.inner-box--subtitle",
+    text: "div.inner-box--text",
+    desc: "div.inner-box--desc",
+    file: "div.inner-box--link > a",
+    p: "p",
+    captcha: "img#captcha_pictcha",
+);
 
 fn has_class(doc: &Document, n: NodeId, class: &str) -> bool {
     doc.attr(n, "class").is_some_and(|c| c.split_ascii_whitespace().any(|x| x == class))

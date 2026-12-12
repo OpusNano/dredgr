@@ -23,7 +23,6 @@ mod categories;
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
-use dredgr_engine::css::Selector;
 use dredgr_engine::date::Clock;
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
@@ -403,43 +402,21 @@ fn login_message(page: &str) -> String {
         .unwrap_or_else(|| "Unknown error message, please report.".into())
 }
 
-struct Selectors {
-    rows: Selector,
-    dl: Selector,
-    title: Selector,
-    forum: Selector,
-    size: Selector,
-    seeders: Selector,
-    leechers: Selector,
-    grabs: Selector,
-    date: Selector,
-    gold: Selector,
-    silver: Selector,
-    bronze: Selector,
-    error: Selector,
-}
-
-fn selectors() -> &'static Selectors {
-    static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        let s = |t: &str| Selector::new(t).expect("Toloka's selectors compile");
-        Selectors {
-            rows: s("table.forumline > tbody > tr[class*=prow]"),
-            dl: s("td:nth-child(6) > a"),
-            title: s("td:nth-child(3) > a"),
-            forum: s("td:nth-child(2) > a"),
-            size: s("td:nth-child(7)"),
-            seeders: s("td:nth-child(10) > b"),
-            leechers: s("td:nth-child(11) > b"),
-            grabs: s("td:nth-child(9)"),
-            date: s("td:nth-child(13)"),
-            gold: s("img[src=\"images/gold.gif\"], img[src=\"images/authors.gif\"]"),
-            silver: s("img[src=\"images/silver.gif\"]"),
-            bronze: s("img[src=\"images/bronze.gif\"]"),
-            error: s("table.forumline table span.gen"),
-        }
-    })
-}
+selectors!("Toloka's";
+    rows: "table.forumline > tbody > tr[class*=prow]",
+    dl: "td:nth-child(6) > a",
+    title: "td:nth-child(3) > a",
+    forum: "td:nth-child(2) > a",
+    size: "td:nth-child(7)",
+    seeders: "td:nth-child(10) > b",
+    leechers: "td:nth-child(11) > b",
+    grabs: "td:nth-child(9)",
+    date: "td:nth-child(13)",
+    gold: "img[src=\"images/gold.gif\"], img[src=\"images/authors.gif\"]",
+    silver: "img[src=\"images/silver.gif\"]",
+    bronze: "img[src=\"images/bronze.gif\"]",
+    error: "table.forumline table span.gen",
+);
 
 /// A page's rows, appended to `out` with their peers.
 fn read(t: &Toloka, text: &str, clock: &Clock<'_>, tally: &mut Rows, out: &mut Vec<(Release, u64)>) {

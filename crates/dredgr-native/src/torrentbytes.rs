@@ -442,42 +442,21 @@ fn net_trim(s: &str) -> &str {
     s.trim_matches(char::is_whitespace)
 }
 
-struct Selectors {
-    error: Selector,
-    rows: Selector,
-    title: Selector,
-    category: Selector,
-    download: Selector,
-    date: Selector,
-    size: Selector,
-    seeders: Selector,
-    leechers: Selector,
-    files: Selector,
-    grabs: Selector,
-    free: Selector,
-}
-
-fn selectors() -> &'static Selectors {
-    static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        let s = |t: &str| Selector::new(t).expect("TorrentBytes' selectors compile");
-        Selectors {
-            error: s("td.embedded"),
-            rows: s("table > tbody:has(tr > td.colhead) > tr:not(:has(td.colhead))"),
-            title: s("td:nth-of-type(2) a:nth-of-type(2)"),
-            category: s("td:nth-of-type(1) a"),
-            download: s("td:nth-of-type(2) a"),
-            date: s("td:nth-of-type(5)"),
-            size: s("td:nth-of-type(7)"),
-            seeders: s("td:nth-of-type(9)"),
-            leechers: s("td:nth-of-type(10)"),
-            files: s("td:nth-child(3)"),
-            grabs: s("td:nth-child(8)"),
-            // `color`'s value in any case, as HTML has it (observed `fl-color-upper`).
-            free: s("font[color=\"green\" i]:contains(\"F\"):contains(\"L\")"),
-        }
-    })
-}
+selectors!("TorrentBytes'";
+    error: "td.embedded",
+    rows: "table > tbody:has(tr > td.colhead) > tr:not(:has(td.colhead))",
+    title: "td:nth-of-type(2) a:nth-of-type(2)",
+    category: "td:nth-of-type(1) a",
+    download: "td:nth-of-type(2) a",
+    date: "td:nth-of-type(5)",
+    size: "td:nth-of-type(7)",
+    seeders: "td:nth-of-type(9)",
+    leechers: "td:nth-of-type(10)",
+    files: "td:nth-child(3)",
+    grabs: "td:nth-child(8)",
+    // `color`'s value in any case, as HTML has it (observed `fl-color-upper`).
+    free: "font[color=\"green\" i]:contains(\"F\"):contains(\"L\")",
+);
 
 /// A row's date, `yyyy-MM-ddHH:mm:ss` (the cell's text, its date and time run together).
 fn date_format() -> &'static DateFormat {

@@ -53,7 +53,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id, wanted};
-use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
@@ -489,43 +488,21 @@ fn episode_title(rest: &str) -> String {
     dotted(t.trim_end_matches(['…', '.', ' ']))
 }
 
-struct Selectors {
-    newest_list: Selector,
-    newest: Selector,
-    results: Selector,
-    total: Selector,
-    result_link: Selector,
-    result_quality: Selector,
-    info: Selector,
-    button: Selector,
-    button_fallback: Selector,
-    year: Selector,
-    size: Selector,
-    episodes: Selector,
-    episode_link: Selector,
-}
-
-fn selectors() -> &'static Selectors {
-    static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        let s = |t: &str| Selector::new(t).expect("DonTorrent's selectors compile");
-        Selectors {
-            newest_list: s("div.seccion#ultimos_torrents"),
-            newest: s("div.seccion#ultimos_torrents a.text-primary"),
-            results: s("div.seccion#buscador > div.card > div.card-body > ul > li"),
-            total: s("div.seccion#buscador > div.card > div.card-body > p.lead > b"),
-            result_link: s("span > a"),
-            result_quality: s("span > span"),
-            info: s("div.descargar div.card > div.card-body"),
-            button: s("a.protected-download"),
-            button_fallback: s("div.text-center a"),
-            year: s("div.d-inline-block.ml-2 > p.m-1 > a"),
-            size: s("div.text-center > div.d-inline-block"),
-            episodes: s("div.descargar div.card > div.card-body > div.d-inline-block > table.table > tbody > tr"),
-            episode_link: s("td > a.protected-download"),
-        }
-    })
-}
+selectors!("DonTorrent's";
+    newest_list: "div.seccion#ultimos_torrents",
+    newest: "div.seccion#ultimos_torrents a.text-primary",
+    results: "div.seccion#buscador > div.card > div.card-body > ul > li",
+    total: "div.seccion#buscador > div.card > div.card-body > p.lead > b",
+    result_link: "span > a",
+    result_quality: "span > span",
+    info: "div.descargar div.card > div.card-body",
+    button: "a.protected-download",
+    button_fallback: "div.text-center a",
+    year: "div.d-inline-block.ml-2 > p.m-1 > a",
+    size: "div.text-center > div.d-inline-block",
+    episodes: "div.descargar div.card > div.card-body > div.d-inline-block > table.table > tbody > tr",
+    episode_link: "td > a.protected-download",
+);
 
 /// A row read from its link and quality's text; none: a kind the site's others are.
 fn read_row(t: &DonTorrent, doc: &Document, a: NodeId, quality: &str) -> Result<Option<Row>, SearchError> {

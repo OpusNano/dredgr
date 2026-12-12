@@ -544,35 +544,17 @@ fn redirect(from: &str, resp: &Response) -> Option<String> {
     Some(dredgr_engine::release::resolve_url(from, location))
 }
 
-struct Selectors {
-    links: Selector,
-    title: Selector,
-    date: Selector,
-    tabs: Selector,
-    size: Selector,
-    seeders: Selector,
-    leechers: Selector,
-    grabs: Selector,
-    error: Selector,
-}
-
-fn selectors() -> &'static Selectors {
-    static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        let s = |t: &str| Selector::new(t).expect("Anidub's selectors compile");
-        Selectors {
-            links: s(".searchitem > h3 > a[href], #dle-content > .story > .story_h > .lcol > h2 > a[href]"),
-            title: s("#news-title"),
-            date: s(".story_inf > li:nth-child(2)"),
-            tabs: s("#tabs .torrent_c > div"),
-            size: s(".list.down > .red"),
-            seeders: s(".list.down > .li_distribute_m"),
-            leechers: s(".list.down > .li_swing_m"),
-            grabs: s(".list.down > .li_download_m"),
-            error: s("#content .berror .berror_c"),
-        }
-    })
-}
+selectors!("Anidub's";
+    links: ".searchitem > h3 > a[href], #dle-content > .story > .story_h > .lcol > h2 > a[href]",
+    title: "#news-title",
+    date: ".story_inf > li:nth-child(2)",
+    tabs: "#tabs .torrent_c > div",
+    size: ".list.down > .red",
+    seeders: ".list.down > .li_distribute_m",
+    leechers: ".list.down > .li_swing_m",
+    grabs: ".list.down > .li_download_m",
+    error: "#content .berror .berror_c",
+);
 
 /// .NET's `int.TryParse`: 0 when it would fail.
 fn count(doc: &Document, tab: NodeId, sel: &Selector, what: &str) -> Result<i64, SearchError> {

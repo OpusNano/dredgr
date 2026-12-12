@@ -502,39 +502,19 @@ fn net_trim(s: &str) -> &str {
     s.trim_matches(char::is_whitespace)
 }
 
-struct Selectors {
-    error: Selector,
-    rows: Selector,
-    details: Selector,
-    download: Selector,
-    category: Selector,
-    files: Selector,
-    date: Selector,
-    size: Selector,
-    grabs: Selector,
-    seeders: Selector,
-    leechers: Selector,
-}
-
-fn selectors() -> &'static Selectors {
-    static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        let s = |t: &str| Selector::new(t).expect("PreToMe's selectors compile");
-        Selectors {
-            error: s("table.body_table font[color~=\"red\"]"),
-            rows: s("table > tbody > tr.browse"),
-            details: s("a[href^=\"details.php?id=\"]"),
-            download: s("a[href^=\"download.php\"]"),
-            category: s("td:nth-of-type(1) a[href^=\"browse.php\"]"),
-            files: s("td:nth-of-type(4)"),
-            date: s("td:nth-of-type(6)"),
-            size: s("td:nth-of-type(8)"),
-            grabs: s("td:nth-of-type(9)"),
-            seeders: s("td:nth-of-type(10)"),
-            leechers: s("td:nth-of-type(11)"),
-        }
-    })
-}
+selectors!("PreToMe's";
+    error: "table.body_table font[color~=\"red\"]",
+    rows: "table > tbody > tr.browse",
+    details: "a[href^=\"details.php?id=\"]",
+    download: "a[href^=\"download.php\"]",
+    category: "td:nth-of-type(1) a[href^=\"browse.php\"]",
+    files: "td:nth-of-type(4)",
+    date: "td:nth-of-type(6)",
+    size: "td:nth-of-type(8)",
+    grabs: "td:nth-of-type(9)",
+    seeders: "td:nth-of-type(10)",
+    leechers: "td:nth-of-type(11)",
+);
 
 /// The page's releases, in the site's order.
 fn read(t: &PreToMe, doc: &Document, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {

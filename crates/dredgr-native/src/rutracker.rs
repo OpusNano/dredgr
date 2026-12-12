@@ -24,7 +24,6 @@ mod categories;
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
-use dredgr_engine::css::Selector;
 use dredgr_engine::date::Clock;
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
@@ -442,41 +441,20 @@ pub(crate) fn redirect(from: &str, resp: &Response) -> Option<String> {
     Some(dredgr_engine::release::resolve_url(from, location))
 }
 
-struct Selectors {
-    rows: Selector,
-    dl: Selector,
-    title: Selector,
-    forum: Selector,
-    size: Selector,
-    seeders: Selector,
-    bold: Selector,
-    leechers: Selector,
-    grabs: Selector,
-    date: Selector,
-    error: Selector,
-    magnet: Selector,
-}
-
-fn selectors() -> &'static Selectors {
-    static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        let s = |t: &str| Selector::new(t).expect("RuTracker's selectors compile");
-        Selectors {
-            rows: s("table#tor-tbl > tbody > tr"),
-            dl: s("td.tor-size > a.tr-dl"),
-            title: s("td.t-title-col > div.t-title > a.tLink"),
-            forum: s("td.f-name-col > div.f-name > a"),
-            size: s("td.tor-size"),
-            seeders: s("td:nth-child(7)"),
-            bold: s("b"),
-            leechers: s("td:nth-child(8)"),
-            grabs: s("td:nth-child(9)"),
-            date: s("td:nth-child(10)"),
-            error: s("h4.warnColor1.tCenter.mrg_16, div.msg-main"),
-            magnet: s("table.attach a.magnet-link[href^=\"magnet:?\"]"),
-        }
-    })
-}
+selectors!("RuTracker's";
+    rows: "table#tor-tbl > tbody > tr",
+    dl: "td.tor-size > a.tr-dl",
+    title: "td.t-title-col > div.t-title > a.tLink",
+    forum: "td.f-name-col > div.f-name > a",
+    size: "td.tor-size",
+    seeders: "td:nth-child(7)",
+    bold: "b",
+    leechers: "td:nth-child(8)",
+    grabs: "td:nth-child(9)",
+    date: "td:nth-child(10)",
+    error: "h4.warnColor1.tCenter.mrg_16, div.msg-main",
+    magnet: "table.attach a.magnet-link[href^=\"magnet:?\"]",
+);
 
 /// .NET's `string.Trim()`: white space as .NET has it, both ends.
 pub(crate) fn net_trim(s: &str) -> &str {

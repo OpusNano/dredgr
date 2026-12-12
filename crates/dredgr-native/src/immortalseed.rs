@@ -442,45 +442,22 @@ fn net_trim(s: &str) -> &str {
     s.trim_matches(char::is_whitespace)
 }
 
-struct Selectors {
-    rows: Selector,
-    details: Selector,
-    title: Selector,
-    genres: Selector,
-    download: Selector,
-    category: Selector,
-    date: Selector,
-    size: Selector,
-    grabs: Selector,
-    seeders: Selector,
-    leechers: Selector,
-    free: Selector,
-    silver: Selector,
-    double: Selector,
-}
-
-fn selectors() -> &'static Selectors {
-    static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        let s = |t: &str| Selector::new(t).expect("ImmortalSeed's selectors compile");
-        Selectors {
-            rows: s("table#sortabletable > tbody > tr:has(a[href*=\"details.php?id=\"])"),
-            details: s("div > a[href*=\"details.php?id=\"]"),
-            title: s(".tooltip-content > div:nth-of-type(1)"),
-            genres: s(".tooltip-content > div:nth-of-type(2)"),
-            download: s("a[href*=\"download.php\"]"),
-            category: s("td:nth-of-type(1) a"),
-            date: s("td:nth-of-type(2) > div:last-child"),
-            size: s("td:nth-of-type(5)"),
-            grabs: s("td:nth-child(6)"),
-            seeders: s("td:nth-of-type(7)"),
-            leechers: s("td:nth-of-type(8)"),
-            free: s("img[title^=\"Free Torrent\"], img[title^=\"Sitewide Free Torrent\"]"),
-            silver: s("img[title^=\"Silver Torrent\"]"),
-            double: s("img[title^=\"x2 Torrent\"]"),
-        }
-    })
-}
+selectors!("ImmortalSeed's";
+    rows: "table#sortabletable > tbody > tr:has(a[href*=\"details.php?id=\"])",
+    details: "div > a[href*=\"details.php?id=\"]",
+    title: ".tooltip-content > div:nth-of-type(1)",
+    genres: ".tooltip-content > div:nth-of-type(2)",
+    download: "a[href*=\"download.php\"]",
+    category: "td:nth-of-type(1) a",
+    date: "td:nth-of-type(2) > div:last-child",
+    size: "td:nth-of-type(5)",
+    grabs: "td:nth-child(6)",
+    seeders: "td:nth-of-type(7)",
+    leechers: "td:nth-of-type(8)",
+    free: "img[title^=\"Free Torrent\"], img[title^=\"Sitewide Free Torrent\"]",
+    silver: "img[title^=\"Silver Torrent\"]",
+    double: "img[title^=\"x2 Torrent\"]",
+);
 
 fn date_format() -> &'static DateFormat {
     static F: std::sync::OnceLock<DateFormat> = std::sync::OnceLock::new();

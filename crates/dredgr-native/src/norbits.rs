@@ -491,47 +491,23 @@ fn net_trim(s: &str) -> &str {
     s.trim_matches(char::is_whitespace)
 }
 
-struct Selectors {
-    rows: Selector,
-    details: Selector,
-    download: Selector,
-    category: Selector,
-    date: Selector,
-    size: Selector,
-    files: Selector,
-    grabs: Selector,
-    seeders: Selector,
-    leechers: Selector,
-    genres: Selector,
-    imdb: Selector,
-    free: Selector,
-    half: Selector,
-    ninety: Selector,
-}
-
-fn selectors() -> &'static Selectors {
-    static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        let s = |t: &str| Selector::new(t).expect("NorBits' selectors compile");
-        Selectors {
-            rows: s("#torrentTable > tbody > tr"),
-            details: s("td:nth-of-type(2) > a[href*=\"details.php?id=\"]"),
-            download: s("td:nth-of-type(2) > a[href*=\"download.php?id=\"]"),
-            category: s("td:nth-of-type(1) a[href*=\"main_cat[]\"]"),
-            date: s("td:nth-of-type(5)"),
-            size: s("td:nth-of-type(7)"),
-            files: s("td:nth-of-type(3) > a"),
-            grabs: s("td:nth-of-type(8)"),
-            seeders: s("td:nth-of-type(9)"),
-            leechers: s("td:nth-of-type(10)"),
-            genres: s("span.genres"),
-            imdb: s("a[href*=\"imdb.com/title/tt\"]"),
-            free: s("img[title=\"100% freeleech\"]"),
-            half: s("img[title=\"Halfleech\"]"),
-            ninety: s("img[title=\"90% Freeleech\"]"),
-        }
-    })
-}
+selectors!("NorBits'";
+    rows: "#torrentTable > tbody > tr",
+    details: "td:nth-of-type(2) > a[href*=\"details.php?id=\"]",
+    download: "td:nth-of-type(2) > a[href*=\"download.php?id=\"]",
+    category: "td:nth-of-type(1) a[href*=\"main_cat[]\"]",
+    date: "td:nth-of-type(5)",
+    size: "td:nth-of-type(7)",
+    files: "td:nth-of-type(3) > a",
+    grabs: "td:nth-of-type(8)",
+    seeders: "td:nth-of-type(9)",
+    leechers: "td:nth-of-type(10)",
+    genres: "span.genres",
+    imdb: "a[href*=\"imdb.com/title/tt\"]",
+    free: "img[title=\"100% freeleech\"]",
+    half: "img[title=\"Halfleech\"]",
+    ninety: "img[title=\"90% Freeleech\"]",
+);
 
 /// A row's date, `yyyy-MM-ddHH:mm:ss` (the cell's text, its date and time run together).
 fn date_format() -> &'static DateFormat {

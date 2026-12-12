@@ -393,41 +393,20 @@ fn error_text(page: &str) -> String {
         .unwrap_or_else(|| UNKNOWN.to_string())
 }
 
-struct Selectors {
-    error: Selector,
-    rank: Selector,
-    rows: Selector,
-    link: Selector,
-    span: Selector,
-    imdb: Selector,
-    no_ratio: Selector,
-    free: Selector,
-    half: Selector,
-    quarter: Selector,
-    three_quarters: Selector,
-    internal: Selector,
-}
-
-fn selectors() -> &'static Selectors {
-    static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        let s = |t: &str| Selector::new(t).expect("HD-Torrents' selectors compile");
-        Selectors {
-            error: s("div > font[color=\"#FF0000\"]"),
-            rank: s("table.navus tr"),
-            rows: s("table.mainblockcontenttt tr:has(td.mainblockcontent)"),
-            link: s("a"),
-            span: s("span"),
-            imdb: s("a[href*=\"www.imdb.com/title/\"]"),
-            no_ratio: s("img[src$=\"no_ratio.png\"]"),
-            free: s("img[src$=\"free.png\"]"),
-            half: s("img[src$=\"50.png\"]"),
-            quarter: s("img[src$=\"25.png\"]"),
-            three_quarters: s("img[src$=\"75.png\"]"),
-            internal: s("img[src$=\"internal.png\"]"),
-        }
-    })
-}
+selectors!("HD-Torrents'";
+    error: "div > font[color=\"#FF0000\"]",
+    rank: "table.navus tr",
+    rows: "table.mainblockcontenttt tr:has(td.mainblockcontent)",
+    link: "a",
+    span: "span",
+    imdb: "a[href*=\"www.imdb.com/title/\"]",
+    no_ratio: "img[src$=\"no_ratio.png\"]",
+    free: "img[src$=\"free.png\"]",
+    half: "img[src$=\"50.png\"]",
+    quarter: "img[src$=\"25.png\"]",
+    three_quarters: "img[src$=\"75.png\"]",
+    internal: "img[src$=\"internal.png\"]",
+);
 
 /// The date format of a row's date tokens (lower case: the parser lowers attribute names).
 fn date_format() -> &'static DateFormat {

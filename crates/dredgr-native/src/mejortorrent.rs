@@ -46,7 +46,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id, wanted};
-use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, EuZone, Timestamp, Zone, days_from_civil};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
@@ -517,31 +516,15 @@ pub(crate) fn site_date(text: &str) -> Option<Timestamp> {
     Some(Timestamp(local - i64::from(offset)))
 }
 
-struct Selectors {
-    newest: Selector,
-    results: Selector,
-    first_result: Selector,
-    next: Selector,
-    download: Selector,
-    year: Selector,
-    episodes: Selector,
-}
-
-fn selectors() -> &'static Selectors {
-    static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        let s = |t: &str| Selector::new(t).expect("MejorTorrent's selectors compile");
-        Selectors {
-            newest: s(".gap-y-3 > div:nth-child(1) > div:nth-child(1)"),
-            results: s("[class~=\"w-11/12\"]"),
-            first_result: s("div.flex-row:nth-child(1)"),
-            next: s("span.relative a.relative[rel=\"next\"]"),
-            download: s(".ml-2[href]"),
-            year: s("div.py-4:nth-child(2) > p:nth-child(2) > a:nth-child(2)"),
-            episodes: s("tr.border"),
-        }
-    })
-}
+selectors!("MejorTorrent's";
+    newest: ".gap-y-3 > div:nth-child(1) > div:nth-child(1)",
+    results: "[class~=\"w-11/12\"]",
+    first_result: "div.flex-row:nth-child(1)",
+    next: "span.relative a.relative[rel=\"next\"]",
+    download: ".ml-2[href]",
+    year: "div.py-4:nth-child(2) > p:nth-child(2) > a:nth-child(2)",
+    episodes: "tr.border",
+);
 
 /// The `n`th element child of `node`.
 fn child(doc: &Document, node: NodeId, n: usize) -> Option<NodeId> {

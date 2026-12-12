@@ -29,6 +29,24 @@ use dredgr_engine::newznab::Caps;
 use dredgr_engine::release::Releases;
 use dredgr_engine::search::{Outcome, Query, Response, Run, SearchError, Step, Unread};
 
+/// Declares a tracker's `Selectors` struct and the `selectors()` accessor that compiles them
+/// once. `$site` is the tracker's possessive name, for the panic message of a bad selector.
+macro_rules! selectors {
+    ($site:literal; $($name:ident: $css:literal,)+) => {
+        struct Selectors {
+            $($name: dredgr_engine::css::Selector,)+
+        }
+
+        fn selectors() -> &'static Selectors {
+            static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
+            S.get_or_init(|| Selectors {
+                $($name: dredgr_engine::css::Selector::new($css)
+                    .expect(concat!($site, " selectors compile")),)+
+            })
+        }
+    };
+}
+
 pub mod alpharatio;
 pub mod anidex;
 pub mod anidub;

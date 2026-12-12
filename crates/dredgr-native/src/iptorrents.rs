@@ -15,7 +15,6 @@
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
-use dredgr_engine::css::Selector;
 use dredgr_engine::date::Clock;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::newznab::{Caps, Mode};
@@ -402,31 +401,15 @@ fn answer(
     }
 }
 
-struct Selectors {
-    head: Selector,
-    rows: Selector,
-    title: Selector,
-    link: Selector,
-    sub: Selector,
-    cat: Selector,
-    free: Selector,
-}
-
-fn selectors() -> &'static Selectors {
-    static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        let s = |t: &str| Selector::new(t).expect("IPTorrents' selectors compile");
-        Selectors {
-            head: s("table[id=\"torrents\"] > thead > tr > th"),
-            rows: s("table[id=\"torrents\"] > tbody > tr"),
-            title: s("a.hv"),
-            link: s("a[href^=\"/download.php/\"]"),
-            sub: s("div.sub"),
-            cat: s("td:nth-of-type(1) a[href^=\"?\"]"),
-            free: s("span.free"),
-        }
-    })
-}
+selectors!("IPTorrents'";
+    head: "table[id=\"torrents\"] > thead > tr > th",
+    rows: "table[id=\"torrents\"] > tbody > tr",
+    title: "a.hv",
+    link: "a[href^=\"/download.php/\"]",
+    sub: "div.sub",
+    cat: "td:nth-of-type(1) a[href^=\"?\"]",
+    free: "span.free",
+);
 
 /// .NET's `string.Trim()`: white space as .NET has it, both ends.
 fn net_trim(s: &str) -> &str {

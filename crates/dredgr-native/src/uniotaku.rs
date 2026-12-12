@@ -22,7 +22,6 @@
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
-use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document};
@@ -432,31 +431,15 @@ fn net_trim(s: &str) -> &str {
     s.trim_matches(char::is_whitespace)
 }
 
-struct Selectors {
-    error: Selector,
-    details: Selector,
-    group: Selector,
-    category: Selector,
-    free: Selector,
-    silver: Selector,
-    download: Selector,
-}
-
-fn selectors() -> &'static Selectors {
-    static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        let s = |t: &str| Selector::new(t).expect("UniOtaku's selectors compile");
-        Selectors {
-            error: s(".login-content span.text-red"),
-            details: s("a[href^=\"torrents-details.php?id=\"]"),
-            group: s("a[href*=\"teams-view.php?id=\"]"),
-            category: s("img[alt]"),
-            free: s("img[src*=\"images/free.gif\"]"),
-            silver: s("img[src*=\"images/silverdownload.gif\"]"),
-            download: s("a[href^=\"download.php?id=\"]"),
-        }
-    })
-}
+selectors!("UniOtaku's";
+    error: ".login-content span.text-red",
+    details: "a[href^=\"torrents-details.php?id=\"]",
+    group: "a[href*=\"teams-view.php?id=\"]",
+    category: "img[alt]",
+    free: "img[src*=\"images/free.gif\"]",
+    silver: "img[src*=\"images/silverdownload.gif\"]",
+    download: "a[href^=\"download.php?id=\"]",
+);
 
 /// The answer: its last `data` (a key given twice, as a `JObject` keeps it).
 #[derive(Default)]

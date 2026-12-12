@@ -445,41 +445,20 @@ fn net_trim(s: &str) -> &str {
     s.trim_matches(char::is_whitespace)
 }
 
-struct Selectors {
-    rows: Selector,
-    details: Selector,
-    title: Selector,
-    download: Selector,
-    date: Selector,
-    size: Selector,
-    files: Selector,
-    grabs: Selector,
-    seeders: Selector,
-    leechers: Selector,
-    category: Selector,
-    imdb: Selector,
-}
-
-fn selectors() -> &'static Selectors {
-    static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        let s = |t: &str| Selector::new(t).expect("RevolutionTT's selectors compile");
-        Selectors {
-            rows: s("#torrents-table > tbody > tr"),
-            details: s(".br_right > a"),
-            title: s("b"),
-            download: s("td:nth-child(4) > a"),
-            date: s("td:nth-child(6) nobr"),
-            size: s("td:nth-child(7)"),
-            files: s("td:nth-child(7) > a"),
-            grabs: s("td:nth-child(8)"),
-            seeders: s("td:nth-child(9)"),
-            leechers: s("td:nth-child(10)"),
-            category: s(".br_type > a"),
-            imdb: s("a[href*=\"www.imdb.com/\"]"),
-        }
-    })
-}
+selectors!("RevolutionTT's";
+    rows: "#torrents-table > tbody > tr",
+    details: ".br_right > a",
+    title: "b",
+    download: "td:nth-child(4) > a",
+    date: "td:nth-child(6) nobr",
+    size: "td:nth-child(7)",
+    files: "td:nth-child(7) > a",
+    grabs: "td:nth-child(8)",
+    seeders: "td:nth-child(9)",
+    leechers: "td:nth-child(10)",
+    category: ".br_type > a",
+    imdb: "a[href*=\"www.imdb.com/\"]",
+);
 
 /// A row's date, `yyyy-MM-ddHH:mm:ss` (the cell's text, its date and time run together).
 fn date_format() -> &'static DateFormat {

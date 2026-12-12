@@ -19,7 +19,6 @@
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
-use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat, Timestamp};
 use dredgr_engine::html::{DOCUMENT, Document, Kind, NodeId};
 use dredgr_engine::login::{LoginError, Session};
@@ -411,41 +410,20 @@ fn answer(
     }
 }
 
-struct Selectors {
-    rows: Selector,
-    title: Selector,
-    cat: Selector,
-    tags: Selector,
-    free: Selector,
-    peers: Selector,
-    peer_links: Selector,
-    size: Selector,
-    added: Selector,
-    key: Selector,
-    error: Selector,
-    download: Selector,
-}
-
-fn selectors() -> &'static Selectors {
-    static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        let s = |t: &str| Selector::new(t).expect("BakaBT's selectors compile");
-        Selectors {
-            rows: s(".torrents tr.torrent, .torrents tr.torrent_alt"),
-            title: s("a.title, a.alt_title"),
-            cat: s("td.category span"),
-            tags: s("span.tags"),
-            free: s("span.freeleech"),
-            peers: s(".peers"),
-            peer_links: s(".peers a"),
-            size: s(".size"),
-            added: s(".added"),
-            key: s("input[name=\"loginKey\"]"),
-            error: s("#loginError, .error"),
-            download: s(".download_link"),
-        }
-    })
-}
+selectors!("BakaBT's";
+    rows: ".torrents tr.torrent, .torrents tr.torrent_alt",
+    title: "a.title, a.alt_title",
+    cat: "td.category span",
+    tags: "span.tags",
+    free: "span.freeleech",
+    peers: ".peers",
+    peer_links: ".peers a",
+    size: ".size",
+    added: ".added",
+    key: "input[name=\"loginKey\"]",
+    error: "#loginError, .error",
+    download: ".download_link",
+);
 
 /// .NET's `string.Trim()`: white space as .NET has it, both ends.
 fn net_trim(s: &str) -> &str {

@@ -263,41 +263,20 @@ impl SearchRun<'_> {
     }
 }
 
-struct Selectors {
-    rows: Selector,
-    dl: Selector,
-    magnet: Selector,
-    details: Selector,
-    title: Selector,
-    lang: Selector,
-    cat: Selector,
-    seeders: Selector,
-    leechers: Selector,
-    size: Selector,
-    added: Selector,
-    grabs: Selector,
-}
-
-fn selectors() -> &'static Selectors {
-    static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        let s = |t: &str| Selector::new(t).expect("Anidex's selectors compile");
-        Selectors {
-            rows: s("div#content table > tbody > tr"),
-            dl: s("a[href^=\"/dl/\"]"),
-            magnet: s("a[href^=\"magnet:?\"]"),
-            details: s("td:nth-child(3) a"),
-            title: s("td:nth-child(3) span"),
-            lang: s("td:nth-child(1) img"),
-            cat: s("td:nth-child(1) a"),
-            seeders: s("td:nth-child(9)"),
-            leechers: s("td:nth-child(10)"),
-            size: s("td:nth-child(7)"),
-            added: s("td:nth-child(8)"),
-            grabs: s("td:nth-child(11)"),
-        }
-    })
-}
+selectors!("Anidex's";
+    rows: "div#content table > tbody > tr",
+    dl: "a[href^=\"/dl/\"]",
+    magnet: "a[href^=\"magnet:?\"]",
+    details: "td:nth-child(3) a",
+    title: "td:nth-child(3) span",
+    lang: "td:nth-child(1) img",
+    cat: "td:nth-child(1) a",
+    seeders: "td:nth-child(9)",
+    leechers: "td:nth-child(10)",
+    size: "td:nth-child(7)",
+    added: "td:nth-child(8)",
+    grabs: "td:nth-child(11)",
+);
 
 /// .NET's `string.Trim()`: white space as .NET has it, both ends.
 fn net_trim(s: &str) -> &str {
