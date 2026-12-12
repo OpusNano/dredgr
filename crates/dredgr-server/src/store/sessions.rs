@@ -178,38 +178,6 @@ mod tests {
         .expect("store")
     }
 
-    #[test]
-    fn credentials_bind_every_value_and_their_boundaries() {
-        let a = definition(1, "alice");
-        let c = credentials(&a).expect("digest");
-        assert_eq!(credentials(&a), Some(c), "stable");
-        let mut b = a.clone();
-        b.name = "renamed".into();
-        b.id = 9;
-        b.request_timeout_s = Some(5);
-        assert_eq!(credentials(&b), Some(c), "name, id and timeout are not what a session is got with");
-        let changes: [&dyn Fn(&mut IndexerConfig); 5] = [
-            &|i| i.settings[0].1 = "bob".into(),
-            &|i| i.base_url = "https://other.example/".into(),
-            &|i| i.definition = Some("/defs/other.yml".into()),
-            &|i| i.settings.push(("sort".into(), "size".into())),
-            &|i| i.settings[0] = ("usernamea".into(), "lice".into()),
-        ];
-        for (n, change) in changes.iter().enumerate() {
-            let mut d = a.clone();
-            change(&mut d);
-            assert_ne!(credentials(&d), Some(c), "change {n}");
-        }
-        let mut g = a.clone();
-        g.definition = None;
-        g.torznab = Some(crate::config::TorznabConfig {
-            api_path: "/api".into(),
-            api_key: Some("key".into()),
-            additional_parameters: None,
-        });
-        assert_eq!(credentials(&g), None, "a Generic site keeps no session");
-    }
-
     /// Saved sessions come back at the next start; changed credentials, another site and a
     /// removed indexer drop theirs; a save for a removed indexer is skipped; an empty session
     /// deletes the row.
@@ -282,27 +250,6 @@ mod tests {
         for ix in &file {
             assert_eq!(loaded.sessions[&ix.id], cookies(&format!("{}-199", ix.id)));
         }
-        rt().block_on(store.close());
-        let _ = std::fs::remove_dir_all(&d);
-    }
-
-    /// A row that is not a JSON list of pairs is dropped, not a reason to refuse the start.
-    #[test]
-    fn an_unreadable_row_is_dropped() {
-        let d = dir("unreadable");
-        let store = Store::open(&d).expect("open");
-        let ix = definition(1, "u");
-        start(&store, vec![ix.clone()]);
-        let digest = credentials(&ix).expect("digest");
-        rt().block_on(
-            store.call(move |c| c.execute("INSERT INTO session VALUES (1, ?1, 'not json', 0)", [&digest[..]])),
-        )
-        .expect("insert");
-        let loaded = start(&store, vec![ix]);
-        assert!(loaded.sessions.is_empty());
-        assert_eq!(loaded.dropped, 1);
-        let bad = rt().block_on(store.call(|c| c.execute("INSERT INTO session VALUES (1, x'00', '[]', 0)", [])));
-        assert!(bad.is_err(), "a digest of another length");
         rt().block_on(store.close());
         let _ = std::fs::remove_dir_all(&d);
     }

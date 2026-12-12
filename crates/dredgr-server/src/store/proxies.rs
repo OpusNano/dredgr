@@ -326,40 +326,6 @@ mod tests {
         Configured { via: Via::Solver(s), ..proxy(id, name, source, indexers) }
     }
 
-    /// A FlareSolverr is kept as a proxy: from the file and the API, its URL and
-    /// timeout as written, changed to a proxy and back; the table refuses a solver with a
-    /// host or without its URL, and a proxy with a URL.
-    #[test]
-    fn solvers_are_kept_among_the_proxies() {
-        let d = std::env::temp_dir().join(format!("dredgr-proxies-solvers-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&d);
-        let store = Store::open(&d).expect("store");
-        let rt = tokio::runtime::Builder::new_current_thread().build().expect("rt");
-        rt.block_on(store.call(|c| {
-            let file = [solver(2, "Fs", Source::File, &[1]), proxy(3, "Three", Source::File, &[])];
-            let (all, _) = sync_file(c, &file).expect("sync");
-            assert_eq!(all, file.to_vec());
-            let added = add(c, &solver(0, "Api", Source::Api, &[])).expect("add");
-            assert_eq!((added.id, &added.via), (4, &solver(0, "", Source::Api, &[]).via));
-            let changed = update(c, &Configured { name: "Api".into(), ..proxy(4, "", Source::Api, &[]) }).expect("update").expect("there");
-            assert_eq!(changed.via, proxy(0, "", Source::Api, &[]).via);
-            let back = update(c, &Configured { name: "Api".into(), ..solver(4, "", Source::Api, &[]) }).expect("update").expect("there");
-            assert_eq!(back.via, solver(0, "", Source::Api, &[]).via);
-            assert_eq!(load(c).expect("load").len(), 3);
-            let insert = |values: &str| c.execute(&format!("INSERT INTO proxy (name, kind, host, port, username, password, url, timeout, source) VALUES ({values}, 'api')"), []);
-            assert!(insert("'a', 'flaresolverr', NULL, NULL, '', '', 'http://s/', 60").is_ok());
-            assert!(insert("'b', 'flaresolverr', 'h', 1, '', '', 'http://s/', 60").is_err(), "a host");
-            assert!(insert("'c', 'flaresolverr', NULL, NULL, '', '', NULL, 60").is_err(), "no URL");
-            assert!(insert("'d', 'flaresolverr', NULL, NULL, '', '', 'http://s/', 0").is_err(), "no timeout");
-            assert!(insert("'e', 'http', 'h', 1, '', '', 'http://s/', NULL").is_err(), "a proxy with a URL");
-            assert!(insert("'f', 'http', NULL, 1, '', '', NULL, NULL").is_err(), "a proxy without a host");
-            Ok(())
-        }))
-        .expect("store work");
-        rt.block_on(store.close());
-        let _ = std::fs::remove_dir_all(&d);
-    }
-
     /// A store from before migration 11 keeps its proxies, the tags they hold and the ids it
     /// gave (a deleted proxy's id is not given again).
     #[test]

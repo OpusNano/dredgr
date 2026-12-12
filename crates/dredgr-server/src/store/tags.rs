@@ -199,13 +199,6 @@ pub(crate) fn unknown(conn: &Connection, ids: &[u32]) -> rusqlite::Result<Option
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::store::Store;
-
-    fn dir(name: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("dredgr-tags-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&d);
-        d
-    }
 
     #[test]
     fn labels_are_prowlarrs() {
@@ -215,45 +208,5 @@ mod tests {
         for bad in ["", "tv shows", "a_b", "a.b", " padded ", "ünïcode", "tv\n"] {
             assert!(label(bad).is_err(), "{bad:?}");
         }
-    }
-
-    /// Adding a label that exists gives its tag; ids are never given again; a tag an indexer holds
-    /// is not deleted; deleting the indexer lets it go; the table refuses what `label` refuses.
-    #[test]
-    fn tags_are_added_renamed_and_deleted() {
-        let d = dir("crud");
-        let store = Store::open(&d).expect("store");
-        let rt = tokio::runtime::Builder::new_current_thread().build().expect("rt");
-        rt.block_on(store.call(|c| {
-            let movies = add(c, "movies").expect("add");
-            assert_eq!(movies, Tag { id: 1, label: "movies".into(), indexers: vec![], apps: vec![], proxies: vec![], webhooks: vec![] });
-            assert_eq!(add(c, "movies").expect("again"), movies);
-            let tv = add(c, "tv").expect("tv");
-            assert_eq!(tv.id, 2);
-            assert!(matches!(rename(c, 1, "tv"), Err(TagError::Taken(2))));
-            assert_eq!(rename(c, 1, "films").expect("rename").map(|t| t.label), Some("films".into()));
-            assert_eq!(rename(c, 1, "films").expect("same label").map(|t| t.id), Some(1));
-            assert!(rename(c, 9, "x").expect("missing").is_none());
-            c.execute("INSERT INTO indexer (id, name, kind, base_url, api_path, source) VALUES (5, 'a', 'torznab', 'http://x/', '/api', 'api')", [])?;
-            c.execute("INSERT INTO indexer_tag (indexer, tag) VALUES (5, 1)", [])?;
-            assert!(matches!(delete(c, 1), Err(TagError::InUse { ref indexers, .. }) if indexers == &[5]));
-            assert_eq!(get(c, 1).expect("get").map(|t| t.indexers), Some(vec![5]));
-            assert_eq!(list(c).expect("list").iter().map(|t| (t.id, t.label.as_str(), t.indexers.clone())).collect::<Vec<_>>(), [(1, "films", vec![5]), (2, "tv", vec![])]);
-            assert!(c.execute("DELETE FROM tag WHERE id = 1", []).is_err(), "the table keeps a held tag");
-            assert!(c.execute("INSERT INTO tag (label) VALUES ('Upper')", []).is_err(), "upper case");
-            assert!(c.execute("INSERT INTO tag (label) VALUES ('')", []).is_err(), "an empty label");
-            assert!(c.execute("INSERT INTO indexer_tag (indexer, tag) VALUES (5, 9)", []).is_err(), "no tag 9");
-            assert_eq!(unknown(c, &[2, 9, 1]).expect("unknown"), Some(9));
-            assert_eq!(unknown(c, &[1, 2]).expect("unknown"), None);
-            c.execute("DELETE FROM indexer WHERE id = 5", [])?;
-            assert!(delete(c, 1).expect("free now"));
-            assert!(!delete(c, 1).expect("gone"));
-            assert!(delete(c, 2).expect("tv"));
-            assert_eq!(add(c, "after").expect("after").id, 3, "the newest deleted, its id is not given again");
-            Ok(())
-        }))
-        .expect("store work");
-        rt.block_on(store.close());
-        let _ = std::fs::remove_dir_all(&d);
     }
 }

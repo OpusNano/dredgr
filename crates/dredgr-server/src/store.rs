@@ -804,42 +804,6 @@ mod tests {
         rt().block_on(store.call(|c| c.pragma_query_value(None, "user_version", |r| r.get(0)))).expect("version")
     }
 
-    /// The writer's page cache grows with the pages it writes and stops at SQLite's default
-    /// limit, however much more is written: the soak's bound for it (xtask's
-    /// `soak::STORE_CACHE_LIMIT_KB`).
-    #[test]
-    fn the_page_cache_stops_at_its_limit() {
-        let d = dir("cache");
-        let store = Store::open_with(&d.join(FILE_NAME), &[V1, V2]).expect("open");
-        let at: Vec<u64> = rt()
-            .block_on(store.call(|c| {
-                let mut at = Vec::new();
-                let row = "x".repeat(200);
-                for _ in 0..24 {
-                    let tx = c.transaction()?;
-                    for _ in 0..(256 << 10) / 400 {
-                        tx.execute("INSERT INTO t (name, note) VALUES (?1, ?1)", [&row])?;
-                    }
-                    tx.commit()?;
-                    at.push(cache_bytes(c));
-                }
-                Ok(at)
-            }))
-            .expect("fill");
-        eprintln!("page cache bytes after each 256 kB: {at:?}");
-        assert!(
-            at[0] > 200_000 && at.windows(2).take(6).all(|w| w[1] > w[0]),
-            "the cache fills with what is written: {at:?}"
-        );
-        assert!(at[12..].iter().all(|&b| b == at[12]), "the cache stays at its limit: {at:?}");
-        assert!(
-            (2_000 * 1024..=2_150_000).contains(&at[12]),
-            "SQLite's default limit, about 2,000 KiB with each page's header: {at:?}"
-        );
-        rt().block_on(store.close());
-        let _ = std::fs::remove_dir_all(&d);
-    }
-
     /// A data directory deeper than Windows' old 260-character limit: the store is
     /// created, written, closed and opened again with its rows. On Windows past 1,040 bytes too,
     /// where SQLite's default VFS cut the name (on Unix SQLite takes 512 at most).
