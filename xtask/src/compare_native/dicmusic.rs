@@ -96,9 +96,57 @@ pub(super) mod tests {
             .unwrap_or_default()
     }
 
+    /// Each upstream request as `METHOD uri status`.
+    pub(in super::super) fn asked(s: &Value) -> Vec<String> {
+        s["upstream"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|u| {
+                format!("{} {} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"])
+            })
+            .collect()
+    }
+
     /// The status each upstream request was answered with, which the replay does not compare.
     pub(in super::super) fn statuses(s: &Value) -> Vec<u64> {
         s["upstream"].as_array().map_or(&[][..], Vec::as_slice).iter().filter_map(|u| u["status"].as_u64()).collect()
+    }
+
+    /// What the replay does not compare of an `ajax.php` tracker's golden: a grab that is
+    /// asked once and refused (its request, with the token asked for), the `Authorization` of the
+    /// request a file's redirect leads to, the seeders and peers of an overflowing count, the
+    /// refusals of a force add and of a test with wrong credentials, the back-off of each failure.
+    /// `authorization` is the header's value.
+    pub(in super::super) fn ajax_facts_the_replay_skips(t: &Tracker, authorization: &str) {
+        let doc = golden(t, Phase::Cases);
+        for g in ["token-none-left", "token-cannot"] {
+            assert_eq!(
+                upstream(step(&doc, g, "grab", None)),
+                [("GET".to_string(), "/ajax.php?action=download&id=9306&usetoken=1".to_string())],
+                "{g}"
+            );
+        }
+        assert_eq!(
+            step(&doc, "grab-redirect", "grab", None)["upstream"][1]["headers"],
+            serde_json::json!([["authorization", authorization]])
+        );
+        let one = |g: &str| item(step(&doc, g, "search", Some(g)), 9101).clone();
+        assert_eq!(one("seed-neg")["attr:seeders"], "-3");
+        assert_eq!(one("leech-sum")["attr:peers"], "-2147483631");
+        assert_eq!(step(&doc, "key-wrong-force", "add", None)["status"], 400);
+        assert_eq!(step(&doc, "bad-creds", "force", None)["status"], 400);
+        backoffs(
+            &golden(t, Phase::Clocked),
+            &[
+                ("c-401", 60),
+                ("c-403", 60),
+                ("c-429", 3600),
+                ("c-429-after", 300),
+                ("c-503", 60),
+                ("c-key-revoked", 60),
+            ],
+        );
     }
 
     /// The back-off in seconds of each clocked group's search, which the replay does not compare.
