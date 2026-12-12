@@ -15,6 +15,7 @@
 //! - Grab: the `/dl/` link, fetched as linked; a row without one gives its magnet (EXPLAINED
 //!   `anidex-magnet-only`).
 
+use crate::shared::{net_trim, request_url};
 use std::time::Duration;
 
 use dredgr_engine::css::Selector;
@@ -267,11 +268,6 @@ selectors!("Anidex's";
     grabs: "td:nth-child(11)",
 );
 
-/// .NET's `string.Trim()`: white space as .NET has it, both ends.
-fn net_trim(s: &str) -> &str {
-    s.trim_matches(char::is_whitespace)
-}
-
 /// The page's releases, in the site's order. No term filter (observed `paging`: `zzz` answers
 /// every row).
 fn read(t: &Anidex, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
@@ -377,13 +373,4 @@ fn date(text: &str, clock: &Clock<'_>) -> Result<Timestamp, SearchError> {
     let at = text.strip_suffix(" UTC").ok_or_else(bad)?;
     let f = FORMAT.get_or_init(|| DateFormat::new("yyyy-MM-dd HH:mm:ss").expect("the format compiles"));
     f.parse(at, &Clock { now: clock.now, zone: &UTC }).map_err(|_| bad())
-}
-
-/// An address as Prowlarr's client asks it: the slashes that start its path as one (observed
-/// `rows`: the link `<base>/dl/5101` asked as `/dl/5101`).
-fn request_url(url: &str) -> String {
-    let Some(at) = url.find("://").map(|i| i + 3) else { return url.to_string() };
-    let Some(path) = url[at..].find('/').map(|i| at + i) else { return url.to_string() };
-    let rest = url[path..].trim_start_matches('/');
-    format!("{}/{rest}", &url[..path])
 }

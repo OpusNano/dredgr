@@ -19,6 +19,7 @@
 //!   the title's resolution; every row free while the page shows `Freeleech until:`.
 //! - Grab: the `load_torrent?` link with the session's cookies.
 
+use crate::shared::{accept, net_trim};
 use std::time::Duration;
 
 use dredgr_engine::css::Selector;
@@ -219,17 +220,8 @@ impl Shazbat {
     }
 }
 
-fn accept() -> (String, String) {
-    ("Accept".to_string(), "text/html".to_string())
-}
-
 fn xhr() -> (String, String) {
     ("X-Requested-With".to_string(), "XMLHttpRequest".to_string())
-}
-
-/// .NET's `string.Trim()`: white space as .NET has it, both ends.
-fn net_trim(s: &str) -> &str {
-    s.trim_matches(char::is_whitespace)
 }
 
 /// The term the site is sent (Prowlarr's `FixSearchTerm`): a word `S<n>` or `E<n>` cut (any

@@ -29,6 +29,7 @@
 //!   a post that cannot be read is left out (`rows-left-out`). A grab whose page is gone (404,
 //!   410) or holds no info hash fails without backing the indexer off.
 
+use crate::shared::redirect_target;
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping};
@@ -395,20 +396,6 @@ fn get(url: String) -> Request {
     Request { method: Method::Get, url, headers: vec![("Accept".into(), "text/html".into())], body: None }
 }
 
-/// Where a redirect sends `from`; none when `resp` is not a redirect.
-fn redirect(from: &str, resp: &Response) -> Option<Result<String, SearchError>> {
-    if !(300..=399).contains(&resp.status) {
-        return None;
-    }
-    Some(
-        resp.header("location")
-            .map(str::trim)
-            .filter(|l| !l.is_empty())
-            .map(|l| resolve_url(from, l))
-            .ok_or(SearchError::Status(resp.status)),
-    )
-}
-
 impl SearchRun<'_> {
     pub fn step(&mut self) -> Step {
         match self.state {
@@ -423,7 +410,7 @@ impl SearchRun<'_> {
 
     pub fn feed(&mut self, resp: Response) {
         assert_eq!(self.state, State::Wait, "AudioBook Bay: an answer nobody asked for");
-        if let Some(to) = redirect(&self.url, &resp) {
+        if let Some(to) = redirect_target(&self.url, &resp) {
             match to {
                 Ok(_) if self.hops >= MAX_REDIRECTS => self.finish(Err(SearchError::Redirects(format!(
                     "the site redirected the search more than {MAX_REDIRECTS} times"
@@ -495,7 +482,7 @@ impl GrabRun {
     pub fn feed(&mut self, resp: Response) {
         assert!(self.waiting, "AudioBook Bay: an answer nobody asked for");
         self.waiting = false;
-        if let Some(to) = redirect(&self.url, &resp) {
+        if let Some(to) = redirect_target(&self.url, &resp) {
             self.result = match to {
                 Ok(_) if self.hops >= MAX_REDIRECTS => Some(Err(SearchError::Redirects(format!(
                     "the site redirected the grab more than {MAX_REDIRECTS} times"

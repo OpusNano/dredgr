@@ -15,7 +15,7 @@
 //!   `bithdtv-cookie-refused`; Prowlarr: no releases); rows Prowlarr fails on are left out
 //!   (`rows-left-out`).
 
-use std::borrow::Cow;
+use crate::shared::{count, decode, net_trim, query_value};
 use std::time::Duration;
 
 use dredgr_engine::categories::custom_id;
@@ -221,20 +221,6 @@ impl SearchRun<'_> {
     }
 }
 
-/// A page's text: ISO-8859-1, every byte its character (Prowlarr's encoding for the site, the
-/// header's charset ignored).
-fn decode(body: &[u8]) -> Cow<'_, str> {
-    if body.is_ascii() {
-        return String::from_utf8_lossy(body);
-    }
-    Cow::Owned(body.iter().map(|&b| char::from(b)).collect())
-}
-
-/// .NET's `string.Trim()`: white space as .NET has it, both ends.
-fn net_trim(s: &str) -> &str {
-    s.trim_matches(char::is_whitespace)
-}
-
 selectors!("BitHDTV's";
     needseed: "#needseed",
     // `align`'s value in any case, as HTML has it (observed `align-upper`).
@@ -276,11 +262,6 @@ fn read(t: &BitHdtv, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result
         }
     }
     tally.end(releases)
-}
-
-/// A count as Prowlarr's `CoerceInt` reads it.
-fn count(text: &str) -> Result<u64, SearchError> {
-    dredgr_engine::release::parse_count(text).map_err(|e| SearchError::Row(e.to_string()))
 }
 
 fn torrent(
@@ -374,10 +355,4 @@ fn categories(id: &str) -> Vec<u32> {
         .filter(|(tracker, ..)| tracker.eq_ignore_ascii_case(id))
         .flat_map(|&(tracker, standard, _)| [standard, custom_id(tracker)])
         .collect()
-}
-
-/// The value of `name` in a link's query.
-fn query_value<'h>(href: &'h str, name: &str) -> Option<&'h str> {
-    let query = href.split_once('?')?.1.split('#').next().unwrap_or("");
-    query.split('&').find_map(|p| p.split_once('=').filter(|(k, _)| *k == name).map(|(_, v)| v))
 }

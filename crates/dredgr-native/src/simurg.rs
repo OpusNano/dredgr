@@ -30,6 +30,7 @@
 //! - Grab: the link with the key, redirects on the site followed; a page saying no token can be
 //!   spent asks again without `usetoken`, as Jackett does.
 
+use crate::shared::on_site;
 use std::time::Duration;
 
 use dredgr_engine::date::{Clock, Timestamp, UTC};
@@ -193,19 +194,10 @@ impl Simurg {
         if json {
             headers.push(("Accept".to_string(), "application/json".to_string()));
         }
-        if self.on_site(url) && !self.key.is_empty() {
+        if on_site(&self.base, url) && !self.key.is_empty() {
             headers.push(("Authorization".into(), self.auth.clone()));
         }
         Request { method: Method::Get, url: url.to_string(), headers, body: None }
-    }
-
-    fn on_site(&self, url: &str) -> bool {
-        let origin = |u: &str| {
-            u.split_once("://").map(|(s, rest)| {
-                (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase())
-            })
-        };
-        origin(url).is_some_and(|o| Some(o) == origin(&self.base))
     }
 }
 

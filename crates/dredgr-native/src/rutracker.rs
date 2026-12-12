@@ -21,6 +21,7 @@
 #[rustfmt::skip]
 mod categories;
 
+use crate::shared::{count_with, net_trim};
 use std::time::Duration;
 
 use dredgr_engine::date::Clock;
@@ -445,11 +446,6 @@ selectors!("RuTracker's";
     magnet: "table.attach a.magnet-link[href^=\"magnet:?\"]",
 );
 
-/// .NET's `string.Trim()`: white space as .NET has it, both ends.
-pub(crate) fn net_trim(s: &str) -> &str {
-    s.trim_matches(char::is_whitespace)
-}
-
 /// A page's rows, appended to `out` with their peers.
 fn read(t: &RuTracker, text: &str, tally: &mut Rows, out: &mut Vec<(Release, u64)>) -> Result<(), SearchError> {
     let sel = selectors();
@@ -465,13 +461,6 @@ fn read(t: &RuTracker, text: &str, tally: &mut Rows, out: &mut Vec<(Release, u64
         out.push(made);
     }
     Ok(())
-}
-
-/// A count as Prowlarr's `CoerceInt` reads it.
-fn count(text: &str, what: &str) -> Result<i64, SearchError> {
-    dredgr_engine::release::parse_count(text)
-        .map(|n| n as i64)
-        .map_err(|e| SearchError::Row(format!("{what} {text:?}: {e}")))
 }
 
 /// A row's release and its peers.
@@ -501,14 +490,14 @@ fn row_release(t: &RuTracker, doc: &Document, row: NodeId, dl: NodeId) -> Result
         Some(cell) if !doc.text(cell).contains("дн") => {
             let b = sel.bold.select_first(doc, cell).ok_or_else(|| bad("a row whose seeders are not in a b"))?;
             let text = doc.text(b);
-            if text.trim().is_empty() { 0 } else { count(&text, "seeders")? }
+            if text.trim().is_empty() { 0 } else { count_with(&text, "seeders")? }
         }
         _ => 0,
     };
     let leechers = sel.leechers.select_first(doc, row).ok_or_else(|| bad("a row without its leechers"))?;
-    let leechers = count(&doc.text(leechers), "leechers")?;
+    let leechers = count_with(&doc.text(leechers), "leechers")?;
     let grabs = sel.grabs.select_first(doc, row).ok_or_else(|| bad("a row without its grabs"))?;
-    let grabs = count(&doc.text(grabs), "grabs")?;
+    let grabs = count_with(&doc.text(grabs), "grabs")?;
     let date = sel
         .date
         .select_first(doc, row)

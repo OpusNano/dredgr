@@ -12,6 +12,7 @@
 //!   `Sort by ..` texts or by position; dates as time-ago texts; releases whose title lacks the
 //!   term's words dropped ([`term::Words`]).
 
+use crate::shared::net_trim;
 use std::time::Duration;
 
 use dredgr_engine::date::Clock;
@@ -399,11 +400,6 @@ selectors!("IPTorrents'";
     cat: "td:nth-of-type(1) a[href^=\"?\"]",
     free: "span.free",
 );
-
-/// .NET's `string.Trim()`: white space as .NET has it, both ends.
-fn net_trim(s: &str) -> &str {
-    s.trim_matches(char::is_whitespace)
-}
 
 /// The page's releases, in the site's order.
 fn read(

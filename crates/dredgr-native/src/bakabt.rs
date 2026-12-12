@@ -16,6 +16,7 @@
 //!   `appendSeason`; dates `dd MMM 'yy`, `Today`, `Yesterday`.
 //! - Grab: the release's page with the session, then its `.download_link`.
 
+use crate::shared::{net_trim, request_url};
 use std::time::Duration;
 
 use dredgr_engine::date::{Clock, DateFormat, Timestamp};
@@ -414,11 +415,6 @@ selectors!("BakaBT's";
     download: ".download_link",
 );
 
-/// .NET's `string.Trim()`: white space as .NET has it, both ends.
-fn net_trim(s: &str) -> &str {
-    s.trim_matches(char::is_whitespace)
-}
-
 /// .NET's `int.Parse` (spaces around, a sign); none when it would throw.
 fn int(text: &str) -> Option<i64> {
     crate::lenient::parse_int32(text).map(i64::from)
@@ -544,15 +540,6 @@ fn date(text: &str, clock: &Clock<'_>) -> Result<Timestamp, SearchError> {
     }
     let f = FORMAT.get_or_init(|| DateFormat::new("dd MMM yy").expect("the format compiles"));
     f.parse(&t, clock).map_err(|e| SearchError::Row(e.to_string()))
-}
-
-/// An address as Prowlarr's client asks it: the slashes that start its path as one (observed
-/// `grab-link-slash`: the link `<base>/download/..` asked as `/download/..`).
-fn request_url(url: &str) -> String {
-    let Some(at) = url.find("://").map(|i| i + 3) else { return url.to_string() };
-    let Some(path) = url[at..].find('/').map(|i| at + i) else { return url.to_string() };
-    let rest = url[path..].trim_start_matches('/');
-    format!("{}/{rest}", &url[..path])
 }
 
 /// A BakaBT grab: the release's page with the session, then the file its `.download_link`

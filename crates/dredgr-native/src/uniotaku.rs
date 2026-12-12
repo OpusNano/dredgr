@@ -19,6 +19,7 @@
 //! - Grab: the details page, then its `download.php?id=..` link.
 //! - Differences: see `SPEC.declared` and `verify/EXPLAINED.toml` (`uniotaku-*`).
 
+use crate::shared::net_trim;
 use std::time::Duration;
 
 use dredgr_engine::categories::custom_id;
@@ -414,11 +415,6 @@ fn error_text(page: &str) -> String {
         .map(|e| net_trim(&doc.text(e)).to_string())
         .filter(|e| !e.is_empty())
         .unwrap_or_else(|| UNKNOWN.to_string())
-}
-
-/// .NET's `string.Trim()`: white space as .NET has it, both ends.
-fn net_trim(s: &str) -> &str {
-    s.trim_matches(char::is_whitespace)
 }
 
 selectors!("UniOtaku's";

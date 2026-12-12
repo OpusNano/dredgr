@@ -19,6 +19,7 @@
 //!   24 h.
 //! - Differences: see `SPEC.declared` and `verify/EXPLAINED.toml` (`immortalseed-*`).
 
+use crate::shared::{count_trimmed, has, location, net_trim};
 use std::time::Duration;
 
 use dredgr_engine::categories::custom_id;
@@ -242,18 +243,6 @@ fn squeeze(term: &str) -> String {
     out
 }
 
-fn has(body: &[u8], needle: &[u8]) -> bool {
-    body.windows(needle.len()).any(|w| w == needle)
-}
-
-/// The redirect's target, resolved against `from`.
-fn location(from: &str, resp: &Response) -> Option<String> {
-    resp.header("location")
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .map(|l| dredgr_engine::release::resolve_url(from, l))
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum State {
     LoginDue,
@@ -427,11 +416,6 @@ impl SearchRun<'_> {
     }
 }
 
-/// .NET's `string.Trim()`: white space as .NET has it, both ends.
-fn net_trim(s: &str) -> &str {
-    s.trim_matches(char::is_whitespace)
-}
-
 selectors!("ImmortalSeed's";
     rows: "table#sortabletable > tbody > tr:has(a[href*=\"details.php?id=\"])",
     details: "div > a[href*=\"details.php?id=\"]",
@@ -490,11 +474,6 @@ fn read(t: &ImmortalSeed, text: &str, clock: &Clock<'_>, requested: &[u32]) -> R
     tally.end(releases)
 }
 
-/// A count as Prowlarr's `CoerceInt` reads it.
-fn count(text: &str) -> Result<u64, SearchError> {
-    dredgr_engine::release::parse_count(net_trim(text)).map_err(|e| SearchError::Row(e.to_string()))
-}
-
 fn torrent(
     t: &ImmortalSeed,
     doc: &Document,
@@ -532,11 +511,11 @@ fn torrent(
         .genres
         .select_first(doc, row)
         .map(|g| net_trim(&doc.text(g).replace('|', ",").replace(' ', "")).to_string());
-    let seeders = count(&text(&sel.seeders, "seeders")?)?;
-    let leechers = count(&text(&sel.leechers, "leechers")?)?;
+    let seeders = count_trimmed(&text(&sel.seeders, "seeders")?)?;
+    let leechers = count_trimmed(&text(&sel.leechers, "leechers")?)?;
     let size = dredgr_engine::release::parse_size(net_trim(&text(&sel.size, "size")?))
         .map_err(|e| SearchError::Row(e.to_string()))?;
-    let grabs = count(&text(&sel.grabs, "snatches")?)?;
+    let grabs = count_trimmed(&text(&sel.grabs, "snatches")?)?;
     // A row without a category link, or one without `category` in it, cannot be read (Prowlarr
     // fails the page: observed `cat-none`, `cat-no-arg`, `cat-second-link`); an id the site's
     // mapping lacks is no category, the row not asked for (`cat-unknown`, as Prowlarr).

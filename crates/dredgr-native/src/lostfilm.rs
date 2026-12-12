@@ -45,6 +45,7 @@
 //!   (`rows-left-out`).
 //! - Grab: the file's link as the page gives it (an address of the site's file host).
 
+use crate::shared::form;
 use std::collections::VecDeque;
 use std::time::Duration;
 
@@ -269,10 +270,6 @@ impl LostFilm {
     fn at(&self, path: &str) -> String {
         format!("{}{}", self.base, path.trim().trim_start_matches('/'))
     }
-}
-
-fn form() -> (String, String) {
-    ("Content-Type".to_string(), "application/x-www-form-urlencoded".to_string())
 }
 
 /// A search's question: the term's words, the season and episode asked.

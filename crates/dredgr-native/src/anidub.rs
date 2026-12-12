@@ -16,6 +16,7 @@
 //!   and peers, the page's date (Moscow time) and category (its path).
 //! - Grab: `<base>engine/download.php?id=<id>` with the session's cookies.
 
+use crate::shared::{accept, form, net_trim};
 use std::time::Duration;
 
 use dredgr_engine::css::Selector;
@@ -229,19 +230,6 @@ impl Anidub {
         headers.extend(cookies.map(|c| ("Cookie".to_string(), c)));
         Request { method: Method::Post, url: format!("{}index.php", self.base), headers, body: Some(body) }
     }
-}
-
-fn accept() -> (String, String) {
-    ("Accept".to_string(), "text/html".to_string())
-}
-
-fn form() -> (String, String) {
-    ("Content-Type".to_string(), "application/x-www-form-urlencoded".to_string())
-}
-
-/// .NET's `string.Trim()`: white space as .NET has it, both ends.
-fn net_trim(s: &str) -> &str {
-    s.trim_matches(char::is_whitespace)
 }
 
 /// The term DLE is sent: a trailing season, episode or number cut (Prowlarr's

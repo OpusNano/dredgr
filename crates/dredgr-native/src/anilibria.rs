@@ -31,6 +31,7 @@
 //!   fails the search, so the indexer backs off. The API sends JSON errors when asked for JSON
 //!   (`Accept`), its HTML page otherwise.
 
+use crate::shared::{escape_data, kind};
 use std::time::Duration;
 
 use dredgr_engine::categories::wanted;
@@ -298,18 +299,6 @@ fn site_term(q: &str) -> String {
     spaced.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// `text` escaped as .NET's `Uri.EscapeDataString` does (RFC 3986: all but the unreserved
-/// characters, UTF-8 bytes in upper-case hex), appended to `out`.
-fn escape_data(text: &str, out: &mut String) {
-    for b in text.bytes() {
-        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~') {
-            out.push(b as char);
-        } else {
-            out.push_str(&format!("%{b:02X}"));
-        }
-    }
-}
-
 /// The episodes of a label: its last bracket's number or range (`[1-28]`, `[12]`); none when
 /// that bracket holds something else (`[WEB-Rip 1080p]`: Jackett reads 1080 as the episode,
 /// EXPLAINED `anilibria-episodes`).
@@ -401,17 +390,6 @@ fn number(v: &Value, k: &str) -> Result<Option<i64>, SearchError> {
             s.trim().parse().map(Some).map_err(|_| SearchError::Row(format!("`{k}` {s:?} is not a number")))
         }
         Some(other) => Err(SearchError::Row(format!("`{k}` is {}, not a number", kind(other)))),
-    }
-}
-
-fn kind(v: &Value) -> &'static str {
-    match v {
-        Value::Null => "null",
-        Value::Bool(_) => "a boolean",
-        Value::Number(_) => "a number",
-        Value::String(_) => "a text",
-        Value::Array(_) => "a list",
-        Value::Object(_) => "an object",
     }
 }
 

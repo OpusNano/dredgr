@@ -609,7 +609,7 @@ fn read(
     {
         List::Items(rows) => rows,
         List::Other(other) => {
-            return Err(SearchError::Response(format!("not a list of torrents: {}", crate::scenehd::kind(&other))));
+            return Err(SearchError::Response(format!("not a list of torrents: {}", crate::shared::kind(&other))));
         }
         List::Null => return Err(SearchError::Response("not a list of torrents: null".into())),
     };
@@ -715,7 +715,7 @@ fn torrent(
 ) -> Result<Option<(Release, Option<u64>)>, SearchError> {
     let row = match row {
         Obj::Is(row) => row,
-        Obj::Other(v) => return Err(SearchError::Row(format!("a torrent that is {}", crate::scenehd::kind(v)))),
+        Obj::Other(v) => return Err(SearchError::Row(format!("a torrent that is {}", crate::shared::kind(v)))),
     };
     let id = int(row.id.as_ref(), "id")?;
     let name = crate::scenehd::text(row.name.as_ref(), "name")?
@@ -724,7 +724,7 @@ fn torrent(
     let description = crate::scenehd::text(row.description.as_ref(), "short_description")?;
     let category = match &row.category {
         Some(Obj::Is(c)) => int(c.id.as_ref(), "category.id")?,
-        Some(Obj::Other(v)) => return Err(SearchError::Row(format!("`category` is {}", crate::scenehd::kind(v)))),
+        Some(Obj::Other(v)) => return Err(SearchError::Row(format!("`category` is {}", crate::shared::kind(v)))),
         None => return Err(SearchError::Row("a torrent without `category`".into())),
     };
     let size = long(row.size.as_ref(), "size")?;
@@ -734,7 +734,7 @@ fn torrent(
         Some(other) => {
             return Err(SearchError::Row(format!(
                 "`created_at` is {}, not a date",
-                crate::scenehd::kind(&other.to_value())
+                crate::shared::kind(&other.to_value())
             )));
         }
     };
@@ -825,7 +825,7 @@ fn int(v: Option<&Field>, field: &str) -> Result<i32, SearchError> {
         Some(Field::Text(s)) if s.is_empty() => return Ok(0),
         Some(Field::Int(n)) => Some(*n),
         Some(Field::Text(s)) => parse_int64(s),
-        Some(other) => return Err(bad(format!("is {}, not a whole number", crate::scenehd::kind(&other.to_value())))),
+        Some(other) => return Err(bad(format!("is {}, not a whole number", crate::shared::kind(&other.to_value())))),
     };
     n.and_then(|n| i32::try_from(n).ok()).ok_or_else(|| bad("is not a 32-bit whole number".into()))
 }

@@ -22,6 +22,8 @@
 //!   download cell has no link is left out (`hdtorrents-no-download-link`; Prowlarr links the
 //!   site's root); other rows Prowlarr fails on are left out (`rows-left-out`).
 
+use crate::shared::on_site;
+use crate::shared::{net_trim, query_value, refused};
 use std::time::Duration;
 
 use dredgr_engine::css::Selector;
@@ -206,30 +208,15 @@ impl HdTorrents {
         GrabRun { t: self, session, url: link.to_string(), hops: 0, waiting: false, result: None }
     }
 
-    /// Whether `url` is on the site (its cookies go there only).
-    fn on_site(&self, url: &str) -> bool {
-        let origin = |u: &str| {
-            u.split_once("://").map(|(s, rest)| {
-                (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase())
-            })
-        };
-        origin(url).is_some_and(|o| Some(o) == origin(&self.base))
-    }
-
     fn get(&self, url: &str, session: &Session) -> Request {
         let mut headers = Vec::with_capacity(2);
-        if self.on_site(url)
+        if on_site(&self.base, url)
             && let Some(c) = session.header()
         {
             headers.push(("Cookie".to_string(), c));
         }
         Request { method: Method::Get, url: url.to_string(), headers, body: None }
     }
-}
-
-/// .NET's `string.Trim()`: white space as .NET has it, both ends.
-fn net_trim(s: &str) -> &str {
-    s.trim_matches(char::is_whitespace)
 }
 
 /// Whether a page says the session is gone (Prowlarr's `CheckIfLoginNeeded`, case kept).
@@ -242,17 +229,6 @@ fn not_authorized(body: &[u8]) -> bool {
 fn results_page(body: &[u8]) -> bool {
     let has = |n: &[u8]| body.windows(n.len()).any(|w| w == n);
     has(b"mainblockcontenttt") || has(b"logout.php")
-}
-
-/// A search's redirect as Prowlarr names it.
-fn refused(url: &str, resp: &Response) -> SearchError {
-    match resp.header("location").map(str::trim).filter(|l| !l.is_empty()) {
-        Some(location) => SearchError::Response(format!(
-            "Redirected to {} from indexer request",
-            dredgr_engine::release::resolve_url(url, location)
-        )),
-        None => SearchError::Status(resp.status),
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -401,12 +377,6 @@ selectors!("HD-Torrents'";
 fn date_format() -> &'static DateFormat {
     static F: std::sync::OnceLock<DateFormat> = std::sync::OnceLock::new();
     F.get_or_init(|| DateFormat::new("dd MMM yyyy HH:mm:ss").expect("HD-Torrents' date format compiles"))
-}
-
-/// The value of `name` in a link's query.
-fn query_value<'h>(href: &'h str, name: &str) -> Option<&'h str> {
-    let query = href.split_once('?')?.1.split('#').next().unwrap_or("");
-    query.split('&').find_map(|p| p.split_once('=').filter(|(k, _)| *k == name).map(|(_, v)| v))
 }
 
 /// The poster in a details link's `onmouseover`: Prowlarr's `src=\\'.\/([^']+)\\'`, any case,

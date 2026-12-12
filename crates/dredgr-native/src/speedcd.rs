@@ -20,6 +20,8 @@
 //!   row without its download link is left out (`speedcd-no-download-link`; Prowlarr links the
 //!   site's root); other rows Prowlarr fails on are left out (`rows-left-out`).
 
+use crate::shared::on_site;
+use crate::shared::{count, has, location};
 use std::time::Duration;
 
 use dredgr_engine::css::Selector;
@@ -260,29 +262,15 @@ impl SpeedCd {
         GrabRun { t: self, session, url: link.to_string(), hops: 0, waiting: false, result: None }
     }
 
-    /// Whether `url` is on the site (its cookies go there only).
-    fn on_site(&self, url: &str) -> bool {
-        let origin = |u: &str| {
-            u.split_once("://").map(|(s, rest)| {
-                (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase())
-            })
-        };
-        origin(url).is_some_and(|o| Some(o) == origin(&self.base))
-    }
-
     fn get(&self, url: &str, session: &Session) -> Request {
         let mut headers = Vec::with_capacity(2);
-        if self.on_site(url)
+        if on_site(&self.base, url)
             && let Some(c) = session.header()
         {
             headers.push(("Cookie".to_string(), c));
         }
         Request { method: Method::Get, url: url.to_string(), headers, body: None }
     }
-}
-
-fn has(body: &[u8], needle: &[u8]) -> bool {
-    body.windows(needle.len()).any(|w| w == needle)
 }
 
 /// The token in the first step's answer: Prowlarr's `name=\\"a\\" value=\\"([^"]+)\\"`, the
@@ -293,14 +281,6 @@ fn token(body: &str) -> Option<&str> {
         let value = rest[..rest.find('"')?].strip_suffix('\\')?;
         (!value.is_empty()).then_some(value)
     })
-}
-
-/// The redirect's target, resolved against `from`.
-fn location(from: &str, resp: &Response) -> Option<String> {
-    resp.header("location")
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .map(|l| dredgr_engine::release::resolve_url(from, l))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -610,11 +590,6 @@ fn read(t: &SpeedCd, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result
         }
     }
     tally.end(releases)
-}
-
-/// A count as Prowlarr's `CoerceInt` reads it.
-fn count(text: &str) -> Result<u64, SearchError> {
-    dredgr_engine::release::parse_count(text).map_err(|e| SearchError::Row(e.to_string()))
 }
 
 fn torrent(

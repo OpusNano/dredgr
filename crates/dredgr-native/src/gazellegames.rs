@@ -24,10 +24,11 @@
 //! - Grab: the file at `torrents.php?action=download&id=<id>&authkey=prowlarr&torrent_pass=..`,
 //!   redirects followed.
 
+use crate::shared::utc_time;
 use std::time::Duration;
 
 use dredgr_engine::categories::wanted;
-use dredgr_engine::date::{Clock, Timestamp, UTC};
+use dredgr_engine::date::Clock;
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
@@ -649,19 +650,6 @@ fn int32_or_none(v: Newton, field: &str) -> Result<Option<i32>, String> {
     match v {
         Newton::Null => Ok(None),
         v => int32(v, field).map(Some),
-    }
-}
-
-/// `Time` as Prowlarr reads it into a `DateTime`: a date and time read as UTC (a date alone at
-/// midnight, a fraction dropped), one naming its zone in it (observed `time-*`); null or
-/// missing is none (shown as of the search). A number, or a text that is no date, fails.
-fn utc_time(time: &Newton) -> Result<Option<Timestamp>, String> {
-    match time {
-        Newton::Null => Ok(None),
-        Newton::Text(text) => term::date(text, &Clock { now: Timestamp(0), zone: &UTC })
-            .map(Some)
-            .ok_or_else(|| format!("a torrent's time {text:?} is not a date")),
-        other => Err(format!("a torrent's time {} is not a date", other.shown())),
     }
 }
 

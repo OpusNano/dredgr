@@ -20,6 +20,7 @@
 #[rustfmt::skip]
 mod categories;
 
+use crate::shared::{count_with, net_trim};
 use std::time::Duration;
 
 use dredgr_engine::date::Clock;
@@ -31,7 +32,7 @@ use dredgr_engine::regex::{Regex, Replacement};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::rutracker::{apply, move_first_tags, net_trim, query_argument, redirect};
+use crate::rutracker::{apply, move_first_tags, query_argument, redirect};
 use crate::{Rows, Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
@@ -423,13 +424,6 @@ fn read(t: &Toloka, text: &str, clock: &Clock<'_>, tally: &mut Rows, out: &mut V
     }
 }
 
-/// A count as Prowlarr's `CoerceInt` reads it.
-fn count(text: &str, what: &str) -> Result<i64, SearchError> {
-    dredgr_engine::release::parse_count(text)
-        .map(|n| n as i64)
-        .map_err(|e| SearchError::Row(format!("{what} {text:?}: {e}")))
-}
-
 /// A row's release and its peers.
 fn row_release(
     t: &Toloka,
@@ -457,18 +451,18 @@ fn row_release(
         .select_first(doc, row)
         .map(|b| doc.text(b))
         .ok_or_else(|| bad("a row whose seeders are not in a b"))?;
-    let seeders = count(&seeders, "seeders")?;
+    let seeders = count_with(&seeders, "seeders")?;
     let leechers = sel
         .leechers
         .select_first(doc, row)
         .map(|b| doc.text(b))
         .ok_or_else(|| bad("a row whose leechers are not in a b"))?;
-    let leechers = count(net_trim(&leechers), "leechers")?;
+    let leechers = count_with(net_trim(&leechers), "leechers")?;
     let size = sel.size.select_first(doc, row).map(|n| doc.text(n)).ok_or_else(|| bad("a row without its size"))?;
     let size = dredgr_engine::release::parse_size(net_trim(&size))
         .map_err(|e| SearchError::Row(format!("the size {size:?}: {e}")))?;
     let grabs = sel.grabs.select_first(doc, row).map(|n| doc.text(n)).ok_or_else(|| bad("a row without its grabs"))?;
-    let grabs = count(&grabs, "grabs")?;
+    let grabs = count_with(&grabs, "grabs")?;
     let date = sel.date.select_first(doc, row).map(|n| net_trim(&doc.text(n)).to_string()).unwrap_or_default();
     let published =
         dredgr_engine::date::fuzzytime(&date, clock).map_err(|_| bad(&format!("the date {date:?} cannot be read")))?;

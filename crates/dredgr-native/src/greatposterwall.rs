@@ -30,6 +30,8 @@
 //! answer Secret Cinema's own (`secretcinema.rs`) or the base's (DICMusic,
 //! BrokenStones, AlphaRatio).
 
+use crate::shared::is_redirect;
+use crate::shared::on_site;
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
@@ -347,16 +349,6 @@ impl GreatPosterWall {
     fn logs_in_for_grabs(&self) -> bool {
         self.cookie.is_none()
     }
-
-    /// Whether `url` is on the site (its cookies go there only).
-    fn on_site(&self, url: &str) -> bool {
-        let origin = |u: &str| {
-            u.split_once("://").map(|(s, rest)| {
-                (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase())
-            })
-        };
-        origin(url).is_some_and(|o| Some(o) == origin(&self.base))
-    }
 }
 
 /// Whether a search is an RSS fetch (cut to 50): no term and no id.
@@ -364,10 +356,6 @@ fn is_rss(q: &Query) -> bool {
     let blank = |v: &Option<String>| v.as_deref().is_none_or(|v| v.trim().is_empty());
     let ids = [&q.imdbid, &q.tvdbid, &q.tmdbid, &q.rid, &q.tvmazeid, &q.traktid, &q.doubanid];
     blank(&q.q) && blank(&q.season) && blank(&q.ep) && ids.iter().all(|v| blank(v))
-}
-
-fn is_redirect(status: u16) -> bool {
-    matches!(status, 301 | 302 | 303 | 307 | 308)
 }
 
 /// An answer that says the session is not the site's (Prowlarr's `CheckIfLoginNeeded`).
@@ -802,7 +790,7 @@ impl GrabRun<'_> {
             None => {
                 self.waiting = true;
                 let mut headers = Vec::new();
-                if self.t.on_site(&self.url)
+                if on_site(&self.t.base, &self.url)
                     && let Some(c) = self.t.cookie_header(self.session)
                 {
                     headers.push(("Cookie".to_string(), c));
@@ -836,7 +824,11 @@ impl GrabRun<'_> {
                 let to = dredgr_engine::release::resolve_url(&self.url, &location);
                 if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
                     Ok(Grabbed::Magnet(location))
-                } else if !self.logged_in && self.t.logs_in_for_grabs() && self.t.on_site(&to) && is_login_page(&to) {
+                } else if !self.logged_in
+                    && self.t.logs_in_for_grabs()
+                    && on_site(&self.t.base, &to)
+                    && is_login_page(&to)
+                {
                     // The session ended: log in once and ask for the link again, its redirects
                     // counted afresh (the token page's retry kept).
                     self.session.clear();

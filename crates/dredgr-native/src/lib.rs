@@ -94,6 +94,7 @@ pub mod scenehd;
 pub mod secretcinema;
 mod sha256;
 mod shape;
+mod shared;
 pub mod shazbat;
 pub mod simurg;
 pub mod speedapp;

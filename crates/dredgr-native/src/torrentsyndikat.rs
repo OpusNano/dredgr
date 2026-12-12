@@ -34,8 +34,9 @@ use serde::de::MapAccess;
 use serde_json::Value;
 
 use crate::iptorrents::MAX_REDIRECTS;
-use crate::scenehd::{kind, number_text, push_uri_escaped, text, whole};
+use crate::scenehd::{number_text, push_uri_escaped, text, whole};
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
+use crate::shared::kind;
 use crate::{Rows, Setting, Spec, multi_values, push_pair, term};
 
 /// The release types the site filters by: Prowlarr's values, as its schema lists them.

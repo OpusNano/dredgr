@@ -21,6 +21,8 @@
 //!   without the year's cell has no year (Prowlarr fails the search, not recorded); a torrent
 //!   without its download link or with a count past 2^31 is left out (`rows-left-out`).
 
+use crate::shared::on_site;
+use crate::shared::{is_redirect, net_trim, query_value, refused};
 use std::time::Duration;
 
 use dredgr_engine::css::Selector;
@@ -211,30 +213,15 @@ impl Libble {
         GrabRun { t: self, session, url: link.to_string(), hops: 0, waiting: false, result: None }
     }
 
-    /// Whether `url` is on the site (its cookies go there only).
-    fn on_site(&self, url: &str) -> bool {
-        let origin = |u: &str| {
-            u.split_once("://").map(|(s, rest)| {
-                (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase())
-            })
-        };
-        origin(url).is_some_and(|o| Some(o) == origin(&self.base))
-    }
-
     fn get(&self, url: &str, session: &Session) -> Request {
         let mut headers = Vec::with_capacity(2);
-        if self.on_site(url)
+        if on_site(&self.base, url)
             && let Some(c) = session.header()
         {
             headers.push(("Cookie".to_string(), c));
         }
         Request { method: Method::Get, url: url.to_string(), headers, body: None }
     }
-}
-
-/// .NET's `string.Trim()`: white space as .NET has it, both ends.
-fn net_trim(s: &str) -> &str {
-    s.trim_matches(char::is_whitespace)
 }
 
 /// An album's name without a year at its end (Prowlarr's `(.+)\b\d{4}$`): four digits after a
@@ -248,10 +235,6 @@ fn without_year(album: &str) -> &str {
     let before = album[..n - 4].chars().next_back().expect("five bytes");
     let word_before = before.is_alphanumeric() || before == '_';
     if word_before { album } else { &album[..n - 4] }
-}
-
-fn is_redirect(status: u16) -> bool {
-    matches!(status, 301 | 302 | 303 | 307 | 308)
 }
 
 /// Whether a page is a logged-in one (Prowlarr's `CheckIfLoginNeeded`).
@@ -422,17 +405,6 @@ fn warning(page: &str) -> String {
         .unwrap_or_else(|| UNKNOWN.to_string())
 }
 
-/// A search's redirect as Prowlarr names it.
-fn refused(url: &str, resp: &Response) -> SearchError {
-    match resp.header("location").map(str::trim).filter(|l| !l.is_empty()) {
-        Some(location) => SearchError::Response(format!(
-            "Redirected to {} from indexer request",
-            dredgr_engine::release::resolve_url(url, location)
-        )),
-        None => SearchError::Status(resp.status),
-    }
-}
-
 struct Selectors {
     warning: Selector,
     groups: Selector,
@@ -477,12 +449,6 @@ fn selectors() -> &'static Selectors {
 fn date_format() -> &'static DateFormat {
     static F: std::sync::OnceLock<DateFormat> = std::sync::OnceLock::new();
     F.get_or_init(|| DateFormat::new("MMM dd yyyy, HH:mm").expect("Libble's date format compiles"))
-}
-
-/// The value of `name` in a link's query.
-fn query_value<'h>(href: &'h str, name: &str) -> Option<&'h str> {
-    let query = href.split_once('?')?.1.split('#').next().unwrap_or("");
-    query.split('&').find_map(|p| p.split_once('=').filter(|(k, _)| *k == name).map(|(_, v)| v))
 }
 
 fn has_class(doc: &Document, id: NodeId, class: &str) -> bool {

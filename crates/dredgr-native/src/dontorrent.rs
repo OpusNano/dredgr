@@ -48,6 +48,8 @@
 //!   (500), or without its download block, leaves the row out (`rows-left-out`); any other
 //!   status fails the search.
 
+use crate::shared::is_page;
+use crate::shared::redirect_target;
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::Duration;
@@ -661,20 +663,6 @@ fn get(url: String) -> Request {
     Request { method: Method::Get, url, headers: vec![("Accept".into(), "text/html".into())], body: None }
 }
 
-/// Where a redirect sends `from`; none when `resp` is none.
-fn redirect(from: &str, resp: &Response) -> Option<Result<String, SearchError>> {
-    if !(300..=399).contains(&resp.status) {
-        return None;
-    }
-    Some(
-        resp.header("location")
-            .map(str::trim)
-            .filter(|l| !l.is_empty())
-            .map(|l| resolve_url(from, l))
-            .ok_or(SearchError::Status(resp.status)),
-    )
-}
-
 impl SearchRun<'_> {
     pub fn step(&mut self) -> Step {
         match self.state {
@@ -689,7 +677,7 @@ impl SearchRun<'_> {
 
     pub fn feed(&mut self, resp: Response) {
         assert_eq!(self.state, State::Wait, "DonTorrent: an answer nobody asked for");
-        if let Some(to) = redirect(&self.request.url, &resp) {
+        if let Some(to) = redirect_target(&self.request.url, &resp) {
             match to {
                 Ok(_) if self.hops >= MAX_REDIRECTS => self.finish(Err(SearchError::Redirects(format!(
                     "the site redirected the search more than {MAX_REDIRECTS} times"
@@ -1056,12 +1044,6 @@ fn api_answer(resp: &Response, field: &str) -> Result<String, SearchError> {
             Err(SearchError::NoLink(format!("the download API refused the download: {why}")))
         }
     }
-}
-
-/// Whether an answer is a web page rather than a file.
-fn is_page(resp: &Response) -> bool {
-    resp.header("content-type").is_some_and(|c| c.to_ascii_lowercase().contains("text/html"))
-        || resp.body.iter().find(|b| !b.is_ascii_whitespace()) == Some(&b'<')
 }
 
 #[cfg(test)]

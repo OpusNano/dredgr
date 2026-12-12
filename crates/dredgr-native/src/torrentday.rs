@@ -12,6 +12,7 @@
 //!   filter, no paging.
 //! - Files at `download.php/<t>/<t>.torrent`, fetched with the cookie (IPTorrents' grab).
 
+use crate::shared::kind;
 use std::borrow::Cow;
 use std::time::Duration;
 
@@ -400,18 +401,6 @@ fn torrent(t: &TorrentDay, row: &Obj<Row>, requested: &[u32]) -> Result<Option<(
     // The sum without .NET's 32-bit overflow (EXPLAINED `torrentday-out-of-range`,
     // `peers-sum`); below 0 is 0.
     Ok(Some((release, Some(u64::try_from(i64::from(seeders) + i64::from(leechers)).unwrap_or(0)))))
-}
-
-/// What a JSON value is, for messages.
-fn kind(v: &Value) -> &'static str {
-    match v {
-        Value::Null => "null",
-        Value::Bool(_) => "a boolean",
-        Value::Number(_) => "a number",
-        Value::String(_) => "a text",
-        Value::Array(_) => "a list",
-        Value::Object(_) => "an object",
-    }
 }
 
 /// A number as .NET writes it (`2019`, `1.5`; `11.0` is `11`).

@@ -17,6 +17,7 @@
 //!   or a sub-page read (`pixelhd-imdb-link`); rows Prowlarr fails on are left out
 //!   (`rows-left-out`).
 
+use crate::shared::{count, net_trim};
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping};
@@ -196,11 +197,6 @@ impl SearchRun<'_> {
     }
 }
 
-/// .NET's `string.Trim()`: white space as .NET has it, both ends.
-fn net_trim(s: &str) -> &str {
-    s.trim_matches(char::is_whitespace)
-}
-
 struct Selectors {
     poster: Selector,
     head: Selector,
@@ -278,11 +274,6 @@ fn imdb_id(href: &str) -> Option<u64> {
         return None;
     }
     digits.parse().ok().filter(|&n| n > 0)
-}
-
-/// A count as Prowlarr's `CoerceInt` reads it.
-fn count(text: &str) -> Result<u64, SearchError> {
-    dredgr_engine::release::parse_count(text).map_err(|e| SearchError::Row(e.to_string()))
 }
 
 #[allow(clippy::too_many_arguments, reason = "the film's heading and IMDb id and the search's state are lent apart")]

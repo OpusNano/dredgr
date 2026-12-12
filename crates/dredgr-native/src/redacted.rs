@@ -25,9 +25,11 @@
 //! - Grab: the link with the key, redirects followed; with tokens "preferred" a page saying no
 //!   token can be spent asks again without `usetoken` (EXPLAINED `redacted-token-retry`).
 
+use crate::shared::on_site;
+use crate::shared::{is_redirect, location, utc_time};
 use std::time::Duration;
 
-use dredgr_engine::date::{Clock, Timestamp, UTC};
+use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
@@ -272,20 +274,10 @@ impl Redacted {
         if json {
             headers.push(("Accept".to_string(), "application/json".to_string()));
         }
-        if self.on_site(url) && !self.key.is_empty() {
+        if on_site(&self.base, url) && !self.key.is_empty() {
             headers.push(("Authorization".into(), self.auth.clone()));
         }
         Request { method: Method::Get, url: url.to_string(), headers, body: None }
-    }
-
-    /// Whether `url` is on the site (the key goes there only).
-    fn on_site(&self, url: &str) -> bool {
-        let origin = |u: &str| {
-            u.split_once("://").map(|(s, rest)| {
-                (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase())
-            })
-        };
-        origin(url).is_some_and(|o| Some(o) == origin(&self.base))
     }
 }
 
@@ -314,18 +306,6 @@ fn is_rss(q: &Query) -> bool {
         &q.publisher,
     ];
     given.iter().all(|v| blank(v))
-}
-
-fn is_redirect(status: u16) -> bool {
-    matches!(status, 301 | 302 | 303 | 307 | 308)
-}
-
-/// A redirect's target against `from`; none without a `Location`.
-fn location(from: &str, resp: &Response) -> Option<String> {
-    resp.header("location")
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .map(|l| dredgr_engine::release::resolve_url(from, l))
 }
 
 /// A search in progress: one request, Redacted's redirects followed.
@@ -781,20 +761,6 @@ fn single(
     Ok(Some((published.0, release, c.peers)))
 }
 
-/// A torrent's `time` as Prowlarr reads it into a `DateTime`: a date and time read as UTC
-/// whatever Prowlarr's zone (`2026-11-10 12:34:56`, a date alone at midnight, a fraction
-/// dropped), one naming its zone in it (observed `time-*`); null or missing is none (shown as of
-/// the search). A number, or a text that is no date, fails.
-fn utc_time(time: &Newton) -> Result<Option<Timestamp>, String> {
-    match time {
-        Newton::Null => Ok(None),
-        Newton::Text(text) => term::date(text, &Clock { now: Timestamp(0), zone: &UTC })
-            .map(Some)
-            .ok_or_else(|| format!("a torrent's time {text:?} is not a date")),
-        other => Err(format!("a torrent's time {} is not a date", other.shown())),
-    }
-}
-
 /// A group's `groupTime` as Prowlarr reads it (`ParseUtil.CoerceLong`, seconds since 1970): the
 /// digits of the text, none being 0 (observed `nm-time-text`: 1970); null, a date (its digits
 /// too many seconds) or milliseconds fail (`nm-time-null`, `nm-time-date`, `nm-time-ms`).
@@ -1130,6 +1096,8 @@ impl Fields for Torrent {
 
 #[cfg(test)]
 mod tests {
+    use dredgr_engine::date::UTC;
+
     use super::*;
     use crate::{Inner, NativeRun, run_blocking};
 

@@ -20,6 +20,7 @@
 //!   a search without a term keeps the first 20 or those of the last day.
 //! - Files at the torrent's `Link`, the passkey in it, fetched as linked.
 
+use crate::shared::is_absolute;
 use std::fmt;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -921,15 +922,6 @@ fn season_of_titles(titles: &[Option<String>]) -> Result<Option<i32>, SearchErro
 fn seed_time(size: i64) -> u64 {
     let gib = size / (1 << 30);
     u64::try_from(SEED_TIME.saturating_add(gib.saturating_mul(SEED_PER_GIB))).unwrap_or(0)
-}
-
-/// Whether a link is absolute as .NET's `Uri` takes one: a scheme first (`link-relative`
-/// fails the torrent; Prowlarr: the search).
-fn is_absolute(link: &str) -> bool {
-    let Some((scheme, _)) = link.split_once(':') else { return false };
-    let mut chars = scheme.chars();
-    chars.next().is_some_and(|c| c.is_ascii_alphabetic())
-        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
 }
 
 /// An upload time as Prowlarr reads it: exactly `yyyy-MM-dd HH:mm:ss`, in UTC (`upload-*`: a `T`,

@@ -39,6 +39,8 @@
 //!   (`rows-left-out`), every topic failing fails the search.
 //! - Grabs: the attachment's link as it is, no session.
 
+use crate::shared::escape_data;
+use crate::shared::redirect_target;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -506,18 +508,6 @@ fn folded(text: &str) -> String {
     text.to_lowercase().chars().map(crate::mejortorrent::unaccented).collect()
 }
 
-/// `text` escaped as .NET's `Uri.EscapeDataString` does (RFC 3986: all but the unreserved
-/// characters, UTF-8 bytes in upper-case hex), appended to `out`.
-fn escape_data(text: &str, out: &mut String) {
-    for b in text.bytes() {
-        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~') {
-            out.push(b as char);
-        } else {
-            out.push_str(&format!("%{b:02X}"));
-        }
-    }
-}
-
 /// A topic's slug as Invision writes it from the title: entities decoded, every character but
 /// word characters, white space and `-` dropped (`DD+5.1` is `dd51`), runs of white space, `_`
 /// and `-` one `-`, lower case; `t` when nothing is left.
@@ -748,20 +738,6 @@ fn get(url: String, referer: Option<&str>) -> Request {
     Request { method: Method::Get, url, headers, body: None }
 }
 
-/// Where a redirect sends `from`; none when `resp` is none.
-fn redirect(from: &str, resp: &Response) -> Option<Result<String, SearchError>> {
-    if !(300..=399).contains(&resp.status) {
-        return None;
-    }
-    Some(
-        resp.header("location")
-            .map(str::trim)
-            .filter(|l| !l.is_empty())
-            .map(|l| resolve_url(from, l))
-            .ok_or(SearchError::Status(resp.status)),
-    )
-}
-
 impl SearchRun<'_> {
     pub fn step(&mut self) -> Step {
         match self.state {
@@ -807,7 +783,7 @@ impl SearchRun<'_> {
     }
 
     fn feed_list(&mut self, resp: Response) {
-        if let Some(to) = redirect(&self.url, &resp) {
+        if let Some(to) = redirect_target(&self.url, &resp) {
             match to {
                 Ok(_) if self.hops >= MAX_REDIRECTS => self.finish(Err(SearchError::Redirects(format!(
                     "the site redirected the search more than {MAX_REDIRECTS} times"
@@ -852,7 +828,7 @@ impl SearchRun<'_> {
 
     fn feed_topic(&mut self, resp: Response) {
         let (i, url, hops) = self.sent.pop_front().expect("1TamilMV: a topic's answer nobody asked for");
-        match redirect(&url, &resp) {
+        match redirect_target(&url, &resp) {
             Some(Ok(_)) if hops >= MAX_REDIRECTS => {
                 self.pages[i] = Some(Err(SearchError::Row(format!(
                     "the topic {} redirected more than {MAX_REDIRECTS} times",

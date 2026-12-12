@@ -19,6 +19,7 @@
 //!   (`scenehd-passkey-secret`: Prowlarr's schema shows it); rows Prowlarr fails on are left out
 //!   (`rows-left-out`).
 
+use crate::shared::kind;
 use std::borrow::Cow;
 use std::fmt::Write as _;
 use std::time::Duration;
@@ -352,18 +353,6 @@ fn torrent(
     };
     // The sum without .NET's 32-bit overflow (EXPLAINED `scenehd-out-of-range`); below 0 is 0.
     Ok(Some((release, Some(u64::try_from(i64::from(seeders) + i64::from(leechers)).unwrap_or(0)))))
-}
-
-/// What a JSON value is, for messages.
-pub(crate) fn kind(v: &Value) -> &'static str {
-    match v {
-        Value::Null => "null",
-        Value::Bool(_) => "a boolean",
-        Value::Number(_) => "a number",
-        Value::String(_) => "a text",
-        Value::Array(_) => "a list",
-        Value::Object(_) => "an object",
-    }
 }
 
 /// Text added to a link as .NET's `Uri` escapes it: characters a URI cannot hold as `%XX` of

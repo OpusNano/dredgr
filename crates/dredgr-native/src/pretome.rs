@@ -17,7 +17,7 @@
 //!   release free (ratioless), ratio 0.75 and 60 h.
 //! - Differences: see `SPEC.declared` and `verify/EXPLAINED.toml` (`pretome-*`).
 
-use std::borrow::Cow;
+use crate::shared::{count_trimmed, decode, has, location, net_trim};
 use std::time::Duration;
 
 use dredgr_engine::categories::custom_id;
@@ -291,18 +291,6 @@ impl PreToMe {
     }
 }
 
-fn has(body: &[u8], needle: &[u8]) -> bool {
-    body.windows(needle.len()).any(|w| w == needle)
-}
-
-/// The redirect's target, resolved against `from`.
-fn location(from: &str, resp: &Response) -> Option<String> {
-    resp.header("location")
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .map(|l| dredgr_engine::release::resolve_url(from, l))
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum State {
     LoginDue,
@@ -468,30 +456,6 @@ impl SearchRun<'_> {
     }
 }
 
-/// A page's text: ISO-8859-1, every byte its character (Prowlarr's encoding for the site, the
-/// header's charset ignored).
-fn decode(body: &[u8]) -> Cow<'_, str> {
-    if body.is_ascii() {
-        return String::from_utf8_lossy(body);
-    }
-    Cow::Owned(body.iter().map(|&b| char::from(b)).collect())
-}
-
-/// The login page's reason: the red text of `table.body_table`, trimmed, or Prowlarr's words for
-/// none.
-fn error_text(page: &str) -> String {
-    let doc = Document::parse(page);
-    selectors()
-        .error
-        .select_first(&doc, DOCUMENT)
-        .map_or_else(|| UNKNOWN.to_string(), |e| net_trim(&doc.text(e)).to_string())
-}
-
-/// .NET's `string.Trim()`: white space as .NET has it, both ends.
-fn net_trim(s: &str) -> &str {
-    s.trim_matches(char::is_whitespace)
-}
-
 selectors!("PreToMe's";
     error: "table.body_table font[color~=\"red\"]",
     rows: "table > tbody > tr.browse",
@@ -521,11 +485,6 @@ fn read(t: &PreToMe, doc: &Document, clock: &Clock<'_>, requested: &[u32]) -> Re
         }
     }
     tally.end(releases)
-}
-
-/// A count as Prowlarr's `CoerceInt` reads it.
-fn count(text: &str) -> Result<u64, SearchError> {
-    dredgr_engine::release::parse_count(net_trim(text)).map_err(|e| SearchError::Row(e.to_string()))
 }
 
 /// An element's inside as HTML, the way Prowlarr's `InnerHtml` writes it: text with `&`, `<`,
@@ -617,12 +576,12 @@ fn torrent(
         .select_first(doc, row)
         .and_then(|a| doc.attr(a, "href"))
         .ok_or_else(|| missing("download link"))?;
-    let files = count(&text(&sel.files, "files")?)?;
+    let files = count_trimmed(&text(&sel.files, "files")?)?;
     let size = dredgr_engine::release::parse_size(net_trim(&text(&sel.size, "size")?))
         .map_err(|e| SearchError::Row(e.to_string()))?;
-    let grabs = count(&text(&sel.grabs, "snatches")?)?;
-    let seeders = count(&text(&sel.seeders, "seeders")?)?;
-    let leechers = count(&text(&sel.leechers, "leechers")?)?;
+    let grabs = count_trimmed(&text(&sel.grabs, "snatches")?)?;
+    let seeders = count_trimmed(&text(&sel.seeders, "seeders")?)?;
+    let leechers = count_trimmed(&text(&sel.leechers, "leechers")?)?;
     // The category link's query after its last `?`, matched against the site's in any case
     // (observed `cat-upper`, `cat-two-marks`); none, or one the mapping lacks, is no category,
     // the row not asked for (`cat-none`, `cat-absolute`, `cat-encoded`: Prowlarr the same).
@@ -673,6 +632,16 @@ fn categories(query: &str) -> Vec<u32> {
         .filter(|(tracker, ..)| tracker.eq_ignore_ascii_case(query))
         .flat_map(|&(tracker, standard, _)| [standard, custom_id(tracker)])
         .collect()
+}
+
+/// The login page's reason: the red text of `table.body_table`, trimmed, or Prowlarr's words for
+/// none.
+fn error_text(page: &str) -> String {
+    let doc = Document::parse(page);
+    selectors()
+        .error
+        .select_first(&doc, DOCUMENT)
+        .map_or_else(|| UNKNOWN.to_string(), |e| net_trim(&doc.text(e)).to_string())
 }
 
 #[cfg(test)]

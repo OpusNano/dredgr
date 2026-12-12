@@ -19,7 +19,7 @@
 //!   site's address and the category from the link's `cat` (`torrentbytes-links`); other rows
 //!   Prowlarr fails on are left out (`rows-left-out`).
 
-use std::borrow::Cow;
+use crate::shared::{count, decode, has, location, net_trim, query_value};
 use std::time::Duration;
 
 use dredgr_engine::categories::custom_id;
@@ -222,18 +222,6 @@ impl TorrentBytes {
     }
 }
 
-fn has(body: &[u8], needle: &[u8]) -> bool {
-    body.windows(needle.len()).any(|w| w == needle)
-}
-
-/// The redirect's target, resolved against `from`.
-fn location(from: &str, resp: &Response) -> Option<String> {
-    resp.header("location")
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .map(|l| dredgr_engine::release::resolve_url(from, l))
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum State {
     LoginDue,
@@ -408,30 +396,6 @@ impl SearchRun<'_> {
     }
 }
 
-/// A page's text: ISO-8859-1, every byte its character (Prowlarr's encoding for the site, the
-/// header's charset ignored).
-fn decode(body: &[u8]) -> Cow<'_, str> {
-    if body.is_ascii() {
-        return String::from_utf8_lossy(body);
-    }
-    Cow::Owned(body.iter().map(|&b| char::from(b)).collect())
-}
-
-/// The login page's reason: the first `td.embedded`'s text, trimmed, or Prowlarr's words for
-/// none.
-fn error_text(page: &str) -> String {
-    let doc = Document::parse(page);
-    selectors()
-        .error
-        .select_first(&doc, DOCUMENT)
-        .map_or_else(|| UNKNOWN.to_string(), |e| net_trim(&doc.text(e)).to_string())
-}
-
-/// .NET's `string.Trim()`: white space as .NET has it, both ends.
-fn net_trim(s: &str) -> &str {
-    s.trim_matches(char::is_whitespace)
-}
-
 selectors!("TorrentBytes'";
     error: "td.embedded",
     rows: "table > tbody:has(tr > td.colhead) > tr:not(:has(td.colhead))",
@@ -470,11 +434,6 @@ fn read(t: &TorrentBytes, text: &str, clock: &Clock<'_>, requested: &[u32]) -> R
         }
     }
     tally.end(releases)
-}
-
-/// A count as Prowlarr's `CoerceInt` reads it.
-fn count(text: &str) -> Result<u64, SearchError> {
-    dredgr_engine::release::parse_count(text).map_err(|e| SearchError::Row(e.to_string()))
 }
 
 fn torrent(
@@ -567,8 +526,12 @@ fn categories(id: &str) -> Vec<u32> {
         .collect()
 }
 
-/// The value of `name` in a link's query.
-fn query_value<'h>(href: &'h str, name: &str) -> Option<&'h str> {
-    let query = href.split_once('?')?.1.split('#').next().unwrap_or("");
-    query.split('&').find_map(|p| p.split_once('=').filter(|(k, _)| *k == name).map(|(_, v)| v))
+/// The login page's reason: the red text of `table.body_table`, trimmed, or Prowlarr's words for
+/// none.
+fn error_text(page: &str) -> String {
+    let doc = Document::parse(page);
+    selectors()
+        .error
+        .select_first(&doc, DOCUMENT)
+        .map_or_else(|| UNKNOWN.to_string(), |e| net_trim(&doc.text(e)).to_string())
 }

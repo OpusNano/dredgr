@@ -17,6 +17,7 @@
 //!   IMDb id from a link to it, free leech from an image's `title`; ratio 1 and 48 h.
 //! - Differences: see `SPEC.declared` and `verify/EXPLAINED.toml` (`norbits-*`).
 
+use crate::shared::{count, has, location, net_trim};
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
@@ -250,18 +251,6 @@ impl NorBits {
     }
 }
 
-fn has(body: &[u8], needle: &[u8]) -> bool {
-    body.windows(needle.len()).any(|w| w == needle)
-}
-
-/// The redirect's target, resolved against `from`.
-fn location(from: &str, resp: &Response) -> Option<String> {
-    resp.header("location")
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .map(|l| dredgr_engine::release::resolve_url(from, l))
-}
-
 /// Whether the answer sets the session cookie (a value, not a removal).
 fn sets_uid(resp: &Response) -> bool {
     resp.headers.iter().filter(|(n, _)| n.eq_ignore_ascii_case("set-cookie")).any(|(_, v)| {
@@ -486,11 +475,6 @@ impl SearchRun<'_> {
     }
 }
 
-/// .NET's `string.Trim()`: white space as .NET has it, both ends.
-fn net_trim(s: &str) -> &str {
-    s.trim_matches(char::is_whitespace)
-}
-
 selectors!("NorBits'";
     rows: "#torrentTable > tbody > tr",
     details: "td:nth-of-type(2) > a[href*=\"details.php?id=\"]",
@@ -531,11 +515,6 @@ fn read(t: &NorBits, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result
         }
     }
     tally.end(releases)
-}
-
-/// A count as Prowlarr's `CoerceInt` reads it.
-fn count(text: &str) -> Result<u64, SearchError> {
-    dredgr_engine::release::parse_count(text).map_err(|e| SearchError::Row(e.to_string()))
 }
 
 fn torrent(

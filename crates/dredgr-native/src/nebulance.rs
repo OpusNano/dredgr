@@ -17,6 +17,7 @@
 //!   otherwise; ratioless (download factor 0, ratio 0); files at the torrent's `download` link,
 //!   fetched as linked.
 
+use crate::shared::is_absolute;
 use std::fmt;
 use std::sync::OnceLock;
 use std::time::Duration;
@@ -311,15 +312,6 @@ fn torrent(
     };
     // The sum as it is, also beyond 2^31 (EXPLAINED `nebulance-out-of-range`: Prowlarr's wraps).
     Ok(Some((release, Some(u64::try_from(i64::from(r.seed) + i64::from(r.leech)).unwrap_or(0)))))
-}
-
-/// Whether a link is absolute as .NET's `Uri` takes one: a scheme first (observed
-/// `download-relative`: Prowlarr fails the search).
-fn is_absolute(link: &str) -> bool {
-    let Some((scheme, _)) = link.split_once(':') else { return false };
-    let mut chars = scheme.chars();
-    chars.next().is_some_and(|c| c.is_ascii_alphabetic())
-        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
 }
 
 /// The site's date as .NET's `DateTime.Parse` reads it with `AssumeUniversal`: in UTC unless it
