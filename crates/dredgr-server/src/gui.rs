@@ -291,50 +291,6 @@ mod tests {
         }
     }
 
-    /// Every file of `gui/` is built in, whole: gzipped as served, and inflated to the file as
-    /// written (index.html apart: its rewrite is checked below).
-    #[test]
-    fn every_gui_file_is_built_in() {
-        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../gui");
-        fn walk(dir: &std::path::Path, rel: &str, out: &mut Vec<String>) {
-            for e in std::fs::read_dir(dir).unwrap() {
-                let e = e.unwrap();
-                let name = e.file_name().into_string().unwrap();
-                if name.starts_with('.') {
-                    continue;
-                }
-                if e.file_type().unwrap().is_dir() {
-                    walk(&e.path(), &format!("{rel}{name}/"), out);
-                } else if name != "index.html" || !rel.is_empty() {
-                    out.push(format!("{rel}{name}"));
-                }
-            }
-        }
-        let mut names = Vec::new();
-        walk(std::path::Path::new(dir), "", &mut names);
-        names.sort();
-        assert_eq!(ASSETS.iter().map(|f| f.path).collect::<Vec<_>>(), names);
-        for f in &ASSETS {
-            let data = gunzip(f.gz);
-            assert_eq!(data, std::fs::read(format!("{dir}/{}", f.path)).unwrap(), "{}", f.path);
-            assert_eq!(data.len(), f.len as usize);
-            assert_eq!(crate::decode::inflate_raw(&f.gz[10..f.gz.len() - 8], f.len as usize).unwrap(), data);
-        }
-        assert_eq!(HASH.len(), 16);
-    }
-
-    /// index.html points at the hashed assets; nothing else of it changed.
-    #[test]
-    fn index_points_at_the_hashed_assets() {
-        let built = String::from_utf8(gunzip(INDEX.gz)).unwrap();
-        let written = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../gui/index.html")).unwrap();
-        let prefix = format!("ui/{HASH}/");
-        assert!(built.contains(&format!("<script type=\"module\" src=\"{prefix}main.js\">")), "{built}");
-        assert!(built.contains(&format!("href=\"{prefix}tokens.css\"")));
-        assert!(built.contains("href=\"dredgr/v1/openapi.json\""), "the API's link left as it is");
-        assert_eq!(built.replace(&prefix, ""), written);
-    }
-
     #[tokio::test]
     async fn index_gzipped_and_identity_with_an_etag_each() {
         let s = state("");

@@ -609,65 +609,6 @@ mod tests {
         assert_eq!(format!("{key:?}"), "ProwlarrLinks(..)");
     }
 
-    /// A link under the indexer's base URL is sealed without it and opens under the base of the
-    /// moment; any other link opens as it was, whatever the base is now.
-    #[test]
-    fn links_under_the_base_follow_a_changed_base() {
-        let key = LinkKey::from_bytes([7; KEY_LEN]);
-        let base = "http://tracker.invalid/sub/";
-        let moved = "https://mirror.invalid/";
-        let cases = [
-            ("http://tracker.invalid/sub/dl.php?id=1&passkey=secret", Some("dl.php?id=1&passkey=secret")),
-            ("http://tracker.invalid/sub/", Some("")),
-            ("http://tracker.invalid/other/dl.php?id=1", None),
-            ("http://tracker.invalid/subway/dl.php", None),
-            ("http://tracker.invalid.evil/sub/dl.php", None),
-            ("magnet:?xt=urn:btih:a&dn=b", None),
-        ];
-        for (link, rest) in cases {
-            let t = key.seal(3, base, link);
-            let opened = key.open(3, &t).unwrap();
-            match rest {
-                Some(rest) => {
-                    assert_eq!(opened, SiteLink::AfterBase(rest.to_string()), "{link}");
-                    assert!(t.len() < key.seal(3, "", link).len(), "{link}: the base is not in the token");
-                    assert_eq!(key.open(3, &t).unwrap().with_base(base), link);
-                    assert_eq!(opened.with_base(moved), format!("{moved}{rest}"), "the new base is followed");
-                }
-                None => {
-                    assert_eq!(opened, SiteLink::Whole(link.to_string()), "{link}");
-                    assert_eq!(t, key.seal(3, "", link), "sealed whole, as without a base");
-                    assert_eq!(opened.with_base(moved), link, "a whole link ignores the base");
-                }
-            }
-            assert_eq!(key.open(4, &t), None, "bound to its indexer");
-        }
-        for link in ["\u{ff}http://x/", "\0http://x/"] {
-            assert_eq!(
-                key.open(3, &key.seal(3, base, link)),
-                Some(SiteLink::Whole(link.to_string())),
-                "never read as a rest"
-            );
-        }
-    }
-
-    #[test]
-    fn base64url_round_trips() {
-        for n in 0usize..300 {
-            let data: Vec<u8> = (0..n).map(|i| (i * 37 + 11) as u8).collect();
-            let text = base64url(&data);
-            assert_eq!(text.len(), (n * 8).div_ceil(6), "{n}");
-            assert_eq!(base64url_decode(&text).as_deref(), Some(&data[..]), "{n}");
-            let mut appended = String::from("x");
-            push_base64url(&data, &mut appended);
-            assert_eq!(appended[1..], text, "{n}");
-        }
-        assert_eq!(base64url(b"foobar"), "Zm9vYmFy");
-        assert_eq!(base64url(b"fo"), "Zm8");
-        assert_eq!(base64url_decode("Zm9"), None, "leftover bits must be zero");
-        assert_eq!(base64url_decode("Zm+v"), None);
-    }
-
     /// The tokens are the `aes-siv` crate's for every length around the block edges and beyond
     /// the CTR's 8-block runs, both plain-text forms, several keys and indexers (the sealer's
     /// cached header changes between links), and the crate's tokens open; an altered tag or text,

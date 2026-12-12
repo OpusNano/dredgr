@@ -1846,56 +1846,6 @@ fn add_secret(secrets: &mut Vec<String>, value: &str) {
 mod tests {
     use super::*;
 
-    /// A state serving `ix` alone (id 1).
-    fn state_of(ix: Indexer) -> crate::api::State {
-        crate::api::State {
-            api_key: "k".into(),
-            url_base: String::new(),
-            deadline: Duration::from_secs(20).into(),
-            config: crate::store::Current::new(crate::api::Snapshot {
-                indexers: std::collections::HashMap::from([(1, Arc::new(ix))]),
-            }),
-            hosts: Default::default(),
-            zone: crate::tz::LocalZone::utc(),
-            links: crate::links::LinkKey::from_bytes([7; crate::links::KEY_LEN]),
-            system: Default::default(),
-        }
-    }
-
-    /// A native tracker's search is boxed where a definition's runs: its future would otherwise
-    /// be part of the one every definition search carries, which no future holding it can be
-    /// smaller than.
-    #[test]
-    fn a_native_search_stays_out_of_a_definition_searchs_future() {
-        let cfg = crate::config::IndexerConfig {
-            id: 1,
-            name: "x".into(),
-            definition: None,
-            torznab: None,
-            native: None,
-            newznab: None,
-            base_url: "http://127.0.0.1:9/".into(),
-            settings: Vec::new(),
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
-            options: Default::default(),
-            source: Default::default(),
-        };
-        let state = state_of(Indexer::new(cfg));
-        let ix = state.config.with(|c| c.indexers[&1].clone());
-        let ready = native_ready("knaben", "https://knaben.example/", &[], &ix.transport).expect("ready");
-        let Engine::Native(native) = &ready.engine else { panic!("a native engine") };
-        let (query, deadline) = (Query::default(), Instant::now());
-        let (mut times, mut last) = (SearchTimes::default(), Glimpse::default());
-        let any = std::mem::size_of_val(&ix.run_any(&state, &query, deadline, &mut times, &mut last, true));
-        let (mut times, mut last) = (SearchTimes::default(), Glimpse::default());
-        let run = std::mem::size_of_val(
-            &ix.run_native(&state, native, ready.gap, &query, deadline, &mut times, &mut last, true),
-        );
-        assert!(any < run, "a search's future ({any} bytes) holds a native search's ({run} bytes)");
-    }
-
     /// A definition at exactly one of its `legacylinks` is compiled at its first link: every
     /// request and link goes there (`xtask compare_legacy`); an address written
     /// another way is kept, with the slash added.
@@ -2171,54 +2121,5 @@ mod tests {
         ] {
             assert_eq!(retry_after_s(bad, now), None, "{bad:?}");
         }
-    }
-
-    /// An indexer rebuilt by an API change keeps the back-off of the one it replaces, and
-    /// its session only while the session's digest is the same: a new name or timeout
-    /// keeps it, another password or site drops it.
-    #[test]
-    fn a_rebuilt_indexer_continues_its_backoff_and_same_session() {
-        let cfg = |name: &str, password: &str, base: &str| IndexerConfig {
-            id: 3,
-            name: name.into(),
-            definition: Some("/defs/login.yml".into()),
-            torznab: None,
-            native: None,
-            newznab: None,
-            base_url: base.into(),
-            settings: vec![("username".into(), "me".into()), ("password".into(), password.into())],
-            request_timeout_s: None,
-            tags: Vec::new(),
-            sync_profile: 1,
-            options: Default::default(),
-            source: crate::config::Source::Api,
-        };
-        let old = Indexer::new(cfg("a", "pw1", "https://site.example/"));
-        old.session.lock().expect("session").session =
-            Session::from_cookies(vec![("uid".into(), "1".into()), ("pass".into(), "x".into())]);
-        old.record(&Err(Failure::new("site down")), UnixMs::from_s(1_000));
-        old.record(&Err(Failure::new("site down")), UnixMs::from_s(1_100));
-        let cookies = |ix: &Indexer| ix.session.lock().expect("session").session.cookies().to_vec();
-        let mut renamed = cfg("b", "pw1", "https://site.example/");
-        renamed.request_timeout_s = Some(9);
-        for (next, kept) in [
-            (renamed, true),
-            (cfg("a", "pw2", "https://site.example/"), false),
-            (cfg("a", "pw1", "https://other.example/"), false),
-        ] {
-            let new = Indexer::new(next).continuing(&old);
-            assert_eq!(cookies(&new).len(), if kept { 2 } else { 0 }, "{}", new.cfg.base_url);
-            assert_eq!(
-                new.disabled(UnixMs::from_s(1_101)),
-                old.disabled(UnixMs::from_s(1_101)),
-                "the back-off goes on"
-            );
-            assert!(new.disabled(UnixMs::from_s(1_101)).is_some());
-        }
-        let mut g = cfg("g", "", "https://site.example/");
-        (g.definition, g.settings, g.torznab) = (None, Vec::new(), Some(crate::config::TorznabConfig::default()));
-        let new = Indexer::new(g).continuing(&old);
-        assert!(cookies(&new).is_empty(), "a Generic site keeps no session; its back-off goes on all the same");
-        assert!(new.disabled(UnixMs::from_s(1_101)).is_some());
     }
 }

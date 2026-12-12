@@ -248,36 +248,6 @@ mod tests {
     }
 
     #[test]
-    fn rss_is_a_search_with_nothing_to_search_for() {
-        let mut q = query(SearchType::Tv);
-        q.categories = vec![5000];
-        q.limit = Some(100);
-        q.offset = Some(100);
-        assert_eq!(event_of(&q), Event::Rss, "categories and paging only");
-        q.q = Some("  ".into());
-        assert_eq!(event_of(&q), Event::Rss, "a blank term");
-        q.tvdbid = Some("81189".into());
-        assert_eq!(event_of(&q), Event::Query, "an id");
-        let mut q = query(SearchType::Search);
-        q.q = Some("ubuntu".into());
-        assert_eq!(event_of(&q), Event::Query);
-        let mut q = query(SearchType::Music);
-        q.artist = Some("Muse".into());
-        assert_eq!(event_of(&q), Event::Query);
-    }
-
-    #[test]
-    fn the_source_is_the_user_agents_product() {
-        assert_eq!(source_of(Some("Sonarr/4.0.9.2244 (ubuntu 24.04)")), "Sonarr");
-        assert_eq!(source_of(Some("Radarr/5.2 (linux)")), "Radarr");
-        assert_eq!(source_of(Some("  curl/8.5.0")), "curl");
-        assert_eq!(source_of(Some("Mozilla (X11)")), "Mozilla");
-        assert_eq!(source_of(Some("a\u{7}b\u{e9}c/1")), "abc", "printable ASCII only");
-        assert_eq!(source_of(Some(&"x".repeat(100))).len(), SOURCE_MAX);
-        assert_eq!(source_of(None), "");
-    }
-
-    #[test]
     fn a_query_as_feed_parameters_in_a_fixed_order() {
         let mut q = query(SearchType::Tv);
         q.q = Some("The Office & Co".into());

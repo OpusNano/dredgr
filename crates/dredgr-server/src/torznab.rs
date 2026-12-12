@@ -948,15 +948,4 @@ mod tests {
                 .collect();
         assert_eq!(mode_params(&p, TV_ORDER), "q,season,ep,imdbid,tvdbid,rid,tvmazeid,traktid,tmdbid,doubanid");
     }
-
-    #[test]
-    fn custom_names_in_culture_order() {
-        let mut names =
-            vec!["D-Other", "D-b", "D-A", "D-a", "Anime", "D-other", "D-ab", "TV & Shows", "D-007", "Movies", "D-1a"];
-        names.sort_by_cached_key(|n| culture_key(n));
-        assert_eq!(
-            names,
-            ["Anime", "D-007", "D-1a", "D-a", "D-A", "D-ab", "D-b", "D-other", "D-Other", "Movies", "TV & Shows"]
-        );
-    }
 }

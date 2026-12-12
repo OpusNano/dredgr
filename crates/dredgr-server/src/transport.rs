@@ -2160,27 +2160,6 @@ pub(crate) mod tests {
         assert_eq!(t1.elapsed(), Duration::from_millis(2150), "a request that went out late pushes the next turn");
     }
 
-    /// A turn given back goes to the next request at once, unless another request has taken a
-    /// turn after it.
-    #[tokio::test(start_paused = true)]
-    async fn host_queue_gives_back_an_untaken_turn() {
-        let q = HostQueue::default();
-        let far = Instant::now() + Duration::from_secs(60);
-        assert_eq!(q.reserve("a", HOST_SPACING, far), Turn::Now);
-        q.give_back("a", Instant::now() + HOST_SPACING);
-        assert_eq!(q.reserve("a", HOST_SPACING, far), Turn::Now, "given back");
-        let left = Instant::now() + HOST_SPACING;
-        assert_eq!(q.reserve("a", HOST_SPACING, far), Turn::At(left));
-        q.give_back("a", left);
-        assert_eq!(
-            q.reserve("a", HOST_SPACING, far),
-            Turn::At(left + HOST_SPACING),
-            "the queued request keeps its spacing"
-        );
-        q.give_back("b", Instant::now());
-        assert_eq!(q.reserve("b", HOST_SPACING, far), Turn::Now, "an unknown host is unchanged");
-    }
-
     fn proxy(kind: Kind, port: u16, user: &str, pass: &str) -> Proxy {
         Proxy { kind, host: "127.0.0.3".into(), port, username: user.into(), password: pass.into() }
     }

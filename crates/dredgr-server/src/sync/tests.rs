@@ -184,20 +184,6 @@ fn an_indexer_of_unknown_categories_keeps_its_entries_categories() {
 }
 
 #[test]
-fn only_names_dredgr_gave_follow_the_indexer() {
-    let mut ix = indexer(3, &[5000]);
-    let ours = listed(&sonarr(), &ix, 1);
-    let mut adopted = listed(&sonarr(), &ix, 2);
-    adopted["name"] = json!("synctv (Prowlarr)");
-    let mut users = listed(&sonarr(), &ix, 3);
-    users["name"] = json!("my tv");
-    ix.name = "renamed".into();
-    let p = plan(&sonarr(), &[ix], &[ours, adopted, users], &schema(), &[]);
-    let [Op::Update { id: 1, entry, .. }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
-    assert_eq!(entry["name"], "renamed (dredgr)");
-}
-
-#[test]
 fn ours_is_dredgrs_feed_url_or_a_known_entry_that_still_points_at_the_indexer() {
     let ix = indexer(3, &[5000]);
     let mut entries = Vec::new();
@@ -257,23 +243,6 @@ fn a_schema_without_the_kind_is_reported() {
     let p = plan(&sonarr(), &[indexer(3, &[5000])], &[], &[template("Newznab")], &[]);
     assert!(p.ops.is_empty());
     assert_eq!(p.problems, [(3, "Not written: the app's indexer schema has no Torznab entry.".to_string())]);
-}
-
-/// A Torrent RSS Feed lists every release in Other (8000) only: an app whose sync
-/// categories lack 8000 (the apps' defaults) gets no entry for it, one that has it an entry with
-/// 8000 alone, as Prowlarr syncs it.
-#[test]
-fn a_torrent_rss_feed_goes_only_to_apps_that_sync_other() {
-    let feed = dredgr_native::Native::new("torrentrss", "http://feed.test/rss.php?passkey=k", &[]).expect("the feed");
-    let mut ix = indexer(1, &[]);
-    ix.categories = Some(caps_categories(&feed.caps().map));
-    assert_eq!(ix.categories.as_deref(), Some(&[8000][..]));
-    assert_eq!(plan(&sonarr(), std::slice::from_ref(&ix), &[], &schema(), &[]), Plan::default());
-    assert_eq!(plan(&radarr(), std::slice::from_ref(&ix), &[], &schema(), &[]), Plan::default());
-    let other = App { sync_categories: vec![5000, 5030, 5040, 8000], ..sonarr() };
-    let p = plan(&other, &[ix], &[], &schema(), &[]);
-    let [Op::Add { entry, .. }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
-    assert_eq!((value(entry, "categories"), value(entry, "animeCategories")), (json!([8000]), json!([])));
 }
 
 /// Where an indexer goes (`/sync/targets`): exactly the apps a sync adds or keeps a

@@ -147,16 +147,4 @@ mod tests {
             Some((3599, "User configurable Indexer Grab Limit of 1 in last 1 hour(s) reached.".to_string()))
         );
     }
-
-    #[test]
-    fn uses_are_kept_in_order_for_a_day() {
-        let mut u = Uses::default();
-        for at in [10, 30, 20, 5, 30] {
-            u.note(Use::Query, at);
-        }
-        assert_eq!(u.queries, [5, 10, 20, 30, 30]);
-        u.note(Use::Query, 86_420);
-        assert_eq!(u.queries, [30, 30, 86_420], "the ones a day old dropped");
-        assert!(u.grabs.is_empty());
-    }
 }

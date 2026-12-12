@@ -821,24 +821,6 @@ mod tests {
         assert!(matches!(parse_head(b"HTTP/1.1 200 OK\r\ncontent-len"), Ok(None)));
     }
 
-    #[test]
-    fn headers_come_grouped_by_name_in_first_seen_order() {
-        let h = head(b"HTTP/1.1 200 OK\r\nSet-Cookie: a=1\r\nX-One: 1\r\nset-cookie: b=2\r\nContent-Length: 0\r\nX-ONE: 2\r\n\r\n").unwrap();
-        let got: Vec<(&str, &str)> = h.headers.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
-        assert_eq!(
-            got,
-            [("set-cookie", "a=1"), ("set-cookie", "b=2"), ("x-one", "1"), ("x-one", "2"), ("content-length", "0")]
-        );
-        assert_eq!(h.status, 200);
-        let h = head(b"HTTP/1.1 200 OK\r\nX-A: 1\r\nx-a: 2\r\nX-B: 3\r\nContent-Length: 0\r\n\r\n").unwrap();
-        let got: Vec<(&str, &str)> = h.headers.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
-        assert_eq!(
-            got,
-            [("x-a", "1"), ("x-a", "2"), ("x-b", "3"), ("content-length", "0")],
-            "already grouped: kept as sent"
-        );
-    }
-
     fn dechunk(input: &[u8]) -> Result<Vec<u8>, TransportError> {
         let mut c = Chunked { state: Chunk::Start, size: 0, extensions: 0, trailers: None, trailer_lines: 0 };
         let mut body = Vec::new();

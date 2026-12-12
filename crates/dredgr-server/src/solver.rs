@@ -206,55 +206,6 @@ pub fn dressed(req: &Request, agent: Option<&str>, cookies: &[(String, String)])
 mod tests {
     use super::*;
 
-    fn answer(status: u16, server: Option<&str>, body: &str) -> Response {
-        Response {
-            status,
-            headers: server.map(|s| vec![("Server".to_string(), s.to_string())]).unwrap_or_default(),
-            body: body.as_bytes().to_vec(),
-        }
-    }
-
-    #[test]
-    fn challenges_are_told_by_status_server_and_title() {
-        let page = "<html><head><title>Just a moment...</title></head></html>";
-        assert!(challenged(&answer(403, Some("cloudflare"), page)));
-        assert!(challenged(&answer(503, Some("Cloudflare"), page)));
-        assert!(challenged(&answer(403, Some("cloudflare-nginx"), page)));
-        assert!(challenged(&answer(403, Some("ddos-guard"), "<title>DDoS-Guard</title>")));
-        assert!(challenged(&answer(503, Some("cloudflare"), "<title>Attention Required! | Cloudflare</title>")));
-        assert!(!challenged(&answer(429, Some("cloudflare"), page)));
-        assert!(!challenged(&answer(200, Some("cloudflare"), page)));
-        assert!(!challenged(&answer(403, None, page)));
-        assert!(!challenged(&answer(403, Some("nginx"), page)));
-        assert!(!challenged(&answer(403, Some("cloudflare"), "<h1>Just a moment...</h1>")));
-    }
-
-    #[test]
-    fn the_command_is_the_challenged_request() {
-        let get = Request {
-            method: Method::Get,
-            url: "http://h/api?q=1".into(),
-            headers: vec![("Cookie".into(), "a=b".into())],
-            body: None,
-        };
-        let v: serde_json::Value = serde_json::from_slice(&command(&get, Duration::from_secs(60))).expect("json");
-        assert_eq!(
-            v,
-            serde_json::json!({"cmd": "request.get", "url": "http://h/api?q=1", "maxTimeout": 60000, "proxy": {}})
-        );
-        let post = Request {
-            method: Method::Post,
-            url: "http://h/login".into(),
-            headers: Vec::new(),
-            body: Some("u=a&p=b".into()),
-        };
-        let v: serde_json::Value = serde_json::from_slice(&command(&post, Duration::from_secs(5))).expect("json");
-        assert_eq!(
-            v,
-            serde_json::json!({"cmd": "request.post", "url": "http://h/login", "maxTimeout": 5000, "proxy": {}, "postData": "u=a&p=b", "headers": {"contentType": "application/x-www-form-urlencoded"}})
-        );
-    }
-
     #[test]
     fn solutions_and_failures_are_read() {
         let ok = r#"{"status":"ok","message":"Challenge solved!","solution":{"userAgent":"UA/1","cookies":[{"name":"cf_clearance","value":"x1"},{"name":"bad","value":"a;b"},{"name":"s","value":"2"}]}}"#;

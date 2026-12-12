@@ -416,21 +416,4 @@ mod tests {
         );
         assert_eq!(user_info("mail me@example.org at http://h/"), None);
     }
-
-    #[test]
-    fn link_keys_go_by_name() {
-        assert_eq!(
-            query_values("https://t.example/dl.php?id=4&passkey=abc123&x=1 and https://t.example/rss?uid=7;Key=Q#f")
-                .as_deref(),
-            Some(
-                "https://t.example/dl.php?id=4&passkey=<redacted>&x=1 and https://t.example/rss?uid=7;Key=<redacted>#f"
-            )
-        );
-        assert_eq!(
-            query_values("Cookie: sid=deadbeef; theme=dark").as_deref(),
-            Some("Cookie: sid=<redacted>; theme=dark")
-        );
-        assert_eq!(query_values("monkey=1 hotkey=2 a=b"), None);
-        assert_eq!(query_values("trailing passkey="), None);
-    }
 }

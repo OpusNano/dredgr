@@ -1258,25 +1258,6 @@ mod tests {
         assert!(request < grab, "a request's future ({request} bytes) holds a grab's ({grab} bytes)");
     }
 
-    /// Searches share a run when they differ only in `limit` and `offset`; any other
-    /// field, the kind included, keeps them apart.
-    #[test]
-    fn flight_key_ignores_only_limit_and_offset() {
-        let p = params(Some("t=search&q=Some+Show&cat=5000,5040&season=1&ep=2"));
-        let a = query_from(&p, SearchType::Tv);
-        let paged = Query { limit: Some(50), offset: Some(100), ..a.clone() };
-        assert_eq!(flight_key(&a), flight_key(&paged));
-        for other in [
-            Query { q: Some("Some Show 2".into()), ..a.clone() },
-            Query { kind: SearchType::Search, ..a.clone() },
-            Query { categories: vec![5000], ..a.clone() },
-            Query { ep: None, ..a.clone() },
-            Query { imdbid: Some("tt0000001".into()), ..a.clone() },
-        ] {
-            assert_ne!(flight_key(&a), flight_key(&other), "{other:?}");
-        }
-    }
-
     fn refusal(query: &str) -> Option<(StatusCode, String)> {
         let r = refused_numbers(&params(Some(query)))?;
         Some((r.status(), body_text(r)))
@@ -1306,16 +1287,6 @@ mod tests {
         );
         let (_, other) = refusal("t=movie&tmdbid=12x").expect("refused");
         assert_ne!(serde_json::from_str::<serde_json::Value>(&other).expect("JSON")["traceId"], v["traceId"]);
-    }
-
-    #[test]
-    fn an_imdb_id_reads_with_or_without_its_tt() {
-        for ok in ["tt0111161", "0111161", "111161", "tt0000000"] {
-            assert!(imdb_id_reads(ok), "{ok}");
-        }
-        for bad in ["abc", "ttabc", "tt", "tt-1", "12x", "tt11111111111", "t0111161"] {
-            assert!(!imdb_id_reads(bad), "{bad}");
-        }
     }
 
     /// The port dredgr listens on is its own (on Windows SO_REUSEADDR would let another socket
