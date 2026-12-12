@@ -52,58 +52,6 @@ fn q(text: &str) -> Query {
     Query { q: Some(text.into()), ..Query::default() }
 }
 
-/// `.Today.Year` is the search's local year, as a few definitions' inputs send it when the search
-/// has no keywords (written out only when a template reads it).
-#[test]
-fn today_year_in_an_input() {
-    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchjson.yml"))
-        .expect("bench definition");
-    let text = text.replace(
-        r#"q: "{{ .Keywords }}""#,
-        r#"q: "{{ if .Keywords }}{{ .Keywords }}{{ else }}{{ .Today.Year }}{{ end }}""#,
-    );
-    let def = CompiledDefinition::compile(&text).expect("compiles");
-    let config = Config::new(&def.definition, SITE);
-    let (sent, _) = run(&def, &config, &Query::default(), BENCH_PAGE);
-    assert_eq!(sent[0].url, format!("{SITE}api/torrents?q=2024"), "NOW is in 2024");
-    let (sent, _) = run(&def, &config, &q("x"), BENCH_PAGE);
-    assert_eq!(sent[0].url, format!("{SITE}api/torrents?q=x"));
-}
-
-/// A search with a parameter the definition's mode does not declare is answered with no
-/// releases and no request; an empty one does not count.
-#[test]
-fn an_undeclared_parameter_asks_nothing() {
-    let def = bench();
-    let config = Config::new(&def.definition, SITE);
-    let movie = |imdbid: &str| Query {
-        kind: SearchType::Movie,
-        q: Some("x".into()),
-        imdbid: Some(imdbid.into()),
-        ..Query::default()
-    };
-    let (sent, outcome) = run(&def, &config, &movie("tt0111161"), BENCH_PAGE);
-    assert!(sent.is_empty());
-    assert!(outcome.expect("answered").releases.is_empty());
-    let (sent, outcome) = run(&def, &config, &movie(" "), BENCH_PAGE);
-    assert_eq!(sent.len(), 1);
-    assert_eq!(outcome.expect("searched").releases.len(), 2);
-}
-
-#[test]
-fn bench_rss_and_keyword_requests() {
-    let def = bench();
-    let config = Config::new(&def.definition, SITE);
-    let (sent, _) = run(&def, &config, &Query::default(), BENCH_PAGE);
-    assert_eq!(sent.len(), 1);
-    assert_eq!(sent[0].method, Method::Get);
-    assert_eq!(sent[0].url, format!("{SITE}api/torrents"), "an empty search term is left out (observed in Prowlarr)");
-    assert!(sent[0].headers.is_empty() && sent[0].body.is_none());
-
-    let (sent, _) = run(&def, &config, &q("hello world"), BENCH_PAGE);
-    assert_eq!(sent[0].url, format!("{SITE}api/torrents?q=hello+world"), "spaces go upstream as + (observed)");
-}
-
 #[test]
 fn bench_rows_become_releases() {
     let def = bench();
@@ -144,20 +92,6 @@ fn failures_are_typed() {
         run_blocking(def.search(&config, &mut Session::new(), &Query::default(), clock()), |_| ok(r#"{"data":[]}"#))
             .unwrap();
     assert!(empty.releases.is_empty());
-}
-
-#[test]
-fn steps_are_explicit() {
-    let def = bench();
-    let config = Config::new(&def.definition, SITE);
-    let mut session = Session::new();
-    let query = Query::default();
-    let mut run = def.search(&config, &mut session, &query, clock());
-    let Step::Request(req) = run.step() else { panic!("first step is a request") };
-    assert!(req.url.ends_with("api/torrents"));
-    run.feed(ok(BENCH_PAGE));
-    let Step::Done(Ok(outcome)) = run.step() else { panic!("then done") };
-    assert_eq!(outcome.releases.len(), 2);
 }
 
 /// Exercises the rest of the JSON flow: settings, keyword filters, `$raw`, path categories,

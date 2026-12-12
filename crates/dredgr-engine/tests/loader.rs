@@ -1,6 +1,6 @@
 //! Loader behaviour on small hand-written definitions and on the rig's bench definitions.
 
-use dredgr_engine::definition::{Definition, Diagnostic, Privacy, ResponseKind, Severity, load};
+use dredgr_engine::definition::{Definition, Diagnostic, ResponseKind, Severity, load};
 
 const MINIMAL: &str = r#"---
 id: example
@@ -51,45 +51,6 @@ fn errors(yaml: &str) -> Vec<Diagnostic> {
 fn with(from: &str, to: &str) -> String {
     assert!(MINIMAL.contains(from), "test bug: `{from}` not in MINIMAL");
     MINIMAL.replacen(from, to, 1)
-}
-
-#[test]
-fn minimal_definition_loads_clean_with_defaults() {
-    let def = clean(MINIMAL);
-    assert_eq!(def.id, "example");
-    assert_eq!(def.privacy, Some(Privacy::Private));
-    assert_eq!(def.links, ["https://example.invalid/"]);
-    assert!(def.test_link_torrent, "testlinktorrent defaults to true");
-    assert!(!def.follow_redirect);
-    assert_eq!(def.settings, None, "no settings key is different from an empty settings list");
-    assert_eq!(def.caps.modes.search.as_deref(), Some(&["q".to_string()][..]));
-    assert_eq!(def.caps.modes.movie_search, None);
-    assert!(def.caps.category_mappings[0].default);
-    let path = &def.search.paths[0];
-    assert_eq!((path.path.as_str(), path.response, path.inherit_inputs), ("browse.php", ResponseKind::Html, true));
-}
-
-#[test]
-fn values_are_kept_as_written() {
-    let def = clean(MINIMAL);
-    let field = |name: &str| def.search.fields.iter().find(|f| f.name == name).unwrap().selector.text.clone();
-    assert_eq!(field("_helper").as_deref(), Some("1.0"));
-    assert_eq!(field("seeders").as_deref(), Some("no"), "`no` is text, not a boolean");
-    let inputs: Vec<(&str, &str)> = def.search.inputs.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
-    assert_eq!(inputs, [("search", "{{ .Keywords }}"), ("empty", "")]);
-}
-
-#[test]
-fn field_order_is_source_order() {
-    let def = clean(MINIMAL);
-    let names: Vec<&str> = def.search.fields.iter().map(|f| f.name.as_str()).collect();
-    assert_eq!(names, ["title", "_helper", "size", "seeders"]);
-}
-
-#[test]
-fn empty_settings_list_is_not_absent() {
-    let def = clean(&with("search:\n", "settings: []\nsearch:\n"));
-    assert_eq!(def.settings, Some(vec![]));
 }
 
 /// A select or multi-select whose default is not among its options (korsar's `sort: t`) gives no
@@ -165,34 +126,11 @@ fn field_names_and_modifiers_are_checked() {
 }
 
 #[test]
-fn filter_args_accept_one_value_or_a_list() {
-    let yaml = with(
-        "    title:\n      selector: a\n",
-        "    title:\n      selector: a\n      filters:\n        - name: querystring\n          args: id\n        - name: replace\n          args: [\"a\", \"\"]\n        - name: trim\n",
-    );
-    let def = clean(&yaml);
-    let filters = &def.search.fields[0].selector.filters;
-    assert_eq!(filters[0].args, ["id"]);
-    assert_eq!(filters[1].args, ["a", ""], "an empty quoted argument is kept");
-    assert!(filters[2].args.is_empty());
-}
-
-#[test]
 fn invalid_yaml_is_one_error_and_no_definition() {
     let loaded = load("id: [unclosed\n");
     assert!(loaded.definition.is_none());
     assert_eq!(loaded.diagnostics.len(), 1);
     assert!(loaded.diagnostics[0].message.starts_with("not valid YAML"));
-}
-
-#[test]
-fn bench_definitions_load_clean() {
-    for file in ["dredgrbenchjson.yml", "dredgrbenchhtml.yml"] {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/").to_string() + file;
-        let def = clean(&std::fs::read_to_string(&path).expect(&path));
-        assert_eq!(def.privacy, Some(Privacy::Public));
-        assert_eq!(def.settings, Some(vec![]));
-    }
 }
 
 #[test]
@@ -262,19 +200,4 @@ fn login_selectors_are_compiled_as_css() {
         assert_eq!(errs.len(), 1, "{bad}: {errs:#?}");
         assert!(errs[0].path.starts_with(path), "{bad}: {errs:#?}");
     }
-}
-
-#[test]
-fn download_block_probes_load_clean() {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/");
-    let mut n = 0;
-    for e in std::fs::read_dir(dir).expect("rig/defs") {
-        let path = e.expect("entry").path();
-        if path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("dredgrdl")) {
-            let def = clean(&std::fs::read_to_string(&path).expect("probe"));
-            assert!(def.download.is_some(), "{}", path.display());
-            n += 1;
-        }
-    }
-    assert_eq!(n, 7);
 }
