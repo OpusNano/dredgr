@@ -27,14 +27,14 @@ use std::time::Duration;
 use dredgr_engine::date::Clock;
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
-use dredgr_engine::login::{LoginError, Session};
+use dredgr_engine::login::Session;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::{Regex, Replacement};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
+use crate::forumlogin::{self, Forum, ForumLogin, MAX_REDIRECTS, redirect};
 use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, push_pair};
-use dredgr_engine::search::Run;
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -84,11 +84,14 @@ const PAGE: u32 = 100;
 /// The forums one search request names at most (the site's limit, Prowlarr's chunks).
 const FORUMS_PER_REQUEST: usize = 200;
 
-/// What a page holds when the session is the site's.
-const LOGGED_IN: &str = "id=\"logged-in-username\"";
-
-/// Redirects followed for one request, as .NET's client allows.
-const MAX_REDIRECTS: u32 = 5;
+const FORUM: Forum = Forum {
+    name: "RuTracker",
+    encoding: "windows-1251",
+    login: "forum/login.php",
+    logged_in: "id=\"logged-in-username\"",
+    search_redirects: false,
+    newest_first: true,
+};
 
 #[derive(Debug)]
 pub struct RuTracker {
@@ -129,11 +132,30 @@ impl RuTracker {
             caps,
         }
     }
+}
 
+impl Tracker for RuTracker {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        forumlogin::search(self, &FORUM, session, query, clock)
+    }
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        if link.contains("viewtopic.php?t=") {
+            Some(TrackerRun::no_login(
+                TopicRun { url: link.to_string(), hops: 0, waiting: false, result: None },
+                session,
+            ))
+        } else {
+            Some(TrackerRun::no_login(forumlogin::grab(session, link), session))
+        }
+    }
+}
+
+impl ForumLogin for RuTracker {
     /// The search's addresses, one per 200 forums (one without forums when no category was
     /// asked); none when the site is not asked (a parameter the caps lack, categories the site
     /// has none of).
-    pub fn search_urls(&self, q: &Query) -> Vec<String> {
+    fn search_urls(&self, q: &Query) -> Vec<String> {
         if self.caps.answers_empty(q) {
             return Vec::new();
         }
@@ -165,64 +187,27 @@ impl RuTracker {
         let forums = self.caps.map.tracker_categories(&q.categories);
         forums.chunks(FORUMS_PER_REQUEST).map(|c| url(Some(c))).collect()
     }
-
-    /// The login form, in windows-1251, without cookies.
-    fn login_request(&self) -> Request {
-        let cp1251 = dredgr_engine::encoding::lookup("windows-1251").expect("windows-1251 is known");
-        let mut body = String::new();
-        for (k, v) in [
+    fn login_fields(&self) -> Vec<(&'static str, &str)> {
+        vec![
             ("login_username", self.username.as_str()),
             ("login_password", self.password.as_str()),
             ("login", "Login"),
             ("redirect", "index.php"),
-        ] {
-            if !body.is_empty() {
-                body.push('&');
-            }
-            body.push_str(k);
-            body.push('=');
-            cp1251.push_url_encoded(v, &mut body);
-        }
-        let url = format!("{}forum/login.php", self.base);
-        let headers = vec![
-            ("Content-Type".to_string(), "application/x-www-form-urlencoded".to_string()),
-            ("Referer".to_string(), url.clone()),
-        ];
-        Request { method: Method::Post, url, headers, body: Some(body) }
+        ]
     }
-}
-
-impl Tracker for RuTracker {
-    caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, _clock: Clock<'a>) -> TrackerRun<'a> {
-        let urls = self.search_urls(query);
-        let state = match urls.first() {
-            None => State::Finished,
-            Some(_) if session.is_empty() => State::LoginDue,
-            Some(_) => State::List,
-        };
-        TrackerRun::login(SearchRun {
-            t: self,
-            session,
-            url: urls.first().cloned().unwrap_or_default(),
-            urls,
-            next: 0,
-            hops: 0,
-            state,
-            logged_in: false,
-            login: Session::new(),
-            rows: Vec::new(),
-            tally: Rows::default(),
-            result: None,
-            categories: query.categories.clone(),
-        })
+    fn rejected(&self, page: &str) -> String {
+        let doc = Document::parse(page);
+        let message = selectors().error.select_first(&doc, DOCUMENT).map(|n| net_trim(&doc.text(n)).to_string());
+        message.unwrap_or_else(|| "RuTracker Auth Failed".into())
     }
-    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        let topic = link.contains("viewtopic.php?t=");
-        Some(TrackerRun::no_login(
-            GrabRun { url: link.to_string(), hops: 0, topic, waiting: false, result: None },
-            session,
-        ))
+    fn read(
+        &self,
+        page: &str,
+        _: &Clock<'_>,
+        tally: &mut Rows,
+        out: &mut Vec<(Release, u64)>,
+    ) -> Result<(), SearchError> {
+        read(self, page, tally, out)
     }
 }
 
@@ -244,193 +229,6 @@ fn wildcards(term: &str) -> String {
         }
     }
     out
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    LoginDue,
-    LoginWait,
-    LoginFollow,
-    List,
-    ListWait,
-    Finished,
-}
-
-/// A RuTracker search in progress.
-pub struct SearchRun<'a> {
-    t: &'a RuTracker,
-    session: &'a mut Session,
-    /// One per [`FORUMS_PER_REQUEST`] forums.
-    urls: Vec<String>,
-    /// The request asked now (an index of `urls`).
-    next: usize,
-    /// The address asked now (a request, the login or a redirect of it).
-    url: String,
-    hops: u32,
-    state: State,
-    /// A login ran (or was adopted) in this search: answers are read as they come.
-    logged_in: bool,
-    /// The login's cookies so far.
-    login: Session,
-    rows: Vec<(Release, u64)>,
-    tally: Rows,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-}
-
-impl Run for SearchRun<'_> {
-    fn step(&mut self) -> Step {
-        match self.state {
-            State::LoginDue => {
-                self.state = State::LoginWait;
-                self.login = Session::new();
-                self.hops = 0;
-                let r = self.t.login_request();
-                self.url = r.url.clone();
-                Step::Request(r)
-            }
-            State::LoginFollow => {
-                self.state = State::LoginWait;
-                let headers = self.login.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
-            }
-            State::List => {
-                self.state = State::ListWait;
-                let mut headers = vec![("Accept".to_string(), "text/html".to_string())];
-                headers.extend(self.session.header().map(|c| ("Cookie".to_string(), c)));
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
-            }
-            State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::LoginWait | State::ListWait => panic!("RuTracker: stepped while an answer is owed"),
-        }
-    }
-
-    fn feed(&mut self, resp: Response) {
-        match self.state {
-            State::LoginWait => {
-                self.login.absorb(&resp.headers);
-                if let Some(to) = redirect(&self.url, &resp) {
-                    if self.hops >= MAX_REDIRECTS {
-                        return self.finish(Err(SearchError::Login(LoginError::Redirects(format!(
-                            "more than {MAX_REDIRECTS}"
-                        )))));
-                    }
-                    self.hops += 1;
-                    self.url = to;
-                    self.state = State::LoginFollow;
-                    return;
-                }
-                if resp.status >= 400 {
-                    return self.finish(Err(SearchError::Login(LoginError::Status(resp.status))));
-                }
-                let page = text(&resp);
-                if !page.contains(LOGGED_IN) {
-                    let doc = Document::parse(&page);
-                    let message =
-                        selectors().error.select_first(&doc, DOCUMENT).map(|n| net_trim(&doc.text(n)).to_string());
-                    return self.finish(Err(SearchError::Login(LoginError::Rejected(
-                        message.unwrap_or_else(|| "RuTracker Auth Failed".into()),
-                    ))));
-                }
-                *self.session = std::mem::take(&mut self.login);
-                self.logged_in = true;
-                self.url = self.urls.get(self.next).cloned().unwrap_or_default();
-                self.state = State::List;
-            }
-            State::ListWait => {
-                let page = text(&resp);
-                // An answer without the user's name: the session is gone, logged in and asked
-                // again; not for a 429 or 5xx (EXPLAINED `rutracker-failing-list-no-login`).
-                if !page.contains(LOGGED_IN) && !self.logged_in && !matches!(resp.status, 429 | 500..=599) {
-                    self.session.clear();
-                    self.state = State::LoginDue;
-                    return;
-                }
-                if matches!(resp.status, 429 | 500..=599) {
-                    return self.finish(Err(SearchError::Status(resp.status)));
-                }
-                // Any other answer is read; a redirect's is empty (not followed, as Prowlarr).
-                if let Err(e) = read(self.t, &page, &mut self.tally, &mut self.rows) {
-                    return self.finish(Err(e));
-                }
-                self.next += 1;
-                match self.urls.get(self.next) {
-                    Some(url) => {
-                        self.url = url.clone();
-                        self.state = State::List;
-                    }
-                    None => self.end(),
-                }
-            }
-            _ => panic!("RuTracker: an answer nobody asked for"),
-        }
-    }
-
-    fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LoginWait | State::LoginFollow)
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "RuTracker: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.url = self.urls.get(self.next).cloned().unwrap_or_default();
-        self.state = State::List;
-    }
-
-    fn session(&self) -> &Session {
-        self.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl SearchRun<'_> {
-    /// The rows of every request, newest first (a stable sort, as Prowlarr's), those of the
-    /// categories asked.
-    fn end(&mut self) {
-        let mut rows = std::mem::take(&mut self.rows);
-        rows.sort_by_key(|r| std::cmp::Reverse(r.0.published.0));
-        let mut releases = Releases::default();
-        releases.reserve(rows.len(), 256);
-        for (release, peers) in rows {
-            if dredgr_engine::categories::wanted(&release.categories, &self.categories) {
-                releases.push_with_peers(&release, Some(peers));
-            }
-        }
-        // A topic listed twice is given once (observed `same-row-twice`).
-        releases.dedup_by_guid();
-        let tally = std::mem::take(&mut self.tally);
-        let r = tally.end(releases);
-        self.finish(r);
-    }
-
-    fn finish(&mut self, r: Result<Outcome, SearchError>) {
-        self.result = Some(r);
-        self.state = State::Finished;
-    }
-}
-
-/// A page's text: windows-1251, unless it says it is UTF-8 and is (EXPLAINED
-/// `rutracker-utf8-page`: Prowlarr reads it as windows-1251 whatever it says).
-fn text(resp: &Response) -> String {
-    let cp1251 = dredgr_engine::encoding::lookup("windows-1251").expect("windows-1251 is known");
-    cp1251.page(&resp.body, resp.header("content-type")).into_owned()
-}
-
-/// Where a redirect answer sends the request, if it is one.
-pub(crate) fn redirect(from: &str, resp: &Response) -> Option<String> {
-    if !matches!(resp.status, 301 | 302 | 303 | 307 | 308) {
-        return None;
-    }
-    let location = resp.header("location").map(str::trim).filter(|l| !l.is_empty())?;
-    Some(dredgr_engine::release::resolve_url(from, location))
 }
 
 selectors!("RuTracker's";
@@ -747,27 +545,23 @@ pub(crate) fn move_first_tags(input: &str) -> Result<String, String> {
     Ok(trimmed(output))
 }
 
-/// A RuTracker grab: the file with the session's cookies, redirects followed; with magnet links
-/// the topic's page and its magnet link.
-pub struct GrabRun {
+/// A RuTracker magnet grab: the topic's page with the session's cookies, redirects followed,
+/// and its magnet link.
+pub struct TopicRun {
     url: String,
     hops: u32,
-    /// The topic's page is asked now (magnet links).
-    topic: bool,
     waiting: bool,
     result: Option<Result<Grabbed, SearchError>>,
 }
 
-impl Steps for GrabRun {
+impl Steps for TopicRun {
     fn step(&mut self, session: &mut Session) -> Step {
         assert!(!self.waiting, "RuTracker: stepped while an answer is owed");
         match self.result.take() {
             None => {
                 self.waiting = true;
                 let mut headers = session.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
-                if self.topic {
-                    headers.push(("Accept".to_string(), "text/html".to_string()));
-                }
+                headers.push(("Accept".to_string(), "text/html".to_string()));
                 Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
             }
             Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
@@ -778,49 +572,25 @@ impl Steps for GrabRun {
     fn feed(&mut self, _: &mut Session, resp: Response) {
         assert!(self.waiting, "RuTracker: an answer nobody asked for");
         self.waiting = false;
-        if self.topic {
-            if let Some(to) = redirect(&self.url, &resp)
-                && self.hops < MAX_REDIRECTS
-            {
-                self.hops += 1;
-                self.url = to;
-                return;
-            }
-            // None of the topic page's failures backs the indexer off (observed `magnet-404`,
-            // `magnet-500`, `magnet-none`).
-            if !(200..=299).contains(&resp.status) {
-                self.result = Some(Err(SearchError::NoLink(format!("the topic's page answered HTTP {}", resp.status))));
-                return;
-            }
-            let page = text(&resp);
-            let doc = Document::parse(&page);
-            let magnet = selectors().magnet.select_first(&doc, DOCUMENT).and_then(|n| doc.attr(n, "href"));
-            self.result = Some(match magnet {
-                Some(m) => Ok(Grabbed::Magnet(m.to_string())),
-                None => Err(SearchError::NoLink(format!("Failed to fetch magnet link from {}", self.url))),
-            });
+        if let Some(to) = redirect(&self.url, &resp)
+            && self.hops < MAX_REDIRECTS
+        {
+            self.hops += 1;
+            self.url = to;
             return;
         }
-        self.result = Some(match resp.status {
-            300..=399 => {
-                let Some(location) =
-                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
-                else {
-                    self.result = Some(Err(SearchError::Status(resp.status)));
-                    return;
-                };
-                if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
-                    Ok(Grabbed::Magnet(location))
-                } else if self.hops >= MAX_REDIRECTS {
-                    Err(SearchError::Redirects(format!("the site redirected the grab more than {MAX_REDIRECTS} times")))
-                } else {
-                    self.hops += 1;
-                    self.url = dredgr_engine::release::resolve_url(&self.url, &location);
-                    return;
-                }
-            }
-            200..=299 => Ok(Grabbed::File(resp)),
-            s => Err(SearchError::Status(s)),
+        // None of the topic page's failures backs the indexer off (observed `magnet-404`,
+        // `magnet-500`, `magnet-none`).
+        if !(200..=299).contains(&resp.status) {
+            self.result = Some(Err(SearchError::NoLink(format!("the topic's page answered HTTP {}", resp.status))));
+            return;
+        }
+        let page = forumlogin::text(&FORUM, &resp);
+        let doc = Document::parse(&page);
+        let magnet = selectors().magnet.select_first(&doc, DOCUMENT).and_then(|n| doc.attr(n, "href"));
+        self.result = Some(match magnet {
+            Some(m) => Ok(Grabbed::Magnet(m.to_string())),
+            None => Err(SearchError::NoLink(format!("Failed to fetch magnet link from {}", self.url))),
         });
     }
 

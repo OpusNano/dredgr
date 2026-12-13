@@ -8,7 +8,7 @@
 //!   `redirect=`, `login=Вхід`, `Referer` the login page, no cookies, redirects followed with the
 //!   cookies they set; an answer without `logout=true` is refused with the first text of the
 //!   page's `table.forumline table span.gen`.
-//! - Search: `GET <base>tracker.php?o=1&s=2&nm=<term>[&sds=1][&f[]=<id>...]`, redirects not
+//! - Search: `GET <base>tracker.php?o=1&s=2&nm=<term>[&sds=1][&f[]=<id>...]`, redirects
 //!   followed: the term sanitized, a TV season ` Сезон <n>` after it, each `-` a space; the
 //!   forums of the categories asked. An answer without `logout=true` logs in and is asked again.
 //! - Answer (UTF-8): `table.forumline > tbody > tr[class*=prow]` read by column, a row without
@@ -26,15 +26,15 @@ use std::time::Duration;
 use dredgr_engine::date::Clock;
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
-use dredgr_engine::login::{LoginError, Session};
+use dredgr_engine::login::Session;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::{Regex, Replacement};
-use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::release::Release;
+use dredgr_engine::search::{Query, SearchError, SearchType};
 
-use crate::rutracker::{apply, move_first_tags, query_argument, redirect};
-use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
-use dredgr_engine::search::Run;
+use crate::forumlogin::{self, Forum, ForumLogin};
+use crate::rutracker::{apply, move_first_tags, query_argument};
+use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -70,11 +70,14 @@ pub const SPACING: Duration = Duration::from_secs(2);
 
 const PAGE: u32 = 100;
 
-/// What a page holds when the session is the site's.
-const LOGGED_IN: &str = "logout=true";
-
-/// Redirects followed for one request, as .NET's client allows.
-const MAX_REDIRECTS: u32 = 5;
+const FORUM: Forum = Forum {
+    name: "Toloka",
+    encoding: "utf-8",
+    login: "login.php",
+    logged_in: "logout=true",
+    search_redirects: true,
+    newest_first: false,
+};
 
 #[derive(Debug)]
 pub struct Toloka {
@@ -123,12 +126,24 @@ impl Toloka {
             .flatten()
             .collect()
     }
+}
 
-    /// The search's address; none when the site is not asked (a parameter the caps lack,
+impl Tracker for Toloka {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        forumlogin::search(self, &FORUM, session, query, clock)
+    }
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        Some(TrackerRun::no_login(forumlogin::grab(session, link), session))
+    }
+}
+
+impl ForumLogin for Toloka {
+    /// The search's address (one); none when the site is not asked (a parameter the caps lack,
     /// categories the site has none of).
-    pub fn search_url(&self, q: &Query) -> Option<String> {
+    fn search_urls(&self, q: &Query) -> Vec<String> {
         if self.caps.answers_empty(q) {
-            return None;
+            return Vec::new();
         }
         // Prowlarr's standard dashes and quotes, sanitized, trimmed (observed `q-dashes`,
         // `spaces`); the season after it, the whole not trimmed again (`tv-season-only` sends
@@ -150,234 +165,31 @@ impl Toloka {
         for forum in self.caps.map.tracker_categories(&q.categories) {
             push_pair(&mut url, "f[]", &forum);
         }
-        Some(url)
+        vec![url]
     }
-
-    /// The login form, in UTF-8, without cookies.
-    fn login_request(&self) -> Request {
-        let mut body = String::new();
-        for (k, v) in [
+    fn login_fields(&self) -> Vec<(&'static str, &str)> {
+        vec![
             ("username", self.username.as_str()),
             ("password", self.password.as_str()),
             ("autologin", "on"),
             ("ssl", "on"),
             ("redirect", ""),
             ("login", "Вхід"),
-        ] {
-            push_pair(&mut body, k, v);
-        }
-        let url = format!("{}login.php", self.base);
-        let headers = vec![
-            ("Content-Type".to_string(), "application/x-www-form-urlencoded".to_string()),
-            ("Referer".to_string(), url.clone()),
-        ];
-        Request { method: Method::Post, url, headers, body: Some(body) }
+        ]
     }
-}
-
-impl Tracker for Toloka {
-    caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let state = match url {
-            None => State::Finished,
-            Some(_) if session.is_empty() => State::LoginDue,
-            Some(_) => State::List,
-        };
-        TrackerRun::login(SearchRun {
-            t: self,
-            session,
-            clock,
-            list: url.clone().unwrap_or_default(),
-            url: url.unwrap_or_default(),
-            hops: 0,
-            state,
-            logged_in: false,
-            login: Session::new(),
-            result: None,
-            categories: query.categories.clone(),
-        })
+    fn rejected(&self, page: &str) -> String {
+        login_message(page)
     }
-    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(GrabRun { url: link.to_string(), hops: 0, waiting: false, result: None }, session))
+    fn read(
+        &self,
+        page: &str,
+        clock: &Clock<'_>,
+        tally: &mut Rows,
+        out: &mut Vec<(Release, u64)>,
+    ) -> Result<(), SearchError> {
+        read(self, page, clock, tally, out);
+        Ok(())
     }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    LoginDue,
-    LoginWait,
-    LoginFollow,
-    List,
-    ListFollow,
-    ListWait,
-    Finished,
-}
-
-pub struct SearchRun<'a> {
-    t: &'a Toloka,
-    session: &'a mut Session,
-    clock: Clock<'a>,
-    /// The search's request.
-    list: String,
-    /// The address asked now (the search, the login or a redirect of either).
-    url: String,
-    hops: u32,
-    state: State,
-    /// A login ran (or was adopted) in this search: the answer is read as it comes.
-    logged_in: bool,
-    /// The login's cookies so far.
-    login: Session,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-}
-
-impl Run for SearchRun<'_> {
-    fn step(&mut self) -> Step {
-        match self.state {
-            State::LoginDue => {
-                self.state = State::LoginWait;
-                self.login = Session::new();
-                self.hops = 0;
-                let r = self.t.login_request();
-                self.url = r.url.clone();
-                Step::Request(r)
-            }
-            State::LoginFollow => {
-                self.state = State::LoginWait;
-                let headers = self.login.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
-            }
-            State::List => {
-                self.state = State::ListWait;
-                self.url = self.list.clone();
-                self.hops = 0;
-                self.list_request()
-            }
-            State::ListFollow => {
-                self.state = State::ListWait;
-                self.list_request()
-            }
-            State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::LoginWait | State::ListWait => panic!("Toloka: stepped while an answer is owed"),
-        }
-    }
-
-    fn feed(&mut self, resp: Response) {
-        match self.state {
-            State::LoginWait => {
-                self.login.absorb(&resp.headers);
-                if let Some(to) = redirect(&self.url, &resp) {
-                    if self.hops >= MAX_REDIRECTS {
-                        return self.finish(Err(SearchError::Login(LoginError::Redirects(format!(
-                            "more than {MAX_REDIRECTS}"
-                        )))));
-                    }
-                    self.hops += 1;
-                    self.url = to;
-                    self.state = State::LoginFollow;
-                    return;
-                }
-                if resp.status >= 400 {
-                    return self.finish(Err(SearchError::Login(LoginError::Status(resp.status))));
-                }
-                let page = text(&resp);
-                if !page.contains(LOGGED_IN) {
-                    return self.finish(Err(SearchError::Login(LoginError::Rejected(login_message(&page)))));
-                }
-                *self.session = std::mem::take(&mut self.login);
-                self.logged_in = true;
-                self.state = State::List;
-            }
-            State::ListWait => {
-                // A redirect is followed (observed `to-elsewhere-logged`: the page it lands on read).
-                if let Some(to) = redirect(&self.url, &resp) {
-                    if self.hops >= MAX_REDIRECTS {
-                        return self.finish(Err(SearchError::Redirects(format!(
-                            "the site redirected the search more than {MAX_REDIRECTS} times"
-                        ))));
-                    }
-                    self.hops += 1;
-                    self.url = to;
-                    self.state = State::ListFollow;
-                    return;
-                }
-                let page = text(&resp);
-                // An answer without the logout link: the session is gone, logged in and asked
-                // again; not for a 429 or 5xx (EXPLAINED `toloka-failing-list-no-login`).
-                if !page.contains(LOGGED_IN) && !self.logged_in && !matches!(resp.status, 429 | 500..=599) {
-                    self.session.clear();
-                    self.state = State::LoginDue;
-                    return;
-                }
-                if matches!(resp.status, 429 | 500..=599) {
-                    return self.finish(Err(SearchError::Status(resp.status)));
-                }
-                let mut tally = Rows::default();
-                let mut rows = Vec::new();
-                read(self.t, &page, &self.clock, &mut tally, &mut rows);
-                self.end(rows, tally);
-            }
-            _ => panic!("Toloka: an answer nobody asked for"),
-        }
-    }
-
-    fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LoginWait | State::LoginFollow)
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "Toloka: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.state = State::List;
-    }
-
-    fn session(&self) -> &Session {
-        self.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl SearchRun<'_> {
-    /// The search's request (or a redirect of it) with the session.
-    fn list_request(&self) -> Step {
-        let mut headers = vec![("Accept".to_string(), "text/html".to_string())];
-        headers.extend(self.session.header().map(|c| ("Cookie".to_string(), c)));
-        Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
-    }
-
-    /// The rows in the page's order (observed `rows`: not sorted), those of the categories asked.
-    fn end(&mut self, rows: Vec<(Release, u64)>, tally: Rows) {
-        let mut releases = Releases::default();
-        releases.reserve(rows.len(), 256);
-        for (release, peers) in rows {
-            if dredgr_engine::categories::wanted(&release.categories, &self.categories) {
-                releases.push_with_peers(&release, Some(peers));
-            }
-        }
-        releases.dedup_by_guid();
-        let r = tally.end(releases);
-        self.finish(r);
-    }
-
-    fn finish(&mut self, r: Result<Outcome, SearchError>) {
-        self.result = Some(r);
-        self.state = State::Finished;
-    }
-}
-
-/// A page's text (UTF-8, as Prowlarr reads the site).
-fn text(resp: &Response) -> String {
-    let utf8 = dredgr_engine::encoding::lookup("utf-8").expect("UTF-8 is known");
-    utf8.page(&resp.body, resp.header("content-type")).into_owned()
 }
 
 /// A refused login's message: the first text of the site's message box, as Prowlarr reads it.
@@ -576,57 +388,4 @@ pub fn parse_title(title: &str, categories: &[u32], strip_cyrillic: bool) -> Res
     t = t.trim_matches(TRIMMED).to_string();
     t = apply(t, &r.spaces)?;
     Ok(net_trim(&t).to_string())
-}
-
-/// A Toloka grab: the file with the session's cookies, redirects followed.
-pub struct GrabRun {
-    url: String,
-    hops: u32,
-    waiting: bool,
-    result: Option<Result<Grabbed, SearchError>>,
-}
-
-impl Steps for GrabRun {
-    fn step(&mut self, session: &mut Session) -> Step {
-        assert!(!self.waiting, "Toloka: stepped while an answer is owed");
-        match self.result.take() {
-            None => {
-                self.waiting = true;
-                let headers = session.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
-            }
-            Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
-            Some(Err(e)) => Step::Done(Err(e)),
-        }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert!(self.waiting, "Toloka: an answer nobody asked for");
-        self.waiting = false;
-        self.result = Some(match resp.status {
-            300..=399 => {
-                let Some(location) =
-                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
-                else {
-                    self.result = Some(Err(SearchError::Status(resp.status)));
-                    return;
-                };
-                if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
-                    Ok(Grabbed::Magnet(location))
-                } else if self.hops >= MAX_REDIRECTS {
-                    Err(SearchError::Redirects(format!("the site redirected the grab more than {MAX_REDIRECTS} times")))
-                } else {
-                    self.hops += 1;
-                    self.url = dredgr_engine::release::resolve_url(&self.url, &location);
-                    return;
-                }
-            }
-            200..=299 => Ok(Grabbed::File(resp)),
-            s => Err(SearchError::Status(s)),
-        });
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
 }

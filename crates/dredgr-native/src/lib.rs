@@ -77,6 +77,7 @@ pub mod dicmusic;
 pub mod dontorrent;
 pub mod filelist;
 mod formlogin;
+mod forumlogin;
 mod gazelle;
 pub mod gazellegames;
 pub mod greatposterwall;
@@ -784,9 +785,8 @@ one_of! { $ each_login
         AvistaZGrab(avistaz::GrabRun<'a>),
         BakaBtSearch(bakabt::SearchRun<'a>),
         LostFilmSearch(lostfilm::SearchRun<'a>),
-        RuTrackerSearch(rutracker::SearchRun<'a>),
         ShazbatSearch(shazbat::SearchRun<'a>),
-        TolokaSearch(toloka::SearchRun<'a>),
+        ForumLoginSearch(forumlogin::SearchRun<'a>),
         GreatPosterWallSearch(greatposterwall::SearchRun<'a>),
         GreatPosterWallGrab(greatposterwall::GrabRun<'a>),
         HdTorrentsSearch(hdtorrents::SearchRun<'a>),
@@ -817,10 +817,9 @@ one_of! { $ each_steps
         MejorTorrentSearch(mejortorrent::SearchRun<'a>),
         MejorTorrentGrab(mejortorrent::GrabRun),
         MyAnonamouseSearch(myanonamouse::SearchRun<'a>),
-        RuTrackerGrab(rutracker::GrabRun),
+        RuTrackerGrab(rutracker::TopicRun),
         ShazbatGrab(shazbat::GrabRun),
         TamilMvSearch(tamilmv::SearchRun<'a>),
-        TolokaGrab(toloka::GrabRun),
         MTeamTpSearch(mteamtp::SearchRun<'a>),
         MTeamTpGrab(mteamtp::GrabRun<'a>),
         RedactedSearch(redacted::SearchRun<'a>),
