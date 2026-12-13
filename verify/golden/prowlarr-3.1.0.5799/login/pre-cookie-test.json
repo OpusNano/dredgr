@@ -1,5 +1,14 @@
 {
   "definition": "dredgrloginpre",
+  "plan": [
+    "add",
+    {
+      "search": "x"
+    },
+    {
+      "search": "again"
+    }
+  ],
   "prowlarr": "3.1.0.5799",
   "scenario": "pre-cookie-test",
   "settings": [

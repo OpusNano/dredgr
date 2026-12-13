@@ -11,6 +11,12 @@
     }
   ],
   "definition": "dredgrlogincaptcha",
+  "plan": [
+    {
+      "answer": "XK7P2"
+    },
+    "add"
+  ],
   "prowlarr": "3.1.0.5799",
   "scenario": "cap-blind",
   "settings": [

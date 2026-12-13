@@ -1,5 +1,11 @@
 {
   "definition": "dredgrloginget",
+  "plan": [
+    "add",
+    {
+      "search": "x"
+    }
+  ],
   "prowlarr": "3.1.0.5799",
   "scenario": "get-relogin",
   "settings": [

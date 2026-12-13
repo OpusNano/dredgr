@@ -11,6 +11,9 @@
     }
   ],
   "definition": "dredgrlogincaptcha",
+  "plan": [
+    "add"
+  ],
   "prowlarr": "3.1.0.5799",
   "scenario": "cap-none",
   "settings": [

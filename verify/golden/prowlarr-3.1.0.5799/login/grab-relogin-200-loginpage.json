@@ -1,5 +1,64 @@
 {
   "definition": "dredgrloginhtml",
+  "plan": [
+    "add",
+    {
+      "search": "x"
+    },
+    "grab",
+    {
+      "site": {
+        "kind": "html",
+        "routes": [
+          {
+            "body": "<html><head><title>Index</title></head><body><a href=\"index.php\">Home</a> <a href=\"logout.php\">Logout</a></body></html>",
+            "method": "GET",
+            "needs_session": true,
+            "path": "index.php"
+          },
+          {
+            "body": "<html><head><title>Index</title></head><body><a href=\"index.php\">Home</a> <a href=\"logout.php\">Logout</a></body></html>",
+            "method": "GET",
+            "needs_session": true,
+            "path": "welcome.php"
+          },
+          {
+            "body": "<html><body><div id=\"news\">Welcome</div><form id=\"searchform\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form><form id=\"loginform\" action=\"takelogin.php\" method=\"post\"><input type=\"hidden\" name=\"csrf\" value=\"tok123\"><input type=\"text\" name=\"username\" value=\"\"><input type=\"password\" name=\"password\"><input type=\"checkbox\" name=\"keeplogged\" value=\"1\"><input type=\"checkbox\" name=\"remember\" value=\"yes\" checked><select name=\"lang\"><option value=\"en\">English</option><option value=\"de\" selected>Deutsch</option></select><textarea name=\"note\">hi</textarea><input type=\"submit\" name=\"submit\" value=\"Log in\"></form></body></html>",
+            "headers": [
+              [
+                "Set-Cookie",
+                "pre=1; path=/"
+              ]
+            ],
+            "method": "GET",
+            "path": "login.php"
+          },
+          {
+            "headers": [
+              [
+                "Location",
+                "welcome.php"
+              ]
+            ],
+            "login": true,
+            "method": "POST",
+            "path": "takelogin.php",
+            "status": 302
+          }
+        ],
+        "session": {
+          "cookie": "sid=good2",
+          "logged_out": {
+            "body": "<html><body><div id=\"news\">Welcome</div><form id=\"searchform\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form><form id=\"loginform\" action=\"takelogin.php\" method=\"post\"><input type=\"hidden\" name=\"csrf\" value=\"tok123\"><input type=\"text\" name=\"username\" value=\"\"><input type=\"password\" name=\"password\"><input type=\"checkbox\" name=\"keeplogged\" value=\"1\"><input type=\"checkbox\" name=\"remember\" value=\"yes\" checked><select name=\"lang\"><option value=\"en\">English</option><option value=\"de\" selected>Deutsch</option></select><textarea name=\"note\">hi</textarea><input type=\"submit\" name=\"submit\" value=\"Log in\"></form></body></html>",
+            "status": 200
+          }
+        },
+        "total": 5
+      }
+    },
+    "grab",
+    "grab"
+  ],
   "prowlarr": "3.1.0.5799",
   "scenario": "grab-relogin-200-loginpage",
   "settings": [
@@ -417,7 +476,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 10:51:36 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/13/2026 18:27:28 due to recent failures.\" />",
         "bytes": 142,
         "content_type": "application/rss+xml",
         "location": "",

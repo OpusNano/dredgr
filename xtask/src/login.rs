@@ -16,6 +16,7 @@ use dredgr_engine::search::{
     CompiledDefinition, Config, Grabbed, Method, Query, Request, Response, SearchError, SearchType, Step as RunStep,
     run_blocking,
 };
+use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::compare::{api, encode, feed_items, golden_body, golden_body_bytes, logged_body, mock};
@@ -25,7 +26,9 @@ use crate::rig;
 /// Long enough for Prowlarr's per-host spacing (2 s) and for requests it sends after answering.
 const SETTLE: Duration = Duration::from_millis(2300);
 
-#[derive(Clone, Debug)]
+/// A golden keeps the steps it was recorded from as its `plan`.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub(crate) enum Step {
     /// Add the indexer through the API; Prowlarr tests it first.
     Add,
@@ -1435,6 +1438,7 @@ fn record(s: &Scenario, url: &str, schema: &[Value], key: &str, version: &str) -
         "url": url,
         "settings": s.settings.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(),
         "site": s.site,
+        "plan": s.steps,
         "steps": steps_out,
     });
     // The settings form Prowlarr offers for a captcha definition, as its schema has it.

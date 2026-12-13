@@ -1,5 +1,39 @@
 {
   "definition": "dredgrloginget",
+  "plan": [
+    "add",
+    {
+      "search": ""
+    },
+    {
+      "search": "hello world"
+    },
+    "test",
+    {
+      "site": {
+        "kind": "json",
+        "session": {
+          "cookie": "unused=0",
+          "header": [
+            "Authorization",
+            "Bearer KEY456"
+          ],
+          "logged_out": {
+            "body": "{\"message\":\"Unauthenticated.\"}",
+            "content_type": "application/json",
+            "status": 401
+          }
+        },
+        "total": 5
+      }
+    },
+    {
+      "search": "after revoke"
+    },
+    {
+      "search": "again"
+    }
+  ],
   "prowlarr": "3.1.0.5799",
   "scenario": "get-ok",
   "settings": [
@@ -178,7 +212,7 @@
     },
     {
       "answer": {
-        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 10:51:41 due to recent failures.\" />",
+        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/13/2026 18:27:33 due to recent failures.\" />",
         "items": 0,
         "status": 429
       },
@@ -246,7 +280,7 @@
     },
     {
       "answer": {
-        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 10:51:41 due to recent failures.\" />",
+        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/13/2026 18:27:33 due to recent failures.\" />",
         "items": 0,
         "status": 429
       },

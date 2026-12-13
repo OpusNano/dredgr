@@ -1,5 +1,12 @@
 {
   "definition": "dredgrloginhtml",
+  "plan": [
+    "add",
+    {
+      "search": "x"
+    },
+    "grab"
+  ],
   "prowlarr": "3.1.0.5799",
   "scenario": "grab-404",
   "settings": [

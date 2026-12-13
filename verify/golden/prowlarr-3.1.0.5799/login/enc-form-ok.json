@@ -1,5 +1,87 @@
 {
   "definition": "dredgrloginenc",
+  "plan": [
+    "add",
+    {
+      "search": ""
+    },
+    {
+      "search": "тест"
+    },
+    {
+      "site": {
+        "kind": "html",
+        "routes": [
+          {
+            "body": "<html><head><title>Ãëàâíàÿ</title></head><body><a href=\"index.php\">Ãëàâíàÿ</a> <a href=\"logout.php\">Âûõîä</a></body></html>",
+            "body_latin1": true,
+            "content_type": "text/html; charset=windows-1251",
+            "method": "GET",
+            "needs_session": true,
+            "path": "index.php"
+          },
+          {
+            "body": "<html><head><title>Ãëàâíàÿ</title></head><body><a href=\"index.php\">Ãëàâíàÿ</a> <a href=\"logout.php\">Âûõîä</a></body></html>",
+            "body_latin1": true,
+            "content_type": "text/html; charset=windows-1251",
+            "method": "GET",
+            "needs_session": true,
+            "path": "welcome.php"
+          },
+          {
+            "body": "<html><head><title>Âõîä</title></head><body><div id=\"news\">Äîáðî ïîæàëîâàòü</div><form id=\"loginform\" action=\"takelogin.php\" method=\"post\"><label>Èìÿ è ïàðîëü «¸»</label><input type=\"hidden\" name=\"tok\" value=\"êëþ÷+1 ¸&amp;\"><input type=\"hidden\" name=\"ïîëå\" value=\"çíà÷åíèå\"><input type=\"hidden\" name=\"a b&amp;c+d=e%41\" value=\"1\"><input type=\"text\" name=\"username\" value=\"\"><input type=\"password\" name=\"password\"><input type=\"checkbox\" name=\"remember\" value=\"äà\" checked><input type=\"submit\" name=\"submit\" value=\"Âîéòè\"></form></body></html>",
+            "body_latin1": true,
+            "content_type": "text/html; charset=windows-1251",
+            "headers": [
+              [
+                "Set-Cookie",
+                "pre=1; path=/"
+              ]
+            ],
+            "method": "GET",
+            "needs_session": false,
+            "path": "login.php"
+          },
+          {
+            "headers": [
+              [
+                "Location",
+                "welcome.php"
+              ]
+            ],
+            "login": true,
+            "method": "POST",
+            "path": "takelogin.php",
+            "status": 302
+          },
+          {
+            "body": "<html><body><a href=\"logout.php\">Âûõîä</a><table id=\"torrents\"><tbody><tr class=\"torrent\"><td><a href=\"browse.php?cat=1\">Ôèëüìû</a></td><td><a href=\"details.php?id=7\" title=\"Áðàò 1997 1080p\">Áðàò</a></td><td><a href=\"download.php?id=7\">DL</a></td><td class=\"files\">3</td><td class=\"added\"><span title=\"2024-05-06 07:08:09\">x</span></td><td class=\"size\">1.5 GB</td><td class=\"snatched\">4</td><td class=\"seeders\">5</td><td class=\"leechers\">6</td></tr><tr class=\"torrent\"><td><a href=\"browse.php?cat=2\">Ñåðèàëû</a></td><td><a href=\"details.php?id=8\" title=\"Óëèöû S01E01\">Óëèöû</a></td><td><a href=\"download.php?id=8\">DL</a></td><td class=\"files\">1</td><td class=\"added\"><span title=\"2024-05-07 07:08:09\">x</span></td><td class=\"size\">700 MB</td><td class=\"snatched\">0</td><td class=\"seeders\">1</td><td class=\"leechers\">2</td></tr></tbody></table></body></html>",
+            "body_latin1": true,
+            "content_type": "text/html; charset=windows-1251",
+            "method": "GET",
+            "needs_session": true,
+            "path": "browse.php"
+          }
+        ],
+        "session": {
+          "cookie": "sid=good2",
+          "logged_out": {
+            "headers": [
+              [
+                "Location",
+                "login.php?returnto=%2Findex.php"
+              ]
+            ],
+            "status": 302
+          }
+        },
+        "total": 5
+      }
+    },
+    {
+      "search": "после"
+    }
+  ],
   "prowlarr": "3.1.0.5799",
   "scenario": "enc-form-ok",
   "settings": [

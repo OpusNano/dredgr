@@ -1,5 +1,8 @@
 {
   "definition": "dredgrlogincookiesodd2",
+  "plan": [
+    "add"
+  ],
   "prowlarr": "3.1.0.5799",
   "scenario": "cookies-odd2",
   "settings": [

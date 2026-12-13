@@ -1,5 +1,8 @@
 {
   "definition": "dredgrloginform",
+  "plan": [
+    "add"
+  ],
   "prowlarr": "3.1.0.5799",
   "scenario": "form-names",
   "settings": [

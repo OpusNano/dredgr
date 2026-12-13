@@ -1,5 +1,37 @@
 {
   "definition": "dredgrloginxml",
+  "plan": [
+    "add",
+    {
+      "search": "x"
+    },
+    {
+      "site": {
+        "kind": "xml",
+        "routes": [
+          {
+            "body": "<html><body><p>Welcome back.</p></body></html>",
+            "content_type": "text/html; charset=utf-8",
+            "login": true,
+            "method": "GET",
+            "path": "api/login"
+          }
+        ],
+        "session": {
+          "cookie": "xmlsess=s2",
+          "logged_out": {
+            "body": "Unauthorized",
+            "content_type": "text/plain",
+            "status": 200
+          }
+        },
+        "total": 3
+      }
+    },
+    {
+      "search": "after"
+    }
+  ],
   "prowlarr": "3.1.0.5799",
   "scenario": "xml-relogin-200-text",
   "settings": [

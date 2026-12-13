@@ -11,6 +11,14 @@
     }
   ],
   "definition": "dredgrlogincaptcha",
+  "plan": [
+    "captcha",
+    {
+      "answer": "WRONG"
+    },
+    "add",
+    "add"
+  ],
   "prowlarr": "3.1.0.5799",
   "scenario": "cap-error",
   "settings": [

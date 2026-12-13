@@ -1,5 +1,14 @@
 {
   "definition": "dredgrloginencpost",
+  "plan": [
+    "add",
+    {
+      "search": ""
+    },
+    {
+      "search": "Łódź"
+    }
+  ],
   "prowlarr": "3.1.0.5799",
   "scenario": "enc-post-ok",
   "settings": [

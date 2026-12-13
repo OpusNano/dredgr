@@ -1,5 +1,12 @@
 {
   "definition": "dredgrdlhash",
+  "plan": [
+    "add",
+    {
+      "search": ""
+    },
+    "grab"
+  ],
   "prowlarr": "3.1.0.5799",
   "scenario": "dl-hash-lower",
   "settings": [],

@@ -11,6 +11,16 @@
     }
   ],
   "definition": "dredgrlogincaptcha",
+  "plan": [
+    "captcha",
+    {
+      "answer": "XK7P2"
+    },
+    "add",
+    {
+      "search": "x"
+    }
+  ],
   "prowlarr": "3.1.0.5799",
   "scenario": "cap-ok",
   "settings": [
@@ -336,7 +346,7 @@
     },
     {
       "answer": {
-        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 10:52:10 due to recent failures.\" />",
+        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/13/2026 18:28:01 due to recent failures.\" />",
         "items": 0,
         "status": 429
       },
