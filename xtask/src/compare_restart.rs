@@ -236,19 +236,11 @@ mod replay {
     use dredgr_server::store::{Saver, Store, indexers::sync_file, status};
     use serde_json::Value;
 
-    use crate::rig;
-
     /// Where the simulated Prowlarr first started, in unix seconds (as the ladder replay's).
     const START: i64 = 1_000_000;
 
     fn golden() -> Value {
-        let version = rig::pin("PROWLARR_VERSION");
-        let path = rig::root().join(format!("verify/golden/prowlarr-{version}/test/restart.json"));
-        serde_json::from_str(
-            &std::fs::read_to_string(&path)
-                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask compare restart`", path.display())),
-        )
-        .expect("json")
+        crate::compare::golden_json("test/restart.json", "restart")
     }
 
     fn cfg(id: u32, site: &str) -> IndexerConfig {

@@ -35,7 +35,7 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::compare::{api, encode, feed_items, kept_headers, mock, mock_log, mock_seq, scrub_key};
+use crate::compare::{api, encode, errors, feed_items, kept_headers, mock, mock_log, mock_seq, scrub_key};
 use crate::corpus::hex;
 use crate::http;
 use crate::rig;
@@ -555,17 +555,6 @@ fn scrub_app_keys(rec: &mut Value) {
     let text = rec.to_string();
     if let std::borrow::Cow::Owned(named) = named_app_keys(&text) {
         *rec = serde_json::from_str(&named).expect("a key named in JSON is JSON");
-    }
-}
-
-/// A validation or error answer of Prowlarr's API as the golden keeps it.
-fn errors(body: &str) -> Value {
-    match serde_json::from_str::<Value>(body) {
-        Ok(Value::Array(a)) => Value::Array(
-            a.iter().map(|e| json!({"propertyName": e["propertyName"], "errorMessage": e["errorMessage"]})).collect(),
-        ),
-        Ok(v) => v.get("message").cloned().unwrap_or(v),
-        Err(_) => json!(body),
     }
 }
 

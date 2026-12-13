@@ -218,16 +218,8 @@ mod replay {
     use http_body_util::BodyExt as _;
     use serde_json::Value;
 
-    use crate::rig;
-
     fn golden(name: &str) -> Value {
-        let version = rig::pin("PROWLARR_VERSION");
-        let path = rig::root().join(format!("verify/golden/prowlarr-{version}/test/{name}"));
-        serde_json::from_str(
-            &std::fs::read_to_string(&path)
-                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask compare test`", path.display())),
-        )
-        .expect("json")
+        crate::compare::golden_json(&format!("test/{name}"), "test")
     }
 
     fn state(indexers: Vec<IndexerConfig>) -> Arc<State> {

@@ -355,8 +355,6 @@ pub(crate) mod replay {
     use dredgr_server::indexer::{Failure, Indexer, UnixMs};
     use serde_json::Value;
 
-    use crate::rig;
-
     /// Held by every replay that sets the process-wide grace (`start_grace`), so tests running
     /// at once do not move each other's.
     pub(crate) static GRACE: std::sync::Mutex<()> = std::sync::Mutex::new(());
@@ -366,13 +364,7 @@ pub(crate) mod replay {
     const START: i64 = 1_000_000;
 
     fn golden(name: &str) -> Value {
-        let version = rig::pin("PROWLARR_VERSION");
-        let path = rig::root().join(format!("verify/golden/prowlarr-{version}/test/{name}"));
-        serde_json::from_str(
-            &std::fs::read_to_string(&path)
-                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask compare ladder`", path.display())),
-        )
-        .expect("json")
+        crate::compare::golden_json(&format!("test/{name}"), "ladder")
     }
 
     /// Every indexer of a recording through a fresh dredgr indexer: (label, Prowlarr's back-off,

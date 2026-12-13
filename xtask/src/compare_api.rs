@@ -413,8 +413,9 @@ pub(crate) mod replay {
         want
     }
 
-    /// The answer's status, content type's essence and body (JSON, else the text as a string).
-    async fn ask(state: &Arc<State>, method: &str, path: &str, auth: &str) -> (u16, Option<String>, Value) {
+    /// The answer's status, content type's essence and body (`{"zip": true}` for a zip, JSON, else
+    /// the text as a string).
+    pub(crate) async fn ask(state: &Arc<State>, method: &str, path: &str, auth: &str) -> (u16, Option<String>, Value) {
         let uri = match auth {
             "query" => format!("{path}{}apikey=k", if path.contains('?') { '&' } else { '?' }),
             _ => path.to_string(),
@@ -431,6 +432,9 @@ pub(crate) mod replay {
             .and_then(|v| v.to_str().ok())
             .map(|v| v.split(';').next().unwrap_or("").trim().to_string());
         let bytes = answer.into_body().collect().await.expect("body").to_bytes();
+        if bytes.starts_with(b"PK\x03\x04") {
+            return (status, ct, serde_json::json!({ "zip": true }));
+        }
         let text = String::from_utf8_lossy(&bytes).into_owned();
         (status, ct, serde_json::from_str(&text).unwrap_or(Value::String(text)))
     }

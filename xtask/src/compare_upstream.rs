@@ -35,7 +35,6 @@ use crate::rig;
 const UPSTREAM: &str = "upstream";
 pub const HOST: &str = "indexers.prowlarr.com";
 /// The mock proxy Prowlarr's global proxy points at.
-const PROXY: &str = "127.0.21.1";
 /// The zip entries' time, 2026-11-17 04:34:24 in MS-DOS form (local time): a file whose
 /// modification time is this came from the archive with its time kept.
 const DOS_DATE: u16 = ((2026 - 1980) << 9) | (11 << 5) | 17;
@@ -319,22 +318,6 @@ impl Run {
     }
 }
 
-/// The host settings with the global proxy at the mock's HTTP proxy, the sites (127.0.0.1)
-/// bypassing it.
-fn proxy_settings(key: &str) {
-    let mut host = api(key, "GET", "/api/v1/config/host", None).json();
-    host["proxyEnabled"] = json!(true);
-    host["proxyType"] = json!("http");
-    host["proxyHostname"] = json!(PROXY);
-    host["proxyPort"] = json!(rig::MOCK_PROXY_PORT);
-    host["proxyUsername"] = json!("");
-    host["proxyPassword"] = json!("");
-    host["proxyBypassFilter"] = json!("127.0.0.1");
-    host["proxyBypassLocalAddresses"] = json!(true);
-    let r = api(key, "PUT", "/api/v1/config/host", Some(&host.to_string()));
-    assert!(r.status == 200 || r.status == 202, "Prowlarr refused its host settings: {} {}", r.status, r.body);
-}
-
 /// Wait until Prowlarr's scheduled `IndexerDefinitionUpdate` asked for the package (at most
 /// `limit` real time); `true` when it did.
 fn scheduled(since: u64, limit: Duration) -> bool {
@@ -366,7 +349,7 @@ pub fn run() -> bool {
     let clock = rig::Clock::new(&data);
     // A first start sets the proxy (its own refresh at start fails: no name resolves here).
     let mut first = rig::start_prowlarr_clocked(&data, Some(&clock));
-    proxy_settings(&first.key);
+    crate::compare_legacy::proxy_settings(&first.key);
     first.proc.stop();
     let before = mock_seq();
     let real_start = Instant::now();
@@ -514,7 +497,7 @@ mod tests {
                 assert_eq!(headers, ["accept-encoding"], "{}: {u}", s["step"]);
                 assert_eq!(
                     (u["method"].as_str(), u["via"].as_str(), u["tls"].as_bool()),
-                    (Some("GET"), Some(super::PROXY), Some(true)),
+                    (Some("GET"), Some(crate::compare_legacy::PROXY), Some(true)),
                     "{}: {u}",
                     s["step"]
                 );
@@ -643,6 +626,8 @@ mod replay {
     use std::time::Duration;
 
     use dredgr_server::api::State;
+
+    use crate::compare::native;
     use serde_json::{Value, json};
 
     use super::tests::{folder, golden, step};
@@ -714,25 +699,6 @@ mod replay {
             ..Default::default()
         };
         Arc::new(State::test(Duration::from_secs(30), indexers, system))
-    }
-
-    async fn native(state: &Arc<State>, method: &str, path: &str, body: Option<Value>) -> (u16, Value) {
-        use http_body_util::BodyExt as _;
-        let mut req = hyper::Request::builder()
-            .method(method)
-            .uri(format!("/dredgr/v1{path}"))
-            .header("host", "localhost:9696")
-            .header("X-Api-Key", "k");
-        if body.is_some() {
-            req = req.header("Content-Type", "application/json");
-        }
-        let req = req
-            .body(http_body_util::Full::new(hyper::body::Bytes::from(body.map(|b| b.to_string()).unwrap_or_default())))
-            .expect("request");
-        let answer = dredgr_server::api::handle(Arc::clone(state), req).await;
-        let status = answer.status().as_u16();
-        let bytes = answer.into_body().collect().await.expect("body").to_bytes();
-        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
     }
 
     /// The ids the definition list offers.

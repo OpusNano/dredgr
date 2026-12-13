@@ -22,7 +22,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-use crate::compare::{api, encode, feed_items, kept_headers, matrix, mock, mock_log, mock_seq, scrub_key};
+use crate::compare::{api, encode, errors, feed_items, kept_headers, matrix, mock, mock_log, mock_seq, scrub_key};
 use crate::compare_newznab::{RSS, page, upstream_of};
 use crate::http;
 use crate::rig;
@@ -30,7 +30,6 @@ use crate::rig;
 /// The key the presets' sites are given: not a secret, the mock checks only that it is sent.
 pub const SITE_KEY: &str = "dredgrfakekey";
 /// The mock proxy Prowlarr's global proxy points at.
-const PROXY: &str = "127.0.21.1";
 /// Searches each preset answers (names in `compare::matrix`).
 pub const CASES: &[&str] = &["rss", "keyword", "tv-episode", "movie-ids", "cat-parent", "limit"];
 const HOST_SPACING: Duration = Duration::from_millis(2100);
@@ -78,33 +77,6 @@ fn site(item: &Value) -> Value {
             {"path": path, "query": "t=caps", "content_type": "application/xml", "body": page(caps)},
         ],
         "fallback": {"status": 200, "content_type": RSS, "body": page(feed)}})
-}
-
-/// The host settings with the global proxy at the mock's HTTP proxy (the presets' hosts reach
-/// the mock through it).
-fn proxy_settings(key: &str) {
-    let mut host = api(key, "GET", "/api/v1/config/host", None).json();
-    host["proxyEnabled"] = json!(true);
-    host["proxyType"] = json!("http");
-    host["proxyHostname"] = json!(PROXY);
-    host["proxyPort"] = json!(rig::MOCK_PROXY_PORT);
-    host["proxyUsername"] = json!("");
-    host["proxyPassword"] = json!("");
-    host["proxyBypassFilter"] = json!("127.0.0.1");
-    host["proxyBypassLocalAddresses"] = json!(true);
-    let r = api(key, "PUT", "/api/v1/config/host", Some(&host.to_string()));
-    assert!(r.status == 200 || r.status == 202, "Prowlarr refused its host settings: {} {}", r.status, r.body);
-}
-
-/// A validation answer as the golden keeps it.
-fn errors(body: &str) -> Value {
-    match serde_json::from_str::<Value>(body) {
-        Ok(Value::Array(a)) => Value::Array(
-            a.iter().map(|e| json!({"propertyName": e["propertyName"], "errorMessage": e["errorMessage"]})).collect(),
-        ),
-        Ok(v) => v.get("message").cloned().unwrap_or(v),
-        Err(_) => json!(body),
-    }
 }
 
 /// Base URLs whose Generic Newznab or Torznab add without an API key shows Prowlarr's key rule:
@@ -217,7 +189,7 @@ pub fn run() -> bool {
     let prowlarr = rig::start_prowlarr_for_cases(&data);
     eprintln!("Prowlarr {} is up", prowlarr.version);
     let key = prowlarr.key.clone();
-    proxy_settings(&key);
+    crate::compare_legacy::proxy_settings(&key);
     let schema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
     let generic: Vec<Value> = schema
         .iter()

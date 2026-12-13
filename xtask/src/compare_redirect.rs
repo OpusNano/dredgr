@@ -62,7 +62,7 @@ pub fn nz_page(base: &str) -> String {
 fn site_config(site: &str, kind: &str) -> Value {
     let base = site_url(site);
     match kind {
-        "torznab" => crate::compare_limits::site_config(&base, false),
+        "torznab" => crate::compare_options::site_config(&base, false),
         "newznab" => {
             let mut routes = vec![
                 json!({"path": "api", "query": format!("t=caps&apikey={SITE_KEY}"), "content_type": "application/xml", "body": page("nzcaps-main.xml")}),
@@ -349,16 +349,9 @@ mod tests {
     use serde_json::Value;
 
     use super::{GRAB_LIMIT, REDIRECT_BY_DEFAULT, SUPPORTS_REDIRECT, USENET_NEEDS_REDIRECT};
-    use crate::rig;
 
     fn golden() -> Value {
-        let version = rig::pin("PROWLARR_VERSION");
-        let path = rig::root().join(format!("verify/golden/prowlarr-{version}/redirect/redirect.json"));
-        serde_json::from_str(
-            &std::fs::read_to_string(&path)
-                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare redirect`", path.display())),
-        )
-        .expect("json")
+        crate::compare::golden_json("redirect/redirect.json", "redirect")
     }
 
     /// What a grab does by Prowlarr's rule.
@@ -525,13 +518,7 @@ mod replay {
     use crate::rig;
 
     fn golden() -> Value {
-        let version = rig::pin("PROWLARR_VERSION");
-        let path = rig::root().join(format!("verify/golden/prowlarr-{version}/redirect/redirect.json"));
-        serde_json::from_str(
-            &std::fs::read_to_string(&path)
-                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare redirect`", path.display())),
-        )
-        .expect("json")
+        crate::compare::golden_json("redirect/redirect.json", "redirect")
     }
 
     /// The sites: what each asked for (URI, with the session cookie), and the Cardigann sites'

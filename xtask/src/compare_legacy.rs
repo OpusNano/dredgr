@@ -29,7 +29,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use crate::compare::{api, mock, mock_log, mock_seq};
+use crate::compare::{api, errors, mock, mock_log, mock_seq};
 use crate::compare_native::{Step, TRACKERS, with_base};
 use crate::http;
 use crate::rig;
@@ -106,16 +106,6 @@ pub(crate) fn proxy_settings(key: &str) {
     h["proxyBypassLocalAddresses"] = json!(true);
     let r = api(key, "PUT", "/api/v1/config/host", Some(&h.to_string()));
     assert!(r.status == 200 || r.status == 202, "Prowlarr refused its host settings: {} {}", r.status, r.body);
-}
-
-fn errors(body: &str) -> Value {
-    match serde_json::from_str::<Value>(body) {
-        Ok(Value::Array(a)) => Value::Array(
-            a.iter().map(|e| json!({"propertyName": e["propertyName"], "errorMessage": e["errorMessage"]})).collect(),
-        ),
-        Ok(v) => v.get("message").cloned().unwrap_or(v),
-        Err(_) => json!(body),
-    }
 }
 
 /// A field's value in an indexer item.
@@ -472,17 +462,10 @@ mod tests {
     use serde_json::Value;
 
     use super::{DEF, DEF_LEGACY, DEF_LINKS, MOVE, MOVE_AFTER, MOVE_BEFORE, definition, host};
-    use crate::rig;
     use dredgr_engine::definition::current_link;
 
     fn golden() -> Value {
-        let version = rig::pin("PROWLARR_VERSION");
-        let path = rig::root().join(format!("verify/golden/prowlarr-{version}/legacy/legacy.json"));
-        serde_json::from_str(
-            &std::fs::read_to_string(&path)
-                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare legacy`", path.display())),
-        )
-        .expect("json")
+        crate::compare::golden_json("legacy/legacy.json", "legacy")
     }
 
     /// The hosts a step's requests reached, deduplicated.

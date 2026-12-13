@@ -32,7 +32,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use crate::compare::{api, install_defs, mock, scrub_key};
+use crate::compare::{add_tag, api, get_keyed as get, install_defs, mock, scrub_key};
 use crate::compare_options::item_links;
 use crate::compare_sync::set_field;
 use crate::rig;
@@ -470,12 +470,6 @@ impl Run {
     }
 }
 
-fn get(key: &str, path: &str) -> crate::http::Reply {
-    let sep = if path.contains('?') { '&' } else { '?' };
-    crate::http::get(&rig::prowlarr_url(&format!("{path}{sep}apikey={key}")), 120)
-        .unwrap_or_else(|e| panic!("{path}: {e}"))
-}
-
 /// A search and a grab of the first release from `from` on: answers, each step's window, and
 /// where the last one ended.
 fn search(key: &str, label: &str, scope: &Scope, id: u64, grab: bool, from: Mark) -> (Vec<Pending>, Mark) {
@@ -504,12 +498,6 @@ fn search(key: &str, label: &str, scope: &Scope, id: u64, grab: bool, from: Mark
         out.push(Pending { label: format!("{label}: grab"), value: v, window: Some((scope.clone(), from, at)) });
     }
     (out, at)
-}
-
-fn add_tag(key: &str, label: &str) -> u64 {
-    let r = api(key, "POST", "/api/v1/tag", Some(&json!({"label": label}).to_string()));
-    assert_eq!(r.status, 201, "tag {label}: {}", r.body);
-    r.json()["id"].as_u64().expect("tag id")
 }
 
 pub fn proxy_item(
@@ -574,7 +562,7 @@ pub fn run() -> bool {
         let r = mock(
             "PUT",
             &format!("/__mock/sites/{site}"),
-            Some(&crate::compare_limits::site_config(&base, false).to_string()),
+            Some(&crate::compare_options::site_config(&base, false).to_string()),
         );
         assert_eq!(r.status, 200, "mock rejected {site}: {}", r.body);
     }

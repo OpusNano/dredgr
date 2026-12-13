@@ -818,13 +818,7 @@ pub(crate) mod replay {
 
     /// A golden of the pinned Prowlarr's `sync/` folder.
     pub(crate) fn golden(file: &str, command: &str) -> Value {
-        let version = rig::pin("PROWLARR_VERSION");
-        let path = rig::root().join(format!("verify/golden/prowlarr-{version}/sync/{file}"));
-        serde_json::from_str(
-            &std::fs::read_to_string(&path)
-                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare {command}`", path.display())),
-        )
-        .expect("json")
+        crate::compare::golden_json(&format!("sync/{file}"), command)
     }
 
     /// The standard categories of a site's caps as dredgr reads them: a Cardigann bench site's

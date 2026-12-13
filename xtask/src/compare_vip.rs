@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use crate::compare::{api, mock};
+use crate::compare::{api, local_offset, mock};
 use crate::compare_newznab::{RSS, answer, fixed_mock, page};
 use crate::compare_sync::set_field;
 use crate::rig;
@@ -78,15 +78,6 @@ pub fn expand(value: &str, day0: i64) -> String {
         out = out.replace(&format!("{{D.M.Y{n:+}}}"), &format!("{d:02}.{m:02}.{y:04}"));
     }
     out
-}
-
-/// The machine's (and so Prowlarr's) offset from UTC at `t`, in seconds, through `date(1)`.
-fn local_offset(t: i64) -> i64 {
-    let out = std::process::Command::new("date").arg("-d").arg(format!("@{t}")).arg("+%z").output().expect("date");
-    let z = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    let sign = if z.starts_with('-') { -1 } else { 1 };
-    let digits: i64 = z.trim_start_matches(['+', '-']).parse().unwrap_or(0);
-    sign * ((digits / 100) * 3600 + (digits % 100) * 60)
 }
 
 /// Undoes [`expand`] in Prowlarr's answers: each date of the days around `day0` back to its

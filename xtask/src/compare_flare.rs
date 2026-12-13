@@ -19,7 +19,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use crate::compare::{api, mock, scrub_key};
+use crate::compare::{add_tag, api, get_keyed as get, mock, scrub_key};
 use crate::compare_options::item_links;
 use crate::compare_sync::set_field;
 use crate::rig;
@@ -197,7 +197,7 @@ impl Case {
     /// The mock site, behind its check with this clearance cookie (`None`: the check lifted).
     fn site_config(&self, clearance: Option<&str>) -> Value {
         let mut site = match self.shape {
-            Shape::Torznab => crate::compare_limits::site_config(&self.base(), false),
+            Shape::Torznab => crate::compare_options::site_config(&self.base(), false),
             Shape::Json | Shape::JsonPost => json!({"kind": "json", "total": 3, "record": true}),
             Shape::Login => {
                 let mut s = crate::login::cookie_site(crate::compare_proxy::LOGIN_COOKIE, crate::login::takelogin_ok());
@@ -365,18 +365,6 @@ fn resolve(key: &str, steps: Vec<Pending>) -> Vec<Value> {
         .collect();
     out.push(json!({"label": "unclaimed solver calls", "solver": rest_calls}));
     out
-}
-
-fn get(key: &str, path: &str) -> crate::http::Reply {
-    let sep = if path.contains('?') { '&' } else { '?' };
-    crate::http::get(&rig::prowlarr_url(&format!("{path}{sep}apikey={key}")), 120)
-        .unwrap_or_else(|e| panic!("{path}: {e}"))
-}
-
-fn add_tag(key: &str, label: &str) -> u64 {
-    let r = api(key, "POST", "/api/v1/tag", Some(&json!({"label": label}).to_string()));
-    assert_eq!(r.status, 201, "tag {label}: {}", r.body);
-    r.json()["id"].as_u64().expect("tag id")
 }
 
 fn indexer_item(ischema: &[Value], c: &Case, tags: &std::collections::BTreeMap<&str, u64>) -> Value {
@@ -1303,6 +1291,8 @@ mod replay {
     use std::time::Duration;
 
     use dredgr_server::api::State;
+
+    use crate::compare::native;
     use dredgr_server::config::IndexerConfig;
     use dredgr_server::indexer::Indexer;
     use serde_json::{Value, json};
@@ -1785,26 +1775,6 @@ mod replay {
         };
         let state = Arc::new(State::test(Duration::from_secs(30), Default::default(), system));
         (state, store)
-    }
-
-    /// The native API asked in process: status and JSON answer.
-    async fn native(state: &Arc<State>, method: &str, path: &str, body: Option<Value>) -> (u16, Value) {
-        use http_body_util::BodyExt as _;
-        let mut req = hyper::Request::builder()
-            .method(method)
-            .uri(format!("/dredgr/v1{path}"))
-            .header("host", "localhost:9696")
-            .header("X-Api-Key", "k");
-        if body.is_some() {
-            req = req.header("Content-Type", "application/json");
-        }
-        let req = req
-            .body(http_body_util::Full::new(hyper::body::Bytes::from(body.map(|b| b.to_string()).unwrap_or_default())))
-            .expect("request");
-        let answer = dredgr_server::api::handle(Arc::clone(state), req).await;
-        let status = answer.status().as_u16();
-        let bytes = answer.into_body().collect().await.expect("body").to_bytes();
-        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
     }
 
     /// A Cardigann case through the API: its solver (when its indexer has one) added as a

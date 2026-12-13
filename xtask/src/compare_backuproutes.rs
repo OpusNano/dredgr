@@ -177,37 +177,12 @@ pub fn run() -> bool {
 mod replay {
     use std::sync::Arc;
 
-    use dredgr_server::api::{self, State, System};
-    use http_body_util::{BodyExt as _, Full};
-    use hyper::body::Bytes;
+    use dredgr_server::api::{State, System};
     use serde_json::{Value, json};
 
     use crate::rig;
 
-    /// Status, content type's essence, the body (`{"zip": true}` for a zip, JSON, else text).
-    async fn ask(state: &Arc<State>, method: &str, path: &str, auth: &str) -> (u16, Option<String>, Value) {
-        let uri = match auth {
-            "query" => format!("{path}{}apikey=k", if path.contains('?') { '&' } else { '?' }),
-            _ => path.to_string(),
-        };
-        let mut req = hyper::Request::builder().method(method).uri(uri).header("host", "localhost:9696");
-        if auth == "header" {
-            req = req.header("X-Api-Key", "k");
-        }
-        let answer = api::handle(Arc::clone(state), req.body(Full::new(Bytes::new())).expect("request")).await;
-        let status = answer.status().as_u16();
-        let ct = answer
-            .headers()
-            .get("content-type")
-            .and_then(|v| v.to_str().ok())
-            .map(|v| v.split(';').next().unwrap_or("").trim().to_string());
-        let bytes = answer.into_body().collect().await.expect("body").to_bytes();
-        if bytes.starts_with(b"PK\x03\x04") {
-            return (status, ct, json!({ "zip": true }));
-        }
-        let text = String::from_utf8_lossy(&bytes).into_owned();
-        (status, ct, serde_json::from_str(&text).unwrap_or(Value::String(text)))
-    }
+    use crate::compare_api::replay::ask;
 
     /// A list's entries made comparable: each field's JSON type, the path as the type and name
     /// make it, and the order by time.

@@ -183,7 +183,7 @@ pub(crate) fn generic_sites() {
     // A site with torrent files to grab (`compare limits`' site; its releases are TV).
     crate::baseline::set_site(
         generic[grab].name,
-        crate::compare_limits::site_config(&recorded::site_url(grab, generic[grab].name), false),
+        crate::compare_options::site_config(&recorded::site_url(grab, generic[grab].name), false),
     );
 }
 

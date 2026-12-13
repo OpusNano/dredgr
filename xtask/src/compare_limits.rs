@@ -20,9 +20,8 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use crate::compare::{api, feed_items, kept_headers, mock, scrub_key};
-use crate::compare_newznab::{RSS, answer, page};
-use crate::compare_options::{CAPS, FILES, TORRENT, item_links, site_page};
+use crate::compare::{api, feed_items, kept_headers, local_offset, mock, scrub_key, upstream};
+use crate::compare_options::{CAPS, TORRENT, item_links, site_config};
 use crate::compare_sync::set_field;
 use crate::http;
 use crate::rig;
@@ -56,15 +55,6 @@ pub fn unix_of(iso: &str) -> Option<i64> {
     Some(days * 86_400 + hh * 3600 + mm * 60 + ss)
 }
 
-/// The machine's (and so Prowlarr's) offset from UTC at `t`, in seconds, through `date(1)`.
-fn local_offset(t: i64) -> i64 {
-    let out = std::process::Command::new("date").arg("-d").arg(format!("@{t}")).arg("+%z").output().expect("date");
-    let z = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    let sign = if z.starts_with('-') { -1 } else { 1 };
-    let digits: i64 = z.trim_start_matches(['+', '-']).parse().unwrap_or(0);
-    sign * ((digits / 100) * 3600 + (digits % 100) * 60)
-}
-
 /// The first local half past twelve at least 20 minutes after `now` (unix seconds).
 fn next_half_past_noon(now: i64) -> i64 {
     let offset = local_offset(now);
@@ -77,30 +67,8 @@ fn next_half_past_noon(now: i64) -> i64 {
     t - offset
 }
 
-/// The site's requests in the mock's log: (method, URI, status).
-fn upstream() -> Vec<Value> {
-    let log = mock("GET", "/__mock/log", None).json().as_array().cloned().unwrap_or_default();
-    log.into_iter()
-        .filter(|e| e["site"] == SITE)
-        .map(|e| json!({"method": e["method"], "uri": e["uri"], "status": e["status"]}))
-        .collect()
-}
-
 fn short(s: &str) -> String {
     s.chars().take(1500).collect()
-}
-
-/// The mock site: caps, the torrent files, and the page (or a 500) for every other request.
-pub(crate) fn site_config(base: &str, failing: bool) -> Value {
-    let mut routes =
-        vec![json!({"path": "api", "query": "t=caps", "content_type": "application/xml", "body": page(CAPS)})];
-    for n in FILES {
-        routes.push(
-            json!({"path": format!("dl/{n}.torrent"), "content_type": "application/x-bittorrent", "body": TORRENT}),
-        );
-    }
-    let fallback = if failing { answer(500, "text/plain", "broken") } else { answer(200, RSS, &site_page(base)) };
-    json!({"kind": "xml", "total": 0, "record": true, "routes": routes, "fallback": fallback})
 }
 
 struct Run {
@@ -139,7 +107,7 @@ impl Run {
         let r = self.get(path);
         let done = self.at();
         std::thread::sleep(SETTLE);
-        let up = upstream();
+        let up = upstream(SITE);
         let items = feed_items(&r.body);
         let mut answer = json!({"status": r.status, "headers": kept_headers(&r), "items": items.len(), "upstream": up});
         if items.is_empty() {
@@ -168,7 +136,7 @@ impl Run {
         } else {
             short(&scrub_key(&r.body, &self.key))
         };
-        let grab = json!({"status": r.status, "headers": kept_headers(&r), "location": location, "body": body, "upstream": upstream()});
+        let grab = json!({"status": r.status, "headers": kept_headers(&r), "location": location, "body": body, "upstream": upstream(SITE)});
         println!("--- {label} (+{at} s): {} {}", r.status, location.as_deref().unwrap_or(""));
         let path = link.split_once("9696").map_or(link, |(_, p)| p).replace(&self.key, "{APIKEY}");
         self.push(json!({"step": label, "at": at, "done": done, "link": path, "grab": grab}));
@@ -181,7 +149,8 @@ impl Run {
         let text = body.map(Value::to_string);
         let r = api(&self.key, method, path, text.as_deref());
         std::thread::sleep(SETTLE);
-        let answer = json!({"status": r.status, "body": short(&scrub_key(&r.body, &self.key)), "upstream": upstream()});
+        let answer =
+            json!({"status": r.status, "body": short(&scrub_key(&r.body, &self.key)), "upstream": upstream(SITE)});
         println!("--- {label} (+{at} s): {} {:.200}", r.status, r.body);
         self.push(json!({"step": label, "at": at, "path": path, "answer": answer}));
     }
@@ -201,7 +170,7 @@ impl Run {
             "limitsUnit": field(&self.item, "baseSettings.limitsUnit"),
         });
         println!("--- {label}: {limits}");
-        let up = upstream();
+        let up = upstream(SITE);
         self.push(json!({"step": label, "limits": limits, "upstream": up}));
     }
 
@@ -325,7 +294,7 @@ pub fn run() -> bool {
     run.id = run.item["id"].as_u64().expect("id");
     let id = run.id;
     std::thread::sleep(SETTLE);
-    let up = upstream();
+    let up = upstream(SITE);
     run.push(json!({"step": "add", "upstream": up}));
 
     let q = |s: &str| format!("/{id}/api?t=search&q={s}");
@@ -467,7 +436,6 @@ mod tests {
     use serde_json::Value;
 
     use super::{DAY, GRAB_LIMIT, HOUR, QUERY_LIMIT, unix_of};
-    use crate::rig;
 
     #[test]
     fn iso_times_read_as_unix_seconds() {
@@ -478,13 +446,7 @@ mod tests {
     }
 
     fn golden() -> Value {
-        let version = rig::pin("PROWLARR_VERSION");
-        let path = rig::root().join(format!("verify/golden/prowlarr-{version}/limits/limits.json"));
-        serde_json::from_str(
-            &std::fs::read_to_string(&path)
-                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare limits`", path.display())),
-        )
-        .expect("json")
+        crate::compare::golden_json("limits/limits.json", "limits")
     }
 
     /// Requests counted against one limit: when each was let through.
@@ -645,16 +607,9 @@ mod replay {
     use crate::compare::feed_items;
     use crate::compare_options::item_links;
     use crate::compare_options::replay::{Got, Site, ask, asked, limits, serve, theirs};
-    use crate::rig;
 
     fn golden() -> Value {
-        let version = rig::pin("PROWLARR_VERSION");
-        let path = rig::root().join(format!("verify/golden/prowlarr-{version}/limits/limits.json"));
-        serde_json::from_str(
-            &std::fs::read_to_string(&path)
-                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare limits`", path.display())),
-        )
-        .expect("json")
+        crate::compare::golden_json("limits/limits.json", "limits")
     }
 
     /// What dredgr does on purpose otherwise than Prowlarr here: none.

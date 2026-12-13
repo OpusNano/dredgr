@@ -1249,6 +1249,86 @@ pub(crate) fn api(key: &str, method: &str, path: &str, body: Option<&str>) -> Re
     .unwrap_or_else(|e| panic!("Prowlarr {method} {path}: {e}"))
 }
 
+/// A golden recording of `verify/golden/prowlarr-<pin>/`, read by its path under that folder;
+/// `command` names the `cargo xt compare` run that writes it.
+#[cfg(test)]
+pub(crate) fn golden_json(file: &str, command: &str) -> Value {
+    let version = rig::pin("PROWLARR_VERSION");
+    let path = rig::root().join(format!("verify/golden/prowlarr-{version}/{file}"));
+    serde_json::from_str(
+        &std::fs::read_to_string(&path)
+            .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare {command}`", path.display())),
+    )
+    .expect("json")
+}
+
+/// A validation or error answer of Prowlarr's API as the golden keeps it.
+pub(crate) fn errors(body: &str) -> Value {
+    match serde_json::from_str::<Value>(body) {
+        Ok(Value::Array(a)) => Value::Array(
+            a.iter().map(|e| json!({"propertyName": e["propertyName"], "errorMessage": e["errorMessage"]})).collect(),
+        ),
+        Ok(v) => v.get("message").cloned().unwrap_or(v),
+        Err(_) => json!(body),
+    }
+}
+
+/// A GET to Prowlarr with the API key in the query.
+pub(crate) fn get_keyed(key: &str, path: &str) -> Reply {
+    let sep = if path.contains('?') { '&' } else { '?' };
+    http::get(&rig::prowlarr_url(&format!("{path}{sep}apikey={key}")), 120).unwrap_or_else(|e| panic!("{path}: {e}"))
+}
+
+pub(crate) fn add_tag(key: &str, label: &str) -> u64 {
+    let r = api(key, "POST", "/api/v1/tag", Some(&json!({"label": label}).to_string()));
+    assert_eq!(r.status, 201, "tag {label}: {}", r.body);
+    r.json()["id"].as_u64().expect("tag id")
+}
+
+/// The machine's (and so Prowlarr's) offset from UTC at `t`, in seconds, through `date(1)`.
+pub(crate) fn local_offset(t: i64) -> i64 {
+    let out = std::process::Command::new("date").arg("-d").arg(format!("@{t}")).arg("+%z").output().expect("date");
+    let z = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let sign = if z.starts_with('-') { -1 } else { 1 };
+    let digits: i64 = z.trim_start_matches(['+', '-']).parse().unwrap_or(0);
+    sign * ((digits / 100) * 3600 + (digits % 100) * 60)
+}
+
+/// The site's requests in the mock's log: (method, URI, status).
+pub(crate) fn upstream(site: &str) -> Vec<Value> {
+    let log = mock("GET", "/__mock/log", None).json().as_array().cloned().unwrap_or_default();
+    log.into_iter()
+        .filter(|e| e["site"] == site)
+        .map(|e| json!({"method": e["method"], "uri": e["uri"], "status": e["status"]}))
+        .collect()
+}
+
+/// The native API asked in process: status and JSON answer.
+#[cfg(test)]
+pub(crate) async fn native(
+    state: &std::sync::Arc<dredgr_server::api::State>,
+    method: &str,
+    path: &str,
+    body: Option<Value>,
+) -> (u16, Value) {
+    use http_body_util::BodyExt as _;
+    let mut req = hyper::Request::builder()
+        .method(method)
+        .uri(format!("/dredgr/v1{path}"))
+        .header("host", "localhost:9696")
+        .header("X-Api-Key", "k");
+    if body.is_some() {
+        req = req.header("Content-Type", "application/json");
+    }
+    let req = req
+        .body(http_body_util::Full::new(hyper::body::Bytes::from(body.map(|b| b.to_string()).unwrap_or_default())))
+        .expect("request");
+    let answer = dredgr_server::api::handle(std::sync::Arc::clone(state), req).await;
+    let status = answer.status().as_u16();
+    let bytes = answer.into_body().collect().await.expect("body").to_bytes();
+    (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+}
+
 /// The local zone of this machine, which is Prowlarr's zone too, read through `date(1)` and
 /// cached per hour. Good enough for a developer tool; the engine itself never reads it.
 pub(crate) struct SystemZone {

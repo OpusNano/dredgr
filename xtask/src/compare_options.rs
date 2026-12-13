@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use crate::compare::{api, feed_items, kept_headers, mock, scrub_key};
+use crate::compare::{api, feed_items, kept_headers, mock, scrub_key, upstream};
 use crate::compare_newznab::{RSS, answer, page};
 use crate::compare_sync::set_field;
 use crate::http;
@@ -51,15 +51,6 @@ pub fn item_links(body: &str) -> Vec<Option<String>> {
         .collect()
 }
 
-/// The site's requests in the mock's log: (method, URI, status).
-fn upstream() -> Vec<Value> {
-    let log = mock("GET", "/__mock/log", None).json().as_array().cloned().unwrap_or_default();
-    log.into_iter()
-        .filter(|e| e["site"] == SITE)
-        .map(|e| json!({"method": e["method"], "uri": e["uri"], "status": e["status"]}))
-        .collect()
-}
-
 fn short(s: &str) -> String {
     s.chars().take(1500).collect()
 }
@@ -85,7 +76,7 @@ impl Run {
         mock("DELETE", "/__mock/log", None);
         let r = self.get(path);
         std::thread::sleep(SETTLE);
-        let up = upstream();
+        let up = upstream(SITE);
         let items = feed_items(&r.body);
         let links = item_links(&r.body);
         let mut answer = json!({"status": r.status, "headers": kept_headers(&r), "items": items.len(), "upstream": up});
@@ -118,7 +109,7 @@ impl Run {
         } else {
             short(&scrub_key(&r.body, &self.key))
         };
-        let out = json!({"status": r.status, "location": location, "content_type": r.header("content-type"), "body": body, "upstream": upstream()});
+        let out = json!({"status": r.status, "location": location, "content_type": r.header("content-type"), "body": body, "upstream": upstream(SITE)});
         println!("    grab: {} {}", r.status, location.as_deref().unwrap_or(""));
         out
     }
@@ -133,7 +124,7 @@ impl Run {
         self.item = r.json();
         std::thread::sleep(SETTLE);
         println!("--- {label}");
-        self.steps.push(json!({"step": label, "upstream": upstream()}));
+        self.steps.push(json!({"step": label, "upstream": upstream(SITE)}));
     }
 
     /// Prowlarr's health after a `CheckHealth` command, and the indexer's status.
@@ -169,7 +160,7 @@ impl Run {
 }
 
 /// The mock site: caps, the torrent files, and the page (or a 500) for every other request.
-fn site_config(base: &str, failing: bool) -> Value {
+pub(crate) fn site_config(base: &str, failing: bool) -> Value {
     let mut routes =
         vec![json!({"path": "api", "query": "t=caps", "content_type": "application/xml", "body": page(CAPS)})];
     for n in FILES {
@@ -268,16 +259,9 @@ pub(crate) mod replay {
     use super::{CAPS, TORRENT, item_links, site_page};
     use crate::compare::feed_items;
     use crate::compare_newznab::page;
-    use crate::rig;
 
     fn golden() -> Value {
-        let version = rig::pin("PROWLARR_VERSION");
-        let path = rig::root().join(format!("verify/golden/prowlarr-{version}/options/feed.json"));
-        serde_json::from_str(
-            &std::fs::read_to_string(&path)
-                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare options`", path.display())),
-        )
-        .expect("json")
+        crate::compare::golden_json("options/feed.json", "options")
     }
 
     pub(crate) fn limits() -> dredgr_server::transport::Limits {
