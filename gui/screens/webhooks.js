@@ -1,7 +1,8 @@
 import {api} from "../api.js";
 import {h} from "../dom.js";
 import {has} from "../openapi.js";
-import {masterDetail, fact, quiet, tagChips} from "./listing.js";
+import {masterDetail, tagChips} from "./listing.js";
+import {fact, quiet} from "./detail.js";
 import {tabs} from "./settings.js";
 
 const events = w => [w.onHealthIssue && (w.includeHealthWarnings ? "Issues and warnings" : "Issues"),

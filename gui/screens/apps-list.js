@@ -2,33 +2,20 @@
 // app's tests.
 
 import {api, watch} from "../api.js";
-import {h, icon, fill, when, clock, count, span, plural, pending, path} from "../dom.js";
+import {h, icon, fill, when, clock, count, plural, path} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast, mount} from "../toast.js";
 import {categoryName} from "../categories.js";
 import {KIND, LEVEL, LEVEL_MEANS, SEARCHES, styled} from "./apps.js";
 import {APP_STATUS, appStatus} from "../health.js";
+import {masterDetail, describe} from "./listing.js";
+import {fact, quiet as none, abs, testLine, statusBox} from "./detail.js";
 
-const BUSY = {test: "Testing…", sync: "Syncing…", delete: "Deleting…"};
-const columns = () => [["Name", "c-name"], ["Address", "c-addr"], ["Status", "c-status"], ["Sync", "c-level"], ["Last sync / failed", "c-failure"],
-  has("GET /sync/targets") ? ["Indexers", "c-held num"] : null].filter(Boolean);
 const collate = new Intl.Collator("en", {sensitivity: "base", numeric: true}).compare;
 
-const busy = new Map();
-const tests = new Map();
 const syncs = new Map();
 let names = null;
 let all = false;
-let data = null;
-let ui = null;
-let want = null;
-
-function prepare([apps, tags, profiles, targets]) {
-  const labels = new Map(tags.map(t => [t.id, t.label]));
-  const sorted = apps.toSorted((a, b) => collate(a.name, b.name) || a.id - b.id);
-  return {apps: sorted, byId: new Map(sorted.map(a => [a.id, a])), labels, profiles: profiles?.toSorted((a, b) => a.id - b.id),
-    held: heldBy(targets), at: Date.now()};
-}
 
 /** By app id, how many indexers `GET /sync/targets` (by indexer id, the app ids) gives it; null without it. */
 function heldBy(targets) {
@@ -38,155 +25,122 @@ function heldBy(targets) {
   return n;
 }
 
-function put(a) {
-  if (!data?.byId.has(a.id)) return;
-  data.apps[data.apps.findIndex(x => x.id === a.id)] = a;
-  data.byId.set(a.id, a);
-}
+const tagsOf = a => a.tags.map(t => screen.data.labels.get(t) ?? `#${t}`);
+const failed = k => k === "backoff" || k === "failing";
+const kindOf = a => KIND[a.kind] || "the app";
+const add = words => has("POST /apps") ? h("a", {class: words ? "btn primary" : "btn primary add-btn", href: "#/apps/add", "aria-label": words ? null : "Add app"},
+  words ? null : icon("plus"), h("span", {class: words ? null : "add-words"}, "Add app")) : null;
+const testAll = h("button", {type: "button", class: "btn", id: "apps-test-all"});
+testAll.addEventListener("click", () => { if (!all) runAll(); });
 
-function drop(id) {
-  if (!data?.byId.has(id)) return;
-  data.apps = data.apps.filter(a => a.id !== id);
-  data.byId.delete(id);
-}
+const screen = masterDetail({
+  noun: "app", nouns: "apps", api: "apps", base: "#/apps", prefix: "app", look: "apps", styled, lists: ["apps", "tags", "syncProfiles"],
+  load: signal => Promise.all([api("apps", {signal}), has("GET /tags") ? api("tags", {signal}) : [],
+    has("GET /syncprofiles") ? api("syncprofiles", {signal}) : null, has("GET /sync/targets") ? api("sync/targets", {signal}) : null]),
+  prepare: (tags, profiles, targets) => ({labels: new Map(tags.map(t => [t.id, t.label])), profiles: profiles?.toSorted((a, b) => a.id - b.id),
+    held: heldBy(targets)}),
+  order: (a, b) => collate(a.name, b.name) || a.id - b.id,
+  route: params => params[0] === "profiles" ? {id: null, profile: params[1] === "new" ? "new" : Number(params[1])} : null,
+  hold: () => all,
+  started: (signal, from) => {
+    if (has("GET /sync/targets")) watch(signal, ["indexers"], async () => {
+      try {
+        const targets = await api("sync/targets", {signal});
+        if (signal.aborted || !screen.ui) return;
+        screen.data.held = heldBy(targets);
+        screen.redraw();
+      } catch (e) {
+        if (e.name !== "AbortError") throw e;
+      }
+    }, {least: 1000, from});
+  },
+  table: "apps-table", skeleton: 3,
+  get columns() {
+    return [["Name", "c-name"], ["Address", "c-addr"], ["Status", "c-status"], ["Sync", "c-level"], ["Last sync / failed", "c-failure"],
+      has("GET /sync/targets") ? ["Indexers", "c-held num"] : null].filter(Boolean);
+  },
+  lead: () => "dredgr writes its indexers into these apps and keeps them in step.",
+  adds: () => [has("POST /apptests") ? testAll : null, add()],
+  empty: () => [h("h2", null, "No apps yet"),
+    h("p", {class: "muted"}, "Add Sonarr, Radarr, Lidarr or Whisparr, and dredgr keeps their indexers in step with its own."), add(true)],
+  below: () => screen.data.profiles ? profileBox() : null,
+  drawn: drawProfiles,
+  statuses: APP_STATUS, statusOf: a => appStatus(a),
+  statusTitle: (k, a) => failed(k) ? a.status.lastFailureReason || "No reason given." : a.status.lastCheck ? `Checked ${abs(a.status.lastCheck)}` : null,
+  nameAfter: (k, a) => {
+    const reason = a.status.lastFailureReason || "No reason given.";
+    const kind = KIND[a.kind] || a.kind;
+    return [a.name.trim().toLowerCase() === kind.toLowerCase() ? null : h("span", {class: "muted"}, ` · ${kind}`),
+      failed(k) ? h("span", {class: "row-why muted", dir: "auto", title: reason}, reason) : null];
+  },
+  cells: (a, status, k) => [
+    h("td", {class: "c-addr mono", title: a.baseUrl}, a.baseUrl),
+    status(),
+    h("td", {class: "c-level", title: LEVEL_MEANS[a.syncLevel] || null}, a.syncLevel === "disabled" ? none(LEVEL.disabled) : LEVEL[a.syncLevel] || a.syncLevel),
+    lastCell(a, k),
+    heldCell(a)],
+  buttons: id => {
+    if (!has("POST /apps/{id}/sync")) return {};
+    const sync = h("button", {type: "button", class: "btn", id: "app-sync"});
+    sync.addEventListener("click", () => { if (!screen.busy.has(id) && screen.data.byId.get(id)?.syncLevel !== "disabled") runSync(id); });
+    return {sync};
+  },
+  sections: () => has("POST /apps/{id}/sync") ? {report: h("section", {class: "sync-box", "aria-label": "Sync", "aria-live": "polite"})} : {},
+  statusBox: detailStatus,
+  refresh: (a, p) => {
+    const doing = screen.busy.get(a.id);
+    if (p.sync) {
+      fill(p.sync, doing === "sync" ? h("span", {class: "spinner", "aria-hidden": "true"}) : null, h("span", null, doing === "sync" ? "Syncing…" : "Sync now"));
+      p.sync.setAttribute("aria-disabled", String(!!doing || a.syncLevel === "disabled"));
+      p.sync.title = a.syncLevel === "disabled" ? "Sync is off for this app: dredgr writes nothing into it."
+        : `Writes dredgr's indexers into ${KIND[a.kind] || "the app"} now; dredgr also syncs every 6 h.`;
+    }
+    if (!p.report) return;
+    const line = syncLine(a);
+    p.report.hidden = !line;
+    fill(p.report, line);
+  },
+  facts,
+  forget: id => syncs.delete(id),
+  worked: (name, t) => `${name} works${t.version ? `: ${t.version}` : ""}.`,
+  deleteLabel: () => "Delete app", askInside: true,
+  deleteWhat: a => `dredgr stops syncing it. The indexers dredgr wrote into ${kindOf(a)} stay there: delete them in ${kindOf(a)} if they should go.`,
+  commandsOn: (a, on) => screen.ui.panel.sync ? [on("Sync", {after: " now", keywords: "app write indexers", run: () => runSync(a.id)})] : [],
+  addCommands: () => [
+    has("POST /apptests") && screen.data.items.length && !all ? {label: "Test all apps", keywords: "every check", run: () => runAll()} : null,
+    has("POST /apps") ? {label: "Add app…", keywords: "new create sonarr radarr lidarr whisparr", run: () => { location.hash = "#/apps/add"; }} : null,
+    screen.data.profiles && has("POST /syncprofiles")
+      ? {label: "Add sync profile…", keywords: "new rss search seeders", run: () => { location.hash = "#/apps/profiles/new"; }} : null,
+  ].filter(Boolean),
+  find: a => {
+    const s = APP_STATUS[appStatus(a)];
+    return {label: "", target: a.name, keywords: `app ${KIND[a.kind] || a.kind}`, icon: s.icon, tone: s.cls,
+      hint: a.syncLevel === "disabled" ? `${s.label} · Sync: ${LEVEL.disabled}` : s.label, hintTone: s.cls === "ok" || s.cls === "off" ? "" : s.cls,
+      run: () => { location.hash = screen.href(a.id); }};
+  },
+});
 
-const load = signal => Promise.all([api("apps", {signal}), has("GET /tags") ? api("tags", {signal}) : [],
-  has("GET /syncprofiles") ? api("syncprofiles", {signal}) : null, has("GET /sync/targets") ? api("sync/targets", {signal}) : null]);
-const tagsOf = a => a.tags.map(t => data.labels.get(t) ?? `#${t}`);
-const href = id => `#/apps${id === null ? "" : `/${id}`}`;
-
-function parse(params) {
-  if (params[0] === "profiles") return {id: null, profile: params[1] === "new" ? "new" : Number(params[1])};
-  if (params[0] === undefined) return {id: null};
-  const id = Number(params[0]);
-  return {id: Number.isInteger(id) && id >= 0 ? id : NaN};
-}
-
-export async function render({el, params, signal}) {
-  ui = null;
+export const {update, commands, findable} = screen;
+export function render(ctx) {
   mount();
-  want = parse(params);
-  const asked = Date.now();
-  const [got] = await pending(el, Promise.all([load(signal), styled()]), skeleton);
-  data = prepare(got);
-  build(el, signal);
-  poll(signal, asked);
-  draw();
+  return screen.render(ctx);
 }
 
-export function update({params}) {
-  if (!ui || !data) return false;
-  const before = want.id;
-  want = parse(params);
-  draw(before !== want.id ? before : undefined);
-  return true;
-}
-
-function poll(signal, from) {
-  watch(signal, ["apps", "tags", "syncProfiles"], async () => {
-    while (all && !signal.aborted) await new Promise(r => setTimeout(r, 500));
-    try {
-      const [apps, ...rest] = await load(signal);
-      if (signal.aborted || !ui) return;
-      data = prepare([apps.map(a => busy.has(a.id) && data.byId.get(a.id) || a), ...rest]);
-      draw();
-    } catch (e) {
-      if (e.name !== "AbortError") throw e;
-    }
-  }, {from});
-  if (has("GET /sync/targets")) watch(signal, ["indexers"], async () => {
-    try {
-      const targets = await api("sync/targets", {signal});
-      if (signal.aborted || !ui) return;
-      data.held = heldBy(targets);
-      draw();
-    } catch (e) {
-      if (e.name !== "AbortError") throw e;
-    }
-  }, {least: 1000, from});
-}
-
-function table(body) {
-  return h("table", {class: "table apps-table"},
-    h("colgroup", null, columns().map(c => h("col", {class: c[1]}))),
-    h("thead", null, h("tr", null, columns().map(([label, cls]) => h("th", {scope: "col", class: cls}, label)))),
-    h("tbody", null, body));
-}
-
-function skeleton() {
-  return h("div", {class: "ix apps", "aria-busy": "true"}, h("div", {class: "ix-list apps-list"},
-    h("div", {class: "toolbar"}, h("p", {class: "muted apps-lead"}, h("span", {class: "skeleton-bar"}))),
-    table(Array.from({length: 3}, () => h("tr", null, columns().map(c => h("td", {class: c[1]}, h("span", {class: "skeleton-bar"}))))))));
-}
-
-function build(el, signal) {
-  const testAll = has("POST /apptests") ? h("button", {type: "button", class: "btn", id: "apps-test-all"}) : null;
-  const add = words => has("POST /apps") ? h("a", {class: words ? "btn primary" : "btn primary add-btn", href: "#/apps/add", "aria-label": words ? null : "Add app"},
-    words ? null : icon("plus"), h("span", {class: words ? null : "add-words"}, "Add app")) : null;
-  testAll?.addEventListener("click", () => { if (!all) runAll(); });
-  const tbody = h("tbody");
-  const tbl = table([]);
-  tbl.querySelector("tbody").replaceWith(tbody);
-  const none = h("div", {class: "ix-none", hidden: true});
-  const detail = h("aside", {class: "ix-detail", id: "app-detail", "aria-labelledby": "app-detail-title", hidden: true});
-  const root = h("div", {class: "ix apps"},
-    h("div", {class: "ix-list apps-list"},
-      h("div", {class: "toolbar"},
-        h("p", {class: "muted apps-lead"}, "dredgr writes its indexers into these apps and keeps them in step."),
-        testAll, add()),
-      tbl, none, data.profiles ? profileBox() : null),
-    detail);
-  el.replaceChildren(root);
-  ui = {root, tbody, tbl, none, detail, testAll, add, toolbar: root.querySelector(".toolbar"), panel: null, profiles: root.querySelector("#profiles")};
-
-  tbody.addEventListener("click", e => {
-    const tr = e.target.closest("tr[data-id]");
-    if (!tr || e.target.closest("a, button") || getSelection().toString()) return;
-    tr.querySelector("a").click();
-  });
-  const onKey = e => {
-    if (e.key !== "Escape" || e.defaultPrevented || want.id === null || document.querySelector("dialog[open], :popover-open")) return;
-    e.preventDefault();
-    location.hash = href(null);
-  };
-  document.addEventListener("keydown", onKey);
-  signal.addEventListener("abort", () => {
-    document.removeEventListener("keydown", onKey);
-    if (ui?.root === root) ui = null;
-  });
-}
-
-const redraw = () => { if (ui) draw(); };
-
-// `closed`: the id whose detail was open before, when the selection changed.
-function draw(closed) {
-  const {tbody, tbl, none, toolbar, testAll} = ui;
-  const f = document.activeElement;
-  const keep = tbody.contains(f) ? f.closest("tr")?.dataset.id : null;
-  fill(tbody, data.apps.map(row));
-  if (keep) tbody.querySelector(`tr[data-id="${keep}"] .row-link`)?.focus({preventScroll: true});
-  const empty = data.apps.length === 0;
-  tbl.hidden = toolbar.hidden = empty;
-  if (ui.profiles) {
-    ui.profiles.hidden = empty;
-    const had = ui.profiles.contains(f) ? f.closest("tr")?.dataset.profile : null;
-    fill(ui.profiles.querySelector("tbody"), data.profiles.map(profileRow));
-    if (back !== null) ui.profiles.querySelector(`tr[data-profile="${back}"] .row-link`)?.focus();
-    else if (had) ui.profiles.querySelector(`tr[data-profile="${had}"] .row-link`)?.focus({preventScroll: true});
-    back = null;
-  }
-  none.hidden = !empty;
-  if (empty) {
-    fill(none, h("h2", null, "No apps yet"),
-      h("p", {class: "muted"}, "Add Sonarr, Radarr, Lidarr or Whisparr, and dredgr keeps their indexers in step with its own."),
-      ui.add(true));
-  }
-  if (testAll) {
+function drawProfiles(empty) {
+  if (has("POST /apptests")) {
     fill(testAll, all ? h("span", {class: "spinner", "aria-hidden": "true"}) : null, h("span", null, all ? "Testing…" : "Test all"));
     testAll.setAttribute("aria-disabled", String(all));
   }
-  drawDetail(closed);
-  if (want.profile !== undefined) openProfile();
+  const box = screen.ui.root.querySelector("#profiles");
+  if (!box) return;
+  box.hidden = empty;
+  const f = document.activeElement;
+  const had = box.contains(f) ? f.closest("tr")?.dataset.profile : null;
+  fill(box.querySelector("tbody"), screen.data.profiles.map(profileRow));
+  if (back !== null) box.querySelector(`tr[data-profile="${back}"] .row-link`)?.focus();
+  else if (had) box.querySelector(`tr[data-profile="${had}"] .row-link`)?.focus({preventScroll: true});
+  back = null;
+  if (screen.want.profile !== undefined) openProfile();
 }
 
 const PCOLS = [["Name", "c-name"], ["Searches", "c-searches"], ["Minimum seeders", "c-seeders"], ["Indexers", "c-held"]];
@@ -217,197 +171,67 @@ let back = null;
 async function openProfile() {
   if (dialogOpen) return;
   dialogOpen = true;
-  const id = want.profile, at = location.hash;
-  const p = id === "new" ? null : data.profiles?.find(x => x.id === id);
+  const id = screen.want.profile, at = location.hash;
+  const p = id === "new" ? null : screen.data.profiles?.find(x => x.id === id);
   const [m] = await Promise.all([import("./profiles.js"), p?.indexerIds.length && !names && has("GET /indexers")
     && api("indexers").then(l => { names = new Map(l.map(ix => [ix.id, ix.name])); }, () => {})]);
   m.profileDialog({p, id, names, done: async (changed, saved) => {
-    if (changed) try { data.profiles = (await api("syncprofiles")).toSorted((a, b) => a.id - b.id); } catch (e) {}
+    if (changed) try { screen.data.profiles = (await api("syncprofiles")).toSorted((a, b) => a.id - b.id); } catch (e) {}
     dialogOpen = false;
-    if (location.hash !== at) return redraw();
+    if (location.hash !== at) return screen.redraw();
     back = saved;
     location.hash = "#/apps";
   }});
 }
 
-const absFmt = new Intl.DateTimeFormat("en", {dateStyle: "medium", timeStyle: "medium"});
-const abs = iso => absFmt.format(new Date(iso));
-
-function statusCell(a) {
-  const doing = busy.get(a.id);
-  if (doing) return h("span", {class: "status busy"}, h("span", {class: "spinner", "aria-hidden": "true"}), h("span", null, BUSY[doing]));
-  const k = appStatus(a);
-  const s = APP_STATUS[k];
-  const st = a.status;
-  const more = (iso, text) => h("time", {class: "muted status-more", datetime: iso}, ` · ${text}`);
-  return h("span", {class: `status ${s.cls}`}, icon(s.icon), h("span", null, s.label),
-    k === "backoff" ? more(st.disabledUntil, `${span(Date.parse(st.disabledUntil) - Date.now())} left`)
-      : k === "failing" ? more(st.failingSince, `for ${span(Date.now() - Date.parse(st.failingSince))}`) : null);
-}
-
-const kindAfter = a => {
-  const k = KIND[a.kind] || a.kind;
-  return a.name.trim().toLowerCase() === k.toLowerCase() ? null : h("span", {class: "muted"}, ` · ${k}`);
-};
-
-const failed = k => k === "backoff" || k === "failing";
-
 function lastCell(a, k) {
   const st = a.status;
   if (failed(k)) {
     const reason = st.lastFailureReason || "No reason given.";
-    const at = st.lastFailure || st.failingSince;
-    return h("td", {class: "c-failure", title: reason}, h("bdi", null, reason), h("span", {class: "muted"}, " · ", when(at)));
+    return h("td", {class: "c-failure", title: reason}, h("bdi", null, reason), h("span", {class: "muted"}, " · ", when(st.lastFailure || st.failingSince)));
   }
   if (st.lastSync) return h("td", {class: "c-failure"}, when(st.lastSync));
   if (a.syncLevel === "disabled") return h("td", {class: "c-failure"}, none("—"));
   return h("td", {class: "c-failure", title: st.nextSync ? `Next sync ${abs(st.nextSync)}` : null}, none("Not yet"));
 }
 
-function row(a) {
-  const st = a.status;
-  const k = appStatus(a);
-  const reason = st.lastFailureReason || "No reason given.";
-  return h("tr", {"data-id": String(a.id), class: a.id === want.id ? "selected" : null},
-    h("td", {class: "c-name"}, h("a", {class: "row-link", dir: "auto", href: href(a.id), title: a.name,
-      "aria-current": a.id === want.id ? "true" : null}, a.name), kindAfter(a),
-      failed(k) ? h("span", {class: "row-why muted", dir: "auto", title: reason}, reason) : null),
-    h("td", {class: "c-addr mono", title: a.baseUrl}, a.baseUrl),
-    h("td", {class: "c-status", "data-status": k,
-      title: failed(k) ? reason : st.lastCheck ? `Checked ${abs(st.lastCheck)}` : null}, statusCell(a)),
-    h("td", {class: "c-level", title: LEVEL_MEANS[a.syncLevel] || null},
-      a.syncLevel === "disabled" ? none(LEVEL.disabled) : LEVEL[a.syncLevel] || a.syncLevel),
-    lastCell(a, k),
-    heldCell(a));
-}
-
 function heldCell(a) {
-  if (!data.held) return null;
+  const held = screen.data.held;
+  if (!held) return null;
   if (a.syncLevel === "disabled") return h("td", {class: "c-held num", title: "Sync is off: nothing is sent"}, none("—"));
-  const n = data.held.get(a.id) || 0;
+  const n = held.get(a.id) || 0;
   const who = a.tags.length ? `Tagged ${tagsOf(a).join(" or ")}` : "Every indexer with a category the app takes";
   return h("td", {class: "c-held num", title: `${who}. An indexer whose categories are not known yet is not counted.`},
     n ? count(n) : none("0"));
 }
 
-function drawDetail(closed) {
-  const {detail, root} = ui;
-  const changed = closed !== undefined;
-  const open = want.id !== null;
-  root.dataset.detail = String(open);
-  detail.hidden = !open;
-  if (!open) {
-    ui.panel = null;
-    if (changed) (ui.tbody.querySelector(`tr[data-id="${closed}"] .row-link`) || ui.tbody.querySelector(".row-link"))?.focus();
-    return;
-  }
-  const a = data.byId.get(want.id);
-  const close = () => h("a", {class: "btn icon-btn detail-close", href: href(null), "aria-label": "Close the details"}, icon("close"));
-  const back = () => h("a", {class: "back-link", href: href(null)}, h("span", null, "All apps"));
-  if (!a) {
-    ui.panel = null;
-    fill(detail, back(), h("div", {class: "detail-head"}, h("h2", {id: "app-detail-title", tabindex: "-1"}, "Not found"), close()),
-      h("p", {class: "detail-body"}, `No app has the id ${Number.isNaN(want.id) ? "given" : want.id}; it may have been deleted.`));
-  } else {
-    if (ui.panel?.id !== a.id) {
-      ui.panel = panel(a.id);
-      fill(detail, back(), h("div", {class: "detail-head"}, ui.panel.title, close()), ui.panel.body);
-    }
-    refresh(a);
-  }
-  if (changed) detail.querySelector("h2").focus({preventScroll: true});
-}
-
-function panel(id) {
-  const title = h("h2", {id: "app-detail-title", tabindex: "-1", dir: "auto"});
-  const sync = has("POST /apps/{id}/sync") ? h("button", {type: "button", class: "btn", id: "app-sync"}) : null;
-  const test = has("POST /apps/{id}/test") ? h("button", {type: "button", class: "btn", id: "app-test"}) : null;
-  const edit = has("PUT /apps/{id}") ? h("a", {class: "btn", id: "app-edit", href: `#/apps/edit/${id}`}, h("span", null, "Edit")) : null;
-  sync?.addEventListener("click", () => { if (!busy.has(id) && data.byId.get(id)?.syncLevel !== "disabled") runSync(id); });
-  test?.addEventListener("click", () => { if (!busy.has(id)) runTest(id); });
-  const result = h("p", {class: "test-result", "aria-live": "polite"});
-  const status = h("div");
-  const report = h("section", {class: "sync-box", "aria-label": "Sync", "aria-live": "polite"});
-  const facts = h("dl", {class: "facts"});
-  const del = has("DELETE /apps/{id}") ? h("button", {type: "button", class: "btn danger-outline", id: "app-delete"},
-    h("span", null, "Delete app")) : null;
-  del?.addEventListener("click", () => confirmDelete(id, del));
-  const body = h("div", {class: "detail-body"},
-    sync || test || edit ? h("div", {class: "detail-actions"}, h("div", {class: "detail-buttons"}, sync, test, edit)) : null,
-    status, sync ? report : null, facts, del ? h("div", {class: "delete-zone"}, del) : null);
-  return {id, title, body, sync, test, edit, result, status, report, facts, del};
-}
-
-function refresh(a) {
-  const p = ui.panel;
-  const doing = busy.get(a.id);
-  fill(p.title, a.name);
-  if (p.sync) {
-    fill(p.sync, doing === "sync" ? h("span", {class: "spinner", "aria-hidden": "true"}) : null,
-      h("span", null, doing === "sync" ? "Syncing…" : "Sync now"));
-    p.sync.setAttribute("aria-disabled", String(!!doing || a.syncLevel === "disabled"));
-    p.sync.title = a.syncLevel === "disabled" ? "Sync is off for this app: dredgr writes nothing into it."
-      : `Writes dredgr's indexers into ${KIND[a.kind] || "the app"} now; dredgr also syncs every 6 h.`;
-  }
-  if (p.test) {
-    fill(p.test, doing === "test" ? h("span", {class: "spinner", "aria-hidden": "true"}) : null,
-      h("span", null, doing === "test" ? "Testing…" : "Test"));
-    p.test.setAttribute("aria-disabled", String(!!doing));
-  }
-  p.del?.setAttribute("aria-disabled", String(!!doing));
-  fill(p.result, testLine(a.id));
-  fill(p.status, statusBox(a, p.result));
-  const line = syncLine(a);
-  p.report.hidden = !line;
-  fill(p.report, line);
-  fill(p.facts, facts(a));
-}
-
-function testLine(id) {
-  const t = tests.get(id);
-  if (!t) return null;
-  const tip = `Tested ${absFmt.format(new Date(t.at))}`;
-  return t.ok
-    ? h("span", {class: "test-line ok", title: tip}, t.version ? `Works: ${t.version}` : "Works")
-    : h("span", {class: "test-line danger", title: [tip, t.reason].filter(Boolean).join(". ")}, "Test failed",
-      t.reason ? h("span", {class: "visually-hidden"}, `: ${t.reason}`) : null);
-}
-
-const none = text => h("span", {class: "muted"}, text);
-const fact = (label, value) => value === null ? null : h("div", {class: "fact"}, h("dt", null, label), h("dd", null, value));
-
-function statusBox(a, result) {
+function detailStatus(a, p) {
   const st = a.status;
   const k = appStatus(a);
-  const s = APP_STATUS[k];
+  const t = screen.tests.get(a.id);
+  p.result ||= h("p", {class: "test-result", "aria-live": "polite"});
+  fill(p.result, t ? t.ok ? testLine(t, "ok", t.version ? `Works: ${t.version}` : "Works") : testLine(t, "danger", "Test failed", t.reason) : null);
   const reason = st.lastFailureReason || "No reason given.";
-  const head = k === "backoff" ? `${span(Date.parse(st.disabledUntil) - Date.now())} left`
-    : k === "failing" ? `for ${span(Date.now() - Date.parse(st.failingSince))}` : "";
   const off = a.syncLevel === "disabled";
   const why = failed(k) ? h("p", {class: "reason", dir: "auto", title: reason}, reason)
     : k === "unchecked" ? h("p", {class: "reason quiet"}, off ? "dredgr has not tested it since it started."
       : "dredgr has not synced or tested it since it started. Test checks it now.")
     : st.lastFailure ? h("p", {class: "reason quiet", title: reason}, "Last failed ", when(st.lastFailure), ": ", h("bdi", null, reason))
     : h("p", {class: "reason quiet"}, "No failure since dredgr started.");
-  const note = off ? h("p", {class: "reason quiet"}, `Sync is off: dredgr changes nothing in ${KIND[a.kind] || "the app"}. Test still checks it.`) : null;
+  const note = off ? h("p", {class: "reason quiet"}, `Sync is off: dredgr changes nothing in ${kindOf(a)}. Test still checks it.`) : null;
   const next = st.nextSync ? [" · next sync ", clock(st.nextSync)] : null;
   const times = k === "backoff" ? ["Automatic syncs wait until ", clock(st.disabledUntil), " · failing since ", clock(st.failingSince)]
     : k === "failing" ? ["First failed ", clock(st.failingSince), st.lastFailure !== st.failingSince ? [" · last failed ", when(st.lastFailure)] : null, next]
     : off && !st.lastSync ? (st.lastCheck ? ["Checked ", when(st.lastCheck)] : null)
     : [st.lastCheck ? ["Checked ", when(st.lastCheck), st.lastSync ? " · last synced " : " · not synced since dredgr started"]
       : st.lastSync ? "Last synced " : "Not synced since dredgr started", st.lastSync ? when(st.lastSync) : null, next];
-  const line = h("p", {class: "status-times muted"}, times);
-  return h("section", {class: `detail-status tone-${s.cls}`, "aria-label": "Status"},
-    h("div", {class: "status-head"},
-      h("p", {class: `status ${s.cls}`}, icon(s.icon), h("strong", null, s.label), head ? h("span", {class: "muted status-more"}, ` · ${head}`) : null),
-      result),
-    why, note, line);
+  return statusBox(k, APP_STATUS[k], st, p.result, why, note, h("p", {class: "status-times muted"}, times));
 }
 
 function syncLine(a) {
   const s = syncs.get(a.id);
-  const app = KIND[a.kind] || "the app";
-  if (busy.get(a.id) === "sync") {
+  const app = kindOf(a);
+  if (screen.busy.get(a.id) === "sync") {
     return [h("p", {class: "sync-head"}, h("span", {class: "spinner", "aria-hidden": "true"}), h("strong", null, "Syncing…")),
       h("p", {class: "muted sync-note"}, `${app} tests each indexer it is sent; this can take a while.`)];
   }
@@ -418,7 +242,6 @@ function syncLine(a) {
       h("p", {class: "sync-note reason-line", dir: "auto", title: s.error}, s.error)];
   }
   const r = s.report;
-  const warned = r.warnings.length + r.problems.length;
   const parts = [[r.addedIndexerIds, "added"], [r.updatedIndexerIds, "updated"], [r.deletedIndexerIds, "removed"]]
     .filter(([ids]) => ids.length).map(([ids, w]) => `${count(ids.length)} ${w}`);
   const tone = r.problems.length ? "danger" : r.warnings.length ? "warn" : "ok";
@@ -440,7 +263,7 @@ function syncLine(a) {
 
 function facts(a) {
   const tags = tagsOf(a);
-  const t = tests.get(a.id);
+  const t = screen.tests.get(a.id);
   const version = t?.ok && t.version || syncs.get(a.id)?.report?.version || "";
   const cats = list => h("span", {title: list.join(", ")}, list.map(categoryName).join(", "));
   return [
@@ -457,52 +280,9 @@ function facts(a) {
   ];
 }
 
-const describe = e => e.kind === "unreachable" ? "dredgr is not answering." : e.problem?.detail || e.problem?.title || String(e.message || e);
-const nameOf = id => data?.byId.get(id)?.name ?? `App ${id}`;
-const home = (id, part) => (ui?.panel?.id === id && ui.panel[part]) || ui?.tbody.querySelector(`tr[data-id="${id}"] .row-link`);
-
-function gone(id) {
-  const name = nameOf(id);
-  drop(id);
-  busy.delete(id);
-  redraw();
-  toast(`${name} is gone`, {tone: "warn", detail: "It was deleted elsewhere."});
-}
-
-async function reread(id) {
-  try {
-    put(await api(`apps/${id}`));
-  } catch (e) {
-    if (e.status === 404) drop(id);
-  }
-}
-
-async function runTest(id) {
-  const name = nameOf(id);
-  busy.set(id, "test");
-  redraw();
-  let found = null;
-  let failure = null;
-  try {
-    found = await api(`apps/${id}/test`, {method: "POST"});
-    tests.set(id, {...found, at: new Date().toISOString()});
-  } catch (e) {
-    failure = e;
-  }
-  if (failure?.status === 404) return gone(id);
-  if (found) await reread(id);
-  busy.delete(id);
-  redraw();
-  if (failure) {
-    if (failure.kind !== "unauthorized") toast(`${name} could not be tested`, {tone: "danger", detail: describe(failure), back: () => home(id, "test")});
-  } else if (ui?.panel?.id !== id) {
-    if (found.ok) toast(`${name} works${found.version ? `: ${found.version}` : ""}.`);
-    else toast(`${name} failed its test`, {tone: "danger", detail: found.reason || "No reason given."});
-  }
-}
-
 async function runSync(id) {
-  const name = nameOf(id);
+  const {busy, redraw} = screen;
+  const name = screen.nameOf(id);
   busy.set(id, "sync");
   redraw();
   let report = null;
@@ -517,27 +297,28 @@ async function runSync(id) {
   } catch (e) {
     failure = e;
   }
-  if (failure?.status === 404) return gone(id);
+  if (failure?.status === 404) return screen.gone(id);
   if (failure?.kind === "unauthorized") return busy.delete(id);
   syncs.set(id, failure ? {error: describe(failure), at: new Date().toISOString()} : {report, at: new Date().toISOString()});
-  await reread(id);
+  await screen.reread(id);
   busy.delete(id);
   redraw();
-  if (ui?.panel?.id === id) return;
+  if (screen.ui?.panel?.id === id) return;
   if (failure) toast(`${name} was not synced`, {tone: "danger", detail: describe(failure)});
   else {
     const n = report.addedIndexerIds.length + report.updatedIndexerIds.length + report.deletedIndexerIds.length;
     const w = report.warnings.length + report.problems.length;
     toast(`Synced ${name}: ${n ? plural(n, "change") : "nothing to change"}.`, {tone: w ? "warn" : "ok",
-      detail: w ? `${plural(w, "warning")}; its detail lists them.` : "", action: w ? {label: "Show", run: () => { location.hash = href(id); }} : null});
+      detail: w ? `${plural(w, "warning")}; its detail lists them.` : "", action: w ? {label: "Show", run: () => { location.hash = screen.href(id); }} : null});
   }
 }
 
 async function runAll() {
+  const {busy, tests} = screen;
   all = true;
-  const ids = data.apps.map(a => a.id).filter(id => !busy.has(id));
+  const ids = screen.data.items.map(a => a.id).filter(id => !busy.has(id));
   for (const id of ids) busy.set(id, "test");
-  redraw();
+  screen.redraw();
   let found = null;
   let failure = null;
   try {
@@ -548,100 +329,17 @@ async function runAll() {
     failure = e;
   }
   for (const id of ids) busy.delete(id);
-  try {
-    const [apps, ...rest] = await load();
-    data = prepare([apps.map(a => busy.has(a.id) && data.byId.get(a.id) || a), ...rest]);
-  } catch (e) {}
+  try { await screen.reload(); } catch (e) {}
   all = false;
-  redraw();
+  screen.redraw();
+  const back = () => screen.ui && testAll;
   if (failure) {
-    if (failure.kind !== "unauthorized") toast("The apps could not be tested", {tone: "danger", detail: describe(failure), back: () => ui?.testAll});
+    if (failure.kind !== "unauthorized") toast("The apps could not be tested", {tone: "danger", detail: describe(failure), back});
     return;
   }
   const bad = found.filter(t => !t.ok);
   if (!bad.length) toast(found.length === 1 ? `${found[0].name} works.` : `All ${count(found.length)} apps work.`);
   else toast(`${count(bad.length)} of ${plural(found.length, "app")} failed ${bad.length === 1 ? "its" : "their"} test`, {tone: "danger",
-    detail: [bad.flatMap((t, i) => [i ? ", " : null, h("a", {href: href(t.id), dir: "auto"}, t.name)]),
-      `: ${bad.length === 1 ? "its detail says" : "their details say"} why.`], back: () => ui?.testAll});
-}
-
-// Asks first; `back` is where the focus returns when the answer is no.
-function confirmDelete(id, back) {
-  if (busy.has(id)) return;
-  const name = nameOf(id);
-  const kind = KIND[data.byId.get(id)?.kind] || "the app";
-  const dialog = h("dialog", {class: "dialog", "aria-labelledby": "app-delete-title", "aria-describedby": "app-delete-what"},
-    h("form", {method: "dialog"},
-      h("h2", {id: "app-delete-title"}, "Delete ", h("bdi", null, name), "?"),
-      h("p", {id: "app-delete-what", class: "muted"}, `dredgr stops syncing it. The indexers dredgr wrote into ${kind} stay there: delete them in ${kind} if they should go. This cannot be undone.`),
-      h("div", {class: "dialog-actions"},
-        h("button", {type: "submit", value: "cancel", class: "btn", autofocus: true}, "Cancel"),
-        h("button", {type: "submit", value: "delete", class: "btn danger-btn"}, "Delete"))));
-  dialog.addEventListener("close", () => {
-    dialog.remove();
-    if (dialog.returnValue === "delete") remove(id);
-    else (back?.isConnected ? back : home(id, "del"))?.focus();
-  });
-  (ui?.root || document.body).append(dialog);
-  dialog.returnValue = "";
-  dialog.showModal();
-}
-
-async function remove(id) {
-  if (!data?.byId.has(id) || busy.has(id)) return;
-  const name = nameOf(id);
-  busy.set(id, "delete");
-  redraw();
-  try {
-    await api(`apps/${id}`, {method: "DELETE"});
-  } catch (e) {
-    busy.delete(id);
-    if (e.status === 404) return gone(id);
-    redraw();
-    if (e.kind !== "unauthorized") toast(`${name} was not deleted`, {tone: "danger", detail: describe(e), back: () => home(id, "del")});
-    return;
-  }
-  busy.delete(id);
-  const at = data.apps.findIndex(a => a.id === id);
-  drop(id);
-  tests.delete(id);
-  syncs.delete(id);
-  toast(`Deleted ${name}.`);
-  if (!ui) return;
-  if (want.id === id) {
-    want = {id: null};
-    history.replaceState(history.state, "", href(null));
-  }
-  draw();
-  const next = data.apps[at] || data.apps[at - 1];
-  (next && ui.tbody.querySelector(`tr[data-id="${next.id}"] .row-link`) || document.getElementById("title"))?.focus();
-}
-
-/** This screen's actions now: on the app whose detail shows, testing every app, adding one. */
-export function commands() {
-  if (!ui || !data) return [];
-  const out = [];
-  const a = want.id !== null && ui.panel?.id === want.id ? data.byId.get(want.id) : null;
-  if (a && !busy.has(a.id)) {
-    const on = (label, more) => ({label, target: a.name, keywords: "app", ...more});
-    if (ui.panel.sync) out.push(on("Sync", {after: " now", keywords: "app write indexers", run: () => runSync(a.id)}));
-    if (ui.panel.test) out.push(on("Test", {run: () => runTest(a.id)}));
-    if (ui.panel.edit) out.push(on("Edit", {keywords: "app change settings", run: () => { location.hash = `#/apps/edit/${a.id}`; }}));
-    if (ui.panel.del) out.push(on("Delete", {after: "…", danger: true, run: () => confirmDelete(a.id, ui.panel.del)}));
-  }
-  if (a) out.push({label: "Close the details", group: "View", run: () => { location.hash = href(null); }});
-  if (ui.testAll && data.apps.length && !all) out.push({label: "Test all apps", keywords: "every check", run: () => runAll()});
-  if (has("POST /apps")) out.push({label: "Add app…", keywords: "new create sonarr radarr lidarr whisparr", run: () => { location.hash = "#/apps/add"; }});
-  if (data.profiles && has("POST /syncprofiles")) out.push({label: "Add sync profile…", keywords: "new rss search seeders", run: () => { location.hash = "#/apps/profiles/new"; }});
-  return out;
-}
-
-/** Every app for the palette to find by name or kind; opening one shows its detail. */
-export async function findable(signal) {
-  const apps = data && ui ? data.apps : await api("apps", {signal});
-  return apps.toSorted((x, y) => collate(x.name, y.name)).map(a => {
-    const s = APP_STATUS[appStatus(a)];
-    return {label: "", target: a.name, keywords: `app ${KIND[a.kind] || a.kind}`, icon: s.icon, tone: s.cls,
-      hint: a.syncLevel === "disabled" ? `${s.label} · Sync: ${LEVEL.disabled}` : s.label, hintTone: s.cls === "ok" || s.cls === "off" ? "" : s.cls, run: () => { location.hash = href(a.id); }};
-  });
+    detail: [bad.flatMap((t, i) => [i ? ", " : null, h("a", {href: screen.href(t.id), dir: "auto"}, t.name)]),
+      `: ${bad.length === 1 ? "its detail says" : "their details say"} why.`], back});
 }

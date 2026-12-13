@@ -535,22 +535,3 @@ async function deleteAll(ids, back) {
   report({did: "Deleted", not: "deleted", tried: go.length, done, fails, file, stopped, back});
   settle(back);
 }
-
-export function confirmDelete(id, back, {remove, home, root}) {
-  const name = nameOf(id);
-  const dialog = h("dialog", {class: "dialog", "aria-labelledby": "ix-delete-title", "aria-describedby": "ix-delete-what"},
-    h("form", {method: "dialog"},
-      h("h2", {id: "ix-delete-title"}, "Delete ", h("bdi", null, name), "?"),
-      h("p", {id: "ix-delete-what", class: "muted"}, "Its feed stops answering and dredgr removes it from the apps. This cannot be undone."),
-      h("div", {class: "dialog-actions"},
-        h("button", {type: "submit", value: "cancel", class: "btn", autofocus: true}, "Cancel"),
-        h("button", {type: "submit", value: "delete", class: "btn danger-btn"}, "Delete"))));
-  dialog.addEventListener("close", () => {
-    dialog.remove();
-    if (dialog.returnValue === "delete") remove(id);
-    else (back?.isConnected ? back : home(id, "del"))?.focus();
-  });
-  (root || document.body).append(dialog);
-  dialog.returnValue = "";
-  dialog.showModal();
-}

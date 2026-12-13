@@ -3,7 +3,8 @@ import {h, icon, fill, count, plural, pending} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast, mount} from "../toast.js";
 import {field, say, input} from "../form.js";
-import {poll, rows, ask, describe, styled} from "./listing.js";
+import {poll, rows, describe, styled} from "./listing.js";
+import {ask} from "./detail.js";
 
 export const title = "Tags";
 

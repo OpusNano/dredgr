@@ -500,7 +500,7 @@ class Flows(unittest.TestCase):
         names = p.locator("#content tbody .row-link").all_text_contents()
         after = names[names.index("Movies feed") + 1]
         p.click("#ix-delete")
-        p.click("dialog[open] button[value=delete]")
+        p.click("dialog[open] button[value=yes]")
         p.wait_for_selector("tr[data-id='10']", state="detached")
         self.assertTrue(p.url.endswith("#/indexers"))
         self.assertTrue(p.is_hidden("#ix-detail"))
@@ -1572,7 +1572,7 @@ class Flows(unittest.TestCase):
         self.assertEqual(p.evaluate("document.activeElement.id"), "app-delete")
         self.assertEqual(dredgr("GET", "apps/2")[0], 200)
         p.click("#app-delete")
-        p.click("dialog[open] button[value=delete]")
+        p.click("dialog[open] button[value=yes]")
         p.wait_for_selector("tr[data-id='2']", state="detached")
         self.assertTrue(p.url.endswith("#/apps"))
         self.assertIn("Deleted Radarr.", p.text_content(".toast.tone-ok"))

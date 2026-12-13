@@ -8,7 +8,7 @@ import {toast} from "../toast.js";
 import {tabs, watch, problemBox, loading, said} from "./settings.js";
 import {settingsForm} from "./settings-form.js";
 
-const ask = (...a) => import("./listing.js").then(m => m.ask(...a));
+const ask = (...a) => import("./detail.js").then(m => m.ask(...a));
 const describe = e => e.kind === "unreachable" ? "dredgr is not answering." : e.problem?.detail || e.problem?.title || String(e.message || e);
 
 const LIMIT = 268435456; // POST /restore's documented limit (256 MiB)

@@ -1,7 +1,8 @@
 import {api, watch} from "../api.js";
-import {h, icon, fill, when, clock, count, span, plural, pending, path} from "../dom.js";
+import {h, icon, fill, when, clock, count, plural, pending, path} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast, mount, testReason} from "../toast.js";
+import {showDetail, testLine, fact, quiet as none, ask, statusMore, statusBox} from "./detail.js";
 
 export const title = "Indexers";
 
@@ -436,8 +437,6 @@ function clearButton() {
   return b;
 }
 
-const absFmt = new Intl.DateTimeFormat("en", {dateStyle: "medium", timeStyle: "medium"});
-const abs = iso => absFmt.format(new Date(iso));
 
 function statusCell(r) {
   const doing = testing.has(r.ix.id) ? "test" : busy.get(r.ix.id);
@@ -445,10 +444,7 @@ function statusCell(r) {
   const st = r.ix.status;
   const cap = captchaWaits(r);
   const s = cap ? {...CAPTCHA, label: "Captcha"} : STATUS[r.status];
-  const more = (iso, text) => h("time", {class: "muted status-more", datetime: iso, title: abs(iso)}, ` · ${text}`);
-  return h("span", {class: `status ${s.cls}`}, icon(s.icon), h("span", null, s.label),
-    r.status === "backoff" ? more(st.disabledUntil, `${span(Date.parse(st.disabledUntil) - Date.now())} left`)
-      : r.status === "failing" && !cap ? more(st.failingSince, `for ${span(Date.now() - Date.parse(st.failingSince))}`) : null);
+  return h("span", {class: `status ${s.cls}`}, icon(s.icon), h("span", null, s.label), statusMore(cap && r.status === "failing" ? "" : r.status, st, true));
 }
 
 let rowShape = null;
@@ -534,34 +530,12 @@ function showPicks() {
 }
 
 function drawDetail(closed) {
-  const selectionChanged = closed !== undefined;
-  const {detail, root} = ui;
-  const open = want.id !== null;
-  root.dataset.detail = String(open);
-  detail.hidden = !open;
-  if (!open) {
-    ui.panel = null;
-    if (selectionChanged) (ui.tbody.querySelector(`tr[data-id="${closed}"] .row-link`) || ui.tbody.querySelector(".row-link"))?.focus();
-    return;
-  }
-  const r = data.byId.get(want.id);
-  const close = () => h("a", {class: "btn icon-btn detail-close", href: href({...want, id: null}), "aria-label": "Close the details"}, icon("close"));
-  const back = () => h("a", {class: "back-link", href: href({...want, id: null})}, h("span", null, "All indexers"));
-  if (!r) {
-    ui.panel = null;
-    fill(detail, back(), h("div", {class: "detail-head"}, h("h2", {id: "ix-detail-title", tabindex: "-1"}, "Not found"), close()),
-      h("p", {class: "detail-body"}, `No indexer has the id ${Number.isNaN(want.id) ? "given" : want.id}; it may have been deleted.`));
-  } else {
-    if (ui.panel?.id !== r.ix.id) {
-      ui.panel = panel(r.ix.id);
-      fill(detail, back(), h("div", {class: "detail-head"}, ui.panel.title, close()), ui.panel.body);
-    }
-    refreshPanel(r);
-  }
-  if (selectionChanged) detail.querySelector("h2").focus({preventScroll: true});
+  showDetail(ui, {noun: "indexer", nouns: "indexers", prefix: "ix", id: want.id, item: data.byId.get(want.id), closed, away: href({...want, id: null}),
+    panel, refresh: refreshPanel});
 }
 
-function panel(id) {
+function panel(r) {
+  const id = r.ix.id;
   const title = h("h2", {id: "ix-detail-title", tabindex: "-1", dir: "auto"});
   const toggle = h("button", {type: "button", role: "switch", id: "ix-enable", class: "switch"},
     h("span", {class: "switch-track", "aria-hidden": "true"}, h("span", {class: "switch-thumb"})), h("span", null, "Enabled"));
@@ -640,37 +614,31 @@ function refreshPanel(r) {
   p.prio.toggleAttribute("aria-busy", doing === "priority");
   if (doing === "priority") fill(p.saved, h("span", {class: "spinner", "aria-hidden": "true"}), h("span", {class: "visually-hidden"}, "Saving"));
   if (document.activeElement !== p.prio && !p.prio.hasAttribute("aria-invalid")) p.prio.value = String(ix.priority);
-  fill(p.result, testLine(ix.id));
-  fill(p.status, statusBox(r, p.result));
+  fill(p.result, lastTest(ix.id));
+  fill(p.status, detailStatus(r, p.result));
   askCaptcha(ix);
   fill(p.feedLabel, `${ix.kind === "newznab" ? "Newznab" : "Torznab"} feed for the apps`);
   fill(p.facts, facts(r));
 }
 
-function testLine(id) {
+function lastTest(id) {
   const t = tests.get(id);
   if (!t) return null;
-  const at = new Date(t.at);
   const [cls, text, more] = t.ok ? ["ok", `Works: ${plural(t.releases, "release")}`, ""]
     : t.refused ? ["danger", "Not enabled: test failed", t.reason]
     : t.captcha ? ["warn", "Captcha waiting", "The site's login asks for a captcha; dredgr cannot log in until it is answered."]
     : ["danger", "Test failed", t.reason || ""];
-  return h("span", {class: `test-line ${cls}`, title: [`Tested ${absFmt.format(at)}`, more].filter(Boolean).join(". ")}, text,
-    more ? h("span", {class: "visually-hidden"}, `: ${more}`) : null);
+  return testLine(t, cls, text, more);
 }
 
-const none = text => h("span", {class: "muted"}, text);
-const fact = (label, value) => value === null ? null : h("div", {class: "fact"}, h("dt", null, label), h("dd", null, value));
 
-function statusBox(r, result) {
+function detailStatus(r, result) {
   const ix = r.ix;
   const st = ix.status;
   const cap = captchaWaits(r);
   const s = cap ? CAPTCHA : STATUS[r.status];
   const failingNow = r.status === "backoff" || r.status === "failing";
   const reason = st.lastFailureReason || "No reason given.";
-  const head = s === CAPTCHA ? "" : r.status === "backoff" ? `${span(Date.parse(st.disabledUntil) - Date.now())} left`
-    : r.status === "failing" ? `for ${span(Date.now() - Date.parse(st.failingSince))}` : "";
   const why = cap ? h("div", {class: "reason captcha-prompt"},
       h("button", {type: "button", class: "btn primary", id: "ix-captcha", onclick: () => answer(ix.id)}, "Answer the captcha"),
       h("span", {class: "muted"}, "Needed before dredgr can log in."))
@@ -682,12 +650,7 @@ function statusBox(r, result) {
     : r.status === "failing" ? ["Since ", clock(st.failingSince), st.lastFailure !== st.failingSince ? [" · last failed ", when(st.lastFailure)] : null]
     : !ix.enable && st.lastFailure ? ["Last failed ", when(st.lastFailure), "."]
     : st.lastSuccess ? ["Last used ", when(st.lastSuccess), "."] : null;
-  const when_ = h("p", {class: "status-times muted"}, times);
-  return h("section", {class: `detail-status tone-${s.cls}`, "aria-label": "Status"},
-    h("div", {class: "status-head"},
-      h("p", {class: `status ${s.cls}`}, icon(s.icon), h("strong", null, s.label), head ? h("span", {class: "muted status-more"}, ` · ${head}`) : null),
-      result),
-    why, when_);
+  return statusBox(cap ? "captcha" : r.status, s, st, result, why, h("p", {class: "status-times muted"}, times));
 }
 
 function verified(ix) {
@@ -938,8 +901,10 @@ async function runTest(id) {
   else toast(`${name} failed its test`, {tone: "danger", detail: found.reason || "No reason given."});
 }
 
-const confirmDelete = (id, back) => loadBulk().then(m => m.confirmDelete(id, back, {remove, home, root: ui?.root}),
-  () => toast(`${nameOf(id)} was not deleted`, {tone: "danger", detail: "dredgr is not answering."}));
+async function confirmDelete(id, back) {
+  if (await ask("ix-delete", ["Delete ", h("bdi", null, nameOf(id)), "?"], "Its feed stops answering and dredgr removes it from the apps. This cannot be undone.", "Delete", ui?.root)) return remove(id);
+  (back?.isConnected ? back : home(id, "del"))?.focus();
+}
 
 /**
  * Deletes indexer `id`: "deleted", "gone" (deleted elsewhere), "busy", or the failure (an ApiError).

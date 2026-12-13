@@ -2,7 +2,8 @@ import {api} from "../api.js";
 import {h, icon, fill, count, plural, path} from "../dom.js";
 import {has} from "../openapi.js";
 import {mount} from "../toast.js";
-import {styled, masterDetail, fact, quiet, tagChips} from "./listing.js";
+import {styled, masterDetail, tagChips} from "./listing.js";
+import {fact, quiet} from "./detail.js";
 
 export const title = "Indexer proxies";
 export const KIND = {http: "HTTP", socks4: "SOCKS4", socks5: "SOCKS5", flaresolverr: "FlareSolverr"};
