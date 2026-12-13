@@ -260,7 +260,7 @@ impl LostFilm {
 impl Tracker for LostFilm {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        TrackerRun::login(self.run(session, query, clock))
+        TrackerRun::login(Box::new(self.run(session, query, clock)))
     }
     fn takes_captcha(&self) -> bool {
         true
@@ -274,7 +274,7 @@ impl Tracker for LostFilm {
         run.queue.clear();
         run.state = State::PageDue;
         run.challenge_only = true;
-        Some(TrackerRun::login(run))
+        Some(TrackerRun::login(Box::new(run)))
     }
 }
 

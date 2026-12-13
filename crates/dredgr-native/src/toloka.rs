@@ -67,7 +67,6 @@ pub const SPEC: Spec = Spec {
 const PAGE: u32 = 100;
 
 const FORUM: Forum = Forum {
-    name: "Toloka",
     encoding: "utf-8",
     guest: None,
     login: "login.php",

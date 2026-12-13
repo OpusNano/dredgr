@@ -20,7 +20,7 @@
 //!   row without its download link is left out (`speedcd-no-download-link`; Prowlarr links the
 //!   site's root); other rows Prowlarr fails on are left out (`rows-left-out`).
 
-use crate::formlogin::{self, FormLogin, Site, releases};
+use crate::formlogin::{FormLogin, Site, releases};
 use crate::shared::count;
 
 use dredgr_engine::css::Selector;
@@ -31,7 +31,7 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::Release;
 use dredgr_engine::search::{Method, Outcome, Query, Request, SearchError, SearchType};
 
-use crate::{Setting, Spec, Tracker, TrackerRun, push_pair, term};
+use crate::{Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -238,15 +238,7 @@ impl FormLogin for SpeedCd {
     }
 }
 
-impl Tracker for SpeedCd {
-    caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        formlogin::search(self, &SITE, session, query, clock)
-    }
-    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(formlogin::grab(&self.base, link).run(session))
-    }
-}
+form_login_tracker!(SpeedCd, SITE);
 
 /// The token in the first step's answer: Prowlarr's `name=\\"a\\" value=\\"([^"]+)\\"`, the
 /// first place it matches, taken as it is (its JSON escapes kept).

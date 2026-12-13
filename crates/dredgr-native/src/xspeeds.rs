@@ -19,7 +19,7 @@
 //!   `xspeeds-not-a-results-page`; Prowlarr: no releases); other rows Prowlarr fails on are left
 //!   out (`rows-left-out`).
 
-use crate::formlogin::{self, FormLogin, Site, browse_query, releases};
+use crate::formlogin::{FormLogin, Site, browse_query, releases};
 use crate::shared::{count, net_trim, query_value};
 
 use dredgr_engine::css::Selector;
@@ -30,7 +30,7 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::Release;
 use dredgr_engine::search::{Method, Outcome, Query, Request, SearchError};
 
-use crate::{Setting, Spec, Tracker, TrackerRun, push_pair};
+use crate::{Setting, Spec, push_pair};
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -212,15 +212,7 @@ impl FormLogin for XSpeeds {
     }
 }
 
-impl Tracker for XSpeeds {
-    caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        formlogin::search(self, &SITE, session, query, clock)
-    }
-    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(formlogin::grab(&self.base, link).run(session))
-    }
-}
+form_login_tracker!(XSpeeds, SITE);
 
 /// The login page's reason: the left side's first table's second row, the notification's body,
 /// or Prowlarr's words for none; trimmed, a newline and tab a space.

@@ -17,7 +17,7 @@
 //!   release free (ratioless), ratio 0.75 and 60 h.
 //! - Differences: see `SPEC.declared` and `verify/EXPLAINED.toml` (`pretome-*`).
 
-use crate::formlogin::{self, FormLogin, SearchRedirect, Site, releases};
+use crate::formlogin::{FormLogin, SearchRedirect, Site, releases};
 use crate::shared::{count_trimmed, decode, net_trim};
 use std::borrow::Cow;
 use std::time::Duration;
@@ -29,7 +29,7 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::Release;
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType};
 
-use crate::{Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
+use crate::{Session, Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[Setting::USERNAME, Setting::PASSWORD, Setting::password("pin", "Pin", "Site Pin", true)];
 
@@ -281,16 +281,7 @@ impl FormLogin for PreToMe {
     }
 }
 
-impl Tracker for PreToMe {
-    caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        formlogin::search(self, &SITE, session, query, clock)
-    }
-
-    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(formlogin::grab(&self.base, link).run(session))
-    }
-}
+form_login_tracker!(PreToMe, SITE);
 
 selectors!("PreToMe's";
     error: "table.body_table font[color~=\"red\"]",

@@ -60,6 +60,32 @@ macro_rules! caps_and_base {
     };
 }
 
+/// The [`Tracker`] of `$t`, a [`formlogin::FormLogin`] tracker of the site `$site` that keeps
+/// its caps and base in its `caps` and `base` fields: its search, and the grab of a file with
+/// the session's cookies.
+macro_rules! form_login_tracker {
+    ($t:ty, $site:expr) => {
+        impl crate::Tracker for $t {
+            caps_and_base!();
+            fn search<'a>(
+                &'a self,
+                session: &'a mut dredgr_engine::login::Session,
+                query: &'a dredgr_engine::search::Query,
+                clock: dredgr_engine::date::Clock<'a>,
+            ) -> crate::TrackerRun<'a> {
+                crate::formlogin::search(self, &$site, session, query, clock)
+            }
+            fn grab<'a>(
+                &'a self,
+                session: &'a mut dredgr_engine::login::Session,
+                link: &str,
+            ) -> Option<crate::TrackerRun<'a>> {
+                Some(crate::formlogin::grab(&self.base, link).run(session))
+            }
+        }
+    };
+}
+
 pub mod alpharatio;
 pub mod anidex;
 pub mod anidub;
@@ -767,17 +793,13 @@ one_of! { $ each_login
     enum LoginRun<'a> {
         AvistaZSearch(avistaz::SearchRun<'a>),
         AvistaZGrab(avistaz::GrabRun<'a>),
-        LostFilmSearch(lostfilm::SearchRun<'a>),
-        ForumLoginSearch(forumlogin::SearchRun<'a>),
+        LostFilmSearch(Box<lostfilm::SearchRun<'a>>),
         GreatPosterWallSearch(greatposterwall::SearchRun<'a>),
         GreatPosterWallGrab(greatposterwall::GrabRun<'a>),
-        HdTorrentsSearch(hdtorrents::SearchRun<'a>),
-        FormLoginSearch(formlogin::SearchRun<'a>),
         SpeedAppSearch(speedapp::SearchRun<'a>),
         SpeedAppGrab(speedapp::GrabRun<'a>),
         TorrentNetworkSearch(torrentnetwork::SearchRun<'a>),
         TorrentNetworkGrab(torrentnetwork::GrabRun<'a>),
-        UniotakuSearch(uniotaku::SearchRun<'a>),
     }
 }
 
@@ -819,7 +841,7 @@ impl Run for LoginRun<'_> {
 pub(crate) enum TrackerRun<'a> {
     /// A run that logs in when its login is due.
     Login(Box<LoginRun<'a>>),
-    /// A run that never logs in, written as straight-line code.
+    /// A run written as straight-line code.
     Async(asker::AsyncRun<'a>),
 }
 
@@ -827,7 +849,7 @@ impl<'a> TrackerRun<'a> {
     pub(crate) fn login(run: impl Into<LoginRun<'a>>) -> TrackerRun<'a> {
         TrackerRun::Login(Box::new(run.into()))
     }
-    /// The run of the future `code` makes of its asker; it never logs in.
+    /// The run of the future `code` makes of its asker.
     pub(crate) fn code<F>(code: impl FnOnce(asker::Asker) -> F) -> TrackerRun<'a>
     where
         F: std::future::Future<Output = Result<Outcome, SearchError>> + Send + 'a,
@@ -868,22 +890,27 @@ impl Run for TrackerRun<'_> {
         }
     }
     fn login_due(&self) -> bool {
-        matches!(self, TrackerRun::Login(r) if r.login_due())
+        match self {
+            TrackerRun::Login(r) => r.login_due(),
+            TrackerRun::Async(r) => r.login_due(),
+        }
     }
     fn logging_in(&self) -> bool {
-        matches!(self, TrackerRun::Login(r) if r.logging_in())
+        match self {
+            TrackerRun::Login(r) => r.logging_in(),
+            TrackerRun::Async(r) => r.logging_in(),
+        }
     }
     fn adopt_session(&mut self, session: Session) {
         match self {
             TrackerRun::Login(r) => r.adopt_session(session),
-            TrackerRun::Async(_) => panic!("no login to adopt: the run never logs in"),
+            TrackerRun::Async(r) => r.adopt_session(session),
         }
     }
     fn session(&self) -> &Session {
         match self {
             TrackerRun::Login(r) => r.session(),
-            // A driver reads the session only after a login.
-            TrackerRun::Async(_) => panic!("no session to read: the run never logs in"),
+            TrackerRun::Async(r) => r.session(),
         }
     }
     fn failed(&self) -> bool {

@@ -58,7 +58,6 @@ pub const SPEC: Spec = Spec {
 };
 
 const FORUM: Forum = Forum {
-    name: "BakaBT",
     encoding: "utf-8",
     guest: Some("login.php"),
     login: "login.php",

@@ -21,7 +21,7 @@
 //!   without the year's cell has no year (Prowlarr fails the search, not recorded); a torrent
 //!   without its download link or with a count past 2^31 is left out (`rows-left-out`).
 
-use crate::formlogin::{self, FormLogin, SearchRedirect, Site};
+use crate::formlogin::{FormLogin, SearchRedirect, Site};
 use crate::shared::{net_trim, query_value};
 
 use dredgr_engine::css::Selector;
@@ -32,7 +32,7 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, SearchError, SearchType};
 
-use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -188,15 +188,7 @@ impl FormLogin for Libble {
     }
 }
 
-impl Tracker for Libble {
-    caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        formlogin::search(self, &SITE, session, query, clock)
-    }
-    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(formlogin::grab(&self.base, link).run(session))
-    }
-}
+form_login_tracker!(Libble, SITE);
 
 /// An album's name without a year at its end (Prowlarr's `(.+)\b\d{4}$`): four digits after a
 /// word boundary with something before them.

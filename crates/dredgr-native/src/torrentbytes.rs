@@ -19,7 +19,7 @@
 //!   site's address and the category from the link's `cat` (`torrentbytes-links`); other rows
 //!   Prowlarr fails on are left out (`rows-left-out`).
 
-use crate::formlogin::{self, FormLogin, Site, releases};
+use crate::formlogin::{FormLogin, Site, releases};
 use crate::shared::{count, decode, net_trim, query_value};
 use std::borrow::Cow;
 
@@ -31,7 +31,7 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::Release;
 use dredgr_engine::search::{Method, Outcome, Query, Request, SearchError, SearchType};
 
-use crate::{Setting, Spec, Tracker, TrackerRun, push_pair, term};
+use crate::{Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[Setting::USERNAME, Setting::PASSWORD];
 
@@ -192,15 +192,7 @@ impl FormLogin for TorrentBytes {
     }
 }
 
-impl Tracker for TorrentBytes {
-    caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        formlogin::search(self, &SITE, session, query, clock)
-    }
-    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(formlogin::grab(&self.base, link).run(session))
-    }
-}
+form_login_tracker!(TorrentBytes, SITE);
 
 selectors!("TorrentBytes'";
     error: "td.embedded",

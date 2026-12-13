@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 
+use dredgr_engine::login::Session;
 use dredgr_engine::search::{Outcome, Request, Response, SearchError, Step};
 
 /// What a run's code asked and was answered, between the code and the run's driver.
@@ -21,6 +22,14 @@ struct Exchange {
     /// Answers still owed to the requests last asked.
     owed: usize,
     refusal: Option<String>,
+    /// The code waits at a login another run of the indexer may have done meanwhile.
+    login_due: bool,
+    /// The session the driver gave instead of that login.
+    adopted: Option<Session>,
+    /// The code is logging in itself.
+    logging_in: bool,
+    /// The session the code's last login got, until the driver's run keeps it.
+    logged_in: Option<Session>,
     /// The code's output once it returned, until the step that gives it.
     output: Option<Result<Outcome, SearchError>>,
 }
@@ -56,6 +65,38 @@ impl Asker {
         .await
     }
 
+    /// A login that another run of the indexer may have done meanwhile
+    /// ([`dredgr_engine::search::Run::login_due`]): `session` becomes the session that run got,
+    /// or else the one `login` gets, emptied meanwhile (Prowlarr drops the old session's
+    /// cookies before a login). `login`'s error is the run's.
+    pub(crate) async fn log_in(
+        &self,
+        session: &mut Session,
+        login: impl Future<Output = Result<Session, SearchError>>,
+    ) -> Result<(), SearchError> {
+        self.exchange().login_due = true;
+        let adopted = std::future::poll_fn(|_| {
+            let mut x = self.exchange();
+            if x.login_due {
+                return Poll::Pending;
+            }
+            let adopted = x.adopted.take();
+            x.logging_in = adopted.is_none();
+            Poll::Ready(adopted)
+        })
+        .await;
+        if let Some(adopted) = adopted {
+            *session = adopted;
+            return Ok(());
+        }
+        session.clear();
+        *session = login.await?;
+        let mut x = self.exchange();
+        x.logging_in = false;
+        x.logged_in = Some(session.clone());
+        Ok(())
+    }
+
     /// Why the indexer would be refused at its add ([`crate::NativeRun::refusal`]).
     pub(crate) fn refuse(&self, why: String) {
         self.exchange().refusal = Some(why);
@@ -69,10 +110,10 @@ type Code<'a> = Pin<Box<dyn Future<Output = Result<Outcome, SearchError>> + Send
 pub(crate) struct AsyncRun<'a> {
     code: Code<'a>,
     asker: Asker,
-    /// The code returned.
-    done: bool,
     failed: bool,
     refusal: Option<String>,
+    /// The session of the run's last login.
+    session: Session,
 }
 
 impl<'a> AsyncRun<'a> {
@@ -82,28 +123,38 @@ impl<'a> AsyncRun<'a> {
         F: Future<Output = Result<Outcome, SearchError>> + Send + 'a,
     {
         let asker = Asker::default();
-        AsyncRun { code: Box::pin(code(asker.clone())), asker, done: false, failed: false, refusal: None }
+        let mut run = AsyncRun {
+            code: Box::pin(code(asker.clone())),
+            asker,
+            failed: false,
+            refusal: None,
+            session: Session::new(),
+        };
+        run.resume();
+        run
     }
 
     fn resume(&mut self) {
-        if let Poll::Ready(output) = self.code.as_mut().poll(&mut Context::from_waker(Waker::noop())) {
-            let mut x = self.asker.exchange();
-            (self.done, self.failed) = (true, output.is_err());
+        let poll = self.code.as_mut().poll(&mut Context::from_waker(Waker::noop()));
+        let mut x = self.asker.exchange();
+        if let Some(session) = x.logged_in.take() {
+            self.session = session;
+        }
+        if let Poll::Ready(output) = poll {
+            self.failed = output.is_err();
+            x.logging_in = false;
             self.refusal = x.refusal.take();
             x.output = Some(output);
         }
     }
 
-    /// The next request, or the output once the code returned.
+    /// The next request, or the output once the code returned. A login that is due is the
+    /// run's own.
     ///
     /// # Panics
     /// While answers are owed, or after the step that gave the output.
     pub(crate) fn step(&mut self) -> Step {
-        let fresh = !self.done && {
-            let x = self.asker.exchange();
-            x.asked.is_empty() && x.owed == 0
-        };
-        if fresh {
+        if std::mem::take(&mut self.asker.exchange().login_due) {
             self.resume();
         }
         let mut x = self.asker.exchange();
@@ -139,6 +190,36 @@ impl<'a> AsyncRun<'a> {
         if answered {
             self.resume();
         }
+    }
+
+    /// Whether the next step starts a login that another run may have done meanwhile.
+    pub(crate) fn login_due(&self) -> bool {
+        self.asker.exchange().login_due
+    }
+
+    /// Whether a login is due or under way.
+    pub(crate) fn logging_in(&self) -> bool {
+        let x = self.asker.exchange();
+        x.login_due || x.logging_in
+    }
+
+    /// Instead of the login that is due, `session`, which another run logged in with.
+    ///
+    /// # Panics
+    /// When no login is due.
+    pub(crate) fn adopt_session(&mut self, session: Session) {
+        {
+            let mut x = self.asker.exchange();
+            assert!(x.login_due, "adopt_session without a login due");
+            x.login_due = false;
+            x.adopted = Some(session);
+        }
+        self.resume();
+    }
+
+    /// The session of the run's last login (empty before one).
+    pub(crate) fn session(&self) -> &Session {
+        &self.session
     }
 
     /// Whether the code returned an error.
@@ -202,6 +283,57 @@ mod tests {
         let mut run = AsyncRun::new(|_| async { Ok(Outcome::default()) });
         assert!(matches!(run.step(), Step::Done(Ok(_))));
         assert!(!run.failed());
+    }
+
+    /// A run that logs in, then searches: it fails without a session.
+    fn login_run() -> AsyncRun<'static> {
+        AsyncRun::new(|asker| async move {
+            let mut session = Session::new();
+            let login = async {
+                let mut got = Session::new();
+                got.absorb(&asker.ask(get("login")).await.headers);
+                Ok(got)
+            };
+            asker.log_in(&mut session, login).await?;
+            let search = asker.ask(get("search")).await;
+            if search.status == 200 && session.header().is_some() {
+                Ok(Outcome::default())
+            } else {
+                Err(SearchError::Status(search.status))
+            }
+        })
+    }
+
+    #[test]
+    fn a_login_due_is_the_runs_own_once_stepped() {
+        let mut run = login_run();
+        assert!(run.login_due() && run.logging_in(), "due before the first step");
+        assert_eq!(url(run.step()), "login");
+        assert!(!run.login_due() && run.logging_in());
+        run.feed(Response { status: 200, headers: vec![("Set-Cookie".into(), "sid=1".into())], ..Response::default() });
+        assert!(!run.logging_in(), "the login ended with its answer");
+        assert_eq!(run.session().header().as_deref(), Some("sid=1"));
+        assert_eq!(url(run.step()), "search");
+        run.feed(answer(200));
+        assert!(matches!(run.step(), Step::Done(Ok(_))));
+    }
+
+    #[test]
+    fn an_adopted_session_takes_the_place_of_the_login() {
+        let mut run = login_run();
+        let mut other = Session::new();
+        other.absorb(&[("Set-Cookie".into(), "sid=2".into())]);
+        run.adopt_session(other);
+        assert!(!run.login_due() && !run.logging_in());
+        assert_eq!(url(run.step()), "search");
+        run.feed(answer(200));
+        assert!(matches!(run.step(), Step::Done(Ok(_))), "searched with the adopted session");
+    }
+
+    #[test]
+    #[should_panic(expected = "adopt_session without a login due")]
+    fn adopting_without_a_login_due_panics() {
+        AsyncRun::new(|_| async { Ok(Outcome::default()) }).adopt_session(Session::new());
     }
 
     #[test]

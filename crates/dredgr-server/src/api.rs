@@ -2133,13 +2133,100 @@ mod tests {
         assert_eq!(site.logins.load(SeqCst), logins, "a valid session costs no login");
     }
 
-    /// An AvistaZ-shaped site (`dredgr-native`): `POST api/v1/jackett/auth` hands out a new
-    /// token (`t<n>`), `GET api/v1/jackett/torrents` answers one row with the current token's
-    /// `Bearer` and 401 without it. Counts logins and searches.
-    async fn avistaz_site() -> (String, Arc<LoginSite>) {
+    /// A native tracker of one login kind and the site it searches.
+    struct NativeLogin {
+        native: &'static str,
+        settings: &'static [(&'static str, &'static str)],
+        /// How the login's request line starts.
+        login: &'static str,
+        /// How the search's request line starts.
+        search: &'static str,
+        /// The login's answer handing out session `n`: its header lines and body.
+        logs_in: fn(u64) -> (String, String),
+        /// Whether a request's head carries session `n`.
+        carries: fn(&str, u64) -> bool,
+        content_type: &'static str,
+        /// The search's answer with the current session.
+        rows: &'static str,
+        /// The search's answer without it.
+        turned_away: (u16, &'static str),
+        /// What the feed of a search holds.
+        feed: &'static [&'static str],
+        /// What the caps hold.
+        caps: &'static str,
+    }
+
+    /// Whether `head` has a `Cookie` header holding `name=t<n>`.
+    fn has_cookie(head: &str, name: &str, n: u64) -> bool {
+        let want = format!("{name}=t{n}");
+        head.lines()
+            .filter_map(|l| l.split_once(':').filter(|(k, _)| k.eq_ignore_ascii_case("cookie")))
+            .any(|(_, v)| v.split(';').any(|c| c.trim() == want))
+    }
+
+    /// One tracker per login kind: a token (AvistaZ), a login form (TorrentBytes), a forum's
+    /// login form (Toloka).
+    const NATIVE_LOGINS: &[NativeLogin] = &[
+        NativeLogin {
+            native: "avistaz",
+            settings: &[("username", "u"), ("password", "p"), ("pid", " x ")],
+            login: "POST /api/v1/jackett/auth",
+            search: "GET /api/v1/jackett/torrents?",
+            logs_in: |n| (String::new(), format!("{{\"token\":\"t{n}\"}}")),
+            carries: |head, n| head.lines().any(|l| l.eq_ignore_ascii_case(&format!("authorization: bearer t{n}"))),
+            content_type: "application/json",
+            rows: r#"{"data":[{"url":"https://a.test/torrents/1","download":"https://a.test/dl/1.torrent","created_at_iso":"2026-11-10T12:00:00+00:00","file_name":"Row One 1080p","file_size":1073741824,"seed":5,"leech":1,"type":"Movie","video_quality":"1080p","subtitle":[{"language":"English"}]}]}"#,
+            turned_away: (401, r#"{"message":"Unauthenticated."}"#),
+            feed: &[
+                "<torznab:attr name=\"subs\" value=\"English\" />",
+                "<category>2040</category>",
+                "<torznab:attr name=\"minimumseedtime\" value=\"266400\" />",
+            ],
+            caps: "<tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,genre\" />",
+        },
+        NativeLogin {
+            native: "torrentbytes",
+            settings: &[("username", "u"), ("password", "p")],
+            login: "POST /takelogin.php",
+            search: "GET /browse.php?",
+            logs_in: |n| (format!("set-cookie: uid=t{n}; path=/\r\n"), "<a href=\"my.php\">Me</a>".into()),
+            carries: |head, n| has_cookie(head, "uid", n),
+            content_type: "text/html",
+            rows: "<a href=\"my.php\">Me</a><table><tbody><tr><td class=\"colhead\">Type</td></tr>\
+                <tr><td><a href=\"browse.php?cat=5\">TV</a></td>\
+                <td><a href=\"download.php?id=1\">DL</a><a href=\"details.php?id=1\">Row One 1080p</a></td>\
+                <td>1</td><td>0</td><td>2026-11-1012:00:00</td><td>0</td><td>1 GB</td><td>3</td><td>5</td><td>1</td>\
+                </tr></tbody></table>",
+            turned_away: (200, "<form action=\"takelogin.php\"></form>"),
+            feed: &["<title>Row One 1080p</title>"],
+            caps: "<tv-search available=\"yes\"",
+        },
+        NativeLogin {
+            native: "toloka",
+            settings: &[("username", "u"), ("password", "p")],
+            login: "POST /login.php",
+            search: "GET /tracker.php?",
+            logs_in: |n| {
+                (format!("set-cookie: toloka_sid=t{n}; path=/\r\n"), "<a href=\"login.php?logout=true\">Out</a>".into())
+            },
+            carries: |head, n| has_cookie(head, "toloka_sid", n),
+            content_type: "text/html",
+            rows: "<a href=\"login.php?logout=true\">Out</a><table class=\"forumline\"><tbody><tr class=\"prow1\">\
+                <td>1</td><td><a href=\"tracker.php?f=16\">Films</a></td><td><a href=\"t1\">Row One 1080p</a></td>\
+                <td>a</td><td>4</td><td><a href=\"download.php?id=1\">DL</a></td><td>1 GB</td><td>0</td><td>3</td>\
+                <td><b>5</b></td><td><b>1</b></td><td>0</td><td>2026-11-10</td></tr></tbody></table>",
+            turned_away: (200, "<form action=\"login.php\"></form>"),
+            feed: &["<title>Row One 1080p</title>"],
+            caps: "<tv-search available=\"yes\"",
+        },
+    ];
+
+    /// `kind`'s site (`dredgr-native`): its login hands out a new session (`t<n>`), its search
+    /// answers one row with the current session and turns a search away without it. Counts
+    /// logins and searches.
+    async fn native_login_site(kind: &'static NativeLogin) -> (String, Arc<LoginSite>) {
         use std::sync::atomic::Ordering::SeqCst;
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        const ROWS: &str = r#"{"data":[{"url":"https://a.test/torrents/1","download":"https://a.test/dl/1.torrent","created_at_iso":"2026-11-10T12:00:00+00:00","file_name":"Row One 1080p","file_size":1073741824,"seed":5,"leech":1,"type":"Movie","video_quality":"1080p","subtitle":[{"language":"English"}]}]}"#;
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
         let base = format!("http://{}/", listener.local_addr().expect("addr"));
         let site = Arc::new(LoginSite::default());
@@ -2168,24 +2255,23 @@ mod tests {
                             buf.drain(..end + 4 + length);
                             let line = head.lines().next().unwrap_or_default().to_string();
                             let current = site.session.load(SeqCst);
-                            let bearer = format!("authorization: bearer t{current}");
-                            let has_token = current != 0 && head.lines().any(|l| l.to_ascii_lowercase() == bearer);
-                            let (status, body) = if line.starts_with("POST /api/v1/jackett/auth") {
+                            let (status, headers, body) = if line.starts_with(kind.login) {
                                 site.logins.fetch_add(1, SeqCst);
-                                let n = site.session.fetch_add(1, SeqCst) + 1;
-                                (200, format!("{{\"token\":\"t{n}\"}}"))
-                            } else if line.starts_with("GET /api/v1/jackett/torrents?") {
+                                let (headers, body) = (kind.logs_in)(site.session.fetch_add(1, SeqCst) + 1);
+                                (200, headers, body)
+                            } else if line.starts_with(kind.search) {
                                 site.searches.fetch_add(1, SeqCst);
-                                if has_token {
-                                    (200, ROWS.to_string())
+                                if current != 0 && (kind.carries)(&head, current) {
+                                    (200, String::new(), kind.rows.to_string())
                                 } else {
-                                    (401, r#"{"message":"Unauthenticated."}"#.to_string())
+                                    (kind.turned_away.0, String::new(), kind.turned_away.1.to_string())
                                 }
                             } else {
-                                (404, String::new())
+                                (404, String::new(), String::new())
                             };
                             let answer = format!(
-                                "HTTP/1.1 {status} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}",
+                                "HTTP/1.1 {status} X\r\ncontent-type: {}\r\n{headers}content-length: {}\r\n\r\n{body}",
+                                kind.content_type,
                                 body.len()
                             );
                             if s.write_all(answer.as_bytes()).await.is_err() {
@@ -2203,60 +2289,52 @@ mod tests {
         (base, site)
     }
 
-    /// A native tracker's searches log in as a definition's do: a burst on an
-    /// indexer with no token logs in once before searching (no search goes out without the
-    /// token); when the site ends the token, the burst's searches are each turned away once and
-    /// share one login. The feed carries the row as AvistaZ reads it.
+    /// A native tracker's searches log in as a definition's do, whatever its login kind: a
+    /// burst on an indexer with no session logs in once before searching (no search goes out
+    /// without the session); when the site ends the session, the burst's searches are each
+    /// turned away once and share one login. The feed carries the row as the tracker reads it.
     #[tokio::test]
     async fn native_searches_share_one_login() {
         use std::sync::atomic::Ordering::SeqCst;
-        let (base, site) = avistaz_site().await;
-        let settings = vec![
-            ("username".to_string(), "u".to_string()),
-            ("password".to_string(), "p".to_string()),
-            ("pid".to_string(), " x ".to_string()),
-        ];
-        let cfg = crate::config::IndexerConfig {
-            name: "az".into(),
-            native: Some("avistaz".into()),
-            settings,
-            ..crate::config::IndexerConfig::test(1, base)
-        };
-        let limits = crate::transport::Limits {
-            spacing: Duration::from_millis(20),
-            tracker_spacing: false,
-            ..crate::transport::Limits::default()
-        };
-        let state = login_state(Indexer::with_limits(cfg, limits));
-        let ready = state.indexer(1).expect("indexer").ready().await.expect("native");
-        assert!(
-            ready.caps.contains("<tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,genre\" />"),
-            "{}",
-            ready.caps
-        );
-        let done = burst(&state, 5, "a").await;
-        assert!(done.iter().all(|(s, _)| s.result.as_ref().is_ok_and(|r| r.len() == 1)));
-        assert_eq!(
-            (site.logins.load(SeqCst), site.searches.load(SeqCst)),
-            (1, 5),
-            "one login first, no search without the token"
-        );
-        site.session.fetch_add(100, SeqCst);
-        let done = burst(&state, 5, "b").await;
-        assert!(done.iter().all(|(s, _)| s.result.is_ok()));
-        assert_eq!(
-            (site.logins.load(SeqCst), site.searches.load(SeqCst)),
-            (2, 15),
-            "each turned away once, one login between them"
-        );
-        let (status, feed) = get(&state, "/1/api?t=search&q=c&apikey=k").await;
-        assert_eq!(status, StatusCode::OK);
-        assert!(
-            feed.contains("<torznab:attr name=\"subs\" value=\"English\" />")
-                && feed.contains("<category>2040</category>")
-                && feed.contains("<torznab:attr name=\"minimumseedtime\" value=\"266400\" />"),
-            "{feed}"
-        );
+        for kind in NATIVE_LOGINS {
+            let name = kind.native;
+            let (base, site) = native_login_site(kind).await;
+            let cfg = crate::config::IndexerConfig {
+                name: name.into(),
+                native: Some(name.into()),
+                settings: kind.settings.iter().map(|&(k, v)| (k.to_string(), v.to_string())).collect(),
+                ..crate::config::IndexerConfig::test(1, base)
+            };
+            let limits = crate::transport::Limits {
+                spacing: Duration::from_millis(20),
+                tracker_spacing: false,
+                ..crate::transport::Limits::default()
+            };
+            let state = login_state(Indexer::with_limits(cfg, limits));
+            let ready = state.indexer(1).expect("indexer").ready().await.expect("native");
+            assert!(ready.caps.contains(kind.caps), "{name}: {}", ready.caps);
+            let done = burst(&state, 5, "a").await;
+            for (s, _) in &done {
+                let releases = s.result.as_ref().unwrap_or_else(|f| panic!("{name}: {f:?}"));
+                assert_eq!(releases.len(), 1, "{name}");
+            }
+            assert_eq!(
+                (site.logins.load(SeqCst), site.searches.load(SeqCst)),
+                (1, 5),
+                "{name}: one login first, no search without the session"
+            );
+            site.session.fetch_add(100, SeqCst);
+            let done = burst(&state, 5, "b").await;
+            assert!(done.iter().all(|(s, _)| s.result.is_ok()), "{name}");
+            assert_eq!(
+                (site.logins.load(SeqCst), site.searches.load(SeqCst)),
+                (2, 15),
+                "{name}: each turned away once, one login between them"
+            );
+            let (status, feed) = get(&state, "/1/api?t=search&q=c&apikey=k").await;
+            assert_eq!(status, StatusCode::OK, "{name}");
+            assert!(kind.feed.iter().all(|f| feed.contains(f)), "{name}: {feed}");
+        }
     }
 
     /// An Anilibria site: a term's search finds `releases` releases (ids 1 to n), each with one

@@ -70,7 +70,6 @@ pub const SPEC: Spec = Spec {
 
 // Another redirect of a list is not followed: its page read (observed `redirect-page`).
 const FORUM: Forum = Forum {
-    name: "Shazbat",
     encoding: "utf-8",
     guest: None,
     login: "login",

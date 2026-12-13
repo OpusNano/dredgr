@@ -19,7 +19,7 @@
 //!   24 h.
 //! - Differences: see `SPEC.declared` and `verify/EXPLAINED.toml` (`immortalseed-*`).
 
-use crate::formlogin::{self, FormLogin, Site, browse_query, releases};
+use crate::formlogin::{FormLogin, Site, browse_query, releases};
 use crate::shared::{count_trimmed, net_trim};
 use std::time::Duration;
 
@@ -30,7 +30,7 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::Release;
 use dredgr_engine::search::{Method, Outcome, Query, Request, SearchError};
 
-use crate::{Session, Setting, Spec, Tracker, TrackerRun, push_pair};
+use crate::{Session, Setting, Spec, push_pair};
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -179,16 +179,7 @@ impl FormLogin for ImmortalSeed {
     }
 }
 
-impl Tracker for ImmortalSeed {
-    caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        formlogin::search(self, &SITE, session, query, clock)
-    }
-
-    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(formlogin::grab(&self.base, link).run(session))
-    }
-}
+form_login_tracker!(ImmortalSeed, SITE);
 
 selectors!("ImmortalSeed's";
     rows: "table#sortabletable > tbody > tr:has(a[href*=\"details.php?id=\"])",

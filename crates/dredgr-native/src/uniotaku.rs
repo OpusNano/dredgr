@@ -28,13 +28,13 @@ use dredgr_engine::html::{DOCUMENT, Document};
 use dredgr_engine::login::LoginError;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::Release;
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, Step};
+use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError};
 use serde::de::MapAccess;
 
+use crate::asker::Asker;
 use crate::formlogin::{self, session_get};
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
-use dredgr_engine::search::Run;
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -153,7 +153,10 @@ impl Uniotaku {
         Some(format!("{}torrents_.php?{query}", self.base))
     }
 
-    fn login_request(&self) -> Request {
+    /// The form's answer, not followed: logged in when it is no error and sets both `uid` and
+    /// `pass` (observed `login`, `login-200`; `login-500-cookies` fails, `login-no-uid`,
+    /// `login-uid-only` are refused). The session it got.
+    async fn log_in(&self, asker: &Asker) -> Result<Session, SearchError> {
         let mut body = String::new();
         push_pair(&mut body, "username", &self.username);
         push_pair(&mut body, "password", &self.password);
@@ -162,7 +165,17 @@ impl Uniotaku {
             ("Content-Type".into(), "application/x-www-form-urlencoded".into()),
             ("Referer".into(), self.base.clone()),
         ];
-        Request { method: Method::Post, url: format!("{}account-login.php", self.base), headers, body: Some(body) }
+        let url = format!("{}account-login.php", self.base);
+        let resp = asker.ask(Request { method: Method::Post, url, headers, body: Some(body) }).await;
+        if resp.status >= 400 {
+            return Err(SearchError::Login(LoginError::Status(resp.status)));
+        }
+        let mut cookies = Session::new();
+        cookies.absorb(&resp.headers);
+        if has_cookie(&cookies, "uid") && has_cookie(&cookies, "pass") {
+            return Ok(cookies);
+        }
+        Err(SearchError::Login(LoginError::Rejected(error_text(&String::from_utf8_lossy(&resp.body)))))
     }
 }
 
@@ -170,24 +183,63 @@ impl Tracker for Uniotaku {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
-        let state = match &url {
-            None => State::Finished,
-            Some(_) if session.is_empty() => State::LoginDue,
-            Some(_) => State::Search,
-        };
-        let run = SearchRun {
-            t: self,
-            session,
-            url,
-            state,
-            logged_in: false,
-            at: String::new(),
-            hops: 0,
-            result: None,
-            categories: query.categories.clone(),
-            clock,
-        };
-        TrackerRun::login(run)
+        TrackerRun::code(move |asker| async move {
+            let Some(url) = url else { return Ok(Outcome::default()) };
+            // A login ran (or was adopted) in this search: the next answer is read as it is.
+            let mut logged_in = false;
+            let mut due = session.is_empty();
+            'search: loop {
+                if due {
+                    asker.log_in(session, self.log_in(&asker)).await?;
+                    logged_in = true;
+                }
+                let mut from = url.clone();
+                let mut hops = 0;
+                let resp = loop {
+                    let mut req = session_get(&self.base, &from, session);
+                    req.headers.push(("Accept".into(), "text/html".into()));
+                    let resp = asker.ask(req).await;
+                    session.absorb(&resp.headers);
+                    // A redirect, or a page that sends the browser on (`Refresh: 0; url=..`):
+                    // before a login in this search the session ended, log in and ask once more
+                    // (EXPLAINED `uniotaku-session-ended`); after one it is followed and what it
+                    // leads to read, as Prowlarr's client does (observed `redirect-login`,
+                    // `redirect-other`, `refresh-login`).
+                    if resp.status == 429 || resp.status >= 500 {
+                        break resp;
+                    }
+                    let Some(to) = next_page(&from, &resp) else { break resp };
+                    if !logged_in {
+                        due = true;
+                        continue 'search;
+                    }
+                    if hops >= MAX_REDIRECTS {
+                        return Err(SearchError::Redirects(format!(
+                            "UniOtaku redirected the search more than {MAX_REDIRECTS} times"
+                        )));
+                    }
+                    hops += 1;
+                    from = to;
+                };
+                return match resp.status {
+                    s @ (429 | 500..=599) => Err(SearchError::Status(s)),
+                    300..=399 => Err(SearchError::Status(resp.status)),
+                    // Any other answer is read, 4xx too (observed `e400`, `e404`: rows read).
+                    _ => match read(self, &resp.body, &clock, &query.categories) {
+                        // Not the site's JSON (the login page a redirect led to, an empty
+                        // answer): the session ended, log in and ask once more (EXPLAINED
+                        // `uniotaku-session-ended`: Prowlarr reads it as the answer while it
+                        // holds the cookies).
+                        Err(SearchError::Response(_)) if !logged_in => {
+                            due = true;
+                            continue;
+                        }
+                        Err(SearchError::Response(why)) => Err(SearchError::Response(format!("{NOT_RESULTS}: {why}"))),
+                        r => r,
+                    },
+                };
+            }
+        })
     }
 
     /// The details page with the session's cookies, then the file at its download link (a
@@ -260,160 +312,6 @@ fn next_page(from: &str, resp: &Response) -> Option<String> {
 
 fn has_cookie(session: &Session, name: &str) -> bool {
     session.cookies().iter().any(|(n, _)| n == name)
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    LoginDue,
-    LoginWait,
-    Search,
-    SearchWait,
-    Finished,
-}
-
-pub struct SearchRun<'a> {
-    t: &'a Uniotaku,
-    session: &'a mut Session,
-    url: Option<String>,
-    state: State,
-    /// A login ran (or was adopted) in this search: the next answer is read as it is.
-    logged_in: bool,
-    /// Where the search's redirect leads (empty: the search's own address).
-    at: String,
-    hops: u32,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    clock: Clock<'a>,
-}
-
-impl Run for SearchRun<'_> {
-    fn step(&mut self) -> Step {
-        match self.state {
-            State::LoginDue => {
-                self.state = State::LoginWait;
-                self.session.clear();
-                self.at.clear();
-                self.hops = 0;
-                Step::Request(self.t.login_request())
-            }
-            State::Search => {
-                self.state = State::SearchWait;
-                let url = if self.at.is_empty() {
-                    self.url.as_deref().expect("a search with an address")
-                } else {
-                    self.at.as_str()
-                };
-                let mut req = session_get(&self.t.base, url, self.session);
-                req.headers.push(("Accept".into(), "text/html".into()));
-                Step::Request(req)
-            }
-            State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::LoginWait | State::SearchWait => panic!("UniOtaku: stepped while an answer is owed"),
-        }
-    }
-
-    fn feed(&mut self, resp: Response) {
-        match self.state {
-            State::LoginWait => self.read_login(resp),
-            State::SearchWait => self.read_search(resp),
-            _ => panic!("UniOtaku: an answer nobody asked for"),
-        }
-    }
-
-    fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LoginWait)
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "UniOtaku: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.state = State::Search;
-    }
-
-    fn session(&self) -> &Session {
-        self.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl SearchRun<'_> {
-    /// The form's answer, not followed: logged in when it is no error and sets both `uid` and
-    /// `pass` (observed `login`, `login-200`; `login-500-cookies` fails, `login-no-uid`,
-    /// `login-uid-only` are refused).
-    fn read_login(&mut self, resp: Response) {
-        let mut cookies = Session::new();
-        cookies.absorb(&resp.headers);
-        if resp.status >= 400 {
-            self.session.clear();
-            return self.finish(Err(SearchError::Login(LoginError::Status(resp.status))));
-        }
-        if has_cookie(&cookies, "uid") && has_cookie(&cookies, "pass") {
-            *self.session = cookies;
-            self.logged_in = true;
-            self.state = State::Search;
-            return;
-        }
-        self.session.clear();
-        self.finish(Err(SearchError::Login(LoginError::Rejected(error_text(&String::from_utf8_lossy(&resp.body))))));
-    }
-
-    fn read_search(&mut self, resp: Response) {
-        self.session.absorb(&resp.headers);
-        let from = if self.at.is_empty() { self.url.clone().unwrap_or_default() } else { std::mem::take(&mut self.at) };
-        // A redirect, or a page that sends the browser on (`Refresh: 0; url=..`): before a login
-        // in this search the session ended, log in and ask once more (EXPLAINED
-        // `uniotaku-session-ended`); after one it is followed and what it leads to read, as
-        // Prowlarr's client does (observed `redirect-login`, `redirect-other`, `refresh-login`).
-        if resp.status != 429
-            && resp.status < 500
-            && let Some(to) = next_page(&from, &resp)
-        {
-            if !self.logged_in {
-                self.state = State::LoginDue;
-                return;
-            }
-            if self.hops >= MAX_REDIRECTS {
-                return self.finish(Err(SearchError::Redirects(format!(
-                    "UniOtaku redirected the search more than {MAX_REDIRECTS} times"
-                ))));
-            }
-            self.hops += 1;
-            self.at = to;
-            self.state = State::Search;
-            return;
-        }
-        self.hops = 0;
-        let read = match resp.status {
-            s @ (429 | 500..=599) => Err(SearchError::Status(s)),
-            300..=399 => Err(SearchError::Status(resp.status)),
-            // Any other answer is read, 4xx too (observed `e400`, `e404`: rows read).
-            _ => match read(self.t, &resp.body, &self.clock, &self.categories) {
-                // Not the site's JSON (the login page a redirect led to, an empty answer): the
-                // session ended, log in and ask once more (EXPLAINED `uniotaku-session-ended`:
-                // Prowlarr reads it as the answer while it holds the cookies).
-                Err(SearchError::Response(_)) if !self.logged_in => {
-                    self.state = State::LoginDue;
-                    return;
-                }
-                Err(SearchError::Response(why)) => Err(SearchError::Response(format!("{NOT_RESULTS}: {why}"))),
-                r => r,
-            },
-        };
-        self.finish(read);
-    }
-
-    fn finish(&mut self, r: Result<Outcome, SearchError>) {
-        self.result = Some(r);
-        self.state = State::Finished;
-    }
 }
 
 /// The login page's reason, trimmed, or Prowlarr's words for none.

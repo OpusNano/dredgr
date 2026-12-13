@@ -18,7 +18,7 @@
 //!   the size the seventh's text before its first tag, its link the files; ratio 1 and 48 h.
 //! - Differences: see `SPEC.declared` and `verify/EXPLAINED.toml` (`revolutiontt-*`).
 
-use crate::formlogin::{self, FormLogin, SearchRedirect, Site, releases};
+use crate::formlogin::{FormLogin, SearchRedirect, Site, releases};
 use crate::shared::{count, net_trim, query_value};
 
 use dredgr_engine::css::Selector;
@@ -29,7 +29,7 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::Release;
 use dredgr_engine::search::{Method, Outcome, Query, Request, SearchError, SearchType};
 
-use crate::{Setting, Spec, Tracker, TrackerRun, push_pair, term};
+use crate::{Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[Setting::USERNAME, Setting::PASSWORD];
 
@@ -197,16 +197,7 @@ impl FormLogin for RevolutionTt {
     }
 }
 
-impl Tracker for RevolutionTt {
-    caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        formlogin::search(self, &SITE, session, query, clock)
-    }
-
-    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(formlogin::grab(&self.base, link).run(session))
-    }
-}
+form_login_tracker!(RevolutionTt, SITE);
 
 selectors!("RevolutionTT's";
     rows: "#torrents-table > tbody > tr",

@@ -56,7 +56,6 @@ pub const SPEC: Spec = Spec {
 };
 
 const FORUM: Forum = Forum {
-    name: "Anidub",
     encoding: "utf-8",
     guest: Some(""),
     login: "index.php",

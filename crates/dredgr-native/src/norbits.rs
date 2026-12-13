@@ -17,7 +17,7 @@
 //!   IMDb id from a link to it, free leech from an image's `title`; ratio 1 and 48 h.
 //! - Differences: see `SPEC.declared` and `verify/EXPLAINED.toml` (`norbits-*`).
 
-use crate::formlogin::{self, FormLogin, SearchRedirect, Site};
+use crate::formlogin::{FormLogin, SearchRedirect, Site};
 use crate::shared::{count, net_trim};
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
@@ -28,7 +28,7 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::Release;
 use dredgr_engine::search::{Method, Outcome, Query, Request, SearchError, SearchType};
 
-use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -227,16 +227,7 @@ impl FormLogin for NorBits {
     }
 }
 
-impl Tracker for NorBits {
-    caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        formlogin::search(self, &SITE, session, query, clock)
-    }
-
-    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(formlogin::grab(&self.base, link).run(session))
-    }
-}
+form_login_tracker!(NorBits, SITE);
 
 selectors!("NorBits'";
     rows: "#torrentTable > tbody > tr",

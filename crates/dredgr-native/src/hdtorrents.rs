@@ -22,6 +22,7 @@
 //!   download cell has no link is left out (`hdtorrents-no-download-link`; Prowlarr links the
 //!   site's root); other rows Prowlarr fails on are left out (`rows-left-out`).
 
+use crate::asker::Asker;
 use crate::formlogin::session_get;
 use crate::shared::{net_trim, query_value, refused};
 use crate::single::GrabRun;
@@ -32,10 +33,9 @@ use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, tags};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Method, Outcome, Query, Request, SearchError, SearchType};
 
 use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
-use dredgr_engine::search::Run;
 
 const SETTINGS: &[Setting] = &[Setting::USERNAME, Setting::PASSWORD];
 
@@ -177,8 +177,22 @@ impl HdTorrents {
         Request { method: Method::Post, url: login, headers, body: Some(body) }
     }
 
-    fn get(&self, url: &str, session: &Session) -> Request {
-        session_get(&self.base, url, session)
+    /// A login's session: its cookies, when its answer holds the welcome text. Its redirects
+    /// are not followed (observed `login-302`: an empty answer, "Couldn't login"); a 4xx or 5xx
+    /// is the status's failure, whatever the page says (`login-500-welcome`).
+    async fn log_in(&self, asker: &Asker) -> Result<Session, SearchError> {
+        let resp = asker.ask(self.login_request()).await;
+        let page = String::from_utf8_lossy(&resp.body);
+        let err = match resp.status {
+            200..=399 if page.to_lowercase().contains(WELCOME) => {
+                let mut session = Session::new();
+                session.absorb(&resp.headers);
+                return Ok(session);
+            }
+            200..=399 => LoginError::Rejected(error_text(&page)),
+            s => LoginError::Status(s),
+        };
+        Err(SearchError::Login(err))
     }
 }
 
@@ -186,20 +200,38 @@ impl Tracker for HdTorrents {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
-        let state = match &url {
-            None => State::Finished,
-            Some(_) if session.is_empty() => State::LoginDue,
-            Some(_) => State::Search,
-        };
-        TrackerRun::login(SearchRun {
-            t: self,
-            session,
-            url,
-            state,
-            logged_in: false,
-            result: None,
-            categories: query.categories.clone(),
-            clock,
+        TrackerRun::code(move |asker| async move {
+            let Some(url) = url else { return Ok(Outcome::default()) };
+            // A login ran (or was adopted) in this search: the next refusal is read as it is.
+            let mut logged_in = false;
+            let mut due = session.is_empty();
+            loop {
+                if due {
+                    asker.log_in(session, self.log_in(&asker)).await?;
+                    logged_in = true;
+                }
+                let mut req = session_get(&self.base, &url, session);
+                req.headers.push(("Accept".into(), "text/html".into()));
+                let resp = asker.ask(req).await;
+                let failed = matches!(resp.status, 429 | 500..=599);
+                // The session ended: log in and ask once more (observed `login`, `renewed`).
+                if !logged_in && !failed && not_authorized(&resp.body) {
+                    due = true;
+                    continue;
+                }
+                return match resp.status {
+                    s if failed => Err(SearchError::Status(s)),
+                    // Prowlarr follows a search's redirect and reads where it leads (observed
+                    // `redirect-login`, `redirect-other`: no releases); a page that is not the
+                    // search's answer, the session still refused right after a login, fail
+                    // (EXPLAINED `hdtorrents-not-a-results-page`). 4xx pages are read (`e400`).
+                    s if (300..400).contains(&s) => Err(refused(&url, &resp)),
+                    _ if !results_page(&resp.body) => Err(SearchError::Response(
+                        if not_authorized(&resp.body) { STILL_REFUSED } else { NOT_RESULTS }.into(),
+                    )),
+                    _ => read(self, &String::from_utf8_lossy(&resp.body), &clock, &query.categories),
+                };
+            }
         })
     }
     /// The file at its link with the session's cookies, redirects followed (a magnet given as
@@ -219,125 +251,6 @@ fn not_authorized(body: &[u8]) -> bool {
 fn results_page(body: &[u8]) -> bool {
     let has = |n: &[u8]| body.windows(n.len()).any(|w| w == n);
     has(b"mainblockcontenttt") || has(b"logout.php")
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    LoginDue,
-    LoginWait,
-    Search,
-    SearchWait,
-    Finished,
-}
-
-pub struct SearchRun<'a> {
-    t: &'a HdTorrents,
-    session: &'a mut Session,
-    url: Option<String>,
-    state: State,
-    /// A login ran (or was adopted) in this search: the next refusal is read as it is.
-    logged_in: bool,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    clock: Clock<'a>,
-}
-
-impl Run for SearchRun<'_> {
-    fn step(&mut self) -> Step {
-        match self.state {
-            State::LoginDue => {
-                self.state = State::LoginWait;
-                self.session.clear();
-                Step::Request(self.t.login_request())
-            }
-            State::Search => {
-                self.state = State::SearchWait;
-                let mut req = self.t.get(self.url.as_deref().expect("a search with an address"), self.session);
-                req.headers.push(("Accept".into(), "text/html".into()));
-                Step::Request(req)
-            }
-            State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::LoginWait | State::SearchWait => panic!("HD-Torrents: stepped while an answer is owed"),
-        }
-    }
-
-    fn feed(&mut self, resp: Response) {
-        match self.state {
-            State::LoginWait => self.read_login(resp),
-            State::SearchWait => {
-                let failed = matches!(resp.status, 429 | 500..=599);
-                // The session ended: log in and ask once more (observed `login`, `renewed`).
-                if !self.logged_in && !failed && not_authorized(&resp.body) {
-                    self.state = State::LoginDue;
-                    return;
-                }
-                let url = self.url.as_deref().unwrap_or("");
-                let read = match resp.status {
-                    s if failed => Err(SearchError::Status(s)),
-                    // Prowlarr follows a search's redirect and reads where it leads (observed
-                    // `redirect-login`, `redirect-other`: no releases); a page that is not the
-                    // search's answer, the session still refused right after a login, fail
-                    // (EXPLAINED `hdtorrents-not-a-results-page`). 4xx pages are read (`e400`).
-                    s if (300..400).contains(&s) => Err(refused(url, &resp)),
-                    _ if !results_page(&resp.body) => Err(SearchError::Response(
-                        if not_authorized(&resp.body) { STILL_REFUSED } else { NOT_RESULTS }.into(),
-                    )),
-                    _ => read(self.t, &String::from_utf8_lossy(&resp.body), &self.clock, &self.categories),
-                };
-                self.finish(read);
-            }
-            _ => panic!("HD-Torrents: an answer nobody asked for"),
-        }
-    }
-
-    fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LoginWait)
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "HD-Torrents: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.state = State::Search;
-    }
-
-    fn session(&self) -> &Session {
-        self.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl SearchRun<'_> {
-    /// A login's answer: its cookies kept when it holds the welcome text. Its redirects are not
-    /// followed (observed `login-302`: an empty answer, "Couldn't login"); a 4xx or 5xx is the
-    /// status's failure, whatever the page says (`login-500-welcome`).
-    fn read_login(&mut self, resp: Response) {
-        self.session.absorb(&resp.headers);
-        let page = String::from_utf8_lossy(&resp.body);
-        let err = match resp.status {
-            200..=399 if page.to_lowercase().contains(WELCOME) => {
-                self.logged_in = true;
-                self.state = State::Search;
-                return;
-            }
-            200..=399 => LoginError::Rejected(error_text(&page)),
-            s => LoginError::Status(s),
-        };
-        self.session.clear();
-        self.finish(Err(SearchError::Login(err)));
-    }
-
-    fn finish(&mut self, r: Result<Outcome, SearchError>) {
-        self.result = Some(r);
-        self.state = State::Finished;
-    }
 }
 
 /// The login page's reason (`div > font[color="#FF0000"]`), or Prowlarr's words for none.

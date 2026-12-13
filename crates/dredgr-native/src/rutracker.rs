@@ -81,7 +81,6 @@ const PAGE: u32 = 100;
 const FORUMS_PER_REQUEST: usize = 200;
 
 const FORUM: Forum = Forum {
-    name: "RuTracker",
     encoding: "windows-1251",
     guest: None,
     login: "forum/login.php",

@@ -4,13 +4,12 @@
 //! list asking for the login logging in and asking again; and the grab of a file with the
 //! session's cookies.
 
-use std::collections::VecDeque;
-
 use dredgr_engine::date::Clock;
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, Run, SearchError, Step};
+use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError};
 
+use crate::asker::Asker;
 use crate::single::GrabRun;
 use crate::{Rows, TrackerRun};
 
@@ -20,8 +19,6 @@ pub(crate) const MAX_REDIRECTS: u32 = 5;
 /// What a [`ForumLogin`] tracker's messages and pages are known by, and how its site answers.
 #[derive(Debug)]
 pub(crate) struct Forum {
-    /// The tracker's name in messages (`RuTracker`).
-    pub name: &'static str,
     /// The encoding of the login form and of every page that does not say it is UTF-8.
     pub encoding: &'static str,
     /// The path under the base of a page asked before the login form, whose cookies the form
@@ -129,33 +126,206 @@ pub(crate) fn search<'a>(
     clock: Clock<'a>,
 ) -> TrackerRun<'a> {
     let lists = t.search_requests(query);
-    let state = match lists.first() {
-        None => State::Finished,
-        Some(_) if session.is_empty() => State::LoginDue,
-        Some(_) => State::List,
-    };
-    TrackerRun::login(SearchRun {
-        t,
-        forum,
-        session,
-        clock,
-        lists,
-        next: 0,
-        asking: None,
-        url: String::new(),
-        hops: 0,
-        asked: 0,
-        state,
-        logged_in: false,
-        login: Session::new(),
-        guest: String::new(),
-        linked: VecDeque::new(),
-        mark: false,
-        rows: Vec::new(),
-        tally: Rows::default(),
-        result: None,
-        categories: query.categories.clone(),
+    TrackerRun::code(move |asker| async move {
+        if lists.is_empty() {
+            return Ok(Outcome::default());
+        }
+        // A login ran (or was adopted) in this search: lists are read as they come.
+        let mut logged_in = false;
+        let mut due = session.is_empty();
+        let mut rows: Vec<(Release, u64)> = Vec::new();
+        let mut tally = Rows::default();
+        let mut mark = false;
+        for list in &lists {
+            // Times the list was asked since it became the one asked, or since a login.
+            let mut asked = 0;
+            let (url, resp, page) = loop {
+                if due {
+                    due = false;
+                    asker.log_in(session, log_in(t, forum, &asker)).await?;
+                    logged_in = true;
+                    asked = 0;
+                }
+                asked += 1;
+                let mut url = list.url.clone();
+                let mut request = list.clone();
+                let mut hops = 0;
+                let resp = loop {
+                    request.headers.extend(session.header().map(|c| ("Cookie".to_string(), c)));
+                    let resp = asker.ask(request).await;
+                    if forum.list_redirects != ListRedirects::Read
+                        && let Some(to) = redirect(&url, &resp, forum.redirect_300)
+                    {
+                        if hops < MAX_REDIRECTS {
+                            hops += 1;
+                            url = to;
+                            // A redirect of the list: asked with `GET`, without the form's
+                            // content type, as .NET's client does.
+                            let headers = list.headers.iter().filter(|(k, _)| k != "Content-Type").cloned().collect();
+                            request = Request { method: Method::Get, url: url.clone(), headers, body: None };
+                            continue;
+                        }
+                        if forum.list_redirects == ListRedirects::FollowOrFail {
+                            return Err(SearchError::Redirects(format!(
+                                "the site redirected the search more than {MAX_REDIRECTS} times"
+                            )));
+                        }
+                    }
+                    break resp;
+                };
+                let page = text(forum, &resp);
+                let failing = matches!(resp.status, 429 | 500..=599);
+                // A list that is not logged in: the session is gone, logged in and asked again;
+                // not for a 429 or 5xx (EXPLAINED `rutracker-failing-list-no-login`,
+                // `toloka-failing-list-no-login`, `anidub-failing-list-no-login`).
+                if !logged_in && (!failing || forum.relogin_failing) && !(forum.logged_in)(&url, &resp, &page) {
+                    session.clear();
+                    due = true;
+                    continue;
+                }
+                let form = hops == 0 && list.method == Method::Post;
+                if form && (500..=599).contains(&resp.status) && asked < forum.asks_5xx {
+                    continue;
+                }
+                if failing {
+                    return Err(SearchError::Status(resp.status));
+                }
+                break (url, resp, page);
+            };
+            if forum.list_cookies {
+                session.absorb(&resp.headers);
+            }
+            let mut linked = Vec::new();
+            t.read(Reading {
+                url: &url,
+                page: &page,
+                clock: &clock,
+                session,
+                tally: &mut tally,
+                out: &mut rows,
+                linked: &mut linked,
+                mark: &mut mark,
+            })?;
+            for next in linked {
+                let first = match next {
+                    Ok(r) => r,
+                    Err(e) => {
+                        tally.count::<()>(Err(e))?;
+                        continue;
+                    }
+                };
+                let mut url = first.url.clone();
+                let mut hops = 0;
+                loop {
+                    let resp = asker.ask(Request { url: url.clone(), ..first.clone() }).await;
+                    let page = text(forum, &resp);
+                    match t.linked(&url, &resp, &page) {
+                        Linked::Follow(to) if hops < MAX_REDIRECTS => {
+                            hops += 1;
+                            url = to;
+                            continue;
+                        }
+                        Linked::Read | Linked::Follow(_) => t.read_linked(Reading {
+                            url: &url,
+                            page: &page,
+                            clock: &clock,
+                            session,
+                            tally: &mut tally,
+                            out: &mut rows,
+                            linked: &mut Vec::new(),
+                            mark: &mut mark,
+                        })?,
+                        Linked::Skip(e) => {
+                            tally.count::<()>(Err(e))?;
+                        }
+                        Linked::Fail(e) => return Err(e),
+                        Linked::Expired(e) => {
+                            session.clear();
+                            return Err(e);
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+        // The rows of every request (newest first when the forum says so, a stable sort as
+        // Prowlarr's), those of the categories asked, a topic listed twice given once
+        // (observed RuTracker's `same-row-twice`).
+        if forum.newest_first {
+            rows.sort_by_key(|r| std::cmp::Reverse(r.0.published.0));
+        }
+        let mut releases = Releases::default();
+        releases.reserve(rows.len(), 256);
+        for (release, peers) in rows {
+            if dredgr_engine::categories::wanted(&release.categories, &query.categories) {
+                releases.push_with_peers(&release, Some(peers));
+            }
+        }
+        releases.dedup_by_guid();
+        tally.end(releases)
     })
+}
+
+/// The login: the guest page, when the forum has one, then the form with its cookies, every
+/// redirect followed. The session it got.
+async fn log_in(t: &dyn ForumLogin, forum: &Forum, asker: &Asker) -> Result<Session, SearchError> {
+    let failing = |status: u16| if forum.login_2xx { !(200..=299).contains(&status) } else { status >= 400 };
+    let mut login = Session::new();
+    let mut guest = String::new();
+    if let Some(path) = forum.guest {
+        let url = format!("{}{path}", t.base_url());
+        let resp = asker.ask(Request { method: Method::Get, url, headers: Vec::new(), body: None }).await;
+        if failing(resp.status) {
+            return Err(SearchError::Login(LoginError::Status(resp.status)));
+        }
+        login.absorb(&resp.headers);
+        guest = text(forum, &resp);
+    }
+    let mut url = format!("{}{}", t.base_url(), forum.login);
+    let mut request = login_request(t, forum, &guest, &login, &url);
+    let mut hops = 0;
+    loop {
+        let resp = asker.ask(request).await;
+        login.absorb(&resp.headers);
+        if let Some(to) = redirect(&url, &resp, forum.redirect_300) {
+            if hops >= MAX_REDIRECTS {
+                return Err(SearchError::Login(LoginError::Redirects(format!("more than {MAX_REDIRECTS}"))));
+            }
+            hops += 1;
+            url = to;
+            let headers = login.header().map(|c| ("Cookie".to_string(), c)).into_iter().collect();
+            request = Request { method: Method::Get, url: url.clone(), headers, body: None };
+            continue;
+        }
+        if failing(resp.status) {
+            return Err(SearchError::Login(LoginError::Status(resp.status)));
+        }
+        let page = text(forum, &resp);
+        if !(forum.logged_in)(&url, &resp, &page) {
+            return Err(SearchError::Login(LoginError::Rejected(t.rejected(&page))));
+        }
+        return Ok(login);
+    }
+}
+
+/// The login form at `url`, in the forum's encoding, with the guest page's cookies `login`.
+fn login_request(t: &dyn ForumLogin, forum: &Forum, guest: &str, login: &Session, url: &str) -> Request {
+    let encoding = dredgr_engine::encoding::lookup(forum.encoding).expect("a forum's encoding is known");
+    let mut body = String::new();
+    for (k, v) in t.login_fields(guest) {
+        if !body.is_empty() {
+            body.push('&');
+        }
+        body.push_str(k);
+        body.push('=');
+        encoding.push_url_encoded(&v, &mut body);
+    }
+    let mut headers = vec![("Content-Type".to_string(), "application/x-www-form-urlencoded".to_string())];
+    if forum.login_referer {
+        headers.push(("Referer".to_string(), url.to_string()));
+    }
+    headers.extend(login.header().map(|c| ("Cookie".to_string(), c)));
+    Request { method: Method::Post, url: url.to_string(), headers, body: Some(body) }
 }
 
 /// A page's text: in the forum's encoding, unless it says it is UTF-8 and is (EXPLAINED
@@ -179,362 +349,4 @@ pub(crate) fn redirect(from: &str, resp: &Response, with_300: bool) -> Option<St
 pub(crate) fn grab(session: &Session, link: &str) -> GrabRun {
     let headers = session.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
     GrabRun::new(link, headers, MAX_REDIRECTS)
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    LoginDue,
-    GuestWait,
-    LoginPost,
-    LoginFollow,
-    LoginWait,
-    List,
-    ListFollow,
-    ListWait,
-    Linked,
-    LinkedWait,
-    Finished,
-}
-
-/// A forum search in progress.
-pub struct SearchRun<'a> {
-    t: &'a dyn ForumLogin,
-    forum: &'static Forum,
-    session: &'a mut Session,
-    clock: Clock<'a>,
-    lists: Vec<Request>,
-    /// The list asked now (an index of `lists`).
-    next: usize,
-    /// The linked page asked now.
-    asking: Option<Request>,
-    /// The address asked now (a list, the login, a linked page or a redirect of one).
-    url: String,
-    hops: u32,
-    /// Times the list was asked since it became the one asked.
-    asked: u32,
-    state: State,
-    /// A login ran (or was adopted) in this search: lists are read as they come.
-    logged_in: bool,
-    /// The login's cookies so far.
-    login: Session,
-    /// The guest page's text.
-    guest: String,
-    /// The pages the last list links, not yet asked.
-    linked: VecDeque<Result<Request, SearchError>>,
-    mark: bool,
-    rows: Vec<(Release, u64)>,
-    tally: Rows,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-}
-
-impl Run for SearchRun<'_> {
-    fn step(&mut self) -> Step {
-        let cookies = |s: &Session| s.header().map(|c| ("Cookie".to_string(), c));
-        match self.state {
-            State::LoginDue => {
-                self.login = Session::new();
-                self.hops = 0;
-                match self.forum.guest {
-                    Some(path) => {
-                        self.state = State::GuestWait;
-                        self.url = format!("{}{path}", self.t.base_url());
-                        Step::Request(Request {
-                            method: Method::Get,
-                            url: self.url.clone(),
-                            headers: Vec::new(),
-                            body: None,
-                        })
-                    }
-                    None => {
-                        self.state = State::LoginWait;
-                        Step::Request(self.login_request())
-                    }
-                }
-            }
-            State::LoginPost => {
-                self.state = State::LoginWait;
-                Step::Request(self.login_request())
-            }
-            State::LoginFollow => {
-                self.state = State::LoginWait;
-                let headers = cookies(&self.login).into_iter().collect();
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
-            }
-            State::List | State::ListFollow => {
-                let mut r = self.lists[self.next].clone();
-                if self.state == State::List {
-                    self.url = r.url.clone();
-                    self.hops = 0;
-                } else {
-                    // A redirect of the list: asked with `GET`, without the form's content type,
-                    // as .NET's client does.
-                    r = Request {
-                        method: Method::Get,
-                        url: self.url.clone(),
-                        headers: r.headers.into_iter().filter(|(k, _)| k != "Content-Type").collect(),
-                        body: None,
-                    };
-                }
-                self.state = State::ListWait;
-                self.asked += 1;
-                r.headers.extend(cookies(self.session));
-                Step::Request(r)
-            }
-            State::Linked => {
-                self.state = State::LinkedWait;
-                let mut r = self.asking.clone().expect("a linked page is asked");
-                r.url = self.url.clone();
-                Step::Request(r)
-            }
-            State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::GuestWait | State::LoginWait | State::ListWait | State::LinkedWait => {
-                panic!("{}: stepped while an answer is owed", self.forum.name)
-            }
-        }
-    }
-
-    fn feed(&mut self, resp: Response) {
-        match self.state {
-            State::GuestWait => {
-                if self.login_failing(resp.status) {
-                    return self.finish(Err(SearchError::Login(LoginError::Status(resp.status))));
-                }
-                self.login.absorb(&resp.headers);
-                self.guest = text(self.forum, &resp);
-                self.state = State::LoginPost;
-            }
-            State::LoginWait => {
-                self.login.absorb(&resp.headers);
-                if let Some(to) = redirect(&self.url, &resp, self.forum.redirect_300) {
-                    if self.hops >= MAX_REDIRECTS {
-                        return self.finish(Err(SearchError::Login(LoginError::Redirects(format!(
-                            "more than {MAX_REDIRECTS}"
-                        )))));
-                    }
-                    self.hops += 1;
-                    self.url = to;
-                    self.state = State::LoginFollow;
-                    return;
-                }
-                if self.login_failing(resp.status) {
-                    return self.finish(Err(SearchError::Login(LoginError::Status(resp.status))));
-                }
-                let page = text(self.forum, &resp);
-                if !(self.forum.logged_in)(&self.url, &resp, &page) {
-                    return self.finish(Err(SearchError::Login(LoginError::Rejected(self.t.rejected(&page)))));
-                }
-                *self.session = std::mem::take(&mut self.login);
-                self.logged_in = true;
-                self.ask_list();
-            }
-            State::ListWait => {
-                if self.forum.list_redirects != ListRedirects::Read
-                    && let Some(to) = redirect(&self.url, &resp, self.forum.redirect_300)
-                {
-                    if self.hops < MAX_REDIRECTS {
-                        self.hops += 1;
-                        self.url = to;
-                        self.state = State::ListFollow;
-                        return;
-                    }
-                    if self.forum.list_redirects == ListRedirects::FollowOrFail {
-                        return self.finish(Err(SearchError::Redirects(format!(
-                            "the site redirected the search more than {MAX_REDIRECTS} times"
-                        ))));
-                    }
-                }
-                let page = text(self.forum, &resp);
-                let failing = matches!(resp.status, 429 | 500..=599);
-                // A list that is not logged in: the session is gone, logged in and asked again;
-                // not for a 429 or 5xx (EXPLAINED `rutracker-failing-list-no-login`,
-                // `toloka-failing-list-no-login`, `anidub-failing-list-no-login`).
-                if !self.logged_in
-                    && (!failing || self.forum.relogin_failing)
-                    && !(self.forum.logged_in)(&self.url, &resp, &page)
-                {
-                    self.session.clear();
-                    self.state = State::LoginDue;
-                    return;
-                }
-                let form = self.hops == 0 && self.lists[self.next].method == Method::Post;
-                if form && (500..=599).contains(&resp.status) && self.asked < self.forum.asks_5xx {
-                    self.state = State::List;
-                    return;
-                }
-                if failing {
-                    return self.finish(Err(SearchError::Status(resp.status)));
-                }
-                if self.forum.list_cookies {
-                    self.session.absorb(&resp.headers);
-                }
-                let mut linked = Vec::new();
-                let read = self.t.read(Reading {
-                    url: &self.url,
-                    page: &page,
-                    clock: &self.clock,
-                    session: self.session,
-                    tally: &mut self.tally,
-                    out: &mut self.rows,
-                    linked: &mut linked,
-                    mark: &mut self.mark,
-                });
-                if let Err(e) = read {
-                    return self.finish(Err(e));
-                }
-                self.linked = linked.into();
-                self.next_linked();
-            }
-            State::LinkedWait => {
-                let page = text(self.forum, &resp);
-                match self.t.linked(&self.url, &resp, &page) {
-                    Linked::Follow(to) if self.hops < MAX_REDIRECTS => {
-                        self.hops += 1;
-                        self.url = to;
-                        self.state = State::Linked;
-                        return;
-                    }
-                    Linked::Read | Linked::Follow(_) => {
-                        let read = self.t.read_linked(Reading {
-                            url: &self.url,
-                            page: &page,
-                            clock: &self.clock,
-                            session: self.session,
-                            tally: &mut self.tally,
-                            out: &mut self.rows,
-                            linked: &mut Vec::new(),
-                            mark: &mut self.mark,
-                        });
-                        if let Err(e) = read {
-                            return self.finish(Err(e));
-                        }
-                    }
-                    Linked::Skip(e) => {
-                        if let Err(e) = self.tally.count::<()>(Err(e)) {
-                            return self.finish(Err(e));
-                        }
-                    }
-                    Linked::Fail(e) => return self.finish(Err(e)),
-                    Linked::Expired(e) => {
-                        self.session.clear();
-                        return self.finish(Err(e));
-                    }
-                }
-                self.next_linked();
-            }
-            _ => panic!("{}: an answer nobody asked for", self.forum.name),
-        }
-    }
-
-    fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    fn logging_in(&self) -> bool {
-        matches!(
-            self.state,
-            State::LoginDue | State::GuestWait | State::LoginPost | State::LoginFollow | State::LoginWait
-        )
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "{}: adopt_session without a login due", self.forum.name);
-        *self.session = session;
-        self.logged_in = true;
-        self.ask_list();
-    }
-
-    fn session(&self) -> &Session {
-        self.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl SearchRun<'_> {
-    /// The login form, in the forum's encoding, with the guest page's cookies.
-    fn login_request(&mut self) -> Request {
-        let encoding = dredgr_engine::encoding::lookup(self.forum.encoding).expect("a forum's encoding is known");
-        let mut body = String::new();
-        for (k, v) in self.t.login_fields(&self.guest) {
-            if !body.is_empty() {
-                body.push('&');
-            }
-            body.push_str(k);
-            body.push('=');
-            encoding.push_url_encoded(&v, &mut body);
-        }
-        self.url = format!("{}{}", self.t.base_url(), self.forum.login);
-        let mut headers = vec![("Content-Type".to_string(), "application/x-www-form-urlencoded".to_string())];
-        if self.forum.login_referer {
-            headers.push(("Referer".to_string(), self.url.clone()));
-        }
-        headers.extend(self.login.header().map(|c| ("Cookie".to_string(), c)));
-        Request { method: Method::Post, url: self.url.clone(), headers, body: Some(body) }
-    }
-
-    fn login_failing(&self, status: u16) -> bool {
-        if self.forum.login_2xx { !(200..=299).contains(&status) } else { status >= 400 }
-    }
-
-    /// The list asked again with the session.
-    fn ask_list(&mut self) {
-        self.asked = 0;
-        self.state = State::List;
-    }
-
-    /// The next page the list links asked; else the next list, or the search ended when none
-    /// is left.
-    fn next_linked(&mut self) {
-        while let Some(next) = self.linked.pop_front() {
-            match next {
-                Ok(r) => {
-                    self.hops = 0;
-                    self.url = r.url.clone();
-                    self.asking = Some(r);
-                    self.state = State::Linked;
-                    return;
-                }
-                Err(e) => {
-                    if let Err(e) = self.tally.count::<()>(Err(e)) {
-                        return self.finish(Err(e));
-                    }
-                }
-            }
-        }
-        self.next += 1;
-        self.asked = 0;
-        if self.next < self.lists.len() {
-            self.state = State::List;
-        } else {
-            self.end();
-        }
-    }
-
-    /// The rows of every request (newest first when the forum says so, a stable sort as
-    /// Prowlarr's), those of the categories asked, a topic listed twice given once (observed
-    /// RuTracker's `same-row-twice`).
-    fn end(&mut self) {
-        let mut rows = std::mem::take(&mut self.rows);
-        if self.forum.newest_first {
-            rows.sort_by_key(|r| std::cmp::Reverse(r.0.published.0));
-        }
-        let mut releases = Releases::default();
-        releases.reserve(rows.len(), 256);
-        for (release, peers) in rows {
-            if dredgr_engine::categories::wanted(&release.categories, &self.categories) {
-                releases.push_with_peers(&release, Some(peers));
-            }
-        }
-        releases.dedup_by_guid();
-        let r = std::mem::take(&mut self.tally).end(releases);
-        self.finish(r);
-    }
-
-    fn finish(&mut self, r: Result<Outcome, SearchError>) {
-        self.result = Some(r);
-        self.state = State::Finished;
-    }
 }
