@@ -29,11 +29,11 @@ use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::login::Session;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::{Regex, Replacement};
-use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::release::Release;
+use dredgr_engine::search::{Grabbed, Method, Query, Request, SearchError, SearchType};
 
 use crate::forumlogin::{self, Forum, ForumLogin, ListRedirects, MAX_REDIRECTS, Reading, redirect};
-use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, push_pair};
+use crate::{Rows, Setting, Spec, Tracker, TrackerRun, grabbed, push_pair};
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -144,12 +144,9 @@ impl Tracker for RuTracker {
     }
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
         if link.contains("viewtopic.php?t=") {
-            Some(TrackerRun::no_login(
-                TopicRun { url: link.to_string(), hops: 0, waiting: false, result: None },
-                session,
-            ))
+            Some(self.topic(session, link.to_string()))
         } else {
-            Some(TrackerRun::no_login(forumlogin::grab(session, link), session))
+            Some(forumlogin::grab(session, link).run(session))
         }
     }
 }
@@ -544,56 +541,32 @@ pub(crate) fn move_first_tags(input: &str) -> Result<String, String> {
     Ok(trimmed(output))
 }
 
-/// A RuTracker magnet grab: the topic's page with the session's cookies, redirects followed,
-/// and its magnet link.
-pub struct TopicRun {
-    url: String,
-    hops: u32,
-    waiting: bool,
-    result: Option<Result<Grabbed, SearchError>>,
-}
-
-impl Steps for TopicRun {
-    fn step(&mut self, session: &mut Session) -> Step {
-        assert!(!self.waiting, "RuTracker: stepped while an answer is owed");
-        match self.result.take() {
-            None => {
-                self.waiting = true;
-                let mut headers = session.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
-                headers.push(("Accept".to_string(), "text/html".to_string()));
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
+impl RuTracker {
+    /// A magnet grab: the topic's page at `url` with the session's cookies, redirects followed,
+    /// and its magnet link.
+    fn topic<'a>(&'a self, session: &'a mut Session, mut url: String) -> TrackerRun<'a> {
+        TrackerRun::code(move |asker| async move {
+            let mut headers: Vec<_> = session.header().map(|c| ("Cookie".to_string(), c)).into_iter().collect();
+            headers.push(("Accept".to_string(), "text/html".to_string()));
+            let mut hops = 0;
+            let resp = loop {
+                let get = Request { method: Method::Get, url: url.clone(), headers: headers.clone(), body: None };
+                let resp = asker.ask(get).await;
+                match redirect(&url, &resp, false) {
+                    Some(to) if hops < MAX_REDIRECTS => (url, hops) = (to, hops + 1),
+                    _ => break resp,
+                }
+            };
+            // None of the topic page's failures backs the indexer off (observed `magnet-404`,
+            // `magnet-500`, `magnet-none`).
+            if !(200..=299).contains(&resp.status) {
+                return Err(SearchError::NoLink(format!("the topic's page answered HTTP {}", resp.status)));
             }
-            Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
-            Some(Err(e)) => Step::Done(Err(e)),
-        }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert!(self.waiting, "RuTracker: an answer nobody asked for");
-        self.waiting = false;
-        if let Some(to) = redirect(&self.url, &resp, false)
-            && self.hops < MAX_REDIRECTS
-        {
-            self.hops += 1;
-            self.url = to;
-            return;
-        }
-        // None of the topic page's failures backs the indexer off (observed `magnet-404`,
-        // `magnet-500`, `magnet-none`).
-        if !(200..=299).contains(&resp.status) {
-            self.result = Some(Err(SearchError::NoLink(format!("the topic's page answered HTTP {}", resp.status))));
-            return;
-        }
-        let page = forumlogin::text(&FORUM, &resp);
-        let doc = Document::parse(&page);
-        let magnet = selectors().magnet.select_first(&doc, DOCUMENT).and_then(|n| doc.attr(n, "href"));
-        self.result = Some(match magnet {
-            Some(m) => Ok(Grabbed::Magnet(m.to_string())),
-            None => Err(SearchError::NoLink(format!("Failed to fetch magnet link from {}", self.url))),
-        });
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+            let doc = Document::parse(&forumlogin::text(&FORUM, &resp));
+            match selectors().magnet.select_first(&doc, DOCUMENT).and_then(|n| doc.attr(n, "href")) {
+                Some(m) => Ok(grabbed(Grabbed::Magnet(m.to_string()))),
+                None => Err(SearchError::NoLink(format!("Failed to fetch magnet link from {url}"))),
+            }
+        })
     }
 }

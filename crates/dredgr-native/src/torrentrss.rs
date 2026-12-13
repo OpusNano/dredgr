@@ -222,7 +222,7 @@ impl Tracker for TorrentRss {
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
         let header = self.cookie.as_deref()?;
         (origin(link).is_some() && origin(link) == origin(&self.base))
-            .then(|| TrackerRun::no_login(single::GrabRun::with_cookie(header.to_string(), link), session))
+            .then(|| single::GrabRun::with_cookie(header.to_string(), link).run(session))
     }
 }
 

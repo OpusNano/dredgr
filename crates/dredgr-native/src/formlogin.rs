@@ -145,13 +145,8 @@ pub(crate) fn search<'a>(
 /// A GET of `url` with the session's cookies when it is on the site at `base` (they go there
 /// only).
 pub(crate) fn session_get(base: &str, url: &str, session: &Session) -> Request {
-    let origin = |u: &str| {
-        u.split_once("://").map(|(s, rest)| {
-            (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase())
-        })
-    };
     let mut headers = Vec::with_capacity(2);
-    if origin(url).is_some_and(|o| Some(o) == origin(base))
+    if crate::shared::on_site(base, url)
         && let Some(c) = session.header()
     {
         headers.push(("Cookie".to_string(), c));

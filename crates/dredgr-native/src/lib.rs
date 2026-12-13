@@ -65,6 +65,7 @@ pub mod anidex;
 pub mod anidub;
 pub mod anilibria;
 pub mod animebytes;
+mod asker;
 pub mod audiobookbay;
 pub mod avistaz;
 pub mod bakabt;
@@ -761,26 +762,6 @@ const BUILT: &[(&Spec, Duration, Build)] = &[
     }),
 ];
 
-/// The steps of a search or grab that never logs in, given the indexer's session to read (its
-/// cookies) and to keep values in (a passkey, a rotated cookie); [`TrackerRun::NoLogin`] runs them.
-pub(crate) trait Steps {
-    fn step(&mut self, session: &mut Session) -> Step;
-    fn feed(&mut self, session: &mut Session, response: Response);
-    fn failed(&self) -> bool;
-    /// As [`Run::alongside`].
-    fn alongside(&mut self) -> Vec<Request> {
-        Vec::new()
-    }
-    /// As [`Run::alongside_spacing`].
-    fn alongside_spacing(&self) -> Duration {
-        Duration::ZERO
-    }
-    /// As [`NativeRun::refusal`].
-    fn refusal(&self) -> Option<&str> {
-        None
-    }
-}
-
 one_of! { $ each_login
     /// The runs of a [`Tracker`] that log in when their login is due.
     enum LoginRun<'a> {
@@ -797,34 +778,6 @@ one_of! { $ each_login
         TorrentNetworkSearch(torrentnetwork::SearchRun<'a>),
         TorrentNetworkGrab(torrentnetwork::GrabRun<'a>),
         UniotakuSearch(uniotaku::SearchRun<'a>),
-    }
-}
-
-one_of! { $ each_steps
-    /// The runs of a [`Tracker`] that never log in.
-    enum StepsRun<'a> {
-        AnilibriaSearch(anilibria::SearchRun<'a>),
-        AudioBookBaySearch(audiobookbay::SearchRun<'a>),
-        AudioBookBayGrab(audiobookbay::GrabRun),
-        BakaBtGrab(bakabt::GrabRun<'a>),
-        BtnSearch(btn::SearchRun<'a>),
-        CrawlerSearch(crawler::SearchRun<'a>),
-        DonTorrentGrab(dontorrent::GrabRun),
-        GazelleGamesSearch(gazellegames::SearchRun<'a>),
-        GazelleGamesGrab(gazellegames::GrabRun<'a>),
-        OneRequestGrab(single::GrabRun),
-        OneRequestSearch(single::SearchRun<'a>),
-        MejorTorrentGrab(mejortorrent::GrabRun),
-        MyAnonamouseSearch(myanonamouse::SearchRun<'a>),
-        RuTrackerGrab(rutracker::TopicRun),
-        TamilMvSearch(tamilmv::SearchRun<'a>),
-        MTeamTpSearch(mteamtp::SearchRun<'a>),
-        MTeamTpGrab(mteamtp::GrabRun<'a>),
-        RedactedSearch(redacted::SearchRun<'a>),
-        RedactedGrab(redacted::GrabRun<'a>),
-        SimurgGrab(simurg::GrabRun<'a>),
-        HdTorrentsGrab(hdtorrents::GrabRun<'a>),
-        UniotakuGrab(uniotaku::GrabRun<'a>),
     }
 }
 
@@ -861,47 +814,30 @@ impl Run for LoginRun<'_> {
     }
 }
 
-impl Steps for StepsRun<'_> {
-    fn step(&mut self, session: &mut Session) -> Step {
-        each_steps!(self, r => r.step(session))
-    }
-    fn feed(&mut self, session: &mut Session, response: Response) {
-        each_steps!(self, r => r.feed(session, response))
-    }
-    fn failed(&self) -> bool {
-        each_steps!(self, r => r.failed())
-    }
-    fn alongside(&mut self) -> Vec<Request> {
-        each_steps!(self, r => r.alongside())
-    }
-    fn alongside_spacing(&self) -> Duration {
-        each_steps!(self, r => r.alongside_spacing())
-    }
-    fn refusal(&self) -> Option<&str> {
-        each_steps!(self, r => r.refusal())
-    }
-}
-
 /// A search or grab of a [`Tracker`]. One type for all trackers' runs, so that what a run
 /// without a login answers is written once rather than per run type.
 pub(crate) enum TrackerRun<'a> {
     /// A run that logs in when its login is due.
-    Login(LoginRun<'a>),
-    /// A run that never logs in, with the indexer's session.
-    NoLogin(StepsRun<'a>, &'a mut Session),
+    Login(Box<LoginRun<'a>>),
+    /// A run that never logs in, written as straight-line code.
+    Async(asker::AsyncRun<'a>),
 }
 
 impl<'a> TrackerRun<'a> {
     pub(crate) fn login(run: impl Into<LoginRun<'a>>) -> TrackerRun<'a> {
-        TrackerRun::Login(run.into())
+        TrackerRun::Login(Box::new(run.into()))
     }
-    pub(crate) fn no_login(run: impl Into<StepsRun<'a>>, session: &'a mut Session) -> TrackerRun<'a> {
-        TrackerRun::NoLogin(run.into(), session)
+    /// The run of the future `code` makes of its asker; it never logs in.
+    pub(crate) fn code<F>(code: impl FnOnce(asker::Asker) -> F) -> TrackerRun<'a>
+    where
+        F: std::future::Future<Output = Result<Outcome, SearchError>> + Send + 'a,
+    {
+        TrackerRun::Async(asker::AsyncRun::new(code))
     }
     fn refusal(&self) -> Option<&str> {
         match self {
             TrackerRun::Login(_) => None,
-            TrackerRun::NoLogin(r, _) => r.refusal(),
+            TrackerRun::Async(r) => r.refusal(),
         }
     }
 }
@@ -910,25 +846,25 @@ impl Run for TrackerRun<'_> {
     fn step(&mut self) -> Step {
         match self {
             TrackerRun::Login(r) => r.step(),
-            TrackerRun::NoLogin(r, s) => r.step(s),
+            TrackerRun::Async(r) => r.step(),
         }
     }
     fn feed(&mut self, response: Response) {
         match self {
             TrackerRun::Login(r) => r.feed(response),
-            TrackerRun::NoLogin(r, s) => r.feed(s, response),
+            TrackerRun::Async(r) => r.feed(response),
         }
     }
     fn alongside(&mut self) -> Vec<Request> {
         match self {
             TrackerRun::Login(r) => r.alongside(),
-            TrackerRun::NoLogin(r, _) => r.alongside(),
+            TrackerRun::Async(r) => r.alongside(),
         }
     }
     fn alongside_spacing(&self) -> Duration {
         match self {
             TrackerRun::Login(r) => r.alongside_spacing(),
-            TrackerRun::NoLogin(r, _) => r.alongside_spacing(),
+            TrackerRun::Async(r) => r.alongside_spacing(),
         }
     }
     fn login_due(&self) -> bool {
@@ -940,19 +876,20 @@ impl Run for TrackerRun<'_> {
     fn adopt_session(&mut self, session: Session) {
         match self {
             TrackerRun::Login(r) => r.adopt_session(session),
-            TrackerRun::NoLogin(..) => panic!("no login to adopt: the run never logs in"),
+            TrackerRun::Async(_) => panic!("no login to adopt: the run never logs in"),
         }
     }
     fn session(&self) -> &Session {
         match self {
             TrackerRun::Login(r) => r.session(),
-            TrackerRun::NoLogin(_, s) => s,
+            // A driver reads the session only after a login.
+            TrackerRun::Async(_) => panic!("no session to read: the run never logs in"),
         }
     }
     fn failed(&self) -> bool {
         match self {
             TrackerRun::Login(r) => r.failed(),
-            TrackerRun::NoLogin(r, _) => r.failed(),
+            TrackerRun::Async(r) => r.failed(),
         }
     }
 }
@@ -1129,7 +1066,7 @@ impl Native {
 
     /// Start a search on `session` (the indexer's, which a login changes).
     pub fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> NativeRun<'a> {
-        NativeRun(Box::new(self.tracker.search(session, query, clock)))
+        NativeRun(self.tracker.search(session, query, clock))
     }
 
     /// Whether the tracker's login can meet a captcha it shows for the user to answer
@@ -1142,18 +1079,18 @@ impl Native {
     /// to send with its answer; none for a tracker whose login shows none
     /// ([`Native::takes_captcha`]).
     pub fn captcha<'a>(&'a self, session: &'a mut Session, clock: Clock<'a>) -> Option<NativeRun<'a>> {
-        self.tracker.captcha(session, clock).map(|run| NativeRun(Box::new(run)))
+        self.tracker.captcha(session, clock).map(NativeRun)
     }
 
     /// Start a grab of `link` on `session`, for a tracker whose files need its session (AnimeZ's
     /// token); none for one whose files are fetched as linked (the caller does that).
     pub fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<NativeRun<'a>> {
-        self.tracker.grab(session, link).map(|run| NativeRun(Box::new(run)))
+        self.tracker.grab(session, link).map(NativeRun)
     }
 }
 
 /// A native tracker's search or grab in progress; driven as a definition's ([`Run`]).
-pub struct NativeRun<'a>(pub(crate) Box<TrackerRun<'a>>);
+pub struct NativeRun<'a>(pub(crate) TrackerRun<'a>);
 
 impl NativeRun<'_> {
     /// Why Prowlarr would refuse to add the indexer, from the answer the search just read (a
@@ -1288,6 +1225,11 @@ impl Rows {
             Some((i, why)) => Some(Unread { rows: self.unread, first: format!("row {i}: {why}") }),
         })
     }
+}
+
+/// The outcome of a grab that got `g`.
+pub(crate) fn grabbed(g: dredgr_engine::search::Grabbed) -> Outcome {
+    Outcome { releases: Releases::default(), grabbed: Some(g), unread: None }
 }
 
 /// Run a search to the end with a function that answers requests (tests).

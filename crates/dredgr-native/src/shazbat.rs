@@ -186,7 +186,7 @@ impl Tracker for Shazbat {
     }
     // Files at `load_torrent?` with the session's cookies (observed `rows`).
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(forumlogin::grab(session, link), session))
+        Some(forumlogin::grab(session, link).run(session))
     }
 }
 

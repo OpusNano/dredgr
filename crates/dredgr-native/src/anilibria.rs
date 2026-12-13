@@ -39,10 +39,10 @@ use dredgr_engine::date::{Clock, UTC};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, Step};
+use dredgr_engine::search::{Method, Outcome, Query, Request, SearchError};
 use serde_json::Value;
 
-use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, term};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, term};
 
 pub const SPEC: Spec = Spec {
     id: "anilibria",
@@ -265,29 +265,73 @@ impl Anilibria {
 // Magnets only.
 impl Tracker for Anilibria {
     caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let limit = query.limit.filter(|&l| l > 0).map(|l| l as usize);
-        let (state, url, latest) = match self.search_url(query) {
-            Some(url) => (State::Ask, url.clone(), !url.contains("app/search/")),
-            None => (State::Done, String::new(), true),
-        };
-        let run = SearchRun {
-            t: self,
-            state,
-            url,
-            latest,
-            ids: Vec::new(),
-            next: 0,
-            offered: 0,
-            sent: std::collections::VecDeque::new(),
-            releases: Releases::default(),
-            tally: Rows::default(),
-            result: None,
-            categories: query.categories.clone(),
-            limit,
-            clock,
-        };
-        TrackerRun::no_login(run, session)
+    /// The list, then the releases' torrents [`IN_FLIGHT`] at a time. A release whose torrents
+    /// cannot be read is counted as one left out.
+    fn search<'a>(&'a self, _: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        TrackerRun::code(move |asker| async move {
+            let Some(url) = self.search_url(query) else { return Ok(Outcome::default()) };
+            let latest = !url.contains("app/search/");
+            let resp = asker.ask(self.get(url)).await;
+            if resp.status != 200 {
+                return Err(SearchError::Status(resp.status));
+            }
+            let body: Value = serde_json::from_slice(&resp.body)
+                .map_err(|e| SearchError::Response(format!("Anilibria's answer is not JSON: {e}")))?;
+            let (mut releases, mut tally) = (Releases::default(), Rows::default());
+            let mut read = |list: &[Value], tally: &mut Rows| {
+                for v in list {
+                    if let Some(Some((release, peers))) = tally.count(self.torrent(v, &query.categories, &clock))? {
+                        releases.push_with_peers(&release, Some(peers));
+                    }
+                }
+                Ok::<_, SearchError>(())
+            };
+            if latest {
+                let Some(list) = body.get("data").and_then(Value::as_array) else {
+                    let kind = kind(&body);
+                    return Err(SearchError::Response(format!(
+                        "Anilibria's latest torrents are {kind}, not an object with `data`"
+                    )));
+                };
+                read(list, &mut tally)?;
+            } else {
+                let Some(list) = body.as_array() else {
+                    let kind = kind(&body);
+                    return Err(SearchError::Response(format!(
+                        "Anilibria's search answer is {kind}, not a list of releases"
+                    )));
+                };
+                let mut ids = Vec::new();
+                for id in list.iter().filter_map(|r| r.get("id").and_then(Value::as_u64)) {
+                    if !ids.contains(&id) {
+                        ids.push(id);
+                    }
+                }
+                for group in ids.chunks(IN_FLIGHT) {
+                    let asks =
+                        group.iter().map(|id| self.get(format!("{}api/v1/anime/torrents/release/{id}", self.base)));
+                    for (id, resp) in group.iter().zip(asker.ask_together(asks.collect(), SPACING).await) {
+                        let why = match resp.status {
+                            200 => match serde_json::from_slice::<Value>(&resp.body) {
+                                Ok(Value::Array(list)) => {
+                                    read(&list, &mut tally)?;
+                                    continue;
+                                }
+                                Ok(other) => format!("release {id}'s torrents are {}, not a list", kind(&other)),
+                                Err(e) => format!("release {id}'s torrents are not JSON: {e}"),
+                            },
+                            429 => return Err(SearchError::Status(resp.status)),
+                            s => format!("release {id}'s torrents answered HTTP {s}"),
+                        };
+                        tally.count::<()>(Err(SearchError::Row(why)))?;
+                    }
+                }
+            }
+            if let Some(n) = query.limit.filter(|&l| l > 0) {
+                releases.truncate(n as usize);
+            }
+            tally.end(releases)
+        })
     }
 }
 
@@ -394,199 +438,12 @@ fn number(v: &Value, k: &str) -> Result<Option<i64>, SearchError> {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    /// The list (the latest torrents, or the search's releases) to ask.
-    Ask,
-    AskWait,
-    /// The next releases' torrents to ask.
-    Release,
-    /// Answers owed for the releases in `sent`.
-    ReleaseWait,
-    Done,
-}
-
-/// A search in progress: the list, then the releases' torrents [`IN_FLIGHT`] at a time.
-pub struct SearchRun<'a> {
-    t: &'a Anilibria,
-    state: State,
-    url: String,
-    /// The list is the latest torrents (no term), not the search's releases.
-    latest: bool,
-    /// The search's releases, in the list's order, each once.
-    ids: Vec<u64>,
-    /// The next of `ids` to ask.
-    next: usize,
-    /// Up to where `ids` has been handed out with the last step ([`SearchRun::alongside`]).
-    offered: usize,
-    /// The releases asked and not yet answered, in the order they were asked.
-    sent: std::collections::VecDeque<u64>,
-    releases: Releases,
-    tally: Rows,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    limit: Option<usize>,
-    clock: Clock<'a>,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::AskWait;
-                Step::Request(self.t.get(self.url.clone()))
-            }
-            State::Release => {
-                self.state = State::ReleaseWait;
-                self.offered = (self.next + IN_FLIGHT).min(self.ids.len());
-                self.next += 1;
-                Step::Request(self.release(self.next - 1))
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::AskWait | State::ReleaseWait => panic!("Anilibria: stepped while an answer is owed"),
-        }
-    }
-
-    /// The release torrents sent together with the last step's.
-    fn alongside(&mut self) -> Vec<Request> {
-        if self.state != State::ReleaseWait || self.offered <= self.next {
-            return Vec::new();
-        }
-        let (from, to) = (self.next, self.offered);
-        self.next = to;
-        (from..to).map(|i| self.release(i)).collect()
-    }
-
-    /// The answer to the oldest request not yet answered. After a failure the rest of its group
-    /// is still answered, and left unread.
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        if self.state == State::Done && self.sent.pop_front().is_some() {
-            return;
-        }
-        match self.state {
-            State::AskWait => {
-                if resp.status != 200 {
-                    return self.finish(Err(SearchError::Status(resp.status)));
-                }
-                let body: Value = match serde_json::from_slice(&resp.body) {
-                    Ok(v) => v,
-                    Err(e) => {
-                        return self.finish(Err(SearchError::Response(format!("Anilibria's answer is not JSON: {e}"))));
-                    }
-                };
-                if self.latest {
-                    let Some(list) = body.get("data").and_then(Value::as_array) else {
-                        return self.finish(Err(SearchError::Response(format!(
-                            "Anilibria's latest torrents are {}, not an object with `data`",
-                            kind(&body)
-                        ))));
-                    };
-                    if let Err(e) = self.read_torrents(list) {
-                        return self.finish(Err(e));
-                    }
-                    return self.end();
-                }
-                let Some(list) = body.as_array() else {
-                    return self.finish(Err(SearchError::Response(format!(
-                        "Anilibria's search answer is {}, not a list of releases",
-                        kind(&body)
-                    ))));
-                };
-                for r in list {
-                    if let Some(id) = r.get("id").and_then(Value::as_u64)
-                        && !self.ids.contains(&id)
-                    {
-                        self.ids.push(id);
-                    }
-                }
-                self.next_release();
-            }
-            State::ReleaseWait => {
-                let id = self.sent.pop_front().expect("an answer is owed");
-                match resp.status {
-                    200 => match serde_json::from_slice::<Value>(&resp.body) {
-                        Ok(Value::Array(list)) => {
-                            if let Err(e) = self.read_torrents(&list) {
-                                return self.finish(Err(e));
-                            }
-                        }
-                        Ok(other) => self.left_out(format!("release {id}'s torrents are {}, not a list", kind(&other))),
-                        Err(e) => self.left_out(format!("release {id}'s torrents are not JSON: {e}")),
-                    },
-                    429 => return self.finish(Err(SearchError::Status(resp.status))),
-                    s => self.left_out(format!("release {id}'s torrents answered HTTP {s}")),
-                }
-                if self.state != State::Done && self.sent.is_empty() {
-                    self.next_release();
-                }
-            }
-            _ => panic!("Anilibria: an answer nobody asked for"),
-        }
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-
-    fn alongside_spacing(&self) -> Duration {
-        SPACING
-    }
-}
-
-impl SearchRun<'_> {
-    /// The request for the `i`-th release's torrents, owed an answer from now on.
-    fn release(&mut self, i: usize) -> Request {
-        let id = self.ids[i];
-        self.sent.push_back(id);
-        self.t.get(format!("{}api/v1/anime/torrents/release/{id}", self.t.base))
-    }
-
-    /// A release whose torrents could not be read, counted as one left out.
-    fn left_out(&mut self, why: String) {
-        if let Err(e) = self.tally.count::<()>(Err(SearchError::Row(why))) {
-            self.finish(Err(e));
-        }
-    }
-
-    fn read_torrents(&mut self, list: &[Value]) -> Result<(), SearchError> {
-        for v in list {
-            if let Some(Some((release, peers))) = self.tally.count(self.t.torrent(v, &self.categories, &self.clock))? {
-                self.releases.push_with_peers(&release, Some(peers));
-            }
-        }
-        Ok(())
-    }
-
-    /// The next release asked, or the search ended when none is left.
-    fn next_release(&mut self) {
-        if self.next < self.ids.len() {
-            self.state = State::Release;
-        } else {
-            self.end();
-        }
-    }
-
-    fn end(&mut self) {
-        let mut releases = std::mem::take(&mut self.releases);
-        if let Some(n) = self.limit {
-            releases.truncate(n);
-        }
-        let tally = std::mem::take(&mut self.tally);
-        self.finish(tally.end(releases));
-    }
-
-    fn finish(&mut self, result: Result<Outcome, SearchError>) {
-        self.state = State::Done;
-        self.result = Some(result);
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use dredgr_engine::date::Timestamp;
     use dredgr_engine::search::Run;
-    use dredgr_engine::search::SearchType;
+    use dredgr_engine::search::{Response, SearchType, Step};
     use serde_json::json;
 
     fn json(status: u16, body: &Value) -> Response {

@@ -22,11 +22,12 @@ use dredgr_engine::date::{Clock, DateFormat, Timestamp};
 use dredgr_engine::html::{DOCUMENT, Document, Kind, NodeId};
 use dredgr_engine::login::Session;
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, Step};
+use dredgr_engine::release::Release;
+use dredgr_engine::search::{Grabbed, Method, Query, Request, SearchError};
 
 use crate::forumlogin::{self, Forum, ForumLogin, ListRedirects, MAX_REDIRECTS, Reading};
-use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use crate::single::GrabRun;
+use crate::{Rows, Setting, Spec, Tracker, TrackerRun, grabbed, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -158,12 +159,32 @@ impl Tracker for BakaBt {
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         forumlogin::search(self, &FORUM, session, query, clock)
     }
-    // The release's page with the session, then its file (observed `rows`).
+    /// The release's page with the session, then the file its `.download_link` names, redirects
+    /// followed (observed `rows`).
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(
-            GrabRun { t: self, url: request_url(link), hops: 0, page: true, waiting: false, result: None },
-            session,
-        ))
+        let url = request_url(link);
+        Some(TrackerRun::code(move |asker| async move {
+            let cookie: Vec<_> = session.header().map(|c| ("Cookie".to_string(), c)).into_iter().collect();
+            let resp = asker.ask(Request { method: Method::Get, url, headers: cookie.clone(), body: None }).await;
+            // The release's page: read only when 2xx, redirects not followed; none of its
+            // failures backs the indexer off (observed `grab-details-*`, `login-grab`).
+            if !(200..=299).contains(&resp.status) {
+                return Err(SearchError::NoLink(format!("the release's page answered HTTP {}", resp.status)));
+            }
+            let href = {
+                let doc = Document::parse(&String::from_utf8_lossy(&resp.body));
+                let href = selectors().download.select_first(&doc, DOCUMENT).and_then(|n| doc.attr(n, "href"));
+                href.filter(|h| !h.trim().is_empty()).map(|h| request_url(&self.link(h)))
+            };
+            let Some(file) = href else { return Err(SearchError::NoLink("Unable to find download link.".into())) };
+            match GrabRun::new(&file, cookie, MAX_REDIRECTS).fetch(&asker, session).await? {
+                // Not taken (observed `grab-file-magnet`: Prowlarr fails the grab and backs off).
+                Grabbed::Magnet(_) => {
+                    Err(SearchError::Response("the site sent a magnet link where the torrent file was expected".into()))
+                }
+                file => Ok(grabbed(file)),
+            }
+        }))
     }
 }
 
@@ -339,86 +360,4 @@ fn date(text: &str, clock: &Clock<'_>) -> Result<Timestamp, SearchError> {
     }
     let f = FORMAT.get_or_init(|| DateFormat::new("dd MMM yy").expect("the format compiles"));
     f.parse(&t, clock).map_err(|e| SearchError::Row(e.to_string()))
-}
-
-/// A BakaBT grab: the release's page with the session, then the file its `.download_link`
-/// names, redirects followed.
-pub struct GrabRun<'a> {
-    t: &'a BakaBt,
-    url: String,
-    hops: u32,
-    /// The release's page is asked now (not yet the file).
-    page: bool,
-    waiting: bool,
-    result: Option<Result<Grabbed, SearchError>>,
-}
-
-impl Steps for GrabRun<'_> {
-    fn step(&mut self, session: &mut Session) -> Step {
-        assert!(!self.waiting, "BakaBT: stepped while an answer is owed");
-        match self.result.take() {
-            None => {
-                self.waiting = true;
-                let headers = session.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
-            }
-            Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
-            Some(Err(e)) => Step::Done(Err(e)),
-        }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert!(self.waiting, "BakaBT: an answer nobody asked for");
-        self.waiting = false;
-        if self.page {
-            // The release's page: read only when 2xx, redirects not followed; none of its
-            // failures backs the indexer off (observed `grab-details-*`, `login-grab`).
-            let no_link = |why: String| Some(Err(SearchError::NoLink(why)));
-            if !(200..=299).contains(&resp.status) {
-                self.result = no_link(format!("the release's page answered HTTP {}", resp.status));
-                return;
-            }
-            let page = String::from_utf8_lossy(&resp.body);
-            let doc = Document::parse(&page);
-            let href = selectors()
-                .download
-                .select_first(&doc, DOCUMENT)
-                .and_then(|n| doc.attr(n, "href"))
-                .filter(|h| !h.trim().is_empty());
-            match href {
-                Some(h) => {
-                    self.url = request_url(&self.t.link(h));
-                    self.page = false;
-                }
-                None => self.result = no_link("Unable to find download link.".into()),
-            }
-            return;
-        }
-        self.result = Some(match resp.status {
-            300..=399 => {
-                let Some(location) =
-                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
-                else {
-                    self.result = Some(Err(SearchError::Status(resp.status)));
-                    return;
-                };
-                if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
-                    // Not taken (observed `grab-file-magnet`: Prowlarr fails the grab and backs off).
-                    Err(SearchError::Response("the site sent a magnet link where the torrent file was expected".into()))
-                } else if self.hops >= MAX_REDIRECTS {
-                    Err(SearchError::Redirects(format!("the site redirected the grab more than {MAX_REDIRECTS} times")))
-                } else {
-                    self.hops += 1;
-                    self.url = dredgr_engine::release::resolve_url(&self.url, &location);
-                    return;
-                }
-            }
-            200..=299 => Ok(Grabbed::File(resp)),
-            s => Err(SearchError::Status(s)),
-        });
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
 }

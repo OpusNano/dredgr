@@ -198,7 +198,7 @@ impl Tracker for TorrentBytes {
         formlogin::search(self, &SITE, session, query, clock)
     }
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(formlogin::grab(&self.base, link), session))
+        Some(formlogin::grab(&self.base, link).run(session))
     }
 }
 

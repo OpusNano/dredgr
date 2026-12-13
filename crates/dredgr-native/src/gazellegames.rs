@@ -31,12 +31,14 @@ use dredgr_engine::date::Clock;
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, Step};
+use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError};
 use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
+use crate::asker::Asker;
 use crate::lenient::{parse_int32, parse_int64};
 use crate::newton::{Fields, Item, ListOf, Newton};
-use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use crate::single::GrabRun;
+use crate::{Rows, Setting, Spec, Tracker, TrackerRun, grabbed, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::password("apikey", "API Key", "API Key from the Site (Found in Settings => Access Settings)", true),
@@ -277,27 +279,34 @@ impl GazelleGames {
 
 impl Tracker for GazelleGames {
     caps_and_base!();
+    /// The passkey first when none is kept, then the search (a 401 asked once more, observed
+    /// `e401`; a 5xx asked three times by the transport, `e500`; a redirect fails,
+    /// `redirect-login`).
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let state = match (&url, kept_passkey(session)) {
-            (None, _) => State::Done,
-            (Some(_), None) => State::AskUser,
-            (Some(_), Some(_)) => State::Ask,
-        };
-        let categories = query.categories.clone();
-        TrackerRun::no_login(
-            SearchRun { t: self, url, state, asked_401: false, result: None, categories, clock },
-            session,
-        )
+        TrackerRun::code(move |asker| async move {
+            let Some(url) = self.search_url(query) else { return Ok(Outcome::default()) };
+            let passkey = self.passkey(&asker, session).await?;
+            let mut asked_401 = false;
+            loop {
+                let resp = asker.ask(self.api(url.clone())).await;
+                match resp.status {
+                    401 if !asked_401 => asked_401 = true,
+                    200 => return read(self, &resp, &passkey, &query.categories, &clock),
+                    s => return Err(SearchError::Status(s)),
+                }
+            }
+        })
     }
-    // The passkey asked first when none is kept, the file without the key (observed `rows`).
+    /// The passkey asked first for a link written without one when none is kept, then the file,
+    /// without the key, redirects followed (observed `rows`, `grab-redirect`, `grab-magnet`).
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        let state = if link.ends_with("&torrent_pass=") && kept_passkey(session).is_none() {
-            State::AskUser
-        } else {
-            State::Ask
-        };
-        Some(TrackerRun::no_login(GrabRun { t: self, url: link.to_string(), state, hops: 0, result: None }, session))
+        let mut url = link.to_string();
+        Some(TrackerRun::code(move |asker| async move {
+            if url.ends_with("&torrent_pass=") && kept_passkey(session).is_none() {
+                url.push_str(&encoded(&self.passkey(&asker, session).await?));
+            }
+            GrabRun::new(&url, Vec::new(), MAX_REDIRECTS).fetch(&asker, session).await.map(grabbed)
+        }))
     }
     // GazelleGames asks for the passkey again, as Prowlarr's test does.
     fn before_test(&self, session: &mut Session) {
@@ -345,158 +354,18 @@ fn read_passkey(resp: &Response) -> Result<String, SearchError> {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    AskUser,
-    WaitUser,
-    Ask,
-    Wait,
-    Done,
-}
-
-/// A search in progress: the passkey first when none is kept, then the search (a 401 asked
-/// once more, observed `e401`; a 5xx asked three times by the transport, `e500`; a redirect
-/// fails, `redirect-login`).
-pub struct SearchRun<'a> {
-    t: &'a GazelleGames,
-    url: Option<String>,
-    state: State,
-    asked_401: bool,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    clock: Clock<'a>,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::AskUser => {
-                self.state = State::WaitUser;
-                Step::Request(self.t.user_request())
-            }
-            State::Ask => {
-                self.state = State::Wait;
-                Step::Request(self.t.api(self.url.clone().unwrap_or_default()))
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait | State::WaitUser => panic!("GazelleGames: stepped while an answer is owed"),
-        }
-    }
-
-    fn feed(&mut self, session: &mut Session, resp: Response) {
-        match self.state {
-            State::WaitUser => match read_passkey(&resp) {
-                Ok(p) => {
-                    session.set(PASSKEY_KEPT_AS, &p);
-                    self.state = State::Ask;
-                }
-                Err(e) => {
-                    self.state = State::Done;
-                    self.result = Some(Err(e));
-                }
-            },
-            State::Wait => {
-                self.state = State::Done;
-                self.result = Some(match resp.status {
-                    401 if !self.asked_401 => {
-                        self.asked_401 = true;
-                        self.state = State::Ask;
-                        return;
-                    }
-                    200 => read(self.t, &resp, kept_passkey(session).unwrap_or(""), &self.categories, &self.clock),
-                    s => Err(SearchError::Status(s)),
-                });
-            }
-            _ => panic!("GazelleGames: an answer nobody asked for"),
-        }
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
 /// Redirects a grab follows before it fails.
 const MAX_REDIRECTS: u32 = 4;
 
-/// A grab in progress: the passkey first for a link written without one (none was kept), then
-/// the file, without the key, redirects followed (observed `grab-redirect`, `grab-magnet`).
-pub struct GrabRun<'a> {
-    t: &'a GazelleGames,
-    url: String,
-    state: State,
-    hops: u32,
-    result: Option<Result<Grabbed, SearchError>>,
-}
-
-impl Steps for GrabRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::AskUser => {
-                self.state = State::WaitUser;
-                Step::Request(self.t.user_request())
-            }
-            State::Ask => {
-                self.state = State::Wait;
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers: Vec::new(), body: None })
-            }
-            State::Done => match self.result.take() {
-                Some(Ok(g)) => {
-                    Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None }))
-                }
-                Some(Err(e)) => Step::Done(Err(e)),
-                None => Step::Done(Err(SearchError::Status(0))),
-            },
-            State::Wait | State::WaitUser => panic!("GazelleGames: stepped while an answer is owed"),
+impl GazelleGames {
+    /// The passkey kept in `session`, or asked of the site and kept there.
+    async fn passkey(&self, asker: &Asker, session: &mut Session) -> Result<String, SearchError> {
+        if let Some(p) = kept_passkey(session) {
+            return Ok(p.to_string());
         }
-    }
-
-    fn feed(&mut self, session: &mut Session, resp: Response) {
-        match self.state {
-            State::WaitUser => match read_passkey(&resp) {
-                Ok(p) => {
-                    self.url.push_str(&encoded(&p));
-                    session.set(PASSKEY_KEPT_AS, &p);
-                    self.state = State::Ask;
-                }
-                Err(e) => {
-                    self.state = State::Done;
-                    self.result = Some(Err(e));
-                }
-            },
-            State::Wait => {
-                self.state = State::Done;
-                self.result = Some(match resp.status {
-                    300..=399 => {
-                        let Some(location) =
-                            resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
-                        else {
-                            self.result = Some(Err(SearchError::Status(resp.status)));
-                            return;
-                        };
-                        if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
-                            Ok(Grabbed::Magnet(location))
-                        } else if self.hops >= MAX_REDIRECTS {
-                            Err(SearchError::Redirects(format!(
-                                "the site redirected the grab more than {MAX_REDIRECTS} times"
-                            )))
-                        } else {
-                            self.hops += 1;
-                            self.url = dredgr_engine::release::resolve_url(&self.url, &location);
-                            self.state = State::Ask;
-                            return;
-                        }
-                    }
-                    200..=299 => Ok(Grabbed::File(resp)),
-                    s => Err(SearchError::Status(s)),
-                });
-            }
-            _ => panic!("GazelleGames: an answer nobody asked for"),
-        }
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+        let p = read_passkey(&asker.ask(self.user_request()).await)?;
+        session.set(PASSKEY_KEPT_AS, &p);
+        Ok(p)
     }
 }
 

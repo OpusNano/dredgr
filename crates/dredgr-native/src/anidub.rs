@@ -199,7 +199,7 @@ impl Tracker for Anidub {
         forumlogin::search(self, &FORUM, session, query, clock)
     }
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(forumlogin::grab(session, link), session))
+        Some(forumlogin::grab(session, link).run(session))
     }
 }
 

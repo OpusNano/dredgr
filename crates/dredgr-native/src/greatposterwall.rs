@@ -932,11 +932,10 @@ mod tests {
         let link = "https://greatposterwall.com/torrents.php?action=download&id=1";
         let mut sent = Vec::new();
         let mut left = answers.into_iter();
-        let out =
-            run_blocking(NativeRun(Box::new(Tracker::grab(&t, session, link).expect("a grab of its own"))), |req| {
-                sent.push(req.method);
-                left.next().expect("an answer for every request")
-            });
+        let out = run_blocking(NativeRun(Tracker::grab(&t, session, link).expect("a grab of its own")), |req| {
+            sent.push(req.method);
+            left.next().expect("an answer for every request")
+        });
         (sent, out.map(|o| o.grabbed))
     }
 

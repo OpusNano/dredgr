@@ -47,12 +47,12 @@ use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, resolve_url};
-use dredgr_engine::search::{Grabbed, Method, Query, Request, Response, SearchError, Step};
+use dredgr_engine::search::{Method, Query, Request, SearchError};
 
 use crate::crawler::{self, Crawler, Episode, Kind, List, Next, Page, Plan, Row};
 use crate::kept::Kept;
 use crate::shared::is_page;
-use crate::{Session, Setting, Spec, Steps, Tracker, TrackerRun, term};
+use crate::{Session, Setting, Spec, Tracker, TrackerRun, grabbed, term};
 
 pub const SPEC: Spec = Spec {
     id: "mejortorrent",
@@ -150,12 +150,27 @@ impl Tracker for MejorTorrent {
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         crawler::search(self, self.plan(query), session, query, clock)
     }
-    // The download link; a music release's is its page, read for the file's link.
-    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(
-            GrabRun { url: link.to_string(), hops: 0, read_page: false, waiting: false, result: None },
-            session,
-        ))
+    /// The download link, redirects on the site followed; a web page there (a music release's)
+    /// read for its download link, followed once.
+    fn grab<'a>(&'a self, _: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        let link = link.to_string();
+        Some(TrackerRun::code(move |asker| async move {
+            let (mut url, mut hops, mut read_page) = (link, 0, false);
+            loop {
+                let get = Request { method: Method::Get, url: url.clone(), headers: Vec::new(), body: None };
+                let resp = asker.ask(get).await;
+                if !read_page && (200..=299).contains(&resp.status) && is_page(&resp) {
+                    let doc = Document::parse(&String::from_utf8_lossy(&resp.body));
+                    let link = selectors().download.select_first(&doc, DOCUMENT).and_then(|a| doc.attr(a, "href"));
+                    let Some(link) = link.map(str::trim).filter(|h| !h.is_empty()) else {
+                        return Err(SearchError::NoLink("the release's page shows no download link".into()));
+                    };
+                    (url, hops, read_page) = (resolve_url(&url, link), 0, true);
+                } else if let Some(result) = crawler::grab_answer(&mut url, &mut hops, resp) {
+                    return result.map(grabbed);
+                }
+            }
+        }))
     }
 }
 
@@ -627,60 +642,12 @@ impl Crawler for MejorTorrent {
     }
 }
 
-/// A grab in progress: the download link, redirects on the site followed; a web page there (a
-/// music release's) read for its download link, followed once.
-pub struct GrabRun {
-    url: String,
-    hops: u32,
-    read_page: bool,
-    waiting: bool,
-    result: Option<Result<Grabbed, SearchError>>,
-}
-
-impl Steps for GrabRun {
-    fn step(&mut self, _: &mut Session) -> Step {
-        assert!(!self.waiting, "MejorTorrent: stepped while an answer is owed");
-        if let Some(result) = self.result.take() {
-            return crawler::grabbed(result);
-        }
-        self.waiting = true;
-        Step::Request(Request { method: Method::Get, url: self.url.clone(), headers: Vec::new(), body: None })
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert!(self.waiting, "MejorTorrent: an answer nobody asked for");
-        self.waiting = false;
-        if !self.read_page && (200..=299).contains(&resp.status) && is_page(&resp) {
-            let doc = Document::parse(&String::from_utf8_lossy(&resp.body));
-            let link = selectors()
-                .download
-                .select_first(&doc, DOCUMENT)
-                .and_then(|a| doc.attr(a, "href"))
-                .map(str::trim)
-                .filter(|h| !h.is_empty());
-            let Some(link) = link else {
-                self.result = Some(Err(SearchError::NoLink("the release's page shows no download link".into())));
-                return;
-            };
-            self.read_page = true;
-            self.hops = 0;
-            self.url = resolve_url(&self.url, link);
-            return;
-        }
-        self.result = crawler::grab_answer(&mut self.url, &mut self.hops, resp);
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use dredgr_engine::date::UTC;
 
     use super::*;
-    use dredgr_engine::search::Run;
+    use dredgr_engine::search::{Response, Run, Step};
 
     fn html(status: u16, body: &str) -> Response {
         Response {

@@ -39,9 +39,10 @@ use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::Regex;
 use dredgr_engine::release::{Release, Releases, is_info_hash, parse_size, resolve_url};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, Step, magnet_link};
+use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, magnet_link};
 
-use crate::{Rows, Session, Spec, Steps, Tracker, TrackerRun};
+use crate::asker::Asker;
+use crate::{Rows, Session, Spec, Tracker, TrackerRun, grabbed};
 
 pub const SPEC: Spec = Spec {
     id: "audiobookbay",
@@ -223,28 +224,40 @@ impl AudioBookBay {
 
 impl Tracker for AudioBookBay {
     caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let (state, url) = match self.search_url(query, 1) {
-            Some(url) => (State::Ask, url),
-            None => (State::Done, String::new()),
-        };
-        let run = SearchRun {
-            t: self,
-            query,
-            state,
-            url,
-            page: 1,
-            hops: 0,
-            releases: Releases::default(),
-            tally: Rows::default(),
-            result: None,
-            clock,
-        };
-        TrackerRun::no_login(run, session)
+    /// Page 1, then page 2 when page 1 is full.
+    fn search<'a>(&'a self, _: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        TrackerRun::code(move |asker| async move {
+            let Some(first) = self.search_url(query, 1) else { return Ok(Outcome::default()) };
+            let (mut releases, mut tally) = (Releases::default(), Rows::default());
+            let (mut next, mut page) = (Some(first), 1);
+            while let Some(url) = next.take() {
+                let resp = follow(&asker, url, "search").await?;
+                if !(200..=299).contains(&resp.status) {
+                    return Err(SearchError::Status(resp.status));
+                }
+                let shown = read_page(self, &String::from_utf8_lossy(&resp.body), &clock, &mut releases, &mut tally)?;
+                if shown >= PER_PAGE && page == 1 {
+                    (next, page) = (self.search_url(query, 2), 2);
+                }
+            }
+            if let Some(n) = query.limit.filter(|&l| l > 0) {
+                releases.truncate(n as usize);
+            }
+            tally.end(releases)
+        })
     }
-    // The post's page, read for its info hash: a magnet (no session).
-    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(GrabRun { url: link.to_string(), hops: 0, waiting: false, result: None }, session))
+    /// The post's page, read for its info hash and title; the answer a magnet of them (no
+    /// session).
+    fn grab<'a>(&'a self, _: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        let url = link.to_string();
+        Some(TrackerRun::code(move |asker| async move {
+            let resp = follow(&asker, url, "grab").await?;
+            match resp.status {
+                200..=299 => magnet(&String::from_utf8_lossy(&resp.body)).map(grabbed),
+                404 | 410 => Err(SearchError::NoLink(format!("the post's page answered HTTP {}", resp.status))),
+                s => Err(SearchError::Status(s)),
+            }
+        }))
     }
 }
 
@@ -369,142 +382,26 @@ fn read_page(
     Ok(shown)
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
-/// A search in progress: page 1, then page 2 when page 1 is full.
-pub struct SearchRun<'a> {
-    t: &'a AudioBookBay,
-    query: &'a Query,
-    state: State,
-    url: String,
-    page: u32,
-    hops: u32,
-    releases: Releases,
-    tally: Rows,
-    result: Option<Result<Outcome, SearchError>>,
-    clock: Clock<'a>,
-}
-
 fn get(url: String) -> Request {
     Request { method: Method::Get, url, headers: vec![("Accept".into(), "text/html".into())], body: None }
 }
 
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                Step::Request(get(self.url.clone()))
+/// The answer at `url` once the site's redirects are followed; `what` the run, in the error of
+/// too many redirects.
+async fn follow(asker: &Asker, mut url: String, what: &str) -> Result<Response, SearchError> {
+    let mut hops = 0;
+    loop {
+        let resp = asker.ask(get(url.clone())).await;
+        match redirect_target(&url, &resp) {
+            None => return Ok(resp),
+            Some(Err(e)) => return Err(e),
+            Some(Ok(_)) if hops >= MAX_REDIRECTS => {
+                return Err(SearchError::Redirects(format!(
+                    "the site redirected the {what} more than {MAX_REDIRECTS} times"
+                )));
             }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait => panic!("AudioBook Bay: stepped while an answer is owed"),
+            Some(Ok(next)) => (url, hops) = (next, hops + 1),
         }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "AudioBook Bay: an answer nobody asked for");
-        if let Some(to) = redirect_target(&self.url, &resp) {
-            match to {
-                Ok(_) if self.hops >= MAX_REDIRECTS => self.finish(Err(SearchError::Redirects(format!(
-                    "the site redirected the search more than {MAX_REDIRECTS} times"
-                )))),
-                Ok(url) => {
-                    self.hops += 1;
-                    self.url = url;
-                    self.state = State::Ask;
-                }
-                Err(e) => self.finish(Err(e)),
-            }
-            return;
-        }
-        if !(200..=299).contains(&resp.status) {
-            return self.finish(Err(SearchError::Status(resp.status)));
-        }
-        let page = String::from_utf8_lossy(&resp.body);
-        let shown = match read_page(self.t, &page, &self.clock, &mut self.releases, &mut self.tally) {
-            Ok(more) => more,
-            Err(e) => return self.finish(Err(e)),
-        };
-        if shown >= PER_PAGE && self.page == 1 {
-            self.page = 2;
-            self.hops = 0;
-            self.url = self.t.search_url(self.query, 2).expect("asked page 1");
-            self.state = State::Ask;
-            return;
-        }
-        let mut releases = std::mem::take(&mut self.releases);
-        if let Some(n) = self.query.limit.filter(|&l| l > 0) {
-            releases.truncate(n as usize);
-        }
-        let tally = std::mem::take(&mut self.tally);
-        self.finish(tally.end(releases));
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl SearchRun<'_> {
-    fn finish(&mut self, result: Result<Outcome, SearchError>) {
-        self.state = State::Done;
-        self.result = Some(result);
-    }
-}
-
-/// A grab in progress: the post's page, redirects on the site followed, read for its info hash
-/// and title; the answer a magnet of them.
-pub struct GrabRun {
-    url: String,
-    hops: u32,
-    waiting: bool,
-    result: Option<Result<Grabbed, SearchError>>,
-}
-
-impl Steps for GrabRun {
-    fn step(&mut self, _: &mut Session) -> Step {
-        assert!(!self.waiting, "AudioBook Bay: stepped while an answer is owed");
-        match self.result.take() {
-            None => {
-                self.waiting = true;
-                Step::Request(get(self.url.clone()))
-            }
-            Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
-            Some(Err(e)) => Step::Done(Err(e)),
-        }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert!(self.waiting, "AudioBook Bay: an answer nobody asked for");
-        self.waiting = false;
-        if let Some(to) = redirect_target(&self.url, &resp) {
-            self.result = match to {
-                Ok(_) if self.hops >= MAX_REDIRECTS => Some(Err(SearchError::Redirects(format!(
-                    "the site redirected the grab more than {MAX_REDIRECTS} times"
-                )))),
-                Ok(url) => {
-                    self.hops += 1;
-                    self.url = url;
-                    None
-                }
-                Err(e) => Some(Err(e)),
-            };
-            return;
-        }
-        self.result = Some(match resp.status {
-            200..=299 => magnet(&String::from_utf8_lossy(&resp.body)),
-            404 | 410 => Err(SearchError::NoLink(format!("the post's page answered HTTP {}", resp.status))),
-            s => Err(SearchError::Status(s)),
-        });
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
     }
 }
 
@@ -525,7 +422,7 @@ fn magnet(page: &str) -> Result<Grabbed, SearchError> {
 mod tests {
     use super::*;
     use dredgr_engine::date::Timestamp;
-    use dredgr_engine::search::Run;
+    use dredgr_engine::search::{Run, Step};
 
     fn html(status: u16, body: &str) -> Response {
         Response {

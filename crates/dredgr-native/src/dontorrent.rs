@@ -55,13 +55,13 @@ use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, parse_size, resolve_url};
-use dredgr_engine::search::{Grabbed, Method, Query, Request, Response, SearchError, Step};
+use dredgr_engine::search::{Method, Query, Request, Response, SearchError};
 
 use crate::crawler::{self, Crawler, Episode, Kind, List, Next, Page, Plan, Row};
 use crate::kept::Kept;
 use crate::mejortorrent::{site_date, site_term, spaced};
 use crate::sha256::sha256;
-use crate::{Session, Setting, Spec, Steps, Tracker, TrackerRun};
+use crate::{Session, Setting, Spec, Tracker, TrackerRun, grabbed};
 
 pub const SPEC: Spec = Spec {
     id: "dontorrent",
@@ -205,16 +205,29 @@ impl Tracker for DonTorrent {
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         crawler::search(self, self.plan(query), session, query, clock)
     }
-    // A proof of work solved for the download's address, then the file.
-    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        let stage = match pow_target(link) {
-            Some((api, tabla, id)) => Stage::Generate { api, tabla, id },
-            None => Stage::File,
-        };
-        Some(TrackerRun::no_login(
-            GrabRun { url: link.to_string(), stage, hops: 0, waiting: false, result: None },
-            session,
-        ))
+    /// A proof of work solved for the download's address, then the file, redirects on the
+    /// site followed.
+    fn grab<'a>(&'a self, _: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        let link = link.to_string();
+        Some(TrackerRun::code(move |asker| async move {
+            let url = match pow_target(&link) {
+                None => link,
+                Some((api, tabla, id)) => {
+                    // serde_json writes the keys sorted, which is the order Jackett sends them in.
+                    let generate = serde_json::json!({"action": "generate", "content_id": id, "tabla": tabla});
+                    let challenge = api_answer(&asker.ask(post_json(&api, generate)).await, "challenge")?;
+                    let Some(nonce) = solve(&challenge) else {
+                        return Err(SearchError::NoLink("the download's challenge has no solution".into()));
+                    };
+                    let validate =
+                        serde_json::json!({"action": "validate", "challenge": challenge, "nonce": nonce.to_string()});
+                    let url = api_answer(&asker.ask(post_json(&api, validate)).await, "download_url")?;
+                    let url = url.replace("\\/", "/");
+                    if url.starts_with("//") { format!("https:{url}") } else { resolve_url(&api, url.trim()) }
+                }
+            };
+            crawler::fetch(&asker, url).await.map(grabbed)
+        }))
     }
 }
 
@@ -567,90 +580,12 @@ impl Crawler for DonTorrent {
 }
 
 /// Where a grab is.
-#[derive(Debug)]
-enum Stage {
-    /// The challenge to ask of the API.
-    Generate { api: String, tabla: String, id: String },
-    /// The challenge solved, its validation to ask.
-    Validate { api: String, challenge: String, nonce: u64 },
-    /// The file's address (`GrabRun::url`) to fetch.
-    File,
-}
-
-/// A grab in progress: the proof of work's challenge, its validation, then the file, redirects
-/// on the site followed.
-pub struct GrabRun {
-    url: String,
-    stage: Stage,
-    hops: u32,
-    waiting: bool,
-    result: Option<Result<Grabbed, SearchError>>,
-}
-
 fn post_json(url: &str, body: serde_json::Value) -> Request {
     let headers = vec![
         ("Content-Type".into(), "application/json; charset=utf-8".into()),
         ("Accept".into(), "application/json".into()),
     ];
     Request { method: Method::Post, url: url.to_string(), headers, body: Some(body.to_string()) }
-}
-
-impl Steps for GrabRun {
-    fn step(&mut self, _: &mut Session) -> Step {
-        assert!(!self.waiting, "DonTorrent: stepped while an answer is owed");
-        if let Some(result) = self.result.take() {
-            return crawler::grabbed(result);
-        }
-        self.waiting = true;
-        // serde_json writes the keys sorted, which is the order Jackett sends them in.
-        Step::Request(match &self.stage {
-            Stage::Generate { api, tabla, id } => {
-                post_json(api, serde_json::json!({"action": "generate", "content_id": id, "tabla": tabla}))
-            }
-            Stage::Validate { api, challenge, nonce } => post_json(
-                api,
-                serde_json::json!({"action": "validate", "challenge": challenge, "nonce": nonce.to_string()}),
-            ),
-            Stage::File => Request { method: Method::Get, url: self.url.clone(), headers: Vec::new(), body: None },
-        })
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert!(self.waiting, "DonTorrent: an answer nobody asked for");
-        self.waiting = false;
-        match &self.stage {
-            Stage::File => self.result = crawler::grab_answer(&mut self.url, &mut self.hops, resp),
-            Stage::Generate { api, .. } => {
-                let api = api.clone();
-                self.result = match api_answer(&resp, "challenge") {
-                    Ok(challenge) => match solve(&challenge) {
-                        Some(nonce) => {
-                            self.stage = Stage::Validate { api, challenge, nonce };
-                            None
-                        }
-                        None => Some(Err(SearchError::NoLink("the download's challenge has no solution".into()))),
-                    },
-                    Err(e) => Some(Err(e)),
-                };
-            }
-            Stage::Validate { api, .. } => {
-                self.result = match api_answer(&resp, "download_url") {
-                    Ok(url) => {
-                        let url = url.replace("\\/", "/");
-                        self.url =
-                            if url.starts_with("//") { format!("https:{url}") } else { resolve_url(api, url.trim()) };
-                        self.stage = Stage::File;
-                        None
-                    }
-                    Err(e) => Some(Err(e)),
-                };
-            }
-        }
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
 }
 
 /// The download API's `field` from its answer: a 2xx JSON object whose `success` is true. One
@@ -681,7 +616,7 @@ fn api_answer(resp: &Response, field: &str) -> Result<String, SearchError> {
 mod tests {
     use super::*;
     use dredgr_engine::date::UTC;
-    use dredgr_engine::search::{Outcome, Run};
+    use dredgr_engine::search::{Grabbed, Outcome, Run, Step};
 
     fn dt() -> DonTorrent {
         DonTorrent::new("https://dt.test/".into(), |_| "true")

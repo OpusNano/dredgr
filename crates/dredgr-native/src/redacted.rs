@@ -31,13 +31,13 @@ use std::time::Duration;
 
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases, tags};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::release::{Release, tags};
+use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType};
 use serde::de::{IgnoredAny, MapAccess};
 
-use crate::gazelle::{Body, Fed, FileGrab, Reading, TokenUse, read_answer};
+use crate::gazelle::{Body, FileGrab, Reading, TokenUse, read_answer};
 use crate::newton::{Fields, Item, ListOf, Newton, Unused, read_unused};
-use crate::{Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use crate::{Session, Setting, Spec, Tracker, TrackerRun, grabbed, push_pair, term};
 
 const KEY: Setting =
     Setting::password("apikey", "API Key", "API Key from the Site (Found in Settings => Access Settings)", true);
@@ -267,86 +267,37 @@ fn is_rss(q: &Query) -> bool {
 
 impl Tracker for Redacted {
     caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let run = SearchRun {
-            t: self,
-            url,
-            hops: 0,
-            asked_401: false,
-            waiting: false,
-            result: None,
-            categories: query.categories.clone(),
-            rss: is_rss(query),
-            clock,
-        };
-        TrackerRun::no_login(run, session)
-    }
-    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        let file = FileGrab::new(link.to_string(), self.tokens == TokenUse::Preferred);
-        let run = GrabRun { t: self, file, waiting: false, result: None };
-        Some(TrackerRun::no_login(run, session))
-    }
-}
-
-/// A search in progress: one request, Redacted's redirects followed.
-pub struct SearchRun<'a> {
-    t: &'a Redacted,
-    /// The address to ask next; none when the site is not asked.
-    url: Option<String>,
-    hops: u32,
-    /// A 401 was asked once more.
-    asked_401: bool,
-    waiting: bool,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    rss: bool,
-    clock: Clock<'a>,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        assert!(!self.waiting, "{}: stepped while an answer is owed", self.t.site.spec.name);
-        if let Some(r) = self.result.take() {
-            return Step::Done(r);
-        }
-        match &self.url {
-            Some(url) => {
-                self.waiting = true;
-                Step::Request(self.t.request(url, true))
-            }
-            None => Step::Done(Ok(Outcome::default())),
-        }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert!(self.waiting, "{}: an answer nobody asked for", self.t.site.spec.name);
-        self.waiting = false;
-        let url = self.url.clone().unwrap_or_default();
-        self.result = Some(match resp.status {
-            s if is_redirect(s) && self.t.site.follows => match location(&url, &resp) {
-                Some(_) if self.hops >= MAX_REDIRECTS => Err(SearchError::Redirects(format!(
-                    "the site redirected the search more than {MAX_REDIRECTS} times"
-                ))),
-                Some(to) => {
-                    self.hops += 1;
-                    self.url = Some(to);
-                    return;
+    /// One request, Redacted's redirects followed.
+    fn search<'a>(&'a self, _: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        TrackerRun::code(move |asker| async move {
+            let Some(mut url) = self.search_url(query) else { return Ok(Outcome::default()) };
+            let (mut hops, mut asked_401) = (0, false);
+            loop {
+                let resp = asker.ask(self.request(&url, true)).await;
+                match resp.status {
+                    s if is_redirect(s) && self.site.follows => match location(&url, &resp) {
+                        Some(_) if hops >= MAX_REDIRECTS => {
+                            return Err(SearchError::Redirects(format!(
+                                "the site redirected the search more than {MAX_REDIRECTS} times"
+                            )));
+                        }
+                        Some(to) => (url, hops) = (to, hops + 1),
+                        None => return Err(SearchError::Status(s)),
+                    },
+                    // The key turned away: asked once more, as Prowlarr does (observed `e401`).
+                    401 if !asked_401 => asked_401 = true,
+                    200 => return read(self, &resp, &query.categories, is_rss(query), &clock),
+                    s => return Err(SearchError::Status(s)),
                 }
-                None => Err(SearchError::Status(s)),
-            },
-            // The key turned away: asked once more, as Prowlarr does (observed `e401`).
-            401 if !self.asked_401 => {
-                self.asked_401 = true;
-                return;
             }
-            200 => read(self.t, &resp, &self.categories, self.rss, &self.clock),
-            s => Err(SearchError::Status(s)),
-        });
+        })
     }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+    /// The file with the key ([`FileGrab`]).
+    fn grab<'a>(&'a self, _: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        let file = FileGrab::new(link.to_string(), self.tokens == TokenUse::Preferred);
+        Some(TrackerRun::code(move |asker| async move {
+            file.fetch(&asker, |url| self.request(url, false)).await.map(grabbed)
+        }))
     }
 }
 
@@ -695,40 +646,6 @@ pub(crate) fn dated_group_time(time: Option<&str>, clock: &Clock<'_>) -> Result<
         .map_err(|_| bad())
 }
 
-/// A grab in progress: the file with the key ([`FileGrab`]).
-pub struct GrabRun<'a> {
-    t: &'a Redacted,
-    file: FileGrab,
-    waiting: bool,
-    result: Option<Result<Grabbed, SearchError>>,
-}
-
-impl Steps for GrabRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        assert!(!self.waiting, "{}: stepped while an answer is owed", self.t.site.spec.name);
-        match self.result.take() {
-            None => {
-                self.waiting = true;
-                Step::Request(self.t.request(&self.file.url, false))
-            }
-            Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
-            Some(Err(e)) => Step::Done(Err(e)),
-        }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert!(self.waiting, "{}: an answer nobody asked for", self.t.site.spec.name);
-        self.waiting = false;
-        if let Fed::Done(r) = self.file.feed(resp, |_| false) {
-            self.result = Some(r);
-        }
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
 impl From<Option<String>> for Newton {
     fn from(v: Option<String>) -> Newton {
         v.map_or(Newton::Null, Newton::Text)
@@ -910,6 +827,7 @@ mod tests {
 
     use super::*;
     use crate::{NativeRun, run_blocking};
+    use dredgr_engine::search::Grabbed;
 
     const KEY: &str = "red-key-fake";
     const NOW: Timestamp = Timestamp(1_800_000_000);
@@ -964,7 +882,7 @@ mod tests {
             let mut answers = answers.into_iter();
             let t = red();
             let run = Tracker::search(&t, &mut session, &query, Clock { now: NOW, zone: &UTC });
-            let got = run_blocking(NativeRun(Box::new(run)), |_| answers.next().expect("an answer"));
+            let got = run_blocking(NativeRun(run), |_| answers.next().expect("an answer"));
             assert!(format!("{got:?}").starts_with(&format!("Err({want}")), "{got:?}");
         }
 
@@ -980,7 +898,7 @@ mod tests {
         .into_iter();
         let t = red();
         let run = Tracker::grab(&t, &mut session, "https://redacted.sh/ajax.php?action=download&id=1").expect("a grab");
-        let got = run_blocking(NativeRun(Box::new(run)), |req| {
+        let got = run_blocking(NativeRun(run), |req| {
             keys.push(req.headers.iter().any(|(k, _)| k == "Authorization"));
             grab.next().expect("an answer")
         });

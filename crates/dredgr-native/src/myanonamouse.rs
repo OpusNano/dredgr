@@ -21,12 +21,12 @@ use dredgr_engine::date::{Clock, Timestamp, days_from_civil};
 use dredgr_engine::login::Session;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::Release;
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType};
 use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
 
 use crate::single::GrabRun;
 use crate::single::MAX_REDIRECTS;
-use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, term};
+use crate::{Rows, Setting, Spec, Tracker, TrackerRun, term};
 
 const TYPES: &[(&str, &str)] = &[
     ("0", "All torrents"),
@@ -383,25 +383,78 @@ impl MyAnonamouse {
 
 impl Tracker for MyAnonamouse {
     caps_and_base!();
+    /// The search, its redirects followed with the cookie (`redirect-page`; a stale cookie's
+    /// `login.php` is then not JSON, `redirect-login`); asked again once on a 401 (`e401`); a
+    /// 5xx asked three times by the transport (`e500`). Then the user's class when none is kept.
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let run = SearchRun {
-            t: self,
-            state: if url.is_some() { State::Ask } else { State::Done },
-            url,
-            hops: 0,
-            asked_401: false,
-            rows: None,
-            result: None,
-            categories: query.categories.clone(),
-            now: clock.now,
-        };
-        TrackerRun::no_login(run, session)
+        TrackerRun::code(move |asker| async move {
+            let Some(mut url) = self.search_url(query) else { return Ok(Outcome::default()) };
+            let (mut hops, mut asked_401) = (0, false);
+            let resp = loop {
+                let resp = asker.ask(self.json_get(url.clone(), session)).await;
+                if let (300..=399, Some(location)) =
+                    (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
+                    && hops < MAX_REDIRECTS
+                {
+                    hops += 1;
+                    url = dredgr_engine::release::resolve_url(&url, location);
+                } else if resp.status == 401 && !asked_401 {
+                    asked_401 = true;
+                } else {
+                    break resp;
+                }
+            };
+            let answer = match resp.status {
+                // A stale `mam_id` (Prowlarr's words; the cookie kept, `e403`).
+                403 => Err(SearchError::Response("[403 Forbidden] - mam_id expired or invalid".into())),
+                200 => read(&resp),
+                s => Err(SearchError::Status(s)),
+            };
+            let rows = match answer {
+                Ok(rows) => rows,
+                Err(e) => {
+                    // An answer of another status than 200 or 403, or not JSON, forgets the kept
+                    // `mam_id`: the setting's is sent next (Prowlarr's; a 429 or 5xx is the
+                    // transport's failure and keeps it).
+                    if ((400..=499).contains(&resp.status) && !matches!(resp.status, 403 | 429))
+                        || (resp.status == 200 && !is_json(&resp))
+                    {
+                        forget_cookies(session);
+                    }
+                    return Err(e);
+                }
+            };
+            // The `mam_id` the site set kept; the one sent when it set none (`cookie-none`).
+            let sent = self.cookie(session);
+            session.absorb(&resp.headers);
+            if !session.cookies().iter().any(|(n, v)| n == "mam_id" && !v.trim().is_empty()) {
+                session.set("mam_id", sent.trim_start_matches("mam_id="));
+            }
+            // Prowlarr asks the user's class after every answer with data, kept an hour.
+            let Some(rows) = rows else { return Ok(Outcome::default()) };
+            let vip = match MyAnonamouse::class_at(session, clock.now) {
+                Some(vip) => vip,
+                None => {
+                    // VIP when `classname` is one of [`VIP_CLASSES`]. Not answered (an error, a
+                    // page that is not the user's data) the torrents are read as for a user who
+                    // is no VIP and nothing is kept (EXPLAINED `myanonamouse-class`: Prowlarr
+                    // fails the search).
+                    let user = format!("{}/jsonLoad.php", self.base.trim_end_matches('/'));
+                    let resp = asker.ask(self.json_get(user, session)).await;
+                    let class = (200..=299).contains(&resp.status).then(|| user_class(&resp.body)).flatten();
+                    if let Some(vip) = class {
+                        session.set(CLASS_KEPT_AS, &format!("{}:{}", u8::from(vip), clock.now.0));
+                    }
+                    class.unwrap_or(false)
+                }
+            };
+            Rows::collect(rows.into_iter(), |row| release_of(self, row, vip, &query.categories))
+        })
     }
     /// A torrent's file at `tor/download.php?tid=`, fetched with the `mam_id` (observed `rows`,
     /// `cookie-rotated`).
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(GrabRun::with_cookie(self.cookie(session), link), session))
+        Some(GrabRun::with_cookie(self.cookie(session), link).run(session))
     }
     fn before_test(&self, session: &mut Session) {
         forget_cookies(session);
@@ -416,145 +469,11 @@ fn cookie_value(setting: &str) -> &str {
     v.strip_prefix("mam_id=").map_or(v, str::trim)
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    AskClass,
-    WaitClass,
-    Done,
-}
-
-/// A MyAnonamouse search in progress: the search, its redirects followed with the cookie
-/// (`redirect-page`; a stale cookie's `login.php` is then not JSON, `redirect-login`); asked
-/// again once on a 401 (`e401`); a 5xx asked three times by the transport (`e500`). Then the
-/// user's class when none is kept.
-pub struct SearchRun<'a> {
-    t: &'a MyAnonamouse,
-    url: Option<String>,
-    state: State,
-    hops: u32,
-    asked_401: bool,
-    /// The answer's torrents, read, waiting for the user's class.
-    rows: Option<Vec<Torrent>>,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    now: Timestamp,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, session: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                let headers =
-                    vec![("Accept".into(), "application/json".into()), ("Cookie".into(), self.t.cookie(session))];
-                Step::Request(Request {
-                    method: Method::Get,
-                    url: self.url.clone().unwrap_or_default(),
-                    headers,
-                    body: None,
-                })
-            }
-            State::AskClass => {
-                self.state = State::WaitClass;
-                let headers =
-                    vec![("Accept".into(), "application/json".into()), ("Cookie".into(), self.t.cookie(session))];
-                Step::Request(Request {
-                    method: Method::Get,
-                    url: format!("{}/jsonLoad.php", self.t.base.trim_end_matches('/')),
-                    headers,
-                    body: None,
-                })
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait | State::WaitClass => panic!("MyAnonamouse: stepped while an answer is owed"),
-        }
-    }
-
-    fn feed(&mut self, session: &mut Session, resp: Response) {
-        match self.state {
-            State::Wait => self.feed_search(session, resp),
-            State::WaitClass => self.feed_class(session, resp),
-            _ => panic!("MyAnonamouse: an answer nobody asked for"),
-        }
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl SearchRun<'_> {
-    fn feed_search(&mut self, session: &mut Session, resp: Response) {
-        self.state = State::Done;
-        if let (300..=399, Some(location)) =
-            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
-            && self.hops < MAX_REDIRECTS
-        {
-            self.hops += 1;
-            self.url = Some(dredgr_engine::release::resolve_url(self.url.as_deref().unwrap_or(""), location));
-            self.state = State::Ask;
-            return;
-        }
-        let answer = match resp.status {
-            401 if !self.asked_401 => {
-                self.asked_401 = true;
-                self.state = State::Ask;
-                return;
-            }
-            // A stale `mam_id` (Prowlarr's words; the cookie kept, `e403`).
-            403 => Err(SearchError::Response("[403 Forbidden] - mam_id expired or invalid".into())),
-            200 => read(&resp),
-            s => Err(SearchError::Status(s)),
-        };
-        match answer {
-            Ok(rows) => {
-                // The `mam_id` the site set kept; the one sent when it set none (`cookie-none`).
-                let sent = self.t.cookie(session);
-                session.absorb(&resp.headers);
-                if !session.cookies().iter().any(|(n, v)| n == "mam_id" && !v.trim().is_empty()) {
-                    session.set("mam_id", sent.trim_start_matches("mam_id="));
-                }
-                // Prowlarr asks the user's class after every answer with data, kept an hour.
-                match (rows, MyAnonamouse::class_at(session, self.now)) {
-                    (None, _) => self.result = Some(Ok(Outcome::default())),
-                    (Some(rows), Some(vip)) => self.result = Some(self.finish(rows, vip)),
-                    (Some(rows), None) => {
-                        self.rows = Some(rows);
-                        self.state = State::AskClass;
-                    }
-                }
-            }
-            Err(e) => {
-                // An answer of another status than 200 or 403, or not JSON, forgets the kept
-                // `mam_id`: the setting's is sent next (Prowlarr's; a 429 or 5xx is the
-                // transport's failure and keeps it).
-                if ((400..=499).contains(&resp.status) && !matches!(resp.status, 403 | 429))
-                    || (resp.status == 200 && !is_json(&resp))
-                {
-                    forget_cookies(session);
-                }
-                self.result = Some(Err(e));
-            }
-        }
-    }
-
-    /// The user's class: VIP when `classname` is one of [`VIP_CLASSES`]. Not answered (an error,
-    /// a page that is not the user's data) the torrents are read as for a user who is no VIP
-    /// and nothing is kept (EXPLAINED `myanonamouse-class`: Prowlarr fails the search).
-    fn feed_class(&mut self, session: &mut Session, resp: Response) {
-        self.state = State::Done;
-        let class = (200..=299).contains(&resp.status).then(|| user_class(&resp.body)).flatten();
-        if let Some(vip) = class {
-            session.set(CLASS_KEPT_AS, &format!("{}:{}", u8::from(vip), self.now.0));
-        }
-        let rows = self.rows.take().unwrap_or_default();
-        self.result = Some(self.finish(rows, class.unwrap_or(false)));
-    }
-
-    fn finish(&self, rows: Vec<Torrent>, vip: bool) -> Result<Outcome, SearchError> {
-        Rows::collect(rows.into_iter(), |row| release_of(self.t, row, vip, &self.categories))
+impl MyAnonamouse {
+    /// A GET of `url` that accepts JSON, with the `mam_id`.
+    fn json_get(&self, url: String, session: &Session) -> Request {
+        let headers = vec![("Accept".into(), "application/json".into()), ("Cookie".into(), self.cookie(session))];
+        Request { method: Method::Get, url, headers, body: None }
     }
 }
 

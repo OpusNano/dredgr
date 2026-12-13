@@ -31,9 +31,10 @@
 use dredgr_engine::date::{Clock, Timestamp, UTC};
 use dredgr_engine::newznab::Caps;
 use dredgr_engine::release::{Release, Releases, tags};
-use dredgr_engine::search::{Grabbed, Outcome, Query, Response, SearchError, SearchType};
+use dredgr_engine::search::{Grabbed, Outcome, Query, Request, Response, SearchError, SearchType};
 use serde::de::{IgnoredAny, MapAccess};
 
+use crate::asker::Asker;
 use crate::greatposterwall::{GreatPosterWall, Kind, refused};
 use crate::newton::{Fields, Item, ListOf, Newton};
 use crate::redacted::{Flags, GroupInfo, Torrent, counts, dated_group_time, details_at, group_info};
@@ -355,6 +356,16 @@ pub(crate) enum Fed {
 impl FileGrab {
     pub(crate) fn new(url: String, retry: bool) -> FileGrab {
         FileGrab { url, hops: 0, asked_again: false, retry }
+    }
+
+    /// What the grab got, each address asked with the request `ask` makes of it; no redirect
+    /// ends a session.
+    pub(crate) async fn fetch(mut self, asker: &Asker, ask: impl Fn(&str) -> Request) -> Result<Grabbed, SearchError> {
+        loop {
+            if let Fed::Done(r) = self.feed(asker.ask(ask(&self.url)).await, |_| false) {
+                return r;
+            }
+        }
     }
 
     /// The answer to [`FileGrab::url`]; `ends_session` is asked of a redirect's address before

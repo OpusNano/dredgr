@@ -22,18 +22,19 @@
 //!   download cell has no link is left out (`hdtorrents-no-download-link`; Prowlarr links the
 //!   site's root); other rows Prowlarr fails on are left out (`rows-left-out`).
 
-use crate::shared::on_site;
+use crate::formlogin::session_get;
 use crate::shared::{net_trim, query_value, refused};
+use crate::single::GrabRun;
 
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat};
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases, tags};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::release::{Release, tags};
+use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 use dredgr_engine::search::Run;
 
 const SETTINGS: &[Setting] = &[Setting::USERNAME, Setting::PASSWORD];
@@ -177,13 +178,7 @@ impl HdTorrents {
     }
 
     fn get(&self, url: &str, session: &Session) -> Request {
-        let mut headers = Vec::with_capacity(2);
-        if on_site(&self.base, url)
-            && let Some(c) = session.header()
-        {
-            headers.push(("Cookie".to_string(), c));
-        }
-        Request { method: Method::Get, url: url.to_string(), headers, body: None }
+        session_get(&self.base, url, session)
     }
 }
 
@@ -207,11 +202,10 @@ impl Tracker for HdTorrents {
             clock,
         })
     }
+    /// The file at its link with the session's cookies, redirects followed (a magnet given as
+    /// it is).
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(
-            GrabRun { t: self, url: link.to_string(), hops: 0, waiting: false, result: None },
-            session,
-        ))
+        Some(GrabRun::with_session(&self.base, link, MAX_REDIRECTS).run(session))
     }
 }
 
@@ -526,60 +520,6 @@ fn torrent(
     };
     let peers = seeders.zip(leechers).map(|(s, l)| s + l);
     Ok(Some((release, peers)))
-}
-
-/// An HD-Torrents grab: the file at its link with the session's cookies, redirects followed (a
-/// magnet given as it is).
-pub struct GrabRun<'a> {
-    t: &'a HdTorrents,
-    url: String,
-    hops: u32,
-    waiting: bool,
-    result: Option<Result<Grabbed, SearchError>>,
-}
-
-impl Steps for GrabRun<'_> {
-    fn step(&mut self, session: &mut Session) -> Step {
-        assert!(!self.waiting, "HD-Torrents: stepped while an answer is owed");
-        match self.result.take() {
-            None => {
-                self.waiting = true;
-                Step::Request(self.t.get(&self.url, session))
-            }
-            Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
-            Some(Err(e)) => Step::Done(Err(e)),
-        }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert!(self.waiting, "HD-Torrents: an answer nobody asked for");
-        self.waiting = false;
-        self.result = Some(match resp.status {
-            300..=399 => {
-                let Some(location) =
-                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
-                else {
-                    self.result = Some(Err(SearchError::Status(resp.status)));
-                    return;
-                };
-                if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
-                    Ok(Grabbed::Magnet(location))
-                } else if self.hops >= MAX_REDIRECTS {
-                    Err(SearchError::Redirects(format!("the site redirected the grab more than {MAX_REDIRECTS} times")))
-                } else {
-                    self.hops += 1;
-                    self.url = dredgr_engine::release::resolve_url(&self.url, &location);
-                    return;
-                }
-            }
-            200..=299 => Ok(Grabbed::File(resp)),
-            s => Err(SearchError::Status(s)),
-        });
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
 }
 
 #[cfg(test)]

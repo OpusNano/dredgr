@@ -51,11 +51,11 @@ use dredgr_engine::html::{DOCUMENT, Document, Kind, NodeId};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::Regex;
 use dredgr_engine::release::{Release, Releases, is_info_hash, resolve_url};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, Step};
+use dredgr_engine::search::{Method, Outcome, Query, Request, SearchError};
 use serde_json::Value;
 
 use crate::kept::Kept;
-use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, term};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, term};
 
 pub const SPEC: Spec = Spec {
     id: "tamilmv",
@@ -408,40 +408,82 @@ impl TamilMv {
 // The attachment's link as it is, no session.
 impl Tracker for TamilMv {
     caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let mut run = SearchRun {
-            t: self,
-            query,
-            words: Vec::new(),
-            home: false,
-            state: State::Done,
-            url: String::new(),
-            hops: 0,
-            topics: Vec::new(),
-            queue: Vec::new(),
-            next: 0,
-            offered: 0,
-            sent: std::collections::VecDeque::new(),
-            pages: Vec::new(),
-            result: None,
-            clock,
-        };
-        if self.caps.answers_empty(query) {
-            return TrackerRun::no_login(run, session);
-        }
-        let term = self.term(query);
-        run.state = State::List;
-        if term.is_empty() {
-            run.home = true;
-            run.url = self.base.clone();
-        } else {
-            run.words = query_words(&term);
-            let mut url = format!("{}/search/api/search.php?q=", self.root());
-            escape_data(&term, &mut url);
-            url.push_str("&page=1&per_page=100&sort=newest");
-            run.url = url;
-        }
-        TrackerRun::no_login(run, session)
+    /// The home page or the search API, redirects followed, then its topics' pages
+    /// [`IN_FLIGHT`] at a time.
+    fn search<'a>(&'a self, _: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        TrackerRun::code(move |asker| async move {
+            if self.caps.answers_empty(query) {
+                return Ok(Outcome::default());
+            }
+            let term = self.term(query);
+            let (home, words) = (term.is_empty(), query_words(&term));
+            let mut url = if home {
+                self.base.clone()
+            } else {
+                let mut url = format!("{}/search/api/search.php?q=", self.root());
+                escape_data(&term, &mut url);
+                url.push_str("&page=1&per_page=100&sort=newest");
+                url
+            };
+            let mut hops = 0;
+            let resp = loop {
+                let resp = asker.ask(get(url.clone(), (!home).then_some(self.base.as_str()))).await;
+                match redirect_target(&url, &resp) {
+                    None => break resp,
+                    Some(Err(e)) => return Err(e),
+                    Some(Ok(_)) if hops >= MAX_REDIRECTS => {
+                        return Err(SearchError::Redirects(format!(
+                            "the site redirected the search more than {MAX_REDIRECTS} times"
+                        )));
+                    }
+                    Some(Ok(to)) => (url, hops) = (to, hops + 1),
+                }
+            };
+            if !(200..=299).contains(&resp.status) {
+                return Err(SearchError::Status(resp.status));
+            }
+            let topics = if home {
+                self.home_topics(&String::from_utf8_lossy(&resp.body))
+            } else {
+                self.api_topics(&resp.body)?
+            };
+            if topics.is_empty() {
+                return Ok(Outcome::default());
+            }
+            // Each topic's releases, or why it was left out; none while it is not answered.
+            let mut pages: Vec<_> = topics.iter().map(|u| self.kept.get(u, "", clock.now).map(Ok)).collect();
+            // The requests still to send: (the topic's index, the address, the redirects so far).
+            let mut queue: Vec<_> =
+                (0..topics.len()).filter(|&i| pages[i].is_none()).map(|i| (i, topics[i].clone(), 0)).collect();
+            let mut next = 0;
+            while next < queue.len() {
+                let group = queue[next..(next + IN_FLIGHT).min(queue.len())].to_vec();
+                next += group.len();
+                let asks = group.iter().map(|(_, url, _)| get(url.clone(), Some(&self.base))).collect();
+                for ((i, url, hops), resp) in group.into_iter().zip(asker.ask_together(asks, SPACING).await) {
+                    let topic = &topics[i];
+                    pages[i] = match redirect_target(&url, &resp) {
+                        Some(Ok(_)) if hops >= MAX_REDIRECTS => {
+                            let why = format!("the topic {topic} redirected more than {MAX_REDIRECTS} times");
+                            Some(Err(SearchError::Row(why)))
+                        }
+                        Some(Ok(to)) => {
+                            queue.push((i, to, hops + 1));
+                            continue;
+                        }
+                        Some(Err(_)) | None if !(200..=299).contains(&resp.status) => {
+                            Some(Err(SearchError::Row(format!("the topic {topic} answered {}", resp.status))))
+                        }
+                        _ => {
+                            let read = Arc::new(self.read_topic(&String::from_utf8_lossy(&resp.body), topic, &clock));
+                            self.kept.put(topic.clone(), String::new(), clock.now, TOPIC_LIFE, Arc::clone(&read));
+                            Some(Ok(read))
+                        }
+                    };
+                }
+            }
+            end(pages, &words, query)
+        })
     }
 }
 
@@ -692,44 +734,6 @@ fn patterns() -> &'static Patterns {
     })
 }
 
-#[derive(Debug, PartialEq)]
-enum State {
-    /// The home page or the search API is to be asked (again, after a redirect).
-    List,
-    WaitList,
-    /// Topic pages are asked, [`IN_FLIGHT`] at a time.
-    Topics,
-    Done,
-}
-
-/// A search in progress: the home page or the search API, then its topics' pages.
-pub struct SearchRun<'a> {
-    t: &'a TamilMv,
-    query: &'a Query,
-    /// The words a title must hold; none without a term.
-    words: Vec<String>,
-    /// The list is the home page (no term), not the search API.
-    home: bool,
-    state: State,
-    /// The list's address (the home page or the search API), redirects followed.
-    url: String,
-    hops: u32,
-    /// The topics read, in the list's order: their pages' answers go to `pages` by this index.
-    topics: Vec<String>,
-    /// The requests still to send: (the topic's index, the address, the redirects so far).
-    queue: Vec<(usize, String, u32)>,
-    /// The next of `queue` to send.
-    next: usize,
-    /// Up to where `queue` has been handed out with the last step ([`SearchRun::alongside`]).
-    offered: usize,
-    /// The requests sent and not yet answered, in the order they were sent.
-    sent: std::collections::VecDeque<(usize, String, u32)>,
-    /// Each topic's releases, or why it was left out; none while it is not answered.
-    pages: Vec<Option<Result<Arc<Vec<Release>>, SearchError>>>,
-    result: Option<Result<Outcome, SearchError>>,
-    clock: Clock<'a>,
-}
-
 fn get(url: String, referer: Option<&str>) -> Request {
     let mut headers = vec![("Accept".into(), "text/html,application/json".into())];
     if let Some(r) = referer {
@@ -738,167 +742,37 @@ fn get(url: String, referer: Option<&str>) -> Request {
     Request { method: Method::Get, url, headers, body: None }
 }
 
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::List => {
-                self.state = State::WaitList;
-                let referer = (!self.home).then_some(self.t.base.as_str());
-                Step::Request(get(self.url.clone(), referer))
-            }
-            State::Topics => {
-                assert!(self.sent.is_empty(), "1TamilMV: stepped while answers are owed");
-                let (i, url, hops) = self.queue[self.next].clone();
-                self.sent.push_back((i, url.clone(), hops));
-                self.next += 1;
-                self.offered = (self.next - 1 + IN_FLIGHT).min(self.queue.len());
-                Step::Request(get(url, Some(&self.t.base)))
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::WaitList => panic!("1TamilMV: stepped while an answer is owed"),
-        }
-    }
-
-    /// The topic pages sent together with the last step's.
-    fn alongside(&mut self) -> Vec<Request> {
-        if self.state != State::Topics || self.offered <= self.next {
-            return Vec::new();
-        }
-        let more: Vec<(usize, String, u32)> = self.queue[self.next..self.offered].to_vec();
-        self.next = self.offered;
-        more.into_iter()
-            .map(|(i, url, hops)| {
-                self.sent.push_back((i, url.clone(), hops));
-                get(url, Some(&self.t.base))
-            })
-            .collect()
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        match self.state {
-            State::WaitList => self.feed_list(resp),
-            State::Topics => self.feed_topic(resp),
-            _ => panic!("1TamilMV: an answer nobody asked for"),
-        }
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-
-    fn alongside_spacing(&self) -> Duration {
-        SPACING
-    }
-}
-
-impl SearchRun<'_> {
-    fn feed_list(&mut self, resp: Response) {
-        if let Some(to) = redirect_target(&self.url, &resp) {
-            match to {
-                Ok(_) if self.hops >= MAX_REDIRECTS => self.finish(Err(SearchError::Redirects(format!(
-                    "the site redirected the search more than {MAX_REDIRECTS} times"
-                )))),
-                Ok(url) => {
-                    self.hops += 1;
-                    self.url = url;
-                    self.state = State::List;
-                }
-                Err(e) => self.finish(Err(e)),
-            }
-            return;
-        }
-        if !(200..=299).contains(&resp.status) {
-            return self.finish(Err(SearchError::Status(resp.status)));
-        }
-        let topics = if self.home {
-            Ok(self.t.home_topics(&String::from_utf8_lossy(&resp.body)))
-        } else {
-            self.t.api_topics(&resp.body)
-        };
-        match topics {
-            Ok(topics) if topics.is_empty() => self.finish(Ok(Outcome::default())),
-            Ok(topics) => {
-                self.pages = topics.iter().map(|u| self.t.kept.get(u, "", self.clock.now).map(Ok)).collect();
-                self.queue = topics
-                    .iter()
-                    .cloned()
-                    .enumerate()
-                    .filter(|(i, _)| self.pages[*i].is_none())
-                    .map(|(i, u)| (i, u, 0))
-                    .collect();
-                self.topics = topics;
-                self.state = State::Topics;
-                if self.queue.is_empty() {
-                    self.end();
-                }
-            }
-            Err(e) => self.finish(Err(e)),
-        }
-    }
-
-    fn feed_topic(&mut self, resp: Response) {
-        let (i, url, hops) = self.sent.pop_front().expect("1TamilMV: a topic's answer nobody asked for");
-        match redirect_target(&url, &resp) {
-            Some(Ok(_)) if hops >= MAX_REDIRECTS => {
-                self.pages[i] = Some(Err(SearchError::Row(format!(
-                    "the topic {} redirected more than {MAX_REDIRECTS} times",
-                    self.topics[i]
-                ))))
-            }
-            Some(Ok(to)) => self.queue.push((i, to, hops + 1)),
-            Some(Err(_)) | None if !(200..=299).contains(&resp.status) => {
-                self.pages[i] =
-                    Some(Err(SearchError::Row(format!("the topic {} answered {}", self.topics[i], resp.status))))
-            }
-            _ => {
-                let read =
-                    Arc::new(self.t.read_topic(&String::from_utf8_lossy(&resp.body), &self.topics[i], &self.clock));
-                self.t.kept.put(self.topics[i].clone(), String::new(), self.clock.now, TOPIC_LIFE, Arc::clone(&read));
-                self.pages[i] = Some(Ok(read));
+/// The search's answer from every topic's: each kept release once (by its link), the term's
+/// words in its title, a category asked; newest first.
+fn end(
+    pages: Vec<Option<Result<Arc<Vec<Release>>, SearchError>>>,
+    words: &[String],
+    query: &Query,
+) -> Result<Outcome, SearchError> {
+    let mut tally = Rows::default();
+    let mut kept: Vec<Release> = Vec::new();
+    for page in pages {
+        let read = tally.count(page.unwrap_or_else(|| Err(SearchError::Row("a topic left unanswered".into()))))?;
+        for r in read.iter().flat_map(|list| list.iter()) {
+            let title = folded(&r.title);
+            if words.iter().all(|w| title.contains(w.as_str()))
+                && wanted(&r.categories, &query.categories)
+                && !kept.iter().any(|k| k.guid == r.guid)
+            {
+                kept.push(r.clone());
             }
         }
-        if self.sent.is_empty() && self.next >= self.queue.len() {
-            self.end();
-        }
     }
-
-    /// The search's answer from every topic's: each kept release once (by its link), the term's
-    /// words in its title, a category asked; newest first.
-    fn end(&mut self) {
-        let mut tally = Rows::default();
-        let mut kept: Vec<Release> = Vec::new();
-        for page in std::mem::take(&mut self.pages) {
-            let read =
-                match tally.count(page.unwrap_or_else(|| Err(SearchError::Row("a topic left unanswered".into())))) {
-                    Ok(r) => r,
-                    Err(e) => return self.finish(Err(e)),
-                };
-            for r in read.iter().flat_map(|list| list.iter()) {
-                let title = folded(&r.title);
-                if self.words.iter().all(|w| title.contains(w.as_str()))
-                    && wanted(&r.categories, &self.query.categories)
-                    && !kept.iter().any(|k| k.guid == r.guid)
-                {
-                    kept.push(r.clone());
-                }
-            }
-        }
-        // Stable: a topic's releases keep their order, topics of the same date the list's.
-        kept.sort_by_key(|r| std::cmp::Reverse(r.published));
-        if let Some(n) = self.query.limit.filter(|&l| l > 0) {
-            kept.truncate(n as usize);
-        }
-        let mut releases = Releases::default();
-        for r in &kept {
-            releases.push(r);
-        }
-        self.finish(tally.end(releases));
+    // Stable: a topic's releases keep their order, topics of the same date the list's.
+    kept.sort_by_key(|r| std::cmp::Reverse(r.published));
+    if let Some(n) = query.limit.filter(|&l| l > 0) {
+        kept.truncate(n as usize);
     }
-
-    fn finish(&mut self, result: Result<Outcome, SearchError>) {
-        self.state = State::Done;
-        self.result = Some(result);
+    let mut releases = Releases::default();
+    for r in &kept {
+        releases.push(r);
     }
+    tally.end(releases)
 }
 
 #[cfg(test)]
@@ -906,7 +780,7 @@ mod tests {
     use super::*;
     use dredgr_engine::date::{Timestamp, UTC};
     use dredgr_engine::search::Run;
-    use dredgr_engine::search::SearchType;
+    use dredgr_engine::search::{Response, SearchType, Step};
 
     const BASE: &str = "https://www.1tamilmv.test/";
 

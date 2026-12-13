@@ -80,7 +80,7 @@ impl<M: Site> crate::Tracker for Indexer<M> {
     /// PiXELHD's `rows`).
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
         let cookie = self.cookie.clone()?;
-        Some(TrackerRun::no_login(GrabRun::with_cookie(cookie, link), session))
+        Some(GrabRun::with_cookie(cookie, link).run(session))
     }
 }
 

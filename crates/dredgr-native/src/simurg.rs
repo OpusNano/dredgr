@@ -30,18 +30,18 @@
 //! - Grab: the link with the key, redirects on the site followed; a page saying no token can be
 //!   spent asks again without `usetoken`, as Jackett does.
 
-use crate::gazelle::{Fed, FileGrab};
+use crate::gazelle::FileGrab;
 use crate::shared::on_site;
 use std::time::Duration;
 
 use dredgr_engine::date::{Clock, Timestamp, UTC};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, Step};
+use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError};
 use serde_json::{Map, Value};
 
 use crate::single::{self, OneRequest, Urls};
-use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, grabbed, push_pair, term};
 
 pub const SPEC: Spec = Spec {
     id: "simurg",
@@ -174,9 +174,11 @@ impl Tracker for Simurg {
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         single::search(self, SPEC.name, session, query, clock)
     }
-    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        let run = GrabRun { t: self, file: FileGrab::new(link.to_string(), true), waiting: false, result: None };
-        Some(TrackerRun::no_login(run, session))
+    fn grab<'a>(&'a self, _: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        let file = FileGrab::new(link.to_string(), true);
+        Some(TrackerRun::code(move |asker| async move {
+            file.fetch(&asker, |url| self.request(url, false)).await.map(grabbed)
+        }))
     }
 }
 
@@ -437,41 +439,6 @@ fn row(
         ..Release::default()
     };
     Ok(Some((published.map_or(i64::MIN, |d| d.0), release, seeders.saturating_add(leechers))))
-}
-
-/// A grab in progress: the file with the key, redirects on the site followed, a magnet one the
-/// answer.
-pub struct GrabRun<'a> {
-    t: &'a Simurg,
-    file: FileGrab,
-    waiting: bool,
-    result: Option<Result<Grabbed, SearchError>>,
-}
-
-impl Steps for GrabRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        assert!(!self.waiting, "Simurg: stepped while an answer is owed");
-        match self.result.take() {
-            None => {
-                self.waiting = true;
-                Step::Request(self.t.request(&self.file.url, false))
-            }
-            Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
-            Some(Err(e)) => Step::Done(Err(e)),
-        }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert!(self.waiting, "Simurg: an answer nobody asked for");
-        self.waiting = false;
-        if let Fed::Done(r) = self.file.feed(resp, |_| false) {
-            self.result = Some(r);
-        }
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
 }
 
 #[cfg(test)]

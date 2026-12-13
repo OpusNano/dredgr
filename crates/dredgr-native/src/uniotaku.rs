@@ -33,7 +33,7 @@ use serde::de::MapAccess;
 
 use crate::formlogin::{self, session_get};
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
-use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 use dredgr_engine::search::Run;
 
 const SETTINGS: &[Setting] = &[
@@ -190,9 +190,29 @@ impl Tracker for Uniotaku {
         TrackerRun::login(run)
     }
 
+    /// The details page with the session's cookies, then the file at its download link (a
+    /// magnet given as it is).
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        let run = GrabRun { base: &self.base, url: link.to_string(), waiting: false, failure: None, file: None };
-        Some(TrackerRun::no_login(run, session))
+        let (base, url) = (&self.base, link.to_string());
+        Some(TrackerRun::code(move |asker| async move {
+            let mut req = session_get(base, &url, session);
+            req.headers.push(("Accept".into(), "text/html".into()));
+            let resp = asker.ask(req).await;
+            let link = match resp.status {
+                200..=299 => {
+                    let page = Document::parse(&String::from_utf8_lossy(&resp.body));
+                    let href = selectors().download.select_first(&page, DOCUMENT).and_then(|a| page.attr(a, "href"));
+                    let Some(href) = href else {
+                        return Err(SearchError::NoLink(format!("no download link on the details page {url}")));
+                    };
+                    format!("{base}{}", net_trim(href))
+                }
+                // The details page's failure is the release's, not the site's: no back-off
+                // (observed `grab-details-404`, `grab-details-500`, `grab-details-redirect`).
+                s => return Err(SearchError::NoLink(format!("the details page {url} answered {s}"))),
+            };
+            formlogin::grab(base, &link).fetch(&asker, session).await.map(crate::grabbed)
+        }))
     }
 }
 
@@ -567,64 +587,6 @@ fn categories(name: &str) -> Vec<u32> {
         .filter(|(.., desc)| desc.to_lowercase() == name.to_lowercase())
         .flat_map(|&(tracker, standard, _)| [standard, custom_id(tracker)])
         .collect()
-}
-
-/// A UniOtaku grab: the details page with the session's cookies, then the file at its download
-/// link (a magnet given as it is).
-pub struct GrabRun<'a> {
-    base: &'a str,
-    url: String,
-    waiting: bool,
-    /// The details page's failure, until it is reported.
-    failure: Option<SearchError>,
-    /// The file's grab, once the details page named it.
-    file: Option<crate::single::GrabRun>,
-}
-
-impl Steps for GrabRun<'_> {
-    fn step(&mut self, session: &mut Session) -> Step {
-        if let Some(file) = &mut self.file {
-            return file.step(session);
-        }
-        assert!(!self.waiting, "stepped while an answer is owed");
-        if let Some(e) = self.failure.take() {
-            return Step::Done(Err(e));
-        }
-        self.waiting = true;
-        let mut req = session_get(self.base, &self.url, session);
-        req.headers.push(("Accept".into(), "text/html".into()));
-        Step::Request(req)
-    }
-
-    fn feed(&mut self, session: &mut Session, resp: Response) {
-        if let Some(file) = &mut self.file {
-            return file.feed(session, resp);
-        }
-        assert!(self.waiting, "an answer nobody asked for");
-        self.waiting = false;
-        let link = match resp.status {
-            200..=299 => {
-                let page = Document::parse(&String::from_utf8_lossy(&resp.body));
-                selectors()
-                    .download
-                    .select_first(&page, DOCUMENT)
-                    .and_then(|a| page.attr(a, "href"))
-                    .map(|href| format!("{}{}", self.base, net_trim(href)))
-                    .ok_or_else(|| SearchError::NoLink(format!("no download link on the details page {}", self.url)))
-            }
-            // The details page's failure is the release's, not the site's: no back-off
-            // (observed `grab-details-404`, `grab-details-500`, `grab-details-redirect`).
-            s => Err(SearchError::NoLink(format!("the details page {} answered {s}", self.url))),
-        };
-        match link {
-            Ok(link) => self.file = Some(formlogin::grab(self.base, &link)),
-            Err(e) => self.failure = Some(e),
-        }
-    }
-
-    fn failed(&self) -> bool {
-        self.failure.is_some() || self.file.as_ref().is_some_and(Steps::failed)
-    }
 }
 
 #[cfg(test)]

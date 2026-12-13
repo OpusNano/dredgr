@@ -24,13 +24,13 @@ use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
-use dredgr_engine::search::{Method, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Method, Query, Request, Response, SearchError, SearchType};
 use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 
 use crate::lenient::{Lenient, parse_int32};
 use crate::strict::{Each, Row, Wrong};
 
-use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun};
 
 const SETTINGS: &[Setting] =
     &[Setting::password("apiKey", "API Key", "The API key of your BroadcasTheNet account", true)];
@@ -185,22 +185,42 @@ impl Btn {
 // Files at the torrent's link, the passkey in it (observed: no header).
 impl Tracker for Btn {
     caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, _: Clock<'a>) -> TrackerRun<'a> {
-        let calls = self.filters(query).iter().map(|f| self.body(f, query, &call_id())).collect();
-        let run = SearchRun {
-            t: self,
-            calls,
-            next: 0,
-            state: State::Ask,
-            releases: Releases::default(),
-            error: None,
-            categories: query.categories.clone(),
-            asked: 0,
-            retried_401: false,
-            seen: Vec::new(),
-            rows: Rows::default(),
-        };
-        TrackerRun::no_login(run, session)
+    /// The calls one after another, their releases together.
+    fn search<'a>(&'a self, _: &'a mut Session, query: &'a Query, _: Clock<'a>) -> TrackerRun<'a> {
+        let calls: Vec<String> = self.filters(query).iter().map(|f| self.body(f, query, &call_id())).collect();
+        TrackerRun::code(move |asker| async move {
+            let (mut releases, mut rows) = (Releases::default(), Rows::default());
+            // A season's two calls answer some torrents twice, and Prowlarr keeps the first
+            // (observed `tv-season`, `tv-season-paged`).
+            let mut seen = Vec::new();
+            let mut retried_401 = false;
+            for call in calls {
+                let mut asked = 0;
+                loop {
+                    asked += 1;
+                    let resp = asker
+                        .ask(Request {
+                            method: Method::Post,
+                            url: self.base.clone(),
+                            headers: vec![("Content-Type".into(), "application/json".into())],
+                            body: Some(call.clone()),
+                        })
+                        .await;
+                    match resp.status {
+                        200 => {
+                            let (map, base) = (&self.caps.map, &self.base);
+                            read(map, &resp, &query.categories, base, &mut seen, &mut releases, &mut rows)?;
+                            break;
+                        }
+                        // The key turned away: asked once more, as Prowlarr does (observed `e401`).
+                        401 if !retried_401 => retried_401 = true,
+                        500..=599 if asked < ASKS_5XX => {}
+                        s => return Err(SearchError::Status(s)),
+                    }
+                }
+            }
+            rows.end(releases)
+        })
     }
 }
 
@@ -256,95 +276,6 @@ pub struct Filter {
     pub tvdb: Option<String>,
     pub imdb: Option<String>,
     pub tvrage: Option<String>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
-/// A BroadcasTheNet search in progress: its calls one after another, their releases together.
-pub struct SearchRun<'a> {
-    t: &'a Btn,
-    calls: Vec<String>,
-    next: usize,
-    state: State,
-    releases: Releases,
-    error: Option<SearchError>,
-    categories: Vec<u32>,
-    /// Times the current call was asked.
-    asked: u32,
-    retried_401: bool,
-    /// The torrents already taken: a season's two calls answer some of them twice, and Prowlarr
-    /// keeps the first (observed `tv-season`, `tv-season-paged`).
-    seen: Vec<i32>,
-    /// The torrents of every call, read or left out.
-    rows: Rows,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        if self.state == State::Ask && self.next >= self.calls.len() {
-            self.state = State::Done;
-        }
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                self.asked += 1;
-                Step::Request(Request {
-                    method: Method::Post,
-                    url: self.t.base.clone(),
-                    headers: vec![("Content-Type".into(), "application/json".into())],
-                    body: Some(self.calls[self.next].clone()),
-                })
-            }
-            State::Done => Step::Done(match self.error.take() {
-                Some(e) => Err(e),
-                None => std::mem::take(&mut self.rows).end(std::mem::take(&mut self.releases)),
-            }),
-            State::Wait => panic!("BroadcasTheNet: stepped while an answer is owed"),
-        }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "BroadcasTheNet: an answer nobody asked for");
-        self.state = State::Ask;
-        let failed = match resp.status {
-            200 => read(
-                &self.t.caps.map,
-                &resp,
-                &self.categories,
-                &self.t.base,
-                &mut self.seen,
-                &mut self.releases,
-                &mut self.rows,
-            )
-            .err(),
-            // The key turned away: asked once more, as Prowlarr does (observed `e401`).
-            401 if !self.retried_401 => {
-                self.retried_401 = true;
-                return;
-            }
-            500..=599 if self.asked < ASKS_5XX => return,
-            s => Some(SearchError::Status(s)),
-        };
-        match failed {
-            Some(e) => {
-                self.error = Some(e);
-                self.state = State::Done;
-            }
-            None => {
-                self.next += 1;
-                self.asked = 0;
-            }
-        }
-    }
-
-    fn failed(&self) -> bool {
-        self.error.is_some()
-    }
 }
 
 /// The answer's releases added to `out`, in the site's order (observed `rows`); its torrents

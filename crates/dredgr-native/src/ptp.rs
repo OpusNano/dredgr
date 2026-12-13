@@ -172,7 +172,7 @@ impl Tracker for Ptp {
     }
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
         let run = GrabRun::new(link, self.headers(false), MAX_GRAB_REDIRECTS);
-        Some(TrackerRun::no_login(run, session))
+        Some(run.run(session))
     }
 }
 

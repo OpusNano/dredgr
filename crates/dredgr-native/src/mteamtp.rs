@@ -31,13 +31,14 @@ use std::time::Duration;
 use dredgr_engine::date::{Clock, Timestamp, days_from_civil};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Grabbed, Method, Query, Request, Response, SearchError, SearchType};
 use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 
 use crate::btn::push_json_string;
 use crate::lenient::{parse_int32, parse_int64};
+use crate::single::GrabRun;
 use crate::strict::{List, Nested, Row, Strict, Wrong, key};
-use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, term};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, grabbed, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::password("apiKey", "API Key", "API Key from the Site (Found in User Control Panel => Laboratory)", true),
@@ -244,85 +245,42 @@ impl MTeamTp {
 
 impl Tracker for MTeamTp {
     caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+    /// The requests one after the other, each asked again on a 5xx (three times in all), any
+    /// failing failing the search (observed `adult-fails`, `normal-fails`).
+    fn search<'a>(&'a self, _: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let bodies = self.bodies(query);
-        let run = SearchRun {
-            t: self,
-            bodies,
-            next: 0,
-            asked: 0,
-            waiting: false,
-            releases: Releases::default(),
-            rows: Rows::default(),
-            error: None,
-            categories: query.categories.clone(),
-            now: clock.now,
-        };
-        TrackerRun::no_login(run, session)
-    }
-    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        let run =
-            GrabRun { t: self, url: link.to_string(), stage: Stage::Token, hops: 0, waiting: false, result: None };
-        Some(TrackerRun::no_login(run, session))
-    }
-}
-
-/// An M-Team search in progress: its requests one after the other, each asked again on a 5xx
-/// (three times in all), any failing failing the search (observed `adult-fails`, `normal-fails`).
-pub struct SearchRun<'a> {
-    t: &'a MTeamTp,
-    bodies: Vec<String>,
-    next: usize,
-    /// Times the current request was asked.
-    asked: u32,
-    waiting: bool,
-    releases: Releases,
-    rows: Rows,
-    error: Option<SearchError>,
-    categories: Vec<u32>,
-    now: Timestamp,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        assert!(!self.waiting, "M-Team: stepped while an answer is owed");
-        if self.error.is_none()
-            && let Some(body) = self.bodies.get(self.next)
-        {
-            self.waiting = true;
-            self.asked += 1;
-            return Step::Request(Request {
-                method: Method::Post,
-                url: self.t.search_url(),
-                headers: self.t.headers(true),
-                body: Some(body.clone()),
-            });
-        }
-        if let Some(e) = self.error.take() {
-            return Step::Done(Err(e));
-        }
-        let rows = std::mem::take(&mut self.rows);
-        Step::Done(rows.end(std::mem::take(&mut self.releases)))
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert!(self.waiting, "M-Team: an answer nobody asked for");
-        self.waiting = false;
-        match resp.status {
-            500..=599 if self.asked < ASKS_5XX => return,
-            200 => {
-                if let Err(e) = read(self.t, &resp, &self.categories, self.now, &mut self.rows, &mut self.releases) {
-                    self.error = Some(e);
+        TrackerRun::code(move |asker| async move {
+            let (mut releases, mut rows) = (Releases::default(), Rows::default());
+            for body in bodies {
+                let mut asked = 0;
+                loop {
+                    asked += 1;
+                    let (url, headers) = (self.search_url(), self.headers(true));
+                    let resp =
+                        asker.ask(Request { method: Method::Post, url, headers, body: Some(body.clone()) }).await;
+                    match resp.status {
+                        500..=599 if asked < ASKS_5XX => {}
+                        200 => break read(self, &resp, &query.categories, clock.now, &mut rows, &mut releases)?,
+                        s => return Err(SearchError::Status(s)),
+                    }
                 }
             }
-            s => self.error = Some(SearchError::Status(s)),
-        }
-        self.next += 1;
-        self.asked = 0;
+            rows.end(releases)
+        })
     }
-
-    fn failed(&self) -> bool {
-        self.error.is_some()
+    /// The download token, then the file it names (observed `rows`).
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        let mut url = link.to_string();
+        Some(TrackerRun::code(move |asker| async move {
+            let token = Request { method: Method::Post, url: url.clone(), headers: self.headers(false), body: None };
+            if let Some(magnet) = token_answer(&mut url, &asker.ask(token).await)? {
+                return Ok(grabbed(Grabbed::Magnet(magnet)));
+            }
+            // A magnet link is handed out (EXPLAINED `mteamtp-magnet`: Prowlarr fails the grab,
+            // observed `file-magnet`).
+            let file = GrabRun::new(&url, vec![("User-Agent".into(), AGENT.into())], MAX_GRAB_REDIRECTS);
+            file.fetch(&asker, session).await.map(grabbed)
+        }))
     }
 }
 
@@ -459,134 +417,37 @@ fn china_date(text: &str) -> Option<Timestamp> {
     Some(Timestamp(days * 86_400 + i64::from(h * 3600 + mi * 60 + s) - 8 * 3600))
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Stage {
-    /// The token is to be asked for.
-    Token,
-    /// The file is to be fetched at `url`.
-    File,
-    Done,
-}
-
-/// An M-Team grab in progress: the download token, then the file it names (observed `rows`).
-pub struct GrabRun<'a> {
-    t: &'a MTeamTp,
-    /// The token's link, then the file's.
-    url: String,
-    stage: Stage,
-    hops: u32,
-    waiting: bool,
-    result: Option<Result<Grabbed, SearchError>>,
-}
-
-impl Steps for GrabRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        assert!(!self.waiting, "M-Team: stepped while an answer is owed");
-        match self.stage {
-            Stage::Token => {
-                self.waiting = true;
-                Step::Request(Request {
-                    method: Method::Post,
-                    url: self.url.clone(),
-                    headers: self.t.headers(false),
-                    body: None,
-                })
-            }
-            Stage::File => {
-                self.waiting = true;
-                Step::Request(Request {
-                    method: Method::Get,
-                    url: self.url.clone(),
-                    headers: vec![("User-Agent".into(), AGENT.into())],
-                    body: None,
-                })
-            }
-            Stage::Done => Step::Done(match self.result.take() {
-                Some(Ok(g)) => Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None }),
-                Some(Err(e)) => Err(e),
-                None => Err(SearchError::Response("the grab ended without a file".into())),
-            }),
-        }
+/// The token's answer to the request for `url`: the file's address taken into `url`
+/// (`Ok(None)`), or a
+/// magnet link it names. Its status other than 2xx, or an address that is not absolute,
+/// fail the grab without a back-off ([`SearchError::NoLink`]; Prowlarr's, observed
+/// `token-401`, `token-500`, `token-relative`), but a 429 (the site's limit); an answer
+/// that is not JSON or names no address backs off (`token-html`, `token-number`,
+/// `token-empty`).
+fn token_answer(url: &mut String, resp: &Response) -> Result<Option<String>, SearchError> {
+    match resp.status {
+        200..=299 => {}
+        429 => return Err(SearchError::Status(429)),
+        s => return Err(SearchError::NoLink(format!("M-Team answered the download token request with HTTP {s}"))),
     }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert!(self.waiting, "M-Team: an answer nobody asked for");
-        self.waiting = false;
-        let stage = std::mem::replace(&mut self.stage, Stage::Done);
-        self.result = Some(match stage {
-            Stage::Token => match self.token(&resp) {
-                Ok(Some(magnet)) => Ok(Grabbed::Magnet(magnet)),
-                Ok(None) => return,
-                Err(e) => Err(e),
-            },
-            Stage::File => match resp.status {
-                300..=399 => {
-                    let Some(location) =
-                        resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
-                    else {
-                        self.result = Some(Err(SearchError::Status(resp.status)));
-                        return;
-                    };
-                    // A magnet link is handed out (EXPLAINED `mteamtp-magnet`: Prowlarr fails the
-                    // grab, observed `file-magnet`).
-                    if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
-                        Ok(Grabbed::Magnet(location))
-                    } else if self.hops >= MAX_GRAB_REDIRECTS {
-                        Err(SearchError::Redirects(format!(
-                            "the site redirected the grab more than {MAX_GRAB_REDIRECTS} times"
-                        )))
-                    } else {
-                        self.hops += 1;
-                        self.url = dredgr_engine::release::resolve_url(&self.url, &location);
-                        self.stage = Stage::File;
-                        return;
-                    }
-                }
-                200..=299 => Ok(Grabbed::File(resp)),
-                s => Err(SearchError::Status(s)),
-            },
-            Stage::Done => unreachable!("waiting in no stage"),
-        });
+    let token: Token = crate::strict::from_slice_trailing(&resp.body)
+        .map_err(|_| SearchError::Response("Invalid response received from M-Team, not a valid JSON".into()))?;
+    let address = token
+        .0
+        .filter(|d| !d.trim().is_empty())
+        .ok_or_else(|| SearchError::Response(format!("Unable to find download link for: {url}")))?;
+    let address = address.trim();
+    if address.len() > 7 && address[..7].eq_ignore_ascii_case("magnet:") {
+        return Ok(Some(address.to_string()));
     }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+    let web = address.split_once("://").is_some_and(|(scheme, rest)| {
+        (scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https")) && !rest.is_empty()
+    });
+    if !web {
+        return Err(SearchError::NoLink(format!("M-Team's download token names no absolute address: {address:?}")));
     }
-}
-
-impl GrabRun<'_> {
-    /// The token's answer read: the file's address taken (the next stage set; `Ok(None)`), or a
-    /// magnet link it names. Its status other than 2xx, or an address that is not absolute,
-    /// fail the grab without a back-off ([`SearchError::NoLink`]; Prowlarr's, observed
-    /// `token-401`, `token-500`, `token-relative`), but a 429 (the site's limit); an answer
-    /// that is not JSON or names no address backs off (`token-html`, `token-number`,
-    /// `token-empty`).
-    fn token(&mut self, resp: &Response) -> Result<Option<String>, SearchError> {
-        match resp.status {
-            200..=299 => {}
-            429 => return Err(SearchError::Status(429)),
-            s => return Err(SearchError::NoLink(format!("M-Team answered the download token request with HTTP {s}"))),
-        }
-        let token: Token = crate::strict::from_slice_trailing(&resp.body)
-            .map_err(|_| SearchError::Response("Invalid response received from M-Team, not a valid JSON".into()))?;
-        let address = token
-            .0
-            .filter(|d| !d.trim().is_empty())
-            .ok_or_else(|| SearchError::Response(format!("Unable to find download link for: {}", self.url)))?;
-        let address = address.trim();
-        if address.len() > 7 && address[..7].eq_ignore_ascii_case("magnet:") {
-            return Ok(Some(address.to_string()));
-        }
-        let web = address.split_once("://").is_some_and(|(scheme, rest)| {
-            (scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https")) && !rest.is_empty()
-        });
-        if !web {
-            return Err(SearchError::NoLink(format!("M-Team's download token names no absolute address: {address:?}")));
-        }
-        self.url = address.to_string();
-        self.stage = Stage::File;
-        Ok(None)
-    }
+    *url = address.to_string();
+    Ok(None)
 }
 
 /// The answer as Prowlarr's `MTeamTpApiResponse` holds it: the torrents (`data.data`) and the
@@ -800,11 +661,7 @@ mod tests {
         let mut session = Session::default();
         let grab =
             Tracker::grab(&t, &mut session, "https://api.m-team.cc/api/torrent/genDlToken?id=1").expect("a grab");
-        let got = run_blocking(NativeRun(Box::new(grab)), |_| Response {
-            status: 429,
-            headers: Vec::new(),
-            body: Vec::new(),
-        });
+        let got = run_blocking(NativeRun(grab), |_| Response { status: 429, headers: Vec::new(), body: Vec::new() });
         assert_eq!(got.err(), Some(SearchError::Status(429)));
     }
 }

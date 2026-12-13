@@ -21,12 +21,13 @@ use dredgr_engine::categories::wanted;
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::Caps;
 use dredgr_engine::release::{Release, Releases, resolve_url};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, Step};
+use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError};
 
+use crate::asker::Asker;
 use crate::kept::Kept;
 use crate::mejortorrent::words;
 use crate::shared::{is_page, redirect_target};
-use crate::{Rows, Session, Steps, TrackerRun};
+use crate::{Rows, Session, TrackerRun};
 
 /// Redirects followed on the site for one page or grab.
 pub(crate) const MAX_REDIRECTS: u32 = 4;
@@ -178,258 +179,144 @@ pub(crate) fn get(url: String) -> Request {
 }
 
 /// The run of `t`'s search for `query` as `plan` asks it; none: answered empty without asking.
+/// Each search page's rows are kept by [`keeps`], then read from their pages (asked one by one
+/// unless kept or the row has none) until the query's limit is reached.
 pub(crate) fn search<'a>(
     t: &'a dyn Crawler,
     plan: Option<Plan>,
-    session: &'a mut Session,
+    _: &'a mut Session,
     query: &'a Query,
     clock: Clock<'a>,
 ) -> TrackerRun<'a> {
-    let (state, request) = match &plan {
-        Some(p) => (State::Ask, t.list_request(p, 1)),
-        None => (State::Done, get(String::new())),
-    };
-    let run = SearchRun {
-        t,
-        query,
-        plan: plan.unwrap_or_default(),
-        state,
-        request,
-        hops: 0,
-        asked_again: false,
-        page: 1,
-        total: None,
-        read: 0,
-        more: false,
-        rows: Vec::new(),
-        next_row: 0,
-        seen: HashSet::new(),
-        guids: HashSet::new(),
-        releases: Releases::default(),
-        tally: Rows::default(),
-        result: None,
-        clock,
-    };
-    TrackerRun::no_login(run, session)
-}
-
-#[derive(Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
-/// A search in progress.
-pub struct SearchRun<'a> {
-    t: &'a dyn Crawler,
-    query: &'a Query,
-    plan: Plan,
-    state: State,
-    request: Request,
-    hops: u32,
-    /// Whether the list page now asked was answered 503 once already.
-    asked_again: bool,
-    page: u32,
-    /// The search's rows as the first page states them.
-    total: Option<u32>,
-    /// The search's rows read so far, of every kind.
-    read: u32,
-    /// Whether another search page is to be asked.
-    more: bool,
-    rows: Vec<Row>,
-    /// The row whose page is asked or next to ask; `rows.len()`: the list page is asked.
-    next_row: usize,
-    /// The rows' pages already kept this search.
-    seen: HashSet<String>,
-    guids: HashSet<String>,
-    releases: Releases,
-    tally: Rows,
-    result: Option<Result<Outcome, SearchError>>,
-    clock: Clock<'a>,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                Step::Request(self.request.clone())
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait => panic!("a crawl stepped while an answer is owed"),
-        }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "a crawl's answer nobody asked for");
-        if let Some(to) = redirect_target(&self.request.url, &resp) {
-            match to {
-                Ok(_) if self.hops >= MAX_REDIRECTS => self.finish(Err(SearchError::Redirects(format!(
-                    "the site redirected the search more than {MAX_REDIRECTS} times"
-                )))),
-                Ok(url) => {
-                    self.hops += 1;
-                    self.request = get(url);
-                    self.state = State::Ask;
+    TrackerRun::code(move |asker| async move {
+        let Some(plan) = plan else { return Ok(Outcome::default()) };
+        let wanted = query.limit.filter(|&l| l > 0).map(|l| l as usize + query.offset.unwrap_or(0) as usize);
+        let enough = |releases: &Releases| wanted.is_some_and(|n| releases.len() >= n);
+        let (mut releases, mut tally) = (Releases::default(), Rows::default());
+        // The rows' pages already kept this search, and the releases' links.
+        let (mut seen, mut guids) = (HashSet::new(), HashSet::new());
+        // The search's rows as the first page states them, and those read so far of every kind.
+        let (mut total, mut read) = (None, 0u32);
+        let mut page = 1;
+        loop {
+            let request = t.list_request(&plan, page);
+            let mut asked_again = false;
+            let resp = loop {
+                let (resp, direct) = follow(&asker, request.clone()).await?;
+                if resp.status == 503 && direct && request.method == Method::Post && !asked_again {
+                    asked_again = true;
+                } else {
+                    break resp;
                 }
-                Err(e) => self.finish(Err(e)),
-            }
-            return;
-        }
-        self.hops = 0;
-        if self.next_row < self.rows.len() {
-            self.read_details(resp);
-        } else {
-            if resp.status == 503 && self.request.method == Method::Post && !self.asked_again {
-                self.asked_again = true;
-                self.state = State::Ask;
-                return;
-            }
-            self.asked_again = false;
-            self.read_list(resp);
-        }
-        if self.state == State::Wait {
-            self.advance();
-        }
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl SearchRun<'_> {
-    fn read_list(&mut self, resp: Response) {
-        if !(200..=299).contains(&resp.status) {
-            return self.finish(Err(SearchError::Status(resp.status)));
-        }
-        let page = String::from_utf8_lossy(&resp.body);
-        let (rows, next) = match self.t.read_list(&page, self.plan.term.is_none()) {
-            Ok(r) => r,
-            Err(e) => return self.finish(Err(e)),
-        };
-        self.more = match next {
-            Next::Linked(more) => more,
-            Next::Counted { items, total } => {
-                if self.page == 1 {
-                    self.total = total;
-                }
-                self.read = self.read.saturating_add(items);
-                items > 0 && self.total.is_some_and(|n| self.read < n)
-            }
-        };
-        self.rows.clear();
-        self.next_row = 0;
-        // A kept row is counted when its page is read; one left out by a filter, as read.
-        for read in rows {
-            let counted = match read {
-                Ok(row) if self.keeps(&row) && !self.seen.contains(&row.details) => {
-                    self.seen.insert(row.details.clone());
-                    self.rows.push(row);
-                    continue;
-                }
-                Ok(_) => self.tally.count(Ok(())),
-                Err(e) => self.tally.count::<()>(Err(e)),
             };
-            if let Err(e) = counted {
-                return self.finish(Err(e));
+            if !(200..=299).contains(&resp.status) {
+                return Err(SearchError::Status(resp.status));
             }
-        }
-    }
-
-    /// Whether a row is wanted before its page is read: its category, the season asked, the
-    /// term's words.
-    fn keeps(&self, row: &Row) -> bool {
-        if !wanted(&self.t.categories(row), &self.query.categories) {
-            return false;
-        }
-        if self.plan.season.is_some() && !row.kind.episodic() {
-            return false;
-        }
-        if self.plan.term.is_none() || self.plan.words.is_empty() {
-            return true;
-        }
-        let title = words(&row.title);
-        self.plan.words.iter().all(|w| title.contains(w))
-    }
-
-    fn read_details(&mut self, resp: Response) {
-        let row = &self.rows[self.next_row];
-        let read = match resp.status {
-            200..=299 => self.t.read_page(row, &String::from_utf8_lossy(&resp.body)).map(|page| {
-                let page = Arc::new(page);
-                self.t.kept().put(row.details.clone(), row.shown(), self.clock.now, row.kind.life(), Arc::clone(&page));
-                self.t.releases_of(&self.plan, self.clock.now, row, &page)
-            }),
-            404 | 410 | 500 => Err(SearchError::Row(format!("the page {} answered HTTP {}", row.details, resp.status))),
-            s => return self.finish(Err(SearchError::Status(s))),
-        };
-        self.next_row += 1;
-        self.keep(read);
-    }
-
-    /// A row's releases into the answer (each link once), or the row left out.
-    fn keep(&mut self, read: Result<Vec<Release>, SearchError>) {
-        match self.tally.count(read) {
-            Ok(Some(list)) => {
-                for r in list {
-                    if self.guids.insert(r.guid.clone().unwrap_or_default()) {
-                        self.releases.push(&r);
+            let (list, next) = t.read_list(&String::from_utf8_lossy(&resp.body), plan.term.is_none())?;
+            let more = match next {
+                Next::Linked(more) => more,
+                Next::Counted { items, total: stated } => {
+                    if page == 1 {
+                        total = stated;
                     }
+                    read = read.saturating_add(items);
+                    items > 0 && total.is_some_and(|n| read < n)
+                }
+            };
+            let mut rows = Vec::new();
+            // A kept row is counted when its page is read; one left out by a filter, as read.
+            for row in list {
+                match row {
+                    Ok(row) if keeps(t, &plan, query, &row) && seen.insert(row.details.clone()) => rows.push(row),
+                    Ok(_) => _ = tally.count(Ok(()))?,
+                    Err(e) => _ = tally.count::<()>(Err(e))?,
                 }
             }
-            Ok(None) => {}
-            Err(e) => self.finish(Err(e)),
-        }
-    }
-
-    /// The next request: the page of the next row not kept, the rows before it answered from
-    /// what is kept; else the next search page, else the end.
-    fn advance(&mut self) {
-        let wanted = self.query.limit.filter(|&l| l > 0).map(|l| l as usize + self.query.offset.unwrap_or(0) as usize);
-        let enough = |run: &Self| wanted.is_some_and(|n| run.releases.len() >= n);
-        while !enough(self) && self.next_row < self.rows.len() {
-            let row = &self.rows[self.next_row];
-            let page = if self.t.pageless(row) {
-                Arc::new(Page::Own)
-            } else {
-                match self.t.kept().get(&row.details, &row.shown(), self.clock.now) {
-                    Some(page) => page,
+            for row in &rows {
+                if enough(&releases) {
+                    break;
+                }
+                let kept = if t.pageless(row) {
+                    Some(Arc::new(Page::Own))
+                } else {
+                    t.kept().get(&row.details, &row.shown(), clock.now)
+                };
+                let page = match kept {
+                    Some(page) => Ok(page),
                     None => {
-                        self.request = get(row.details.clone());
-                        self.state = State::Ask;
-                        return;
+                        let (resp, _) = follow(&asker, get(row.details.clone())).await?;
+                        match resp.status {
+                            200..=299 => t.read_page(row, &String::from_utf8_lossy(&resp.body)).map(|page| {
+                                let page = Arc::new(page);
+                                t.kept().put(
+                                    row.details.clone(),
+                                    row.shown(),
+                                    clock.now,
+                                    row.kind.life(),
+                                    Arc::clone(&page),
+                                );
+                                page
+                            }),
+                            404 | 410 | 500 => {
+                                Err(SearchError::Row(format!("the page {} answered HTTP {}", row.details, resp.status)))
+                            }
+                            s => return Err(SearchError::Status(s)),
+                        }
+                    }
+                };
+                // A row's releases into the answer (each link once), or the row left out.
+                for r in tally.count(page.map(|page| t.releases_of(&plan, clock.now, row, &page)))?.unwrap_or_default()
+                {
+                    if guids.insert(r.guid.clone().unwrap_or_default()) {
+                        releases.push(&r);
                     }
                 }
-            };
-            let releases = self.t.releases_of(&self.plan, self.clock.now, row, &page);
-            self.next_row += 1;
-            self.keep(Ok(releases));
-            if self.state == State::Done {
-                return;
             }
+            if enough(&releases) || !more || page >= t.pages() {
+                break;
+            }
+            page += 1;
         }
-        if !enough(self) && self.more && self.page < self.t.pages() {
-            self.page += 1;
-            self.rows.clear();
-            self.next_row = 0;
-            self.request = self.t.list_request(&self.plan, self.page);
-            self.state = State::Ask;
-            return;
-        }
-        let mut releases = std::mem::take(&mut self.releases);
         if let Some(n) = wanted {
             releases.truncate(n);
         }
-        let tally = std::mem::take(&mut self.tally);
-        self.finish(tally.end(releases));
-    }
+        tally.end(releases)
+    })
+}
 
-    fn finish(&mut self, result: Result<Outcome, SearchError>) {
-        self.state = State::Done;
-        self.result = Some(result);
+/// The answer to `request` once the site's redirects are followed, each with a GET as browsers
+/// do after a POST; and whether it answers `request` itself.
+async fn follow(asker: &Asker, mut request: Request) -> Result<(Response, bool), SearchError> {
+    let mut hops = 0;
+    loop {
+        let resp = asker.ask(request.clone()).await;
+        match redirect_target(&request.url, &resp) {
+            None => return Ok((resp, hops == 0)),
+            Some(Err(e)) => return Err(e),
+            Some(Ok(_)) if hops >= MAX_REDIRECTS => {
+                return Err(SearchError::Redirects(format!(
+                    "the site redirected the search more than {MAX_REDIRECTS} times"
+                )));
+            }
+            Some(Ok(url)) => (request, hops) = (get(url), hops + 1),
+        }
     }
+}
+
+/// Whether a row is wanted before its page is read: its category, the season asked, the term's
+/// words.
+fn keeps(t: &dyn Crawler, plan: &Plan, query: &Query, row: &Row) -> bool {
+    if !wanted(&t.categories(row), &query.categories) {
+        return false;
+    }
+    if plan.season.is_some() && !row.kind.episodic() {
+        return false;
+    }
+    if plan.term.is_none() || plan.words.is_empty() {
+        return true;
+    }
+    let title = words(&row.title);
+    plan.words.iter().all(|w| title.contains(w))
 }
 
 /// What a grab's answer at `url` gives: a magnet or file, or a failure; none: a redirect on
@@ -460,7 +347,13 @@ pub(crate) fn grab_answer(url: &mut String, hops: &mut u32, resp: Response) -> O
     })
 }
 
-/// A grab's end as a step: its file or magnet, or its failure.
-pub(crate) fn grabbed(result: Result<Grabbed, SearchError>) -> Step {
-    Step::Done(result.map(|g| Outcome { releases: Releases::default(), grabbed: Some(g), unread: None }))
+/// What a grab of the file at `url` got, redirects on the site followed ([`grab_answer`]).
+pub(crate) async fn fetch(asker: &Asker, mut url: String) -> Result<Grabbed, SearchError> {
+    let mut hops = 0;
+    loop {
+        let resp = asker.ask(Request { method: Method::Get, url: url.clone(), headers: Vec::new(), body: None }).await;
+        if let Some(result) = grab_answer(&mut url, &mut hops, resp) {
+            return result;
+        }
+    }
 }
