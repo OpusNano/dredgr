@@ -1,5 +1,749 @@
 {
   "prowlarr": "3.1.0.5799",
+  "scenario": {
+    "indexers": [
+      {
+        "base": "http://127.0.20.1:{port}/site/tdirect/",
+        "site": "tdirect",
+        "tags": []
+      },
+      {
+        "base": "http://127.0.20.2:{port}/site/tdirect2/",
+        "site": "tdirect2",
+        "tags": []
+      },
+      {
+        "base": "http://127.0.20.10:{port}/site/tphttp/",
+        "site": "tphttp",
+        "tags": [
+          "phttp"
+        ]
+      },
+      {
+        "base": "http://127.0.20.11:{port}/site/tphttpauth/",
+        "site": "tphttpauth",
+        "tags": [
+          "phttpauth"
+        ]
+      },
+      {
+        "base": "http://127.0.20.12:{port}/site/tps4/",
+        "site": "tps4",
+        "tags": [
+          "ps4"
+        ]
+      },
+      {
+        "base": "http://127.0.20.13:{port}/site/tps4user/",
+        "site": "tps4user",
+        "tags": [
+          "ps4user"
+        ]
+      },
+      {
+        "base": "http://127.0.20.14:{port}/site/tps5/",
+        "site": "tps5",
+        "tags": [
+          "ps5"
+        ]
+      },
+      {
+        "base": "http://127.0.20.15:{port}/site/tps5auth/",
+        "site": "tps5auth",
+        "tags": [
+          "ps5auth"
+        ]
+      },
+      {
+        "base": "http://127.0.20.16:{port}/site/tpdown/",
+        "site": "tpdown",
+        "tags": [
+          "pdown"
+        ]
+      },
+      {
+        "base": "http://127.0.20.17:{port}/site/tprefuse/",
+        "site": "tprefuse",
+        "tags": [
+          "prefuse"
+        ]
+      },
+      {
+        "base": "http://127.0.20.18:{port}/site/tpbadauth/",
+        "site": "tpbadauth",
+        "tags": [
+          "pbadauth"
+        ]
+      },
+      {
+        "base": "http://127.0.20.3:{port}/site/ttwo/",
+        "site": "ttwo",
+        "tags": [
+          "phttp",
+          "ps5"
+        ]
+      },
+      {
+        "base": "http://127.0.20.7:{port}/site/ttwo2/",
+        "site": "ttwo2",
+        "tags": [
+          "ps5",
+          "ps4"
+        ]
+      },
+      {
+        "base": "http://127.0.20.8:{port}/site/ttwo3/",
+        "site": "ttwo3",
+        "tags": [
+          "ps4",
+          "ps5"
+        ]
+      },
+      {
+        "base": "http://127.0.20.9:{port}/site/ttwo4/",
+        "site": "ttwo4",
+        "tags": [
+          "ps5",
+          "plate"
+        ]
+      },
+      {
+        "base": "http://127.0.20.30:{port}/site/ttwo5/",
+        "site": "ttwo5",
+        "tags": [
+          "plate",
+          "ps5"
+        ]
+      },
+      {
+        "base": "http://localhost:{port}/site/tnamedirect/",
+        "site": "tnamedirect",
+        "tags": []
+      },
+      {
+        "base": "https://127.0.20.4:{tls}/site/ttlsphttp/",
+        "site": "ttlsphttp",
+        "tags": [
+          "phttp"
+        ]
+      },
+      {
+        "base": "https://127.0.20.5:{tls}/site/ttlsps5/",
+        "site": "ttlsps5",
+        "tags": [
+          "ps5"
+        ]
+      },
+      {
+        "base": "http://localhost:{port}/site/tnamephttp/",
+        "site": "tnamephttp",
+        "tags": [
+          "phttp"
+        ]
+      },
+      {
+        "base": "http://localhost:{port}/site/tnameps4/",
+        "site": "tnameps4",
+        "tags": [
+          "ps4"
+        ]
+      },
+      {
+        "base": "http://localhost:{port}/site/tnameps5/",
+        "site": "tnameps5",
+        "tags": [
+          "ps5"
+        ]
+      }
+    ],
+    "login": {
+      "base": "http://127.0.20.6:{port}/site/loginpx/",
+      "definition": "dredgrloginpost",
+      "password": "secret",
+      "site": "loginpx",
+      "tag": "ps5auth",
+      "username": "alice"
+    },
+    "proxies": [
+      {
+        "addr": "127.0.21.1",
+        "name": "phttp",
+        "type": "Http"
+      },
+      {
+        "addr": "127.0.21.2",
+        "mock": {
+          "password": "pp",
+          "username": "pu"
+        },
+        "name": "phttpauth",
+        "pass": "pp",
+        "type": "Http",
+        "user": "pu"
+      },
+      {
+        "addr": "127.0.21.3",
+        "name": "ps4",
+        "row_of": "ps5",
+        "type": "Socks4"
+      },
+      {
+        "addr": "127.0.21.4",
+        "mock": {
+          "username": "pu"
+        },
+        "name": "ps4user",
+        "pass": "pp",
+        "row_of": "ps5auth",
+        "type": "Socks4",
+        "user": "pu"
+      },
+      {
+        "addr": "127.0.21.5",
+        "name": "ps5",
+        "type": "Socks5"
+      },
+      {
+        "addr": "127.0.21.6",
+        "mock": {
+          "password": "pp",
+          "username": "pu"
+        },
+        "name": "ps5auth",
+        "pass": "pp",
+        "type": "Socks5",
+        "user": "pu"
+      },
+      {
+        "addr": "127.0.21.7",
+        "fault": {
+          "fault": "close"
+        },
+        "name": "pdown",
+        "type": "Http"
+      },
+      {
+        "addr": "127.0.21.8",
+        "fault": {
+          "fault": "refuse"
+        },
+        "name": "prefuse",
+        "type": "Socks5"
+      },
+      {
+        "addr": "127.0.21.9",
+        "fault": {
+          "password": "pp",
+          "username": "pu"
+        },
+        "name": "pbadauth",
+        "pass": "wrong",
+        "type": "Http",
+        "user": "pu"
+      },
+      {
+        "addr": "127.0.21.10",
+        "name": "pnotag",
+        "type": "Http"
+      },
+      {
+        "addr": "127.0.21.13",
+        "name": "plate",
+        "type": "Http"
+      },
+      {
+        "addr": "127.0.21.11",
+        "name": "global",
+        "type": "Global"
+      },
+      {
+        "addr": "127.0.21.12",
+        "mock": {
+          "password": "gp",
+          "username": "gu"
+        },
+        "name": "globalauth",
+        "pass": "gp",
+        "type": "Socks5",
+        "user": "gu"
+      }
+    ],
+    "run": [
+      {
+        "do": "tag",
+        "name": "plate"
+      },
+      {
+        "do": "add proxy",
+        "name": "phttp"
+      },
+      {
+        "do": "add proxy",
+        "name": "phttpauth"
+      },
+      {
+        "do": "add proxy",
+        "name": "ps4"
+      },
+      {
+        "do": "add proxy",
+        "name": "ps4user"
+      },
+      {
+        "do": "add proxy",
+        "name": "ps5"
+      },
+      {
+        "do": "add proxy",
+        "name": "ps5auth"
+      },
+      {
+        "do": "add proxy",
+        "name": "pdown"
+      },
+      {
+        "do": "add proxy",
+        "name": "prefuse"
+      },
+      {
+        "do": "add proxy",
+        "name": "pbadauth"
+      },
+      {
+        "do": "add proxy",
+        "must_pass": true,
+        "name": "plate"
+      },
+      {
+        "do": "rows"
+      },
+      {
+        "do": "indexers"
+      },
+      {
+        "do": "faults"
+      },
+      {
+        "do": "move proxy",
+        "label": "pdown moved to a port nothing listens on",
+        "name": "pdown",
+        "port": 18201
+      },
+      {
+        "do": "test proxies"
+      },
+      {
+        "do": "searches",
+        "each": [
+          [
+            "tpdown broken",
+            "tpdown"
+          ],
+          [
+            "tpdown broken, again",
+            "tpdown"
+          ],
+          [
+            "tprefuse broken",
+            "tprefuse"
+          ],
+          [
+            "tprefuse broken, again",
+            "tprefuse"
+          ],
+          [
+            "tpbadauth broken",
+            "tpbadauth"
+          ],
+          [
+            "tpbadauth broken, again",
+            "tpbadauth"
+          ]
+        ],
+        "phase": "failing proxies"
+      },
+      {
+        "do": "status",
+        "label": "failing proxies"
+      },
+      {
+        "do": "add login"
+      },
+      {
+        "do": "search",
+        "grab": true,
+        "label": "login site",
+        "site": "loginpx"
+      },
+      {
+        "do": "add proxy",
+        "label": "add proxy without tags",
+        "name": "pnotag",
+        "untagged": true
+      },
+      {
+        "do": "searches",
+        "each": [
+          [
+            "tdirect, a proxy without tags",
+            "tdirect"
+          ],
+          [
+            "tps5, a proxy without tags",
+            "tps5"
+          ]
+        ],
+        "phase": "a proxy without tags"
+      },
+      {
+        "do": "delete proxy",
+        "name": "pnotag"
+      },
+      {
+        "bypass": "",
+        "do": "global",
+        "label": "http, local not bypassed",
+        "local": false,
+        "type": "http",
+        "via": "global"
+      },
+      {
+        "do": "searches",
+        "each": [
+          [
+            "tdirect, global http",
+            "tdirect"
+          ],
+          [
+            "tdirect2, global http",
+            "tdirect2"
+          ],
+          [
+            "tnamedirect, global http",
+            "tnamedirect"
+          ],
+          [
+            "tphttp, global http",
+            "tphttp"
+          ],
+          [
+            "tps5, global http",
+            "tps5"
+          ],
+          [
+            "tnameps4, global http",
+            "tnameps4"
+          ],
+          [
+            "ttlsphttp, global http",
+            "ttlsphttp"
+          ],
+          [
+            "tdirect grab, global http",
+            "tdirect",
+            true
+          ],
+          [
+            "login site, global http",
+            "loginpx"
+          ]
+        ],
+        "phase": "global http searches"
+      },
+      {
+        "do": "status",
+        "label": "global http"
+      },
+      {
+        "bypass": "127.0.20.1",
+        "do": "global",
+        "label": "http, bypass 127.0.20.1",
+        "local": false,
+        "type": "http",
+        "via": "global"
+      },
+      {
+        "do": "searches",
+        "each": [
+          [
+            "tdirect, bypass 127.0.20.1",
+            "tdirect"
+          ],
+          [
+            "tdirect2, bypass 127.0.20.1",
+            "tdirect2"
+          ]
+        ],
+        "phase": "bypass 127.0.20.1 searches"
+      },
+      {
+        "bypass": "127.0.20.*",
+        "do": "global",
+        "label": "http, bypass 127.0.20.*",
+        "local": false,
+        "type": "http",
+        "via": "global"
+      },
+      {
+        "do": "searches",
+        "each": [
+          [
+            "tdirect, bypass 127.0.20.*",
+            "tdirect"
+          ],
+          [
+            "tdirect2, bypass 127.0.20.*",
+            "tdirect2"
+          ],
+          [
+            "tnamedirect, bypass 127.0.20.*",
+            "tnamedirect"
+          ]
+        ],
+        "phase": "bypass 127.0.20.* searches"
+      },
+      {
+        "bypass": "*.0.20.2,localhost",
+        "do": "global",
+        "label": "http, bypass *.0.20.2,localhost",
+        "local": false,
+        "type": "http",
+        "via": "global"
+      },
+      {
+        "do": "searches",
+        "each": [
+          [
+            "tdirect, bypass *.0.20.2,localhost",
+            "tdirect"
+          ],
+          [
+            "tdirect2, bypass *.0.20.2,localhost",
+            "tdirect2"
+          ],
+          [
+            "tnamedirect, bypass *.0.20.2,localhost",
+            "tnamedirect"
+          ]
+        ],
+        "phase": "bypass *.0.20.2,localhost searches"
+      },
+      {
+        "bypass": "",
+        "do": "global",
+        "label": "http, local bypassed",
+        "local": true,
+        "type": "http",
+        "via": "global"
+      },
+      {
+        "do": "searches",
+        "each": [
+          [
+            "tdirect, local bypassed",
+            "tdirect"
+          ],
+          [
+            "tnamedirect, local bypassed",
+            "tnamedirect"
+          ]
+        ],
+        "phase": "local bypassed searches"
+      },
+      {
+        "bypass": "",
+        "do": "global",
+        "label": "socks5 with credentials",
+        "local": false,
+        "type": "socks5",
+        "via": "globalauth"
+      },
+      {
+        "do": "searches",
+        "each": [
+          [
+            "tdirect, global socks5",
+            "tdirect"
+          ],
+          [
+            "tnamedirect, global socks5",
+            "tnamedirect"
+          ],
+          [
+            "tphttp, global socks5",
+            "tphttp"
+          ],
+          [
+            "ttlsphttp, global socks5",
+            "ttlsphttp"
+          ]
+        ],
+        "phase": "global socks5 searches"
+      },
+      {
+        "bypass": "",
+        "do": "global",
+        "label": "socks4",
+        "local": false,
+        "type": "socks4",
+        "via": "global"
+      },
+      {
+        "do": "searches",
+        "each": [
+          [
+            "tdirect, global socks4",
+            "tdirect"
+          ],
+          [
+            "tnamedirect, global socks4",
+            "tnamedirect"
+          ]
+        ],
+        "phase": "global socks4 searches"
+      },
+      {
+        "bypass": "",
+        "do": "global",
+        "label": "http, down",
+        "local": false,
+        "port": 18201,
+        "type": "http",
+        "via": "global"
+      },
+      {
+        "do": "searches",
+        "each": [
+          [
+            "tdirect, global down",
+            "tdirect"
+          ],
+          [
+            "tphttp, global down",
+            "tphttp"
+          ]
+        ],
+        "phase": "global down searches"
+      },
+      {
+        "do": "status",
+        "label": "global down"
+      },
+      {
+        "do": "wait",
+        "s": 10
+      },
+      {
+        "do": "status",
+        "label": "global down, 10 s later"
+      },
+      {
+        "bypass": "",
+        "do": "global",
+        "label": "off",
+        "local": true
+      },
+      {
+        "do": "searches",
+        "each": [
+          [
+            "tdirect, global off",
+            "tdirect"
+          ],
+          [
+            "tdirect2, global off",
+            "tdirect2"
+          ]
+        ],
+        "phase": "global off searches"
+      },
+      {
+        "bypass": "",
+        "do": "global",
+        "label": "http, local not bypassed, apps",
+        "local": false,
+        "type": "http",
+        "via": "global"
+      },
+      {
+        "base": "http://127.0.20.40:{port}/site/appip",
+        "do": "app test",
+        "label": "loopback, local not bypassed"
+      },
+      {
+        "base": "http://sonarr.example:{port}",
+        "do": "app test",
+        "label": "name, local not bypassed"
+      },
+      {
+        "bypass": "",
+        "do": "global",
+        "label": "http, local bypassed, apps",
+        "local": true,
+        "type": "http",
+        "via": "global"
+      },
+      {
+        "base": "http://127.0.20.40:{port}/site/appip",
+        "do": "app test",
+        "label": "loopback, local bypassed"
+      },
+      {
+        "base": "http://sonarr.example:{port}",
+        "do": "app test",
+        "label": "name, local bypassed"
+      },
+      {
+        "bypass": "sonarr.example",
+        "do": "global",
+        "label": "http, bypass the app's name",
+        "local": false,
+        "type": "http",
+        "via": "global"
+      },
+      {
+        "base": "http://sonarr.example:{port}",
+        "do": "app test",
+        "label": "name, bypassed by the list"
+      },
+      {
+        "bypass": "",
+        "do": "global",
+        "label": "off, apps",
+        "local": true
+      },
+      {
+        "base": "http://127.0.20.40:{port}/site/appip",
+        "do": "app test",
+        "label": "loopback, global off"
+      }
+    ],
+    "sites": {
+      "appip": {
+        "kind": "json",
+        "record": true,
+        "routes": [
+          {
+            "body": "{\"appName\":\"Sonarr\",\"version\":\"4.0.0.0\",\"isProduction\":true}",
+            "content_type": "application/json",
+            "path": "api/v3/system/status"
+          }
+        ]
+      },
+      "appname": {
+        "host": "sonarr.example",
+        "kind": "json",
+        "record": true,
+        "routes": [
+          {
+            "body": "{\"appName\":\"Sonarr\",\"version\":\"4.0.0.0\",\"isProduction\":true}",
+            "content_type": "application/json",
+            "path": "api/v3/system/status"
+          }
+        ]
+      }
+    }
+  },
   "steps": [
     {
       "kinds": [
@@ -3851,7 +4595,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 10:29:22 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/13/2026 19:10:28 due to recent failures.\" />",
       "id": 9,
       "items": 0,
       "retry_after": "60",
@@ -3863,7 +4607,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 10:29:22 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/13/2026 19:10:28 due to recent failures.\" />",
       "id": 9,
       "items": 0,
       "retry_after": "58",
@@ -3875,7 +4619,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 10:29:22 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/13/2026 19:10:28 due to recent failures.\" />",
       "id": 10,
       "items": 0,
       "retry_after": "60",
@@ -3897,7 +4641,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 10:29:22 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/13/2026 19:10:28 due to recent failures.\" />",
       "id": 10,
       "items": 0,
       "retry_after": "58",
@@ -3909,7 +4653,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 10:29:22 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/13/2026 19:10:28 due to recent failures.\" />",
       "id": 11,
       "items": 0,
       "retry_after": "60",
@@ -3936,7 +4680,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 10:29:22 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/13/2026 19:10:28 due to recent failures.\" />",
       "id": 11,
       "items": 0,
       "retry_after": "58",
@@ -4706,6 +5450,13 @@
             "proxy": "127.0.21.11:18200",
             "target": "prowlarr.servarr.com:443",
             "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
           }
         ],
         "sites": [
@@ -4779,6 +5530,19 @@
             "host": "prowlarr.servarr.com",
             "method": "GET",
             "new_conn": true,
+            "path": "/v1/update/master?version=3.1.0.5799&os=linux&arch=X64&runtime=netcore&runtimeVer=10.0.15&dbType=SQLite&includeMajorVersion=True&active=true",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.11"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
             "path": "/v1/ping",
             "proxy_authorization": null,
             "proxy_connection": null,
@@ -4840,7 +5604,7 @@
             "absolute": true,
             "host": "127.0.20.2:18100",
             "method": "GET",
-            "new_conn": true,
+            "new_conn": false,
             "path": "/site/tdirect2/api?t=search&extended=1&q=x",
             "proxy_authorization": null,
             "proxy_connection": null,
@@ -5235,6 +5999,13 @@
             "proxy": "127.0.21.11:18200",
             "target": "prowlarr.servarr.com:443",
             "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
           }
         ],
         "sites": [
@@ -5322,6 +6093,19 @@
             "method": "GET",
             "new_conn": true,
             "path": "/v1/time",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.11"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/update/master?version=3.1.0.5799&os=linux&arch=X64&runtime=netcore&runtimeVer=10.0.15&dbType=SQLite&includeMajorVersion=True&active=true",
             "proxy_authorization": null,
             "proxy_connection": null,
             "site": "ping",
@@ -5424,9 +6208,29 @@
             "proxy": "127.0.21.11:18200",
             "target": "prowlarr.servarr.com:443",
             "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
           }
         ],
         "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/update/master?version=3.1.0.5799&os=linux&arch=X64&runtime=netcore&runtimeVer=10.0.15&dbType=SQLite&includeMajorVersion=True&active=true",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.11"
+          },
           {
             "absolute": false,
             "host": "prowlarr.servarr.com",
@@ -5638,9 +6442,29 @@
             "proxy": "127.0.21.11:18200",
             "target": "prowlarr.servarr.com:443",
             "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
           }
         ],
         "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/update/master?version=3.1.0.5799&os=linux&arch=X64&runtime=netcore&runtimeVer=10.0.15&dbType=SQLite&includeMajorVersion=True&active=true",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.11"
+          },
           {
             "absolute": false,
             "host": "prowlarr.servarr.com",
@@ -5952,7 +6776,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 10:30:41 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/13/2026 19:11:47 due to recent failures.\" />",
       "id": 1,
       "items": 0,
       "retry_after": "60",
@@ -5997,13 +6821,13 @@
     {
       "health": [
         {
-          "message": "Indexers unavailable due to failures: tdirect",
+          "message": "Indexers unavailable due to failures: tpdown, tprefuse, tpbadauth",
           "source": "IndexerStatusCheck",
           "type": "warning"
         },
         {
-          "message": "Failed to test proxy: https://prowlarr.servarr.com/v1/ping",
-          "source": "ProxyCheck",
+          "message": "System time is off by more than 1 day. Scheduled tasks may not run correctly until the time is corrected",
+          "source": "SystemTimeCheck",
           "type": "error"
         },
         {
@@ -6021,162 +6845,20 @@
       ],
       "step": "global down: status",
       "traffic": {
-        "proxies": [
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "proxy": "127.0.21.1:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true
-          },
-          {
-            "kind": "connect",
-            "outcome": "auth required",
-            "proxy": "127.0.21.2:18200",
-            "target": "prowlarr.servarr.com:443"
-          },
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "password": "pp",
-            "proxy": "127.0.21.2:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true,
-            "username": "pu"
-          },
-          {
-            "kind": "socks5",
-            "methods": [
-              0
-            ],
-            "outcome": "ok",
-            "proxy": "127.0.21.5:18200",
-            "target": "name prowlarr.servarr.com:443",
-            "tls": true
-          },
-          {
-            "kind": "socks5",
-            "methods": [
-              0,
-              2
-            ],
-            "outcome": "ok",
-            "password": "pp",
-            "proxy": "127.0.21.6:18200",
-            "target": "name prowlarr.servarr.com:443",
-            "tls": true,
-            "username": "pu"
-          },
-          {
-            "kind": "socks5",
-            "methods": [
-              0
-            ],
-            "outcome": "refused",
-            "proxy": "127.0.21.8:18200",
-            "target": "name prowlarr.servarr.com:443"
-          },
-          {
-            "kind": "connect",
-            "outcome": "auth required",
-            "proxy": "127.0.21.9:18200",
-            "target": "prowlarr.servarr.com:443"
-          },
-          {
-            "kind": "connect",
-            "outcome": "auth refused",
-            "password": "wrong",
-            "proxy": "127.0.21.9:18200",
-            "target": "prowlarr.servarr.com:443",
-            "username": "pu"
-          },
-          {
-            "kind": "connect",
-            "outcome": "ok",
-            "proxy": "127.0.21.13:18200",
-            "target": "prowlarr.servarr.com:443",
-            "tls": true
-          }
-        ],
-        "sites": [
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.1"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.2"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.5"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.6"
-          },
-          {
-            "absolute": false,
-            "host": "prowlarr.servarr.com",
-            "method": "GET",
-            "new_conn": true,
-            "path": "/v1/ping",
-            "proxy_authorization": null,
-            "proxy_connection": null,
-            "site": "ping",
-            "status": 200,
-            "tls": true,
-            "via": "127.0.21.13"
-          }
-        ]
+        "proxies": [],
+        "sites": []
       }
     },
     {
       "health": [
         {
-          "message": "Indexers unavailable due to failures: tdirect",
+          "message": "Indexers unavailable due to failures: tpdown, tprefuse, tpbadauth",
           "source": "IndexerStatusCheck",
           "type": "warning"
         },
         {
-          "message": "Failed to test proxy: https://prowlarr.servarr.com/v1/ping",
-          "source": "ProxyCheck",
+          "message": "System time is off by more than 1 day. Scheduled tasks may not run correctly until the time is corrected",
+          "source": "SystemTimeCheck",
           "type": "error"
         },
         {
@@ -6358,7 +7040,7 @@
       }
     },
     {
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 10:30:41 due to recent failures.\" />",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/13/2026 19:11:47 due to recent failures.\" />",
       "id": 1,
       "items": 0,
       "retry_after": "35",
@@ -6413,9 +7095,29 @@
             "proxy": "127.0.21.11:18200",
             "target": "prowlarr.servarr.com:443",
             "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
           }
         ],
         "sites": [
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/update/master?version=3.1.0.5799&os=linux&arch=X64&runtime=netcore&runtimeVer=10.0.15&dbType=SQLite&includeMajorVersion=True&active=true",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
+            "via": "127.0.21.11"
+          },
           {
             "absolute": false,
             "host": "prowlarr.servarr.com",
@@ -6451,7 +7153,7 @@
             "absolute": true,
             "host": "127.0.20.40:18100",
             "method": "GET",
-            "new_conn": false,
+            "new_conn": true,
             "path": "/site/appip/api/v3/indexer/schema",
             "proxy_authorization": null,
             "proxy_connection": null,
@@ -6554,6 +7256,13 @@
             "proxy": "127.0.21.11:18200",
             "target": "prowlarr.servarr.com:443",
             "tls": true
+          },
+          {
+            "kind": "connect",
+            "outcome": "ok",
+            "proxy": "127.0.21.11:18200",
+            "target": "prowlarr.servarr.com:443",
+            "tls": true
           }
         ],
         "sites": [
@@ -6568,6 +7277,19 @@
             "site": "appname",
             "status": 200,
             "tls": false,
+            "via": "127.0.21.11"
+          },
+          {
+            "absolute": false,
+            "host": "prowlarr.servarr.com",
+            "method": "GET",
+            "new_conn": true,
+            "path": "/v1/update/master?version=3.1.0.5799&os=linux&arch=X64&runtime=netcore&runtimeVer=10.0.15&dbType=SQLite&includeMajorVersion=True&active=true",
+            "proxy_authorization": null,
+            "proxy_connection": null,
+            "site": "ping",
+            "status": 200,
+            "tls": true,
             "via": "127.0.21.11"
           },
           {

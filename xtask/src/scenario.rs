@@ -53,9 +53,8 @@ pub fn run_topic(topic: &str, variants: &[(&str, &str)]) -> bool {
         eprintln!("compare {topic}: unknown words {words:?} (variants {valid:?}, real, --scenario <file>)");
         return false;
     };
-    let scenario: Value = match &from {
-        Some(file) => serde_json::from_str(&std::fs::read_to_string(file).unwrap_or_else(|e| panic!("{file}: {e}")))
-            .unwrap_or_else(|e| panic!("{file}: {e}")),
+    let scenario = match &from {
+        Some(file) => read(file),
         None => crate::compare::golden_json(golden, topic)["scenario"].clone(),
     };
     assert!(scenario["run"].is_array(), "{golden} holds no scenario: record it with --scenario <file>");
@@ -72,6 +71,27 @@ pub fn run_topic(topic: &str, variants: &[(&str, &str)]) -> bool {
     };
     record(&scenario, &out, !real);
     true
+}
+
+/// The scenario `cargo xt compare <topic> [--scenario <file>]` records: `<file>`'s, else the one
+/// stored in the golden `golden`. `None`, after saying why, for any other words.
+pub fn stored(topic: &str, golden: &str) -> Option<Value> {
+    let words: Vec<String> = std::env::args().skip(3).collect();
+    let scenario = match words.as_slice() {
+        [] => crate::compare::golden_json(golden, topic)["scenario"].clone(),
+        [flag, file] if flag == "--scenario" => read(file),
+        _ => {
+            eprintln!("compare {topic}: unknown words {words:?} (--scenario <file>)");
+            return None;
+        }
+    };
+    assert!(scenario.is_object(), "{golden} holds no scenario: record it with --scenario <file>");
+    Some(scenario)
+}
+
+fn read(file: &str) -> Value {
+    serde_json::from_str(&std::fs::read_to_string(file).unwrap_or_else(|e| panic!("{file}: {e}")))
+        .unwrap_or_else(|e| panic!("{file}: {e}"))
 }
 
 /// Runs `scenario` against a fresh Prowlarr and writes the golden `out`.
