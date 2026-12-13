@@ -789,7 +789,6 @@ one_of! { $ each_login
         TolokaSearch(toloka::SearchRun<'a>),
         GreatPosterWallSearch(greatposterwall::SearchRun<'a>),
         GreatPosterWallGrab(greatposterwall::GrabRun<'a>),
-        LibbleSearch(libble::SearchRun<'a>),
         HdTorrentsSearch(hdtorrents::SearchRun<'a>),
         FormLoginSearch(formlogin::SearchRun<'a>),
         SpeedAppSearch(speedapp::SearchRun<'a>),
@@ -827,7 +826,6 @@ one_of! { $ each_steps
         RedactedSearch(redacted::SearchRun<'a>),
         RedactedGrab(redacted::GrabRun<'a>),
         SimurgGrab(simurg::GrabRun<'a>),
-        LibbleGrab(libble::GrabRun<'a>),
         HdTorrentsGrab(hdtorrents::GrabRun<'a>),
         UniotakuGrab(uniotaku::GrabRun<'a>),
     }

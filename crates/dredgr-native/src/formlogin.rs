@@ -13,7 +13,7 @@ use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::shared::{has, location};
+use crate::shared::{has, location, refused};
 use crate::single::GrabRun;
 use crate::{Rows, TrackerRun, push_pair, term};
 use dredgr_engine::search::Run;
@@ -65,6 +65,9 @@ pub(crate) enum SearchRedirect {
     Page,
     /// The session ended; right after a login, read as a page.
     SessionEnded,
+    /// The session ended when the page it answers with is not logged in; otherwise the search
+    /// fails, naming where it leads.
+    Refused,
 }
 
 /// A tracker that logs in with a form and searches with one page.
@@ -421,6 +424,7 @@ impl SearchRun<'_> {
                 self.state = State::LoginDue;
                 return;
             }
+            _ if redirected && site.search_redirect == SearchRedirect::Refused => Err(refused(from, &resp)),
             // Right after a login, an answer that is not the search's fails (Prowlarr: no
             // releases).
             _ if !self.t.is_answer(&resp, menu, site) => Err(SearchError::Response(format!(

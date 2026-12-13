@@ -21,20 +21,19 @@
 //!   without the year's cell has no year (Prowlarr fails the search, not recorded); a torrent
 //!   without its download link or with a count past 2^31 is left out (`rows-left-out`).
 
-use crate::shared::on_site;
-use crate::shared::{is_redirect, net_trim, query_value, refused};
+use crate::formlogin::{self, FormLogin, SearchRedirect, Site};
+use crate::shared::{net_trim, query_value};
 use std::time::Duration;
 
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat, UTC};
 use dredgr_engine::html::{DOCUMENT, Document, Kind as NodeKind, NodeId};
-use dredgr_engine::login::{LoginError, Session};
+use dredgr_engine::login::Session;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Method, Outcome, Query, Request, SearchError, SearchType};
 
-use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
-use dredgr_engine::search::Run;
+use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -75,9 +74,6 @@ pub const SPACING: Duration = Duration::from_secs(2);
 /// The page size the caps offer (Prowlarr's caps: 100; pages are of the limit asked).
 const PAGE: u32 = 100;
 
-/// Redirects a login or a file's link may take (Prowlarr's: the fifth ends it).
-const MAX_REDIRECTS: u32 = 4;
-
 /// The seeding rules Prowlarr writes for every torrent (72 hours).
 const SEED_TIME: u64 = 259_200;
 
@@ -85,9 +81,10 @@ const SEED_TIME: u64 = 259_200;
 const CATEGORIES: &[(&str, u32, &str)] =
     &[("1", 3000, "Music"), ("2", 3000, "Libble Mixtapes"), ("7", 3020, "Music Videos")];
 
-/// What a search says of a page that is neither logged in nor a results page after a login.
-const NOT_RESULTS: &str =
-    "Libble answered the search with a page that is neither logged in nor a list of torrents, right after logging in";
+/// Every logged-in page links `logout.php` (Prowlarr's `CheckIfLoginNeeded`); a results page
+/// holds `torrent_table` (EXPLAINED `libble-not-a-results-page`).
+const SITE: Site =
+    Site { search_redirect: SearchRedirect::Refused, ..Site::new("Libble", b"logout.php", b"torrent_table") };
 
 /// What the login says when the page names no reason.
 const UNKNOWN: &str = "Unknown error message, please report.";
@@ -120,10 +117,12 @@ impl Libble {
             caps,
         }
     }
+}
 
+impl FormLogin for Libble {
     /// The search's address; none when the site is not asked (a mode the caps lack, a category
     /// or parameter it does not have).
-    pub fn search_url(&self, q: &Query) -> Option<String> {
+    fn search_url(&self, q: &Query) -> Option<String> {
         if self.caps.answers_empty(q) || matches!(q.kind, SearchType::Movie | SearchType::Tv | SearchType::Book) {
             return None;
         }
@@ -169,7 +168,7 @@ impl Libble {
     }
 
     /// The login: the form as given, without the old session's cookies.
-    fn login_request(&self) -> Request {
+    fn form(&self, _: &Session, _: &str) -> Request {
         let mut body = String::new();
         push_pair(&mut body, "username", &self.username);
         push_pair(&mut body, "password", &self.password);
@@ -184,44 +183,22 @@ impl Libble {
         Request { method: Method::Post, url: login, headers, body: Some(body.trim_start_matches('&').to_string()) }
     }
 
-    fn get(&self, url: &str, session: &Session) -> Request {
-        let mut headers = Vec::with_capacity(2);
-        if on_site(&self.base, url)
-            && let Some(c) = session.header()
-        {
-            headers.push(("Cookie".to_string(), c));
-        }
-        Request { method: Method::Get, url: url.to_string(), headers, body: None }
+    fn rejected(&self, page: &str) -> String {
+        warning(page)
+    }
+
+    fn read(&self, page: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
+        read(self, page, clock, requested)
     }
 }
 
 impl Tracker for Libble {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let state = match &url {
-            None => State::Finished,
-            Some(_) if session.is_empty() => State::LoginDue,
-            Some(_) => State::Search,
-        };
-        TrackerRun::login(SearchRun {
-            t: self,
-            session,
-            url,
-            state,
-            hops: 0,
-            follow: String::new(),
-            logged_in: false,
-            result: None,
-            categories: query.categories.clone(),
-            clock,
-        })
+        formlogin::search(self, &SITE, session, query, clock)
     }
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(
-            GrabRun { t: self, url: link.to_string(), hops: 0, waiting: false, result: None },
-            session,
-        ))
+        Some(TrackerRun::no_login(formlogin::grab(&self.base, link), session))
     }
 }
 
@@ -236,166 +213,6 @@ fn without_year(album: &str) -> &str {
     let before = album[..n - 4].chars().next_back().expect("five bytes");
     let word_before = before.is_alphanumeric() || before == '_';
     if word_before { album } else { &album[..n - 4] }
-}
-
-/// Whether a page is a logged-in one (Prowlarr's `CheckIfLoginNeeded`).
-fn logged_in(body: &[u8]) -> bool {
-    body.windows(10).any(|w| w == b"logout.php")
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    LoginDue,
-    LoginWait,
-    /// A login's redirect to follow (its address in `follow`).
-    LoginFollow,
-    Search,
-    SearchWait,
-    Finished,
-}
-
-/// A Libble search in progress.
-pub struct SearchRun<'a> {
-    t: &'a Libble,
-    session: &'a mut Session,
-    url: Option<String>,
-    state: State,
-    /// The login's redirects followed so far, and the next one's address.
-    hops: u32,
-    follow: String,
-    /// A login ran (or was adopted) in this search: the next refusal is read as it is.
-    logged_in: bool,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    clock: Clock<'a>,
-}
-
-impl Run for SearchRun<'_> {
-    fn step(&mut self) -> Step {
-        match self.state {
-            State::LoginDue => {
-                self.state = State::LoginWait;
-                self.hops = 0;
-                self.follow.clear();
-                self.session.clear();
-                Step::Request(self.t.login_request())
-            }
-            State::LoginFollow => {
-                self.state = State::LoginWait;
-                Step::Request(self.t.get(&self.follow, self.session))
-            }
-            State::Search => {
-                self.state = State::SearchWait;
-                let mut req = self.t.get(self.url.as_deref().expect("a search with an address"), self.session);
-                req.headers.push(("Accept".into(), "text/html".into()));
-                Step::Request(req)
-            }
-            State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::LoginWait | State::SearchWait => panic!("Libble: stepped while an answer is owed"),
-        }
-    }
-
-    fn feed(&mut self, resp: Response) {
-        match self.state {
-            State::LoginWait => self.read_login(resp),
-            State::SearchWait => {
-                let failed = matches!(resp.status, 429 | 500..=599);
-                // Not a logged-in page (a redirect to the login page among them): log in and ask
-                // once more (observed `login`, `e403`: an answer other than 429 or 5xx).
-                if !self.logged_in && !failed && !logged_in(&resp.body) {
-                    self.state = State::LoginDue;
-                    return;
-                }
-                let url = self.url.as_deref().unwrap_or("");
-                let read = match resp.status {
-                    s if failed => Err(SearchError::Status(s)),
-                    s if is_redirect(s) => Err(refused(url, &resp)),
-                    // Read whatever the status, rows in a 400 or 404 page too (observed `e400`,
-                    // `e404`); a page neither logged in nor holding the table even after a
-                    // fresh login is not the search's answer (EXPLAINED
-                    // `libble-not-a-results-page`: Prowlarr reads it as no releases).
-                    _ if !logged_in(&resp.body) && !resp.body.windows(13).any(|w| w == b"torrent_table") => {
-                        Err(SearchError::Response(NOT_RESULTS.into()))
-                    }
-                    _ => read(self.t, &String::from_utf8_lossy(&resp.body), &self.clock, &self.categories),
-                };
-                self.finish(read);
-            }
-            _ => panic!("Libble: an answer nobody asked for"),
-        }
-    }
-
-    fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LoginWait | State::LoginFollow)
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "Libble: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.state = State::Search;
-    }
-
-    fn session(&self) -> &Session {
-        self.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl SearchRun<'_> {
-    /// A login's answer: its cookies kept, its redirects followed; a page linking `logout.php`
-    /// is the session.
-    fn read_login(&mut self, resp: Response) {
-        self.session.absorb(&resp.headers);
-        match resp.status {
-            s if is_redirect(s) => {
-                let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()) else {
-                    return self.finish(Err(SearchError::Login(LoginError::Redirects(
-                        "a redirect without a Location".into(),
-                    ))));
-                };
-                if self.hops >= MAX_REDIRECTS {
-                    return self.finish(Err(SearchError::Login(LoginError::Redirects(format!(
-                        "the login was redirected more than {MAX_REDIRECTS} times"
-                    )))));
-                }
-                self.hops += 1;
-                let from = if self.follow.is_empty() {
-                    format!("{}login.php", self.t.base)
-                } else {
-                    std::mem::take(&mut self.follow)
-                };
-                self.follow = dredgr_engine::release::resolve_url(&from, location);
-                self.state = State::LoginFollow;
-            }
-            200..=299 if logged_in(&resp.body) => {
-                self.logged_in = true;
-                self.state = State::Search;
-            }
-            200..=299 => {
-                self.session.clear();
-                self.finish(Err(SearchError::Login(LoginError::Rejected(warning(&String::from_utf8_lossy(
-                    &resp.body,
-                ))))));
-            }
-            s => {
-                self.session.clear();
-                self.finish(Err(SearchError::Login(LoginError::Status(s))));
-            }
-        }
-    }
-
-    fn finish(&mut self, r: Result<Outcome, SearchError>) {
-        self.result = Some(r);
-        self.state = State::Finished;
-    }
 }
 
 /// The login page's reason (`#loginform > .warning`), or Prowlarr's words for none.
@@ -618,58 +435,4 @@ fn torrent(
         ..Release::default()
     };
     Ok(Some((release, seeders + leechers)))
-}
-
-/// A Libble grab: the file at its link with the session's cookies, redirects followed (a magnet
-/// given as it is).
-pub struct GrabRun<'a> {
-    t: &'a Libble,
-    url: String,
-    hops: u32,
-    waiting: bool,
-    result: Option<Result<Grabbed, SearchError>>,
-}
-
-impl Steps for GrabRun<'_> {
-    fn step(&mut self, session: &mut Session) -> Step {
-        assert!(!self.waiting, "Libble: stepped while an answer is owed");
-        match self.result.take() {
-            None => {
-                self.waiting = true;
-                Step::Request(self.t.get(&self.url, session))
-            }
-            Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
-            Some(Err(e)) => Step::Done(Err(e)),
-        }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert!(self.waiting, "Libble: an answer nobody asked for");
-        self.waiting = false;
-        self.result = Some(match resp.status {
-            300..=399 => {
-                let Some(location) =
-                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
-                else {
-                    self.result = Some(Err(SearchError::Status(resp.status)));
-                    return;
-                };
-                if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
-                    Ok(Grabbed::Magnet(location))
-                } else if self.hops >= MAX_REDIRECTS {
-                    Err(SearchError::Redirects(format!("the site redirected the grab more than {MAX_REDIRECTS} times")))
-                } else {
-                    self.hops += 1;
-                    self.url = dredgr_engine::release::resolve_url(&self.url, &location);
-                    return;
-                }
-            }
-            200..=299 => Ok(Grabbed::File(resp)),
-            s => Err(SearchError::Status(s)),
-        });
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
 }
