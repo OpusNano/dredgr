@@ -30,9 +30,9 @@ use dredgr_engine::login::Session;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::{Regex, Replacement};
 use dredgr_engine::release::Release;
-use dredgr_engine::search::{Query, SearchError, SearchType};
+use dredgr_engine::search::{Query, Request, SearchError, SearchType};
 
-use crate::forumlogin::{self, Forum, ForumLogin};
+use crate::forumlogin::{self, Forum, ForumLogin, ListRedirects, Reading};
 use crate::rutracker::{apply, move_first_tags, query_argument};
 use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
@@ -73,9 +73,16 @@ const PAGE: u32 = 100;
 const FORUM: Forum = Forum {
     name: "Toloka",
     encoding: "utf-8",
+    guest: None,
     login: "login.php",
-    logged_in: "logout=true",
-    search_redirects: true,
+    login_referer: true,
+    logged_in: |_, _, page| page.contains("logout=true"),
+    login_2xx: false,
+    redirect_300: false,
+    list_redirects: ListRedirects::FollowOrFail,
+    relogin_failing: false,
+    asks_5xx: 1,
+    list_cookies: false,
     newest_first: false,
 };
 
@@ -139,9 +146,9 @@ impl Tracker for Toloka {
 }
 
 impl ForumLogin for Toloka {
-    /// The search's address (one); none when the site is not asked (a parameter the caps lack,
+    /// The search (one); none when the site is not asked (a parameter the caps lack,
     /// categories the site has none of).
-    fn search_urls(&self, q: &Query) -> Vec<String> {
+    fn search_requests(&self, q: &Query) -> Vec<Request> {
         if self.caps.answers_empty(q) {
             return Vec::new();
         }
@@ -165,10 +172,10 @@ impl ForumLogin for Toloka {
         for forum in self.caps.map.tracker_categories(&q.categories) {
             push_pair(&mut url, "f[]", &forum);
         }
-        vec![url]
+        vec![forumlogin::html_get(url)]
     }
-    fn login_fields(&self) -> Vec<(&'static str, &str)> {
-        vec![
+    fn login_fields(&self, _: &str) -> Vec<(&'static str, String)> {
+        [
             ("username", self.username.as_str()),
             ("password", self.password.as_str()),
             ("autologin", "on"),
@@ -176,18 +183,14 @@ impl ForumLogin for Toloka {
             ("redirect", ""),
             ("login", "Вхід"),
         ]
+        .map(|(k, v)| (k, v.to_string()))
+        .into()
     }
     fn rejected(&self, page: &str) -> String {
         login_message(page)
     }
-    fn read(
-        &self,
-        page: &str,
-        clock: &Clock<'_>,
-        tally: &mut Rows,
-        out: &mut Vec<(Release, u64)>,
-    ) -> Result<(), SearchError> {
-        read(self, page, clock, tally, out);
+    fn read(&self, r: Reading<'_, '_>) -> Result<(), SearchError> {
+        read(self, r.page, r.clock, r.tally, r.out);
         Ok(())
     }
 }

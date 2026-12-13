@@ -23,13 +23,13 @@ use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat, Timestamp, UTC};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, Kind, NodeId};
-use dredgr_engine::login::{LoginError, Session};
+use dredgr_engine::login::Session;
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::release::Release;
+use dredgr_engine::search::{Method, Query, Request, Response, SearchError, SearchType};
 
-use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
-use dredgr_engine::search::Run;
+use crate::forumlogin::{self, Forum, ForumLogin, Linked, ListRedirects, Reading};
+use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[Setting::USERNAME, Setting::PASSWORD];
 
@@ -54,6 +54,22 @@ pub const SPEC: Spec = Spec {
         "anidub-failing-list-no-login",
     ],
     ..Spec::DEFAULT
+};
+
+const FORUM: Forum = Forum {
+    name: "Anidub",
+    encoding: "utf-8",
+    guest: Some(""),
+    login: "index.php",
+    login_referer: false,
+    logged_in: |_, _, page| page.contains(LOGGED_IN),
+    login_2xx: false,
+    redirect_300: true,
+    list_redirects: ListRedirects::Follow,
+    relogin_failing: false,
+    asks_5xx: ASKS_5XX,
+    list_cookies: false,
+    newest_first: false,
 };
 
 /// Least time between two requests: Prowlarr's default (Anidub sets none of its own), the
@@ -109,9 +125,6 @@ const LOGGED_IN: &str = "index.php?action=logout";
 
 /// Moscow's offset (Prowlarr's, without summer time).
 const MOSCOW: i64 = 3 * 3600;
-
-/// Redirects followed for one request, as .NET's client allows.
-const MAX_REDIRECTS: u32 = 5;
 
 /// Times the search's form is asked when the site answers 5xx (observed `c-503`: Prowlarr asks
 /// it three times, where the transport asks a POST once; a `GET` the transport asks again).
@@ -183,49 +196,64 @@ impl Anidub {
         let url = format!("{}/index.php?do=search", self.base.trim_end_matches('/'));
         Some(Request { method: Method::Post, url, headers: vec![accept(), form()], body: Some(body) })
     }
-
-    /// The login form, with the guest page's cookies.
-    fn login_request(&self, cookies: Option<String>) -> Request {
-        let mut body = String::new();
-        push_pair(&mut body, "login_name", &self.username);
-        push_pair(&mut body, "login_password", &self.password);
-        push_pair(&mut body, "login", "submit");
-        let mut headers = vec![form()];
-        headers.extend(cookies.map(|c| ("Cookie".to_string(), c)));
-        Request { method: Method::Post, url: format!("{}index.php", self.base), headers, body: Some(body) }
-    }
 }
 
 impl Tracker for Anidub {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let request = self.search_request(query);
-        let state = match &request {
-            None => State::Finished,
-            Some(_) if session.is_empty() => State::LoginDue,
-            Some(_) => State::List,
-        };
-        TrackerRun::login(SearchRun {
-            t: self,
-            session,
-            url: request.as_ref().map(|r| r.url.clone()).unwrap_or_default(),
-            search: request,
-            hops: 0,
-            asked: 0,
-            state,
-            logged_in: false,
-            login: Session::new(),
-            pages: Vec::new(),
-            next: 0,
-            releases: Releases::default(),
-            tally: Rows::default(),
-            result: None,
-            categories: query.categories.clone(),
-            clock,
-        })
+        forumlogin::search(self, &FORUM, session, query, clock)
     }
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(GrabRun { url: link.to_string(), hops: 0, waiting: false, result: None }, session))
+        Some(TrackerRun::no_login(forumlogin::grab(session, link), session))
+    }
+}
+
+impl ForumLogin for Anidub {
+    fn search_requests(&self, q: &Query) -> Vec<Request> {
+        self.search_request(q).into_iter().collect()
+    }
+    fn login_fields(&self, _: &str) -> Vec<(&'static str, String)> {
+        [("login_name", self.username.as_str()), ("login_password", self.password.as_str()), ("login", "submit")]
+            .map(|(k, v)| (k, v.to_string()))
+            .into()
+    }
+    fn rejected(&self, page: &str) -> String {
+        let doc = Document::parse(page);
+        let message = selectors().error.select_first(&doc, DOCUMENT).map(|n| net_trim(&doc.text(n)).to_string());
+        message.unwrap_or_else(|| "Unknown error message, please report.".into())
+    }
+    /// The release pages the list links, in its order, asked without cookies.
+    fn read(&self, r: Reading<'_, '_>) -> Result<(), SearchError> {
+        let doc = Document::parse(r.page);
+        for n in selectors().links.select_all(&doc, DOCUMENT) {
+            let href = net_trim(doc.attr(n, "href").unwrap_or(""));
+            // Not asked: the list's own page (Prowlarr fails the search on it).
+            if href.is_empty() {
+                r.linked.push(Err(SearchError::Row("a release's link without its address".into())));
+                continue;
+            }
+            // A link read against the list's address (EXPLAINED `anidub-relative-link`:
+            // Prowlarr fails the search on one that is not absolute).
+            let url = dredgr_engine::release::resolve_url(r.url, href);
+            let headers = vec![("Referer".to_string(), self.base.clone()), accept()];
+            r.linked.push(Ok(Request { method: Method::Get, url, headers, body: None }));
+        }
+        Ok(())
+    }
+    /// A moved page followed, read at its new address (EXPLAINED `anidub-page-redirect`:
+    /// Prowlarr reads the redirect's empty page).
+    fn linked(&self, url: &str, resp: &Response, _: &str) -> Linked {
+        if let Some(to) = forumlogin::redirect(url, resp, true) {
+            return Linked::Follow(to);
+        }
+        match resp.status {
+            429 | 500..=599 => Linked::Fail(SearchError::Status(resp.status)),
+            400..=499 => Linked::Skip(SearchError::Row(format!("the release's page answered HTTP {}", resp.status))),
+            _ => Linked::Read,
+        }
+    }
+    fn read_linked(&self, r: Reading<'_, '_>) -> Result<(), SearchError> {
+        read_page(self, r.page, r.url, r.clock, r.tally, r.out)
     }
 }
 
@@ -239,285 +267,6 @@ fn story(term: &str) -> String {
     let none = dredgr_engine::regex::Replacement::new("", tail);
     let cut = tail.replace_all(term, &none).map_or_else(|_| term.to_string(), |c| c.into_owned());
     cut.trim_end_matches(char::is_whitespace).to_string()
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    LoginDue,
-    GuestWait,
-    LoginPost,
-    LoginWait,
-    List,
-    ListWait,
-    Page,
-    PageWait,
-    Finished,
-}
-
-/// An Anidub search in progress.
-pub struct SearchRun<'a> {
-    t: &'a Anidub,
-    session: &'a mut Session,
-    /// The search's request without the session (none: the site is not asked).
-    search: Option<Request>,
-    /// The address asked now (the list, the login, a release's page, or a redirect of them).
-    url: String,
-    hops: u32,
-    /// Times the list was asked since the last login.
-    asked: u32,
-    state: State,
-    /// A login ran (or was adopted) in this search: the list is read as it comes.
-    logged_in: bool,
-    /// The login's cookies so far (the guest page's, then the form's answers').
-    login: Session,
-    /// The release pages the list links, in its order.
-    pages: Vec<String>,
-    next: usize,
-    releases: Releases,
-    tally: Rows,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    clock: Clock<'a>,
-}
-
-impl Run for SearchRun<'_> {
-    fn step(&mut self) -> Step {
-        match self.state {
-            State::LoginDue => {
-                self.state = State::GuestWait;
-                self.login = Session::new();
-                self.url = self.t.base.clone();
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers: Vec::new(), body: None })
-            }
-            State::LoginPost => {
-                self.state = State::LoginWait;
-                if self.hops == 0 {
-                    let r = self.t.login_request(self.login.header());
-                    self.url = r.url.clone();
-                    return Step::Request(r);
-                }
-                let headers = self.login.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
-            }
-            State::List => {
-                self.state = State::ListWait;
-                self.asked += 1;
-                let mut r = self.search.clone().unwrap_or_else(|| Request {
-                    method: Method::Get,
-                    url: self.url.clone(),
-                    headers: Vec::new(),
-                    body: None,
-                });
-                if self.hops > 0 {
-                    // A redirect of the list: asked with `GET`, as .NET's client does.
-                    r = Request { method: Method::Get, url: self.url.clone(), headers: vec![accept()], body: None };
-                }
-                r.headers.extend(self.session.header().map(|c| ("Cookie".to_string(), c)));
-                Step::Request(r)
-            }
-            State::Page => {
-                self.state = State::PageWait;
-                let headers = vec![("Referer".to_string(), self.t.base.clone()), accept()];
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
-            }
-            State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::GuestWait | State::LoginWait | State::ListWait | State::PageWait => {
-                panic!("Anidub: stepped while an answer is owed")
-            }
-        }
-    }
-
-    fn feed(&mut self, resp: Response) {
-        match self.state {
-            State::GuestWait => {
-                if resp.status >= 400 {
-                    return self.finish(Err(SearchError::Login(LoginError::Status(resp.status))));
-                }
-                self.login.absorb(&resp.headers);
-                self.hops = 0;
-                self.state = State::LoginPost;
-            }
-            State::LoginWait => {
-                self.login.absorb(&resp.headers);
-                if let Some(to) = redirect(&self.url, &resp) {
-                    if self.hops >= MAX_REDIRECTS {
-                        return self.finish(Err(SearchError::Login(LoginError::Redirects(format!(
-                            "more than {MAX_REDIRECTS}"
-                        )))));
-                    }
-                    self.hops += 1;
-                    self.url = to;
-                    self.state = State::LoginPost;
-                    return;
-                }
-                if resp.status >= 400 {
-                    return self.finish(Err(SearchError::Login(LoginError::Status(resp.status))));
-                }
-                let page = String::from_utf8_lossy(&resp.body);
-                if !page.contains(LOGGED_IN) {
-                    let doc = Document::parse(&page);
-                    let message =
-                        selectors().error.select_first(&doc, DOCUMENT).map(|n| net_trim(&doc.text(n)).to_string());
-                    return self.finish(Err(SearchError::Login(LoginError::Rejected(
-                        message.unwrap_or_else(|| "Unknown error message, please report.".into()),
-                    ))));
-                }
-                *self.session = std::mem::take(&mut self.login);
-                self.logged_in = true;
-                self.ask_list();
-            }
-            State::ListWait => {
-                if let Some(to) = redirect(&self.url, &resp)
-                    && self.hops < MAX_REDIRECTS
-                {
-                    self.hops += 1;
-                    self.url = to;
-                    self.state = State::List;
-                    return;
-                }
-                let page = String::from_utf8_lossy(&resp.body);
-                // A list without the logout link: the session is gone, logged in and asked
-                // again; not for a 429 or 5xx (EXPLAINED `anidub-failing-list-no-login`).
-                if !page.contains(LOGGED_IN) && !self.logged_in && !matches!(resp.status, 429 | 500..=599) {
-                    self.session.clear();
-                    self.hops = 0;
-                    self.state = State::LoginDue;
-                    return;
-                }
-                let form = self.hops == 0 && self.search.as_ref().is_some_and(|r| r.method == Method::Post);
-                if form && (500..=599).contains(&resp.status) && self.asked < ASKS_5XX {
-                    self.state = State::List;
-                    return;
-                }
-                if matches!(resp.status, 429 | 500..=599) {
-                    return self.finish(Err(SearchError::Status(resp.status)));
-                }
-                let doc = Document::parse(&page);
-                // A link read against the list's address (EXPLAINED `anidub-relative-link`:
-                // Prowlarr fails the search on one that is not absolute).
-                let list = self.url.clone();
-                self.pages = selectors()
-                    .links
-                    .select_all(&doc, DOCUMENT)
-                    .into_iter()
-                    .map(|n| net_trim(doc.attr(n, "href").unwrap_or("")).to_string())
-                    .map(|h| if h.is_empty() { h } else { dredgr_engine::release::resolve_url(&list, &h) })
-                    .collect();
-                self.next = 0;
-                self.next_page();
-            }
-            State::PageWait => {
-                // A moved page followed, read at its new address (EXPLAINED
-                // `anidub-page-redirect`: Prowlarr reads the redirect's empty page).
-                if let Some(to) = redirect(&self.url, &resp)
-                    && self.hops < MAX_REDIRECTS
-                {
-                    self.hops += 1;
-                    self.url = to;
-                    self.state = State::Page;
-                    return;
-                }
-                let read = match resp.status {
-                    429 | 500..=599 => return self.finish(Err(SearchError::Status(resp.status))),
-                    400..=499 => Err(SearchError::Row(format!("the release's page answered HTTP {}", resp.status))),
-                    _ => Ok(String::from_utf8_lossy(&resp.body)),
-                };
-                match read {
-                    Ok(page) => {
-                        let url = self.url.clone();
-                        if let Err(e) = read_page(
-                            self.t,
-                            &page,
-                            &url,
-                            &self.clock,
-                            &self.categories,
-                            &mut self.tally,
-                            &mut self.releases,
-                        ) {
-                            return self.finish(Err(e));
-                        }
-                    }
-                    Err(e) => {
-                        if let Err(e) = self.tally.count::<()>(Err(e)) {
-                            return self.finish(Err(e));
-                        }
-                    }
-                }
-                self.next_page();
-            }
-            _ => panic!("Anidub: an answer nobody asked for"),
-        }
-    }
-
-    fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::GuestWait | State::LoginPost | State::LoginWait)
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "Anidub: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.ask_list();
-    }
-
-    fn session(&self) -> &Session {
-        self.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl SearchRun<'_> {
-    fn ask_list(&mut self) {
-        self.hops = 0;
-        self.asked = 0;
-        self.url = self.search.as_ref().map(|r| r.url.clone()).unwrap_or_default();
-        self.state = State::List;
-    }
-
-    /// The next release page asked, or the search ended when none is left.
-    fn next_page(&mut self) {
-        while let Some(href) = self.pages.get(self.next) {
-            self.next += 1;
-            if href.is_empty() {
-                // Not asked: the list's own page (Prowlarr fails the search on it).
-                if let Err(e) =
-                    self.tally.count::<()>(Err(SearchError::Row("a release's link without its address".into())))
-                {
-                    return self.finish(Err(e));
-                }
-                continue;
-            }
-            self.hops = 0;
-            self.url = href.clone();
-            self.state = State::Page;
-            return;
-        }
-        let mut releases = std::mem::take(&mut self.releases);
-        // A page linked twice gives its releases once (observed `link-twice`).
-        releases.dedup_by_guid();
-        let tally = std::mem::take(&mut self.tally);
-        self.finish(tally.end(releases));
-    }
-
-    fn finish(&mut self, r: Result<Outcome, SearchError>) {
-        self.result = Some(r);
-        self.state = State::Finished;
-    }
-}
-
-fn redirect(from: &str, resp: &Response) -> Option<String> {
-    if !matches!(resp.status, 300..=303 | 307 | 308) {
-        return None;
-    }
-    let location = resp.header("location").map(str::trim).filter(|l| !l.is_empty())?;
-    Some(dredgr_engine::release::resolve_url(from, location))
 }
 
 selectors!("Anidub's";
@@ -544,9 +293,8 @@ fn read_page(
     text: &str,
     url: &str,
     clock: &Clock<'_>,
-    requested: &[u32],
     tally: &mut Rows,
-    out: &mut Releases,
+    out: &mut Vec<(Release, u64)>,
 ) -> Result<(), SearchError> {
     let sel = selectors();
     let doc = Document::parse(text);
@@ -559,13 +307,7 @@ fn read_page(
     let published = date(&doc, clock);
     for tab in tabs {
         let made = tab_release(t, &doc, tab, title.as_deref(), published.clone(), url, &categories);
-        let Some((release, peers)) = tally.count(made)? else { continue };
-        // A page whose path names no category is not given (Prowlarr's "No categories
-        // provided").
-        if !dredgr_engine::categories::wanted(&release.categories, requested) {
-            continue;
-        }
-        out.push_with_peers(&release, Some(peers));
+        out.extend(tally.count(made)?);
     }
     Ok(())
 }
@@ -622,7 +364,8 @@ fn quality(id: &str) -> String {
     }
 }
 
-/// The categories of a release page at `url`: the first path start that matches.
+/// The categories of a release page at `url`: the first path start that matches; none when
+/// none does, and the page is not given (Prowlarr's "No categories provided").
 fn categories(t: &Anidub, url: &str) -> Vec<u32> {
     let path = path_of(url);
     PATHS
@@ -660,57 +403,4 @@ fn date(doc: &Document, clock: &Clock<'_>) -> Result<Timestamp, SearchError> {
     let f = FORMAT.get_or_init(|| DateFormat::new("d-MM-yyyy, HH:mm").expect("the format compiles"));
     let utc = Clock { now: clock.now, zone: &UTC };
     Ok(f.parse(&text, &utc).map_or(clock.now, |t| Timestamp(t.0 - MOSCOW)))
-}
-
-/// An Anidub grab: the file with the session's cookies, redirects followed.
-pub struct GrabRun {
-    url: String,
-    hops: u32,
-    waiting: bool,
-    result: Option<Result<Grabbed, SearchError>>,
-}
-
-impl Steps for GrabRun {
-    fn step(&mut self, session: &mut Session) -> Step {
-        assert!(!self.waiting, "Anidub: stepped while an answer is owed");
-        match self.result.take() {
-            None => {
-                self.waiting = true;
-                let headers = session.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
-            }
-            Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
-            Some(Err(e)) => Step::Done(Err(e)),
-        }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert!(self.waiting, "Anidub: an answer nobody asked for");
-        self.waiting = false;
-        self.result = Some(match resp.status {
-            300..=399 => {
-                let Some(location) =
-                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
-                else {
-                    self.result = Some(Err(SearchError::Status(resp.status)));
-                    return;
-                };
-                if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
-                    Ok(Grabbed::Magnet(location))
-                } else if self.hops >= MAX_REDIRECTS {
-                    Err(SearchError::Redirects(format!("the site redirected the grab more than {MAX_REDIRECTS} times")))
-                } else {
-                    self.hops += 1;
-                    self.url = dredgr_engine::release::resolve_url(&self.url, &location);
-                    return;
-                }
-            }
-            200..=299 => Ok(Grabbed::File(resp)),
-            s => Err(SearchError::Status(s)),
-        });
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
 }

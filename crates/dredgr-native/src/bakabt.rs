@@ -21,13 +21,13 @@ use std::time::Duration;
 
 use dredgr_engine::date::{Clock, DateFormat, Timestamp};
 use dredgr_engine::html::{DOCUMENT, Document, Kind, NodeId};
-use dredgr_engine::login::{LoginError, Session};
+use dredgr_engine::login::Session;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, Step};
 
+use crate::forumlogin::{self, Forum, ForumLogin, ListRedirects, MAX_REDIRECTS, Reading};
 use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
-use dredgr_engine::search::Run;
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -57,6 +57,22 @@ pub const SPEC: Spec = Spec {
     ..Spec::DEFAULT
 };
 
+const FORUM: Forum = Forum {
+    name: "BakaBT",
+    encoding: "utf-8",
+    guest: Some("login.php"),
+    login: "login.php",
+    login_referer: false,
+    logged_in: |_, _, page| !page.contains("loginForm"),
+    login_2xx: true,
+    redirect_300: false,
+    list_redirects: ListRedirects::Follow,
+    relogin_failing: true,
+    asks_5xx: 1,
+    list_cookies: false,
+    newest_first: false,
+};
+
 /// Least time between two requests: Prowlarr's default (BakaBT sets none of its own).
 pub const SPACING: Duration = Duration::from_secs(2);
 
@@ -81,9 +97,6 @@ const DEFAULT_CATEGORY: u32 = 5070;
 
 /// The torrent's minimum seed time Prowlarr states (48 hours), with a ratio of 1.
 const SEED_TIME: u64 = 172_800;
-
-/// Redirects followed for one request, as .NET's client allows.
-const MAX_REDIRECTS: u32 = 5;
 
 #[derive(Debug)]
 pub struct BakaBt {
@@ -138,25 +151,6 @@ impl BakaBt {
         Some(url)
     }
 
-    /// The login page, without the old session's cookies.
-    fn login_page_request(&self) -> Request {
-        Request { method: Method::Get, url: format!("{}login.php", self.base), headers: Vec::new(), body: None }
-    }
-
-    /// The login form: the page's key when it has one, the credentials as given.
-    fn login_request(&self, key: Option<&str>, cookies: Option<String>) -> Request {
-        let mut body = String::new();
-        if let Some(k) = key {
-            push_pair(&mut body, "loginKey", k);
-        }
-        push_pair(&mut body, "username", &self.username);
-        push_pair(&mut body, "password", &self.password);
-        push_pair(&mut body, "returnto", "/index.php");
-        let mut headers = vec![("Content-Type".to_string(), "application/x-www-form-urlencoded".to_string())];
-        headers.extend(cookies.map(|c| ("Cookie".to_string(), c)));
-        Request { method: Method::Post, url: format!("{}login.php", self.base), headers, body: Some(body) }
-    }
-
     /// A link of the page as Prowlarr makes it: the base and the `href` as written.
     fn link(&self, href: &str) -> String {
         format!("{}{href}", self.base)
@@ -166,26 +160,7 @@ impl BakaBt {
 impl Tracker for BakaBt {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let state = match &url {
-            None => State::Finished,
-            Some(_) if session.is_empty() => State::LoginDue,
-            Some(_) => State::Search,
-        };
-        TrackerRun::login(SearchRun {
-            t: self,
-            session,
-            search_url: url.clone(),
-            url: url.unwrap_or_default(),
-            hops: 0,
-            state,
-            logged_in: false,
-            login: Session::new(),
-            login_key: None,
-            result: None,
-            categories: query.categories.clone(),
-            clock,
-        })
+        forumlogin::search(self, &FORUM, session, query, clock)
     }
     // The release's page with the session, then its file (observed `rows`).
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
@@ -209,197 +184,28 @@ fn cut_episode(term: &str) -> &str {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    LoginDue,
-    LoginPageWait,
-    LoginPost,
-    LoginWait,
-    Search,
-    SearchWait,
-    Finished,
-}
-
-/// A BakaBT search in progress.
-pub struct SearchRun<'a> {
-    t: &'a BakaBt,
-    session: &'a mut Session,
-    search_url: Option<String>,
-    /// The address asked now (the search, the login page or form, or a redirect of them).
-    url: String,
-    hops: u32,
-    state: State,
-    /// A login ran (or was adopted) in this search: the next refusal fails it.
-    logged_in: bool,
-    /// The login's cookies so far (the login page's, then the form's answers').
-    login: Session,
-    /// The login page's `loginKey`, when it has one.
-    login_key: Option<String>,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    clock: Clock<'a>,
-}
-
-impl Run for SearchRun<'_> {
-    fn step(&mut self) -> Step {
-        match self.state {
-            State::LoginDue => {
-                self.state = State::LoginPageWait;
-                self.login = Session::new();
-                let r = self.t.login_page_request();
-                self.url = r.url.clone();
-                Step::Request(r)
-            }
-            State::LoginPost => {
-                self.state = State::LoginWait;
-                Step::Request(self.login_follow())
-            }
-            State::Search => {
-                self.state = State::SearchWait;
-                let headers = self.session.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
-            }
-            State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::LoginPageWait | State::LoginWait | State::SearchWait => {
-                panic!("BakaBT: stepped while an answer is owed")
-            }
-        }
+impl ForumLogin for BakaBt {
+    fn search_requests(&self, q: &Query) -> Vec<Request> {
+        let url = self.search_url(q);
+        url.into_iter().map(|url| Request { method: Method::Get, url, headers: Vec::new(), body: None }).collect()
     }
-
-    fn feed(&mut self, resp: Response) {
-        match self.state {
-            State::LoginPageWait => {
-                if !(200..=299).contains(&resp.status) {
-                    return self.finish(Err(SearchError::Login(LoginError::Status(resp.status))));
-                }
-                self.login.absorb(&resp.headers);
-                let page = String::from_utf8_lossy(&resp.body);
-                let doc = Document::parse(&page);
-                self.login_key = selectors()
-                    .key
-                    .select_first(&doc, DOCUMENT)
-                    .map(|n| doc.attr(n, "value").unwrap_or("").to_string());
-                self.hops = 0;
-                self.state = State::LoginPost;
-            }
-            State::LoginWait => {
-                self.login.absorb(&resp.headers);
-                if let Some(to) = redirect(&self.url, &resp) {
-                    if self.hops >= MAX_REDIRECTS {
-                        return self.finish(Err(SearchError::Login(LoginError::Redirects(format!(
-                            "more than {MAX_REDIRECTS}"
-                        )))));
-                    }
-                    self.hops += 1;
-                    self.url = to;
-                    self.state = State::LoginPost;
-                    return;
-                }
-                if !(200..=299).contains(&resp.status) {
-                    return self.finish(Err(SearchError::Login(LoginError::Status(resp.status))));
-                }
-                let page = String::from_utf8_lossy(&resp.body);
-                if page.contains("loginForm") {
-                    let doc = Document::parse(&page);
-                    let message =
-                        selectors().error.select_first(&doc, DOCUMENT).map(|n| doc.text(n).trim().to_string());
-                    return self.finish(Err(SearchError::Login(LoginError::Rejected(
-                        message.unwrap_or_else(|| "Unknown error message, please report.".into()),
-                    ))));
-                }
-                *self.session = std::mem::take(&mut self.login);
-                self.logged_in = true;
-                self.hops = 0;
-                self.url = self.search_url.clone().unwrap_or_default();
-                self.state = State::Search;
-            }
-            State::SearchWait => {
-                if let Some(to) = redirect(&self.url, &resp)
-                    && self.hops < MAX_REDIRECTS
-                {
-                    self.hops += 1;
-                    self.url = to;
-                    self.state = State::Search;
-                    return;
-                }
-                let page = String::from_utf8_lossy(&resp.body);
-                if page.contains("loginForm") && !self.logged_in {
-                    self.session.clear();
-                    self.hops = 0;
-                    self.state = State::LoginDue;
-                    return;
-                }
-                let r = answer(&resp, self.t, &page, &self.clock, &self.categories);
-                self.finish(r);
-            }
-            _ => panic!("BakaBT: an answer nobody asked for"),
-        }
+    /// The login page's key when it has one, the credentials as given.
+    fn login_fields(&self, guest: &str) -> Vec<(&'static str, String)> {
+        let doc = Document::parse(guest);
+        let key = selectors().key.select_first(&doc, DOCUMENT).map(|n| doc.attr(n, "value").unwrap_or("").to_string());
+        let mut fields: Vec<_> = key.map(|k| ("loginKey", k)).into_iter().collect();
+        fields.push(("username", self.username.clone()));
+        fields.push(("password", self.password.clone()));
+        fields.push(("returnto", "/index.php".into()));
+        fields
     }
-
-    fn login_due(&self) -> bool {
-        self.state == State::LoginDue
+    fn rejected(&self, page: &str) -> String {
+        let doc = Document::parse(page);
+        let message = selectors().error.select_first(&doc, DOCUMENT).map(|n| doc.text(n).trim().to_string());
+        message.unwrap_or_else(|| "Unknown error message, please report.".into())
     }
-
-    fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LoginPageWait | State::LoginPost | State::LoginWait)
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "BakaBT: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.url = self.search_url.clone().unwrap_or_default();
-        self.state = State::Search;
-    }
-
-    fn session(&self) -> &Session {
-        self.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl SearchRun<'_> {
-    /// The login's next request: the form, or a redirect after it (a `GET` with the login's
-    /// cookies).
-    fn login_follow(&mut self) -> Request {
-        if self.hops == 0 {
-            let key = self.login_key.take();
-            let r = self.t.login_request(key.as_deref(), self.login.header());
-            self.url = r.url.clone();
-            return r;
-        }
-        let headers = self.login.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
-        Request { method: Method::Get, url: self.url.clone(), headers, body: None }
-    }
-
-    fn finish(&mut self, r: Result<Outcome, SearchError>) {
-        self.result = Some(r);
-        self.state = State::Finished;
-    }
-}
-
-fn redirect(from: &str, resp: &Response) -> Option<String> {
-    if !matches!(resp.status, 301 | 302 | 303 | 307 | 308) {
-        return None;
-    }
-    let location = resp.header("location").map(str::trim).filter(|l| !l.is_empty())?;
-    Some(dredgr_engine::release::resolve_url(from, location))
-}
-
-/// What a search's answer gives: 429 and 5xx fail; any other page is read.
-fn answer(
-    resp: &Response,
-    t: &BakaBt,
-    page: &str,
-    clock: &Clock<'_>,
-    requested: &[u32],
-) -> Result<Outcome, SearchError> {
-    match resp.status {
-        429 | 500..=599 => Err(SearchError::Status(resp.status)),
-        _ => read(t, page, clock, requested),
+    fn read(&self, r: Reading<'_, '_>) -> Result<(), SearchError> {
+        read(self, r.page, r.clock, r.tally, r.out)
     }
 }
 
@@ -423,16 +229,18 @@ fn int(text: &str) -> Option<i64> {
     crate::lenient::parse_int32(text).map(i64::from)
 }
 
-/// The page's releases, in the site's order.
-fn read(t: &BakaBt, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
+/// The page's rows (one per name of each), in the site's order.
+fn read(
+    t: &BakaBt,
+    text: &str,
+    clock: &Clock<'_>,
+    tally: &mut Rows,
+    out: &mut Vec<(Release, u64)>,
+) -> Result<(), SearchError> {
     let sel = selectors();
     let doc = Document::parse(text);
-    let rows = sel.rows.select_all(&doc, DOCUMENT);
-    let mut releases = Releases::default();
-    releases.reserve(rows.len(), 256);
     let mut current = vec![DEFAULT_CATEGORY];
-    let mut tally = Rows::default();
-    for row in rows {
+    for row in sel.rows.select_all(&doc, DOCUMENT) {
         let free = sel.free.select_first(&doc, row).is_some();
         if t.freeleech_only && !free {
             continue;
@@ -446,17 +254,9 @@ fn read(t: &BakaBt, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<
             current = if out.is_empty() { vec![DEFAULT_CATEGORY] } else { out };
         }
         let made = row_releases(t, &doc, row, title_link, free, &current, clock);
-        let Some(made) = tally.count(made)? else { continue };
-        for (release, peers) in made {
-            if !dredgr_engine::categories::wanted(&release.categories, requested) {
-                continue;
-            }
-            releases.push_with_peers(&release, Some(peers));
-        }
+        out.extend(tally.count(made)?.into_iter().flatten());
     }
-    // A row's names share its link: the first is kept (observed `romaji`: Prowlarr's).
-    releases.dedup_by_guid();
-    tally.end(releases)
+    Ok(())
 }
 
 /// A row's releases (one per name) and their peers.

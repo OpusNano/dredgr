@@ -780,12 +780,9 @@ pub(crate) trait Steps {
 one_of! { $ each_login
     /// The runs of a [`Tracker`] that log in when their login is due.
     enum LoginRun<'a> {
-        AnidubSearch(anidub::SearchRun<'a>),
         AvistaZSearch(avistaz::SearchRun<'a>),
         AvistaZGrab(avistaz::GrabRun<'a>),
-        BakaBtSearch(bakabt::SearchRun<'a>),
         LostFilmSearch(lostfilm::SearchRun<'a>),
-        ShazbatSearch(shazbat::SearchRun<'a>),
         ForumLoginSearch(forumlogin::SearchRun<'a>),
         GreatPosterWallSearch(greatposterwall::SearchRun<'a>),
         GreatPosterWallGrab(greatposterwall::GrabRun<'a>),
@@ -802,7 +799,6 @@ one_of! { $ each_login
 one_of! { $ each_steps
     /// The runs of a [`Tracker`] that never log in.
     enum StepsRun<'a> {
-        AnidubGrab(anidub::GrabRun),
         AnilibriaSearch(anilibria::SearchRun<'a>),
         AudioBookBaySearch(audiobookbay::SearchRun<'a>),
         AudioBookBayGrab(audiobookbay::GrabRun),
@@ -818,7 +814,6 @@ one_of! { $ each_steps
         MejorTorrentGrab(mejortorrent::GrabRun),
         MyAnonamouseSearch(myanonamouse::SearchRun<'a>),
         RuTrackerGrab(rutracker::TopicRun),
-        ShazbatGrab(shazbat::GrabRun),
         TamilMvSearch(tamilmv::SearchRun<'a>),
         MTeamTpSearch(mteamtp::SearchRun<'a>),
         MTeamTpGrab(mteamtp::GrabRun<'a>),

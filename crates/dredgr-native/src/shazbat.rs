@@ -28,11 +28,11 @@ use dredgr_engine::html::{DOCUMENT, Document, Kind, NodeId};
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::{Regex, Replacement};
-use dredgr_engine::release::{Release, Releases, tags};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::release::{Release, tags};
+use dredgr_engine::search::{Method, Query, Request, Response, SearchError, SearchType};
 
-use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
-use dredgr_engine::search::Run;
+use crate::forumlogin::{self, Forum, ForumLogin, Linked, ListRedirects, Reading};
+use crate::{Rows, Setting, Spec, Tracker, TrackerRun, term};
 
 /// The setting of how many shows a search's answer is followed to.
 pub const FETCH_LIMIT: &str = "showPagesFetchLimit";
@@ -68,6 +68,23 @@ pub const SPEC: Spec = Spec {
     ..Spec::DEFAULT
 };
 
+// Another redirect of a list is not followed: its page read (observed `redirect-page`).
+const FORUM: Forum = Forum {
+    name: "Shazbat",
+    encoding: "utf-8",
+    guest: None,
+    login: "login",
+    login_referer: true,
+    logged_in: |url, resp, page| !asks_login(url, resp, page, true),
+    login_2xx: false,
+    redirect_300: true,
+    list_redirects: ListRedirects::Read,
+    relogin_failing: false,
+    asks_5xx: 1,
+    list_cookies: true,
+    newest_first: false,
+};
+
 /// Least time between two requests: Shazbat's own (5.1 s), the shows' tabs included.
 pub const SPACING: Duration = Duration::from_millis(5100);
 
@@ -84,9 +101,6 @@ const CATEGORIES: &[(&str, u32)] = &[("1", 5000), ("2", 5030), ("3", 5040), ("4"
 /// The resolutions a title is HD by, then UHD's (case as written).
 const HD: [&str; 3] = ["1080p", "1080i", "720p"];
 const UHD: &str = "2160p";
-
-/// Redirects followed for one request, as .NET's client allows.
-const MAX_REDIRECTS: u32 = 5;
 
 /// A release's seeding rules (Prowlarr's, for every row).
 const MINIMUM_RATIO: f64 = 1.0;
@@ -154,25 +168,6 @@ impl Shazbat {
         Some(Request { method: Method::Get, url, headers: vec![xhr(), referer, accept()], body: None })
     }
 
-    fn login_request(&self) -> Request {
-        let url = format!("{}login", self.base);
-        let mut body = String::new();
-        for (k, v) in [
-            ("referer", ""),
-            ("query", ""),
-            ("tv_timezone", "0"),
-            ("username", self.username.as_str()),
-            ("password", self.password.as_str()),
-        ] {
-            push_pair(&mut body, k, v);
-        }
-        let headers = vec![
-            ("Content-Type".to_string(), "application/x-www-form-urlencoded".to_string()),
-            ("Referer".to_string(), url.clone()),
-        ];
-        Request { method: Method::Post, url, headers, body: Some(body) }
-    }
-
     /// A show's torrents tab.
     fn show_request(&self, id: &str, session: &Session) -> Request {
         let id = escaped(id);
@@ -187,34 +182,60 @@ impl Shazbat {
 impl Tracker for Shazbat {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let request = self.search_request(query);
-        let state = match &request {
-            None => State::Finished,
-            Some(_) if session.is_empty() => State::LoginDue,
-            Some(_) => State::List,
-        };
-        TrackerRun::login(SearchRun {
-            t: self,
-            session,
-            url: request.as_ref().map(|r| r.url.clone()).unwrap_or_default(),
-            search: request,
-            hops: 0,
-            state,
-            logged_in: false,
-            login: Session::new(),
-            shows: Vec::new(),
-            next: 0,
-            free: false,
-            rows: Vec::new(),
-            tally: Rows::default(),
-            result: None,
-            categories: query.categories.clone(),
-            clock,
-        })
+        forumlogin::search(self, &FORUM, session, query, clock)
     }
     // Files at `load_torrent?` with the session's cookies (observed `rows`).
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(GrabRun { url: link.to_string(), hops: 0, waiting: false, result: None }, session))
+        Some(TrackerRun::no_login(forumlogin::grab(session, link), session))
+    }
+}
+
+impl ForumLogin for Shazbat {
+    fn search_requests(&self, q: &Query) -> Vec<Request> {
+        self.search_request(q).into_iter().collect()
+    }
+    fn login_fields(&self, _: &str) -> Vec<(&'static str, String)> {
+        [
+            ("referer", ""),
+            ("query", ""),
+            ("tv_timezone", "0"),
+            ("username", &self.username),
+            ("password", &self.password),
+        ]
+        .map(|(k, v)| (k, v.to_string()))
+        .into()
+    }
+    fn rejected(&self, page: &str) -> String {
+        let doc = Document::parse(page);
+        let message = selectors().error.select_first(&doc, DOCUMENT).map(|n| net_trim(&doc.text(n)).to_string());
+        message.unwrap_or_else(|| "Unknown error message, please report.".into())
+    }
+    /// The list's rows, then the first shows it lists, all free while it shows the banner.
+    fn read(&self, r: Reading<'_, '_>) -> Result<(), SearchError> {
+        let doc = Document::parse(r.page);
+        *r.mark = free(&doc);
+        read(self, &doc, *r.mark, r.clock, r.tally, r.out);
+        let shows = selectors().shows.select_all(&doc, DOCUMENT).into_iter().take(self.shows);
+        r.linked.extend(shows.map(|n| Ok(self.show_request(doc.attr(n, "data-id").unwrap_or(""), r.session))));
+        Ok(())
+    }
+    // Another redirect is not followed: its page read (observed `tab-redirect`).
+    fn linked(&self, url: &str, resp: &Response, page: &str) -> Linked {
+        if asks_login(url, resp, page, false) {
+            return Linked::Expired(SearchError::Login(LoginError::Rejected(
+                "We are being redirected to the Shazbat login page. Most likely your session expired or was killed."
+                    .into(),
+            )));
+        }
+        if resp.status >= 400 {
+            return Linked::Fail(SearchError::Status(resp.status));
+        }
+        Linked::Read
+    }
+    fn read_linked(&self, r: Reading<'_, '_>) -> Result<(), SearchError> {
+        let doc = Document::parse(r.page);
+        read(self, &doc, *r.mark || free(&doc), r.clock, r.tally, r.out);
+        Ok(())
     }
 }
 
@@ -280,237 +301,9 @@ pub(crate) fn escaped(text: &str) -> String {
 /// own check, which also takes a script's `fullRedirect` to the login).
 fn asks_login(from: &str, resp: &Response, page: &str, script: bool) -> bool {
     let lower = page.to_lowercase();
-    redirect(from, resp).is_some_and(|to| to.to_lowercase().contains("login"))
+    forumlogin::redirect(from, resp, true).is_some_and(|to| to.to_lowercase().contains("login"))
         || lower.contains("sign in now")
         || (script && lower.contains("fullredirect") && lower.contains("login"))
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    LoginDue,
-    LoginWait,
-    LoginFollow,
-    List,
-    ListWait,
-    Show,
-    ShowWait,
-    Finished,
-}
-
-/// A Shazbat search in progress.
-pub struct SearchRun<'a> {
-    t: &'a Shazbat,
-    session: &'a mut Session,
-    /// The search's request without the session (none: the site is not asked).
-    search: Option<Request>,
-    /// The address asked now (the list, the login, a show's tab, or a redirect of them).
-    url: String,
-    hops: u32,
-    state: State,
-    /// A login ran (or was adopted) in this search: the list is read as it comes.
-    logged_in: bool,
-    /// The login's cookies so far.
-    login: Session,
-    /// The shows' ids the list links, those to follow, in its order.
-    shows: Vec<String>,
-    next: usize,
-    /// The list's page shows the freeleech banner: every row free.
-    free: bool,
-    rows: Vec<(Release, u64)>,
-    tally: Rows,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    clock: Clock<'a>,
-}
-
-impl Run for SearchRun<'_> {
-    fn step(&mut self) -> Step {
-        match self.state {
-            State::LoginDue => {
-                self.state = State::LoginWait;
-                self.login = Session::new();
-                self.hops = 0;
-                let r = self.t.login_request();
-                self.url = r.url.clone();
-                Step::Request(r)
-            }
-            State::LoginFollow => {
-                self.state = State::LoginWait;
-                let headers = self.login.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
-            }
-            State::List => {
-                self.state = State::ListWait;
-                let mut r = self.search.clone().unwrap_or_else(|| Request {
-                    method: Method::Get,
-                    url: self.url.clone(),
-                    headers: Vec::new(),
-                    body: None,
-                });
-                if self.hops > 0 {
-                    r.url = self.url.clone();
-                }
-                r.headers.extend(self.session.header().map(|c| ("Cookie".to_string(), c)));
-                Step::Request(r)
-            }
-            State::Show => {
-                self.state = State::ShowWait;
-                let mut r = self.t.show_request(&self.shows[self.next - 1], self.session);
-                if self.hops > 0 {
-                    r.url = self.url.clone();
-                }
-                self.url = r.url.clone();
-                Step::Request(r)
-            }
-            State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::LoginWait | State::ListWait | State::ShowWait => panic!("Shazbat: stepped while an answer is owed"),
-        }
-    }
-
-    fn feed(&mut self, resp: Response) {
-        match self.state {
-            State::LoginWait => {
-                self.login.absorb(&resp.headers);
-                let page = String::from_utf8_lossy(&resp.body).into_owned();
-                if let Some(to) = redirect(&self.url, &resp) {
-                    if self.hops >= MAX_REDIRECTS {
-                        return self.finish(Err(SearchError::Login(LoginError::Redirects(format!(
-                            "more than {MAX_REDIRECTS}"
-                        )))));
-                    }
-                    self.hops += 1;
-                    self.url = to;
-                    self.state = State::LoginFollow;
-                    return;
-                }
-                if resp.status >= 400 {
-                    return self.finish(Err(SearchError::Login(LoginError::Status(resp.status))));
-                }
-                if asks_login(&self.url, &resp, &page, true) {
-                    let doc = Document::parse(&page);
-                    let message =
-                        selectors().error.select_first(&doc, DOCUMENT).map(|n| net_trim(&doc.text(n)).to_string());
-                    return self.finish(Err(SearchError::Login(LoginError::Rejected(
-                        message.unwrap_or_else(|| "Unknown error message, please report.".into()),
-                    ))));
-                }
-                *self.session = std::mem::take(&mut self.login);
-                self.logged_in = true;
-                self.ask_list();
-            }
-            State::ListWait => {
-                let page = String::from_utf8_lossy(&resp.body).into_owned();
-                if asks_login(&self.url, &resp, &page, true)
-                    && !self.logged_in
-                    && !matches!(resp.status, 429 | 500..=599)
-                {
-                    self.session.clear();
-                    self.state = State::LoginDue;
-                    return;
-                }
-                // Another redirect is not followed: its page read (observed `redirect-page`).
-                if matches!(resp.status, 429 | 500..=599) {
-                    return self.finish(Err(SearchError::Status(resp.status)));
-                }
-                self.session.absorb(&resp.headers);
-                let doc = Document::parse(&page);
-                self.free = free(&doc);
-                read(self.t, &doc, self.free, &self.clock, &mut self.tally, &mut self.rows);
-                let mut shows = Vec::new();
-                for n in selectors().shows.select_all(&doc, DOCUMENT) {
-                    if shows.len() == self.t.shows {
-                        break;
-                    }
-                    shows.push(doc.attr(n, "data-id").unwrap_or("").to_string());
-                }
-                self.shows = shows;
-                self.next = 0;
-                self.next_show();
-            }
-            State::ShowWait => {
-                let page = String::from_utf8_lossy(&resp.body).into_owned();
-                if asks_login(&self.url, &resp, &page, false) {
-                    self.session.clear();
-                    return self.finish(Err(SearchError::Login(LoginError::Rejected("We are being redirected to the Shazbat login page. Most likely your session expired or was killed.".into()))));
-                }
-                // Another redirect is not followed: its page read (observed `tab-redirect`).
-                if resp.status >= 400 {
-                    return self.finish(Err(SearchError::Status(resp.status)));
-                }
-                let doc = Document::parse(&page);
-                let free = self.free || free(&doc);
-                read(self.t, &doc, free, &self.clock, &mut self.tally, &mut self.rows);
-                self.next_show();
-            }
-            _ => panic!("Shazbat: an answer nobody asked for"),
-        }
-    }
-
-    fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LoginWait | State::LoginFollow)
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "Shazbat: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.ask_list();
-    }
-
-    fn session(&self) -> &Session {
-        self.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl SearchRun<'_> {
-    /// The list asked (again) with the session.
-    fn ask_list(&mut self) {
-        self.hops = 0;
-        self.url = self.search.as_ref().map(|r| r.url.clone()).unwrap_or_default();
-        self.state = State::List;
-    }
-
-    /// The next show's tab asked, or the search ended when none is left.
-    fn next_show(&mut self) {
-        if self.next < self.shows.len() {
-            self.next += 1;
-            self.hops = 0;
-            self.state = State::Show;
-            return;
-        }
-        let mut releases = Releases::default();
-        releases.reserve(self.rows.len(), 256);
-        for (release, peers) in std::mem::take(&mut self.rows) {
-            if dredgr_engine::categories::wanted(&release.categories, &self.categories) {
-                releases.push_with_peers(&release, Some(peers));
-            }
-        }
-        releases.dedup_by_guid();
-        let tally = std::mem::take(&mut self.tally);
-        self.finish(tally.end(releases));
-    }
-
-    fn finish(&mut self, r: Result<Outcome, SearchError>) {
-        self.result = Some(r);
-        self.state = State::Finished;
-    }
-}
-
-/// Where a redirect answer sends the request, if it is one.
-fn redirect(from: &str, resp: &Response) -> Option<String> {
-    if !matches!(resp.status, 300..=303 | 307 | 308) {
-        return None;
-    }
-    let location = resp.header("location").map(str::trim).filter(|l| !l.is_empty())?;
-    Some(dredgr_engine::release::resolve_url(from, location))
 }
 
 struct Selectors {
@@ -648,59 +441,6 @@ fn seconds(text: &str) -> Option<Timestamp> {
         return None;
     }
     whole.parse::<i64>().ok().filter(|s| (-62_135_596_800..=LAST).contains(s)).map(Timestamp)
-}
-
-/// A Shazbat grab: the file with the session's cookies, redirects followed.
-pub struct GrabRun {
-    url: String,
-    hops: u32,
-    waiting: bool,
-    result: Option<Result<Grabbed, SearchError>>,
-}
-
-impl Steps for GrabRun {
-    fn step(&mut self, session: &mut Session) -> Step {
-        assert!(!self.waiting, "Shazbat: stepped while an answer is owed");
-        match self.result.take() {
-            None => {
-                self.waiting = true;
-                let headers = session.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
-            }
-            Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
-            Some(Err(e)) => Step::Done(Err(e)),
-        }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert!(self.waiting, "Shazbat: an answer nobody asked for");
-        self.waiting = false;
-        self.result = Some(match resp.status {
-            300..=399 => {
-                let Some(location) =
-                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
-                else {
-                    self.result = Some(Err(SearchError::Status(resp.status)));
-                    return;
-                };
-                if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
-                    Ok(Grabbed::Magnet(location))
-                } else if self.hops >= MAX_REDIRECTS {
-                    Err(SearchError::Redirects(format!("the site redirected the grab more than {MAX_REDIRECTS} times")))
-                } else {
-                    self.hops += 1;
-                    self.url = dredgr_engine::release::resolve_url(&self.url, &location);
-                    return;
-                }
-            }
-            200..=299 => Ok(Grabbed::File(resp)),
-            s => Err(SearchError::Status(s)),
-        });
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
 }
 
 #[cfg(test)]

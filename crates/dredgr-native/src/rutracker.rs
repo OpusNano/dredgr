@@ -33,7 +33,7 @@ use dredgr_engine::regex::{Regex, Replacement};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::forumlogin::{self, Forum, ForumLogin, MAX_REDIRECTS, redirect};
+use crate::forumlogin::{self, Forum, ForumLogin, ListRedirects, MAX_REDIRECTS, Reading, redirect};
 use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, push_pair};
 
 const SETTINGS: &[Setting] = &[
@@ -87,9 +87,16 @@ const FORUMS_PER_REQUEST: usize = 200;
 const FORUM: Forum = Forum {
     name: "RuTracker",
     encoding: "windows-1251",
+    guest: None,
     login: "forum/login.php",
-    logged_in: "id=\"logged-in-username\"",
-    search_redirects: false,
+    login_referer: true,
+    logged_in: |_, _, page| page.contains("id=\"logged-in-username\""),
+    login_2xx: false,
+    redirect_300: false,
+    list_redirects: ListRedirects::Read,
+    relogin_failing: false,
+    asks_5xx: 1,
+    list_cookies: false,
     newest_first: true,
 };
 
@@ -152,10 +159,10 @@ impl Tracker for RuTracker {
 }
 
 impl ForumLogin for RuTracker {
-    /// The search's addresses, one per 200 forums (one without forums when no category was
+    /// The search, one request per 200 forums (one without forums when no category was
     /// asked); none when the site is not asked (a parameter the caps lack, categories the site
     /// has none of).
-    fn search_urls(&self, q: &Query) -> Vec<String> {
+    fn search_requests(&self, q: &Query) -> Vec<Request> {
         if self.caps.answers_empty(q) {
             return Vec::new();
         }
@@ -182,32 +189,28 @@ impl ForumLogin for RuTracker {
             url
         };
         if q.categories.is_empty() {
-            return vec![url(None)];
+            return vec![forumlogin::html_get(url(None))];
         }
         let forums = self.caps.map.tracker_categories(&q.categories);
-        forums.chunks(FORUMS_PER_REQUEST).map(|c| url(Some(c))).collect()
+        forums.chunks(FORUMS_PER_REQUEST).map(|c| forumlogin::html_get(url(Some(c)))).collect()
     }
-    fn login_fields(&self) -> Vec<(&'static str, &str)> {
-        vec![
+    fn login_fields(&self, _: &str) -> Vec<(&'static str, String)> {
+        [
             ("login_username", self.username.as_str()),
             ("login_password", self.password.as_str()),
             ("login", "Login"),
             ("redirect", "index.php"),
         ]
+        .map(|(k, v)| (k, v.to_string()))
+        .into()
     }
     fn rejected(&self, page: &str) -> String {
         let doc = Document::parse(page);
         let message = selectors().error.select_first(&doc, DOCUMENT).map(|n| net_trim(&doc.text(n)).to_string());
         message.unwrap_or_else(|| "RuTracker Auth Failed".into())
     }
-    fn read(
-        &self,
-        page: &str,
-        _: &Clock<'_>,
-        tally: &mut Rows,
-        out: &mut Vec<(Release, u64)>,
-    ) -> Result<(), SearchError> {
-        read(self, page, tally, out)
+    fn read(&self, r: Reading<'_, '_>) -> Result<(), SearchError> {
+        read(self, r.page, r.tally, r.out)
     }
 }
 
@@ -572,7 +575,7 @@ impl Steps for TopicRun {
     fn feed(&mut self, _: &mut Session, resp: Response) {
         assert!(self.waiting, "RuTracker: an answer nobody asked for");
         self.waiting = false;
-        if let Some(to) = redirect(&self.url, &resp)
+        if let Some(to) = redirect(&self.url, &resp, false)
             && self.hops < MAX_REDIRECTS
         {
             self.hops += 1;
