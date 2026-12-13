@@ -26,7 +26,7 @@ use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
 
 use crate::single::GrabRun;
 use crate::single::MAX_REDIRECTS;
-use crate::strict::scalars;
+use crate::strict::{ByKind, by_kind, value_kinds};
 use crate::{Rows, Setting, Spec, Tracker, TrackerRun, term};
 
 const TYPES: &[(&str, &str)] = &[
@@ -518,50 +518,11 @@ enum Scalar {
     Other,
 }
 
-impl<'de> serde::Deserialize<'de> for Scalar {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Scalar;
-            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.write_str("a JSON value")
-            }
-            fn visit_unit<E>(self) -> Result<Scalar, E> {
-                Ok(Scalar::Null)
-            }
-            fn visit_none<E>(self) -> Result<Scalar, E> {
-                Ok(Scalar::Null)
-            }
-            fn visit_bool<E>(self, v: bool) -> Result<Scalar, E> {
-                Ok(Scalar::Bool(v))
-            }
-            fn visit_i64<E>(self, v: i64) -> Result<Scalar, E> {
-                Ok(Scalar::Int(v))
-            }
-            fn visit_u64<E>(self, v: u64) -> Result<Scalar, E> {
-                Ok(i64::try_from(v).map_or(Scalar::Float, Scalar::Int))
-            }
-            fn visit_f64<E>(self, _: f64) -> Result<Scalar, E> {
-                Ok(Scalar::Float)
-            }
-            fn visit_str<E>(self, v: &str) -> Result<Scalar, E> {
-                Ok(Scalar::Text(v.to_string()))
-            }
-            fn visit_string<E>(self, v: String) -> Result<Scalar, E> {
-                Ok(Scalar::Text(v))
-            }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Scalar, A::Error> {
-                while a.next_element::<de::IgnoredAny>()?.is_some() {}
-                Ok(Scalar::Other)
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Scalar, A::Error> {
-                while a.next_entry::<de::IgnoredAny, de::IgnoredAny>()?.is_some() {}
-                Ok(Scalar::Other)
-            }
-        }
-        d.deserialize_any(V)
+value_kinds!(Scalar { null: Null, other: Other } {
+    fn float(_: f64) -> Self {
+        Scalar::Float
     }
-}
+});
 
 impl Scalar {
     /// A title from its JSON text, a number as the site wrote it: .NET reads a number into a
@@ -646,62 +607,48 @@ struct Torrent {
     not_object: bool,
 }
 
-impl<'de> serde::Deserialize<'de> for Torrent {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Torrent;
-            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.write_str("a torrent")
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Torrent, A::Error> {
-                let mut t = Torrent::default();
-                while let Some(key) = a.next_key::<String>()? {
-                    let slot = match key.to_ascii_lowercase().as_str() {
-                        "id" => &mut t.id,
-                        "title" => {
-                            t.title =
-                                Scalar::number_as_written(a.next_value::<&'de serde_json::value::RawValue>()?.get())
-                                    .map_err(de::Error::custom)?;
-                            continue;
-                        }
-                        "author_info" => &mut t.author,
-                        "description" => &mut t.description,
-                        "lang_code" => &mut t.lang,
-                        "filetype" => &mut t.filetype,
-                        "vip" => &mut t.vip,
-                        "free" => &mut t.free,
-                        "personal_freeleech" => &mut t.personal,
-                        "fl_vip" => &mut t.free_vip,
-                        "category" => &mut t.category,
-                        "added" => &mut t.added,
-                        "times_completed" => &mut t.grabs,
-                        "seeders" => &mut t.seeders,
-                        "leechers" => &mut t.leechers,
-                        "numfiles" => &mut t.files,
-                        "size" => &mut t.size,
-                        _ => {
-                            a.next_value::<de::IgnoredAny>()?;
-                            continue;
-                        }
-                    };
-                    *slot = a.next_value()?;
+by_kind!(Torrent);
+
+impl<'de> ByKind<'de> for Torrent {
+    fn null() -> Self {
+        Self::other("null")
+    }
+    fn other(_: &str) -> Self {
+        Torrent { not_object: true, ..Torrent::default() }
+    }
+    fn object<A: MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut t = Torrent::default();
+        while let Some(key) = a.next_key::<String>()? {
+            let slot = match key.to_ascii_lowercase().as_str() {
+                "id" => &mut t.id,
+                "title" => {
+                    t.title = Scalar::number_as_written(a.next_value::<&'de serde_json::value::RawValue>()?.get())
+                        .map_err(de::Error::custom)?;
+                    continue;
                 }
-                Ok(t)
-            }
-            fn visit_unit<E>(self) -> Result<Torrent, E> {
-                Ok(Torrent { not_object: true, ..Torrent::default() })
-            }
-            fn visit_none<E>(self) -> Result<Torrent, E> {
-                Ok(Torrent { not_object: true, ..Torrent::default() })
-            }
-            scalars!(|_| Ok(Torrent { not_object: true, ..Torrent::default() }));
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Torrent, A::Error> {
-                while a.next_element::<de::IgnoredAny>()?.is_some() {}
-                Ok(Torrent { not_object: true, ..Torrent::default() })
-            }
+                "author_info" => &mut t.author,
+                "description" => &mut t.description,
+                "lang_code" => &mut t.lang,
+                "filetype" => &mut t.filetype,
+                "vip" => &mut t.vip,
+                "free" => &mut t.free,
+                "personal_freeleech" => &mut t.personal,
+                "fl_vip" => &mut t.free_vip,
+                "category" => &mut t.category,
+                "added" => &mut t.added,
+                "times_completed" => &mut t.grabs,
+                "seeders" => &mut t.seeders,
+                "leechers" => &mut t.leechers,
+                "numfiles" => &mut t.files,
+                "size" => &mut t.size,
+                _ => {
+                    a.next_value::<de::IgnoredAny>()?;
+                    continue;
+                }
+            };
+            *slot = a.next_value()?;
         }
-        d.deserialize_any(V)
+        Ok(t)
     }
 }
 
@@ -723,73 +670,46 @@ struct Answer {
     not_object: bool,
 }
 
-impl<'de> serde::Deserialize<'de> for Answer {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        struct DataV;
-        impl<'de> Visitor<'de> for DataV {
-            type Value = Data;
-            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.write_str("a list of torrents")
-            }
-            fn visit_unit<E>(self) -> Result<Data, E> {
-                Ok(Data::None)
-            }
-            fn visit_none<E>(self) -> Result<Data, E> {
-                Ok(Data::None)
-            }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Data, A::Error> {
-                let mut rows = Vec::new();
-                while let Some(t) = a.next_element::<Torrent>()? {
-                    rows.push(t);
+by_kind!(Data);
+
+impl<'de> ByKind<'de> for Data {
+    fn null() -> Self {
+        Data::None
+    }
+    fn other(_: &str) -> Self {
+        Data::Other
+    }
+    fn list<A: SeqAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut rows = Vec::new();
+        while let Some(t) = a.next_element::<Torrent>()? {
+            rows.push(t);
+        }
+        Ok(Data::List(rows))
+    }
+}
+
+by_kind!(Answer);
+
+impl<'de> ByKind<'de> for Answer {
+    fn null() -> Self {
+        Self::other("null")
+    }
+    fn other(_: &str) -> Self {
+        Answer { not_object: true, ..Answer::default() }
+    }
+    fn object<A: MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut out = Answer::default();
+        while let Some(key) = a.next_key::<String>()? {
+            match key.to_ascii_lowercase().as_str() {
+                "error" => out.error = a.next_value()?,
+                "message" => out.message = a.next_value()?,
+                "data" => out.data = a.next_value()?,
+                _ => {
+                    a.next_value::<de::IgnoredAny>()?;
                 }
-                Ok(Data::List(rows))
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Data, A::Error> {
-                while a.next_entry::<de::IgnoredAny, de::IgnoredAny>()?.is_some() {}
-                Ok(Data::Other)
-            }
-            scalars!(|_| Ok(Data::Other));
-        }
-        struct DataSeed;
-        impl<'de> de::DeserializeSeed<'de> for DataSeed {
-            type Value = Data;
-            fn deserialize<D2: Deserializer<'de>>(self, d: D2) -> Result<Data, D2::Error> {
-                d.deserialize_any(DataV)
             }
         }
-        impl<'de> Visitor<'de> for V {
-            type Value = Answer;
-            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.write_str("the site's answer")
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Answer, A::Error> {
-                let mut out = Answer::default();
-                while let Some(key) = a.next_key::<String>()? {
-                    match key.to_ascii_lowercase().as_str() {
-                        "error" => out.error = a.next_value()?,
-                        "message" => out.message = a.next_value()?,
-                        "data" => out.data = a.next_value_seed(DataSeed)?,
-                        _ => {
-                            a.next_value::<de::IgnoredAny>()?;
-                        }
-                    }
-                }
-                Ok(out)
-            }
-            fn visit_unit<E>(self) -> Result<Answer, E> {
-                Ok(Answer { not_object: true, ..Answer::default() })
-            }
-            fn visit_none<E>(self) -> Result<Answer, E> {
-                Ok(Answer { not_object: true, ..Answer::default() })
-            }
-            scalars!(|_| Ok(Answer { not_object: true, ..Answer::default() }));
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Answer, A::Error> {
-                while a.next_element::<de::IgnoredAny>()?.is_some() {}
-                Ok(Answer { not_object: true, ..Answer::default() })
-            }
-        }
-        d.deserialize_any(V)
+        Ok(out)
     }
 }
 

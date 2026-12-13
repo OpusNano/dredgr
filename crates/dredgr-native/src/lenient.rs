@@ -2,9 +2,9 @@
 //! trackers whose answers it reads into typed classes (BroadcasTheNet, HDBits): whole numbers
 //! from numbers or texts, texts from texts or numbers, and what fails the search.
 
-use std::fmt;
+use serde::de;
 
-use serde::de::{self, Deserializer, IgnoredAny, MapAccess, Visitor};
+use crate::strict::value_kinds;
 
 /// A whole number as .NET's `int.Parse` reads it (spaces around, a sign).
 pub(crate) fn parse_int32(t: &str) -> Option<i32> {
@@ -31,51 +31,15 @@ pub(crate) enum Lenient {
     Bad,
 }
 
-impl<'de> serde::Deserialize<'de> for Lenient {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Lenient;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a JSON value")
-            }
-            fn visit_unit<E>(self) -> Result<Lenient, E> {
-                Ok(Lenient::None)
-            }
-            fn visit_none<E>(self) -> Result<Lenient, E> {
-                Ok(Lenient::None)
-            }
-            fn visit_i64<E>(self, v: i64) -> Result<Lenient, E> {
-                Ok(Lenient::Int(v))
-            }
-            fn visit_u64<E>(self, v: u64) -> Result<Lenient, E> {
-                Ok(i64::try_from(v).map_or(Lenient::Bad, Lenient::Int))
-            }
-            fn visit_f64<E>(self, v: f64) -> Result<Lenient, E> {
-                let r = v.round_ties_even();
-                Ok(if r.is_finite() && r.abs() < 9.2e18 { Lenient::Int(r as i64) } else { Lenient::Bad })
-            }
-            fn visit_bool<E>(self, v: bool) -> Result<Lenient, E> {
-                Ok(Lenient::Bool(v))
-            }
-            fn visit_str<E>(self, v: &str) -> Result<Lenient, E> {
-                Ok(Lenient::Text(v.to_string()))
-            }
-            fn visit_string<E>(self, v: String) -> Result<Lenient, E> {
-                Ok(Lenient::Text(v))
-            }
-            fn visit_seq<A: de::SeqAccess<'de>>(self, mut a: A) -> Result<Lenient, A::Error> {
-                while a.next_element::<IgnoredAny>()?.is_some() {}
-                Ok(Lenient::Bad)
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Lenient, A::Error> {
-                while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
-                Ok(Lenient::Bad)
-            }
-        }
-        d.deserialize_any(V)
+value_kinds!(Lenient { null: None, other: Bad } {
+    fn float(n: f64) -> Self {
+        let r = n.round_ties_even();
+        if r.is_finite() && r.abs() < 9.2e18 { Lenient::Int(r as i64) } else { Lenient::Bad }
     }
-}
+    fn big(_: u64) -> Self {
+        Lenient::Bad
+    }
+});
 
 impl Lenient {
     pub(crate) fn int<E: de::Error>(self, field: &str, range: fn(i64) -> bool) -> Result<Option<i64>, E> {

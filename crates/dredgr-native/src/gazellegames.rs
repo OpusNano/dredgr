@@ -32,13 +32,13 @@ use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError};
-use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
+use serde::de::MapAccess;
 
 use crate::asker::Asker;
 use crate::lenient::{parse_int32, parse_int64};
 use crate::newton::{Fields, Item, ListOf, Newton, newton_fields};
 use crate::single::GrabRun;
-use crate::strict::scalars;
+use crate::strict::{ByKind, by_kind};
 use crate::{Rows, Setting, Spec, Tracker, TrackerRun, grabbed, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
@@ -667,36 +667,26 @@ enum Dict<T> {
     Other,
 }
 
-impl<'de, T: Fields> serde::Deserialize<'de> for Dict<T> {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V<T>(std::marker::PhantomData<T>);
-        impl<'de, T: Fields> Visitor<'de> for V<T> {
-            type Value = Dict<T>;
-            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.write_str("an object")
+by_kind!(<T: Fields> Dict<T>);
+
+impl<'de, T: Fields> ByKind<'de> for Dict<T> {
+    fn null() -> Self {
+        Dict::Null
+    }
+    fn other(_: &str) -> Self {
+        Dict::Other
+    }
+    fn object<A: MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut out: Vec<(String, Item<T>)> = Vec::new();
+        while let Some(k) = a.next_key::<String>()? {
+            let v: Item<T> = a.next_value()?;
+            // A repeated key: the last value, in the first's place (as `JObject`).
+            match out.iter_mut().find(|(o, _)| *o == k) {
+                Some(slot) => slot.1 = v,
+                None => out.push((k, v)),
             }
-            fn visit_unit<E>(self) -> Result<Dict<T>, E> {
-                Ok(Dict::Null)
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Dict<T>, A::Error> {
-                let mut out: Vec<(String, Item<T>)> = Vec::new();
-                while let Some(k) = a.next_key::<String>()? {
-                    let v: Item<T> = a.next_value()?;
-                    // A repeated key: the last value, in the first's place (as `JObject`).
-                    match out.iter_mut().find(|(o, _)| *o == k) {
-                        Some(slot) => slot.1 = v,
-                        None => out.push((k, v)),
-                    }
-                }
-                Ok(Dict::Entries(out))
-            }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Dict<T>, A::Error> {
-                while a.next_element::<IgnoredAny>()?.is_some() {}
-                Ok(Dict::Other)
-            }
-            scalars!(|_| Ok(Dict::Other));
         }
-        d.deserialize_any(V(std::marker::PhantomData))
+        Ok(Dict::Entries(out))
     }
 }
 

@@ -2,12 +2,10 @@
 //! one object at a time so a value one row cannot take leaves out that row only:
 //! the Gazelle base's trackers (GreatPosterWall, Redacted).
 
-use std::fmt;
-
-use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
+use serde::de::{IgnoredAny, MapAccess, SeqAccess};
 
 use crate::lenient::{parse_int32, parse_int64};
-use crate::strict::{key, scalars};
+use crate::strict::{ByKind, by_kind, key, value_kinds};
 
 /// A JSON value as Newtonsoft hands it to a typed property of Prowlarr's classes, converted by
 /// the property's type ([`Newton::int32`], [`Newton::int64`], [`Newton::boolean`],
@@ -139,50 +137,14 @@ impl Newton {
     }
 }
 
-impl<'de> serde::Deserialize<'de> for Newton {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Newton;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a JSON value")
-            }
-            fn visit_unit<E>(self) -> Result<Newton, E> {
-                Ok(Newton::Null)
-            }
-            fn visit_none<E>(self) -> Result<Newton, E> {
-                Ok(Newton::Null)
-            }
-            fn visit_i64<E>(self, v: i64) -> Result<Newton, E> {
-                Ok(Newton::Int(v))
-            }
-            fn visit_u64<E>(self, v: u64) -> Result<Newton, E> {
-                Ok(i64::try_from(v).map_or(Newton::Other, Newton::Int))
-            }
-            fn visit_f64<E>(self, v: f64) -> Result<Newton, E> {
-                Ok(Newton::Float(v))
-            }
-            fn visit_bool<E>(self, v: bool) -> Result<Newton, E> {
-                Ok(Newton::Bool(v))
-            }
-            fn visit_str<E>(self, v: &str) -> Result<Newton, E> {
-                Ok(Newton::Text(v.to_string()))
-            }
-            fn visit_string<E>(self, v: String) -> Result<Newton, E> {
-                Ok(Newton::Text(v))
-            }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Newton, A::Error> {
-                while a.next_element::<IgnoredAny>()?.is_some() {}
-                Ok(Newton::Other)
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Newton, A::Error> {
-                while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
-                Ok(Newton::Other)
-            }
-        }
-        d.deserialize_any(V)
+value_kinds!(Newton { null: Null, other: Other } {
+    fn float(n: f64) -> Self {
+        Newton::Float(n)
     }
-}
+    fn big(_: u64) -> Self {
+        Newton::Other
+    }
+});
 
 /// The type of a property Prowlarr's class has and never uses: still converted, so a value it
 /// cannot take fails as Prowlarr's (observed `edition-text`).
@@ -285,34 +247,29 @@ pub(crate) use newton_fields;
 /// A list of texts, or null: why it is not one.
 pub(crate) struct Texts(Option<String>);
 
-impl<'de> serde::Deserialize<'de> for Texts {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Texts;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a list of texts")
-            }
-            fn visit_unit<E>(self) -> Result<Texts, E> {
-                Ok(Texts(None))
-            }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Texts, A::Error> {
-                let mut bad = None;
-                while let Some(v) = a.next_element::<Newton>()? {
-                    if bad.is_none() {
-                        bad = v.text("an element").err();
-                    }
-                }
-                Ok(Texts(bad))
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Texts, A::Error> {
-                while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
-                Ok(Texts(Some("an object, not a list".into())))
-            }
-            scalars!(|_| Ok(Texts(Some("not a list".into()))));
-        }
-        d.deserialize_any(V)
+by_kind!(Texts);
+
+impl<'de> ByKind<'de> for Texts {
+    fn null() -> Self {
+        Texts(None)
     }
+    fn other(what: &str) -> Self {
+        Texts(Some(not_list(what)))
+    }
+    fn list<A: SeqAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut bad = None;
+        while let Some(v) = a.next_element::<Newton>()? {
+            if bad.is_none() {
+                bad = v.text("an element").err();
+            }
+        }
+        Ok(Texts(bad))
+    }
+}
+
+/// Why a value of the kind `what` ([`ByKind::other`]) is not a list.
+fn not_list(what: &str) -> String {
+    if what == "an object" { "an object, not a list" } else { "not a list" }.into()
 }
 
 /// A list of artists, or null: why it is not one (an element that is no object, a `name`,
@@ -322,68 +279,48 @@ pub(crate) struct Artists(Option<String>);
 /// One artist of [`Artists`]: why it cannot be read.
 struct Artist(Option<String>);
 
-impl<'de> serde::Deserialize<'de> for Artist {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Artist;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("an artist")
-            }
-            fn visit_unit<E>(self) -> Result<Artist, E> {
-                Ok(Artist(None))
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Artist, A::Error> {
-                let mut bad = None;
-                while let Some(k) = key(&mut a)? {
-                    if matches!(k.as_str(), "name" | "id" | "aliasid") {
-                        let e = a.next_value::<Newton>()?.text(&k).err();
-                        if bad.is_none() {
-                            bad = e;
-                        }
-                    } else {
-                        a.next_value::<IgnoredAny>()?;
-                    }
+by_kind!(Artist);
+
+impl<'de> ByKind<'de> for Artist {
+    fn null() -> Self {
+        Artist(None)
+    }
+    fn other(_: &str) -> Self {
+        Artist(Some("an artist that is not an object".into()))
+    }
+    fn object<A: MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut bad = None;
+        while let Some(k) = key(&mut a)? {
+            if matches!(k.as_str(), "name" | "id" | "aliasid") {
+                let e = a.next_value::<Newton>()?.text(&k).err();
+                if bad.is_none() {
+                    bad = e;
                 }
-                Ok(Artist(bad))
+            } else {
+                a.next_value::<IgnoredAny>()?;
             }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Artist, A::Error> {
-                while a.next_element::<IgnoredAny>()?.is_some() {}
-                Ok(Artist(Some("an artist that is not an object".into())))
-            }
-            scalars!(|_| Ok(Artist(Some("an artist that is not an object".into()))));
         }
-        d.deserialize_any(V)
+        Ok(Artist(bad))
     }
 }
 
-impl<'de> serde::Deserialize<'de> for Artists {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Artists;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a list of artists")
+by_kind!(Artists);
+
+impl<'de> ByKind<'de> for Artists {
+    fn null() -> Self {
+        Artists(None)
+    }
+    fn other(what: &str) -> Self {
+        Artists(Some(not_list(what)))
+    }
+    fn list<A: SeqAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut bad = None;
+        while let Some(Artist(e)) = a.next_element::<Artist>()? {
+            if bad.is_none() {
+                bad = e;
             }
-            fn visit_unit<E>(self) -> Result<Artists, E> {
-                Ok(Artists(None))
-            }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Artists, A::Error> {
-                let mut bad = None;
-                while let Some(Artist(e)) = a.next_element::<Artist>()? {
-                    if bad.is_none() {
-                        bad = e;
-                    }
-                }
-                Ok(Artists(bad))
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Artists, A::Error> {
-                while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
-                Ok(Artists(Some("an object, not a list".into())))
-            }
-            scalars!(|_| Ok(Artists(Some("not a list".into()))));
         }
-        d.deserialize_any(V)
+        Ok(Artists(bad))
     }
 }
 
@@ -410,59 +347,39 @@ pub(crate) trait Fields: Default {
     fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error>;
 }
 
-impl<'de, T: Fields> serde::Deserialize<'de> for Item<T> {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V<T>(std::marker::PhantomData<T>);
-        impl<'de, T: Fields> Visitor<'de> for V<T> {
-            type Value = Item<T>;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("an object")
-            }
-            fn visit_unit<E>(self) -> Result<Item<T>, E> {
-                Ok(Item::Null)
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Item<T>, A::Error> {
-                let mut t = T::default();
-                while let Some(k) = key(&mut a)? {
-                    t.field(&k, &mut a)?;
-                }
-                Ok(Item::Is(t))
-            }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Item<T>, A::Error> {
-                while a.next_element::<IgnoredAny>()?.is_some() {}
-                Ok(Item::Other)
-            }
-            scalars!(|_| Ok(Item::Other));
+by_kind!(<T: Fields> Item<T>);
+
+impl<'de, T: Fields> ByKind<'de> for Item<T> {
+    fn null() -> Self {
+        Item::Null
+    }
+    fn other(_: &str) -> Self {
+        Item::Other
+    }
+    fn object<A: MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut t = T::default();
+        while let Some(k) = key(&mut a)? {
+            t.field(&k, &mut a)?;
         }
-        d.deserialize_any(V(std::marker::PhantomData))
+        Ok(Item::Is(t))
     }
 }
 
-impl<'de, T: Fields> serde::Deserialize<'de> for ListOf<T> {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V<T>(std::marker::PhantomData<T>);
-        impl<'de, T: Fields> Visitor<'de> for V<T> {
-            type Value = ListOf<T>;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a list")
-            }
-            fn visit_unit<E>(self) -> Result<ListOf<T>, E> {
-                Ok(ListOf::Null)
-            }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<ListOf<T>, A::Error> {
-                let mut out = Vec::new();
-                while let Some(x) = a.next_element::<Item<T>>()? {
-                    out.push(x);
-                }
-                Ok(ListOf::Items(out))
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<ListOf<T>, A::Error> {
-                while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
-                Ok(ListOf::Other)
-            }
-            scalars!(|_| Ok(ListOf::Other));
+by_kind!(<T: Fields> ListOf<T>);
+
+impl<'de, T: Fields> ByKind<'de> for ListOf<T> {
+    fn null() -> Self {
+        ListOf::Null
+    }
+    fn other(_: &str) -> Self {
+        ListOf::Other
+    }
+    fn list<A: SeqAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut out = Vec::new();
+        while let Some(x) = a.next_element::<Item<T>>()? {
+            out.push(x);
         }
-        d.deserialize_any(V(std::marker::PhantomData))
+        Ok(ListOf::Items(out))
     }
 }
 

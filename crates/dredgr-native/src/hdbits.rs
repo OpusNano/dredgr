@@ -15,18 +15,16 @@
 //!   linked. A torrent Prowlarr cannot convert (a value of the wrong kind, its own or in its
 //!   `imdb` or `tvdb`; not an object) is left out (`rows-left-out`).
 
-use std::fmt;
-
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
-use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
+use serde::de::{MapAccess, SeqAccess};
 
 use crate::btn::push_json_string;
 use crate::lenient::{Lenient, parse_int32};
 use crate::single::{self, OneRequest, Urls};
-use crate::strict::{Each, Kind, Read, Wrong, scalars, strict_fields};
+use crate::strict::{ByKind, Each, Kind, Read, Wrong, by_kind, strict_fields};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, multi_values, push_pair, term};
 
 const CODECS: &[(&str, &str)] = &[("1", "H.264"), ("2", "MPEG-2"), ("3", "VC-1"), ("4", "XviD"), ("5", "HEVC")];
@@ -531,34 +529,21 @@ impl<V> Read<V> for Data {
     }
 }
 
-impl<'de> serde::Deserialize<'de> for Data {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Data;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a list of torrents")
-            }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Data, A::Error> {
-                let mut out = Vec::new();
-                while let Some(Each(t)) = a.next_element::<Each<Torrent>>()? {
-                    out.push(t);
-                }
-                Ok(Data(Some(out)))
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Data, A::Error> {
-                while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
-                Ok(Data(None))
-            }
-            fn visit_unit<E>(self) -> Result<Data, E> {
-                Ok(Data(None))
-            }
-            fn visit_none<E>(self) -> Result<Data, E> {
-                Ok(Data(None))
-            }
-            scalars!(|_| Ok(Data(None)));
+by_kind!(Data);
+
+impl<'de> ByKind<'de> for Data {
+    fn null() -> Self {
+        Data(None)
+    }
+    fn other(_: &str) -> Self {
+        Data(None)
+    }
+    fn list<A: SeqAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut out = Vec::new();
+        while let Some(Each(t)) = a.next_element::<Each<Torrent>>()? {
+            out.push(t);
         }
-        d.deserialize_any(V)
+        Ok(Data(Some(out)))
     }
 }
 
@@ -635,37 +620,21 @@ impl<V> Read<V> for Option<Genres> {
     }
 }
 
-impl<'de> serde::Deserialize<'de> for Genres {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Genres;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a list of texts")
-            }
-            fn visit_unit<E>(self) -> Result<Genres, E> {
-                Ok(Genres(Ok(())))
-            }
-            fn visit_none<E>(self) -> Result<Genres, E> {
-                Ok(Genres(Ok(())))
-            }
-            scalars!(|_| Ok(not_list()));
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Genres, A::Error> {
-                while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
-                Ok(not_list())
-            }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Genres, A::Error> {
-                let mut w = Wrong::default();
-                while let Some(g) = a.next_element::<Lenient>()? {
-                    w.take(g.text("genres").map(drop));
-                }
-                Ok(Genres(w.end(())))
-            }
+by_kind!(Genres);
+
+impl<'de> ByKind<'de> for Genres {
+    fn null() -> Self {
+        Genres(Ok(()))
+    }
+    fn other(_: &str) -> Self {
+        Genres(Err(Kind("`genres` is not a list".into())))
+    }
+    fn list<A: SeqAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut w = Wrong::default();
+        while let Some(g) = a.next_element::<Lenient>()? {
+            w.take(g.text("genres").map(drop));
         }
-        fn not_list() -> Genres {
-            Genres(Err(Kind("`genres` is not a list".into())))
-        }
-        d.deserialize_any(V)
+        Ok(Genres(w.end(())))
     }
 }
 

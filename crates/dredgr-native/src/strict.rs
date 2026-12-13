@@ -9,34 +9,142 @@ use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::lenient::Lenient;
 
-/// Writes a [`Visitor`]'s methods for a boolean, a number and a text: each returns `$e`, with
-/// `$what` bound to the kind in words (`"a boolean"`, `"a number"`, `"a text"`).
-macro_rules! scalars {
-    (|$what:pat_param| $e:expr) => {
-        fn visit_bool<E>(self, _: bool) -> Result<Self::Value, E> {
-            let $what = "a boolean";
-            $e
+/// A value read from any JSON value by its kind ([`by_kind!`]); a list or an object it does not
+/// read is skipped whole and read as [`ByKind::other`].
+pub(crate) trait ByKind<'de>: Sized {
+    fn null() -> Self;
+    /// A value of a kind it does not read, in words: `"a boolean"`, `"a number"`, `"a text"`,
+    /// `"a list"`, `"an object"`.
+    fn other(what: &str) -> Self;
+    fn boolean(_: bool) -> Self {
+        Self::other("a boolean")
+    }
+    /// A whole number in 64 bits.
+    fn int(_: i64) -> Self {
+        Self::other("a number")
+    }
+    /// A number with a fraction or an exponent.
+    fn float(_: f64) -> Self {
+        Self::other("a number")
+    }
+    /// A whole number beyond 64 bits.
+    fn big(n: u64) -> Self {
+        Self::float(n as f64)
+    }
+    fn text(_: &str) -> Self {
+        Self::other("a text")
+    }
+    /// A text already owned (one from a `serde_json::Value`).
+    fn string(s: String) -> Self {
+        Self::text(&s)
+    }
+    fn list<A: SeqAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        while a.next_element::<IgnoredAny>()?.is_some() {}
+        Ok(Self::other("a list"))
+    }
+    fn object<A: MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
+        Ok(Self::other("an object"))
+    }
+}
+
+struct Kinds<T>(std::marker::PhantomData<T>);
+
+impl<'de, T: ByKind<'de>> Visitor<'de> for Kinds<T> {
+    type Value = T;
+    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str("a JSON value")
+    }
+    fn visit_unit<E>(self) -> Result<T, E> {
+        Ok(T::null())
+    }
+    fn visit_none<E>(self) -> Result<T, E> {
+        Ok(T::null())
+    }
+    fn visit_bool<E>(self, b: bool) -> Result<T, E> {
+        Ok(T::boolean(b))
+    }
+    fn visit_i64<E>(self, n: i64) -> Result<T, E> {
+        Ok(T::int(n))
+    }
+    fn visit_u64<E>(self, n: u64) -> Result<T, E> {
+        Ok(i64::try_from(n).map_or_else(|_| T::big(n), T::int))
+    }
+    fn visit_f64<E>(self, n: f64) -> Result<T, E> {
+        Ok(T::float(n))
+    }
+    fn visit_str<E>(self, s: &str) -> Result<T, E> {
+        Ok(T::text(s))
+    }
+    fn visit_string<E>(self, s: String) -> Result<T, E> {
+        Ok(T::string(s))
+    }
+    fn visit_seq<A: SeqAccess<'de>>(self, a: A) -> Result<T, A::Error> {
+        T::list(a)
+    }
+    fn visit_map<A: MapAccess<'de>>(self, a: A) -> Result<T, A::Error> {
+        T::object(a)
+    }
+}
+
+/// Reads a [`ByKind`] from any JSON value.
+pub(crate) fn read_by_kind<'de, T: ByKind<'de>, D: Deserializer<'de>>(d: D) -> Result<T, D::Error> {
+    d.deserialize_any(Kinds(std::marker::PhantomData))
+}
+
+/// Writes `Deserialize` for a [`ByKind`] type: `by_kind!(Type)`, `by_kind!(<T: Bound> Type<T>)`.
+macro_rules! by_kind {
+    (<$g:ident: $b:path> $t:ty) => {
+        impl<'de, $g: $b> serde::Deserialize<'de> for $t {
+            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                $crate::strict::read_by_kind(d)
+            }
         }
-        fn visit_i64<E>(self, _: i64) -> Result<Self::Value, E> {
-            let $what = "a number";
-            $e
-        }
-        fn visit_u64<E>(self, _: u64) -> Result<Self::Value, E> {
-            let $what = "a number";
-            $e
-        }
-        fn visit_f64<E>(self, _: f64) -> Result<Self::Value, E> {
-            let $what = "a number";
-            $e
-        }
-        fn visit_str<E>(self, _: &str) -> Result<Self::Value, E> {
-            let $what = "a text";
-            $e
+    };
+    ($t:ty) => {
+        impl<'de> serde::Deserialize<'de> for $t {
+            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                $crate::strict::read_by_kind(d)
+            }
         }
     };
 }
 
-pub(crate) use scalars;
+pub(crate) use by_kind;
+
+/// Writes [`ByKind`] and `Deserialize` for an enum of JSON values whose variants `Bool(bool)`,
+/// `Int(i64)` and `Text(String)` hold a boolean, a whole number in 64 bits and a text, `null`
+/// names the variant for null and `other` the one for a list or an object; the methods in braces
+/// after it (a number with a fraction, one beyond 64 bits) are written out.
+macro_rules! value_kinds {
+    ($t:ident { null: $null:ident, other: $other:ident } $({ $($extra:item)* })?) => {
+        $crate::strict::by_kind!($t);
+
+        impl $crate::strict::ByKind<'_> for $t {
+            fn null() -> Self {
+                $t::$null
+            }
+            fn other(_: &str) -> Self {
+                $t::$other
+            }
+            fn boolean(b: bool) -> Self {
+                $t::Bool(b)
+            }
+            fn int(n: i64) -> Self {
+                $t::Int(n)
+            }
+            fn text(s: &str) -> Self {
+                $t::Text(s.to_string())
+            }
+            fn string(s: String) -> Self {
+                $t::Text(s)
+            }
+            $($($extra)*)?
+        }
+    };
+}
+
+pub(crate) use value_kinds;
 
 /// A JSON value as System.Text.Json reads it into Prowlarr's classes (observed, the variant
 /// groups): a text only from a text or null; a whole number from a JSON number without a
@@ -118,50 +226,11 @@ fn number_text(t: &str) -> Option<f64> {
     digits.then(|| t.parse::<f64>().ok()).flatten().filter(|f| f.is_finite())
 }
 
-impl<'de> serde::Deserialize<'de> for Strict {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Strict;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a JSON value")
-            }
-            fn visit_unit<E>(self) -> Result<Strict, E> {
-                Ok(Strict::Null)
-            }
-            fn visit_none<E>(self) -> Result<Strict, E> {
-                Ok(Strict::Null)
-            }
-            fn visit_i64<E>(self, v: i64) -> Result<Strict, E> {
-                Ok(Strict::Int(v))
-            }
-            fn visit_u64<E>(self, v: u64) -> Result<Strict, E> {
-                Ok(i64::try_from(v).map_or(Strict::Float(v as f64), Strict::Int))
-            }
-            fn visit_f64<E>(self, v: f64) -> Result<Strict, E> {
-                Ok(Strict::Float(v))
-            }
-            fn visit_bool<E>(self, v: bool) -> Result<Strict, E> {
-                Ok(Strict::Bool(v))
-            }
-            fn visit_str<E>(self, v: &str) -> Result<Strict, E> {
-                Ok(Strict::Text(v.to_string()))
-            }
-            fn visit_string<E>(self, v: String) -> Result<Strict, E> {
-                Ok(Strict::Text(v))
-            }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Strict, A::Error> {
-                while a.next_element::<IgnoredAny>()?.is_some() {}
-                Ok(Strict::Other)
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Strict, A::Error> {
-                while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
-                Ok(Strict::Other)
-            }
-        }
-        d.deserialize_any(V)
+value_kinds!(Strict { null: Null, other: Other } {
+    fn float(n: f64) -> Self {
+        Strict::Float(n)
     }
-}
+});
 
 /// Keys as Prowlarr's reader matches them: without case (observed `keys-case`, `keys-upper`).
 pub(crate) fn key<'de, A: MapAccess<'de>>(a: &mut A) -> Result<Option<String>, A::Error> {
@@ -447,39 +516,21 @@ impl<'de, T: Row> serde::Deserialize<'de> for Each<T> {
 /// for a row whose own rows are counted when it is left out (an AnimeBytes group's torrents).
 pub(crate) struct Both<T>(pub(crate) T, pub(crate) Result<(), String>);
 
-impl<'de, T: Row> serde::Deserialize<'de> for Both<T> {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V<T>(std::marker::PhantomData<T>);
-        impl<T: Row> V<T> {
-            fn not_object<E>(what: &str) -> Result<Both<T>, E> {
-                Ok(Both(T::default(), Err(format!("{} is not an object, {what}", T::WHAT))))
-            }
+by_kind!(<T: Row> Both<T>);
+
+impl<'de, T: Row> ByKind<'de> for Both<T> {
+    fn null() -> Self {
+        Self::other("null")
+    }
+    fn other(what: &str) -> Self {
+        Both(T::default(), Err(format!("{} is not an object, {what}", T::WHAT)))
+    }
+    fn object<A: MapAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let (mut row, mut wrong) = (T::default(), Wrong::default());
+        while let Some(k) = key(&mut a)? {
+            row.field(&k, &mut a, &mut wrong)?;
         }
-        impl<'de, T: Row> Visitor<'de> for V<T> {
-            type Value = Both<T>;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a JSON value")
-            }
-            fn visit_unit<E>(self) -> Result<Both<T>, E> {
-                Self::not_object("null")
-            }
-            fn visit_none<E>(self) -> Result<Both<T>, E> {
-                Self::not_object("null")
-            }
-            scalars!(|what| Self::not_object(what));
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Both<T>, A::Error> {
-                while a.next_element::<IgnoredAny>()?.is_some() {}
-                Self::not_object("a list")
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Both<T>, A::Error> {
-                let (mut row, mut wrong) = (T::default(), Wrong::default());
-                while let Some(k) = key(&mut a)? {
-                    row.field(&k, &mut a, &mut wrong)?;
-                }
-                Ok(Both(row, wrong.end(()).map_err(|Kind(why)| why)))
-            }
-        }
-        d.deserialize_any(V(std::marker::PhantomData))
+        Ok(Both(row, wrong.end(()).map_err(|Kind(why)| why)))
     }
 }
 
@@ -510,37 +561,18 @@ impl<'de, T: Row> serde::Deserialize<'de> for List<T> {
 /// of the wrong kind, or the object not an object, is the row's ([`Wrong::take`]).
 pub(crate) struct Nested<T>(pub(crate) Result<Option<T>, Kind>);
 
-impl<'de, T: Row> serde::Deserialize<'de> for Nested<T> {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V<T>(std::marker::PhantomData<T>);
-        impl<'de, T: Row> Visitor<'de> for V<T> {
-            type Value = Nested<T>;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a JSON value")
-            }
-            fn visit_unit<E>(self) -> Result<Nested<T>, E> {
-                Ok(Nested(Ok(None)))
-            }
-            fn visit_none<E>(self) -> Result<Nested<T>, E> {
-                Ok(Nested(Ok(None)))
-            }
-            scalars!(|what| Ok(not_object::<T>(what)));
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Nested<T>, A::Error> {
-                while a.next_element::<IgnoredAny>()?.is_some() {}
-                Ok(not_object::<T>("a list"))
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Nested<T>, A::Error> {
-                let (mut row, mut wrong) = (T::default(), Wrong::default());
-                while let Some(k) = key(&mut a)? {
-                    row.field(&k, &mut a, &mut wrong)?;
-                }
-                Ok(Nested(wrong.end(Some(row))))
-            }
-        }
-        fn not_object<T: Row>(what: &str) -> Nested<T> {
-            Nested(Err(Kind(format!("{} is not an object, {what}", T::WHAT))))
-        }
-        d.deserialize_any(V(std::marker::PhantomData))
+by_kind!(<T: Row> Nested<T>);
+
+impl<'de, T: Row> ByKind<'de> for Nested<T> {
+    fn null() -> Self {
+        Nested(Ok(None))
+    }
+    fn other(what: &str) -> Self {
+        Nested(Err(Kind(format!("{} is not an object, {what}", T::WHAT))))
+    }
+    fn object<A: MapAccess<'de>>(a: A) -> Result<Self, A::Error> {
+        let Both(row, why) = Both::object(a)?;
+        Ok(Nested(why.map(|()| Some(row)).map_err(Kind)))
     }
 }
 
@@ -548,40 +580,22 @@ impl<'de, T: Row> serde::Deserialize<'de> for Nested<T> {
 /// null (none); anything else is a value of the wrong kind, the outer row's ([`Wrong::take`]).
 pub(crate) struct NestedList<T>(pub(crate) Result<Option<Vec<Result<T, String>>>, Kind>);
 
-impl<'de, T: Row> serde::Deserialize<'de> for NestedList<T> {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V<T>(std::marker::PhantomData<T>);
-        impl<'de, T: Row> Visitor<'de> for V<T> {
-            type Value = NestedList<T>;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a JSON value")
-            }
-            fn visit_unit<E>(self) -> Result<NestedList<T>, E> {
-                Ok(NestedList(Ok(None)))
-            }
-            fn visit_none<E>(self) -> Result<NestedList<T>, E> {
-                Ok(NestedList(Ok(None)))
-            }
-            scalars!(|what| Ok(not_list::<T>(what)));
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<NestedList<T>, A::Error> {
-                while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
-                Ok(not_list::<T>("an object"))
-            }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<NestedList<T>, A::Error> {
-                let mut out = Vec::with_capacity(a.size_hint().unwrap_or(0).min(256));
-                while let Some(Each(t)) = a.next_element::<Each<T>>()? {
-                    out.push(t);
-                }
-                Ok(NestedList(Ok(Some(out))))
-            }
+by_kind!(<T: Row> NestedList<T>);
+
+impl<'de, T: Row> ByKind<'de> for NestedList<T> {
+    fn null() -> Self {
+        NestedList(Ok(None))
+    }
+    fn other(what: &str) -> Self {
+        let rows = T::WHAT.trim_start_matches("a ").trim_start_matches("an ");
+        NestedList(Err(Kind(format!("a list of {rows}s is not a list, {what}"))))
+    }
+    fn list<A: SeqAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let mut out = Vec::with_capacity(a.size_hint().unwrap_or(0).min(256));
+        while let Some(Each(t)) = a.next_element::<Each<T>>()? {
+            out.push(t);
         }
-        fn not_list<T: Row>(what: &str) -> NestedList<T> {
-            NestedList(Err(Kind(format!(
-                "a list of {}s is not a list, {what}",
-                T::WHAT.trim_start_matches("a ").trim_start_matches("an ")
-            ))))
-        }
-        d.deserialize_any(V(std::marker::PhantomData))
+        Ok(NestedList(Ok(Some(out))))
     }
 }
 
@@ -589,34 +603,21 @@ impl<'de, T: Row> serde::Deserialize<'de> for NestedList<T> {
 /// row around it is left out and the list reads on.
 pub(crate) struct Texts(pub(crate) Result<Option<Vec<Option<String>>>, Kind>);
 
-impl<'de> serde::Deserialize<'de> for Texts {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Texts;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a list of texts")
-            }
-            fn visit_unit<E>(self) -> Result<Texts, E> {
-                Ok(Texts(Ok(None)))
-            }
-            scalars!(|_| Ok(not_list()));
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Texts, A::Error> {
-                while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
-                Ok(not_list())
-            }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Texts, A::Error> {
-                let (mut out, mut w) = (Vec::new(), Wrong::default());
-                while let Some(x) = a.next_element::<Strict>()? {
-                    out.push(w.take(x.text("a list's item")));
-                }
-                Ok(Texts(w.end(Some(out))))
-            }
+by_kind!(Texts);
+
+impl<'de> ByKind<'de> for Texts {
+    fn null() -> Self {
+        Texts(Ok(None))
+    }
+    fn other(_: &str) -> Self {
+        Texts(Err(Kind("a list of texts is not a list".into())))
+    }
+    fn list<A: SeqAccess<'de>>(mut a: A) -> Result<Self, A::Error> {
+        let (mut out, mut w) = (Vec::new(), Wrong::default());
+        while let Some(x) = a.next_element::<Strict>()? {
+            out.push(w.take(x.text("a list's item")));
         }
-        fn not_list() -> Texts {
-            Texts(Err(Kind("a list of texts is not a list".into())))
-        }
-        d.deserialize_any(V)
+        Ok(Texts(w.end(Some(out))))
     }
 }
 
@@ -694,7 +695,9 @@ pub(crate) fn fail<T, E: de::Error>(read: Result<T, Kind>) -> Result<T, E> {
 /// without case ([`key`]): each field's conversion is chosen by its type ([`Read`] for the
 /// reader named after `via`), other keys are skipped. `"<key>" => _: <type>` checks a value the
 /// struct does not keep; `= <fn>` after a field converts the reader's value with `<fn>(value,
-/// key)`, a `Result<_, Kind>`, instead. The struct is `Default`, its value for a missing key. The forms:
+/// key)`, a `Result<_, Kind>`, instead; `as <wrapper>` reads the value as the wrapper type, whose
+/// `.0` is the field's `Result<_, Kind>` ([`NestedList`]). The struct is `Default`, its value for
+/// a missing key. The forms:
 /// - `Row <type> "<what>" via <reader> { .. }`: a [`Row`], a value of the wrong kind leaving the
 ///   row out;
 /// - `Item <type> "<what>" in "<list>" via <reader> { .. }`: an [`Item`], a value of the wrong
@@ -702,6 +705,9 @@ pub(crate) fn fail<T, E: de::Error>(read: Result<T, Kind>) -> Result<T, E> {
 /// - `Object <type> "<expecting>" via <reader> { .. }`: the type deserializes from an object
 ///   (`Option` of it also from null), a value of the wrong kind failing it.
 macro_rules! strict_fields {
+    (@read $r:ty, $a:expr, $k:expr, as $w:ty) => {
+        serde::de::MapAccess::next_value::<$w>($a)?.0
+    };
     (@read $r:ty, $a:expr, $k:expr) => {
         <_ as $crate::strict::Read<$r>>::read($a, $k)?
     };
@@ -714,7 +720,7 @@ macro_rules! strict_fields {
     (@set $s:ident, $f:ident, $v:expr) => {
         $s.$f = $v
     };
-    (Row $ty:ident $what:literal via $r:ty { $($k:literal => $f:tt $(: $t:ty)? $(= $by:path)?),* $(,)? }) => {
+    (Row $ty:ident $what:literal via $r:ty { $($k:literal => $f:tt $(: $t:ty)? $(= $by:path)? $(as $w:ty)?),* $(,)? }) => {
         impl $crate::strict::Row for $ty {
             const WHAT: &'static str = $what;
             fn field<'de, A: serde::de::MapAccess<'de>>(
@@ -726,7 +732,7 @@ macro_rules! strict_fields {
                 let s = self;
                 match k {
                     $($k => $crate::strict::strict_fields!(
-                        @set s, $f $(: $t)?, w.take($crate::strict::strict_fields!(@read $r, a, k $(, $by)?))
+                        @set s, $f $(: $t)?, w.take($crate::strict::strict_fields!(@read $r, a, k $(, $by)? $(, as $w)?))
                     ),)*
                     _ => {
                         a.next_value::<serde::de::IgnoredAny>()?;
@@ -736,7 +742,7 @@ macro_rules! strict_fields {
             }
         }
     };
-    (Item $ty:ident $what:literal in $list:literal via $r:ty { $($k:literal => $f:tt $(: $t:ty)? $(= $by:path)?),* $(,)? }) => {
+    (Item $ty:ident $what:literal in $list:literal via $r:ty { $($k:literal => $f:tt $(: $t:ty)? $(= $by:path)? $(as $w:ty)?),* $(,)? }) => {
         impl $crate::strict::Item for $ty {
             const LIST: &'static str = $list;
             const WHAT: &'static str = $what;
@@ -744,7 +750,7 @@ macro_rules! strict_fields {
                 let s = self;
                 match k {
                     $($k => $crate::strict::strict_fields!(
-                        @set s, $f $(: $t)?, $crate::strict::fail($crate::strict::strict_fields!(@read $r, a, k $(, $by)?))?
+                        @set s, $f $(: $t)?, $crate::strict::fail($crate::strict::strict_fields!(@read $r, a, k $(, $by)? $(, as $w)?))?
                     ),)*
                     _ => {
                         a.next_value::<serde::de::IgnoredAny>()?;
@@ -754,7 +760,7 @@ macro_rules! strict_fields {
             }
         }
     };
-    (Object $ty:ident $what:literal via $r:ty { $($k:literal => $f:tt $(: $t:ty)? $(= $by:path)?),* $(,)? }) => {
+    (Object $ty:ident $what:literal via $r:ty { $($k:literal => $f:tt $(: $t:ty)? $(= $by:path)? $(as $w:ty)?),* $(,)? }) => {
         impl<'de> serde::Deserialize<'de> for $ty {
             fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
                 struct V;
@@ -770,7 +776,7 @@ macro_rules! strict_fields {
                                 $($k => $crate::strict::strict_fields!(
                                     @set s,
                                     $f $(: $t)?,
-                                    $crate::strict::fail($crate::strict::strict_fields!(@read $r, &mut a, &k $(, $by)?))?
+                                    $crate::strict::fail($crate::strict::strict_fields!(@read $r, &mut a, &k $(, $by)? $(, as $w)?))?
                                 ),)*
                                 _ => {
                                     a.next_value::<serde::de::IgnoredAny>()?;
