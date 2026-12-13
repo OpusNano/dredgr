@@ -1,25 +1,20 @@
 //! `cargo xt compare sync`: what the pinned Prowlarr's application sync writes into the pinned
-//! Sonarr (v4) and Radarr, recorded as golden data for dredgr's own sync.
+//! Sonarr (v4) and Radarr, recorded as golden data for dredgr's own sync, from the scenario stored
+//! in the golden ([`record`], shared with `cargo xt compare syncmore`).
 //!
 //! The mock serves the two Cardigann bench sites of `cargo xt arr` and Generic Torznab and
-//! Newznab sites whose caps cover different categories (TV with anime, movies, audio only, all of
-//! them, Usenet). Prowlarr gets an indexer for each (seed settings on one, one added disabled);
-//! Sonarr already holds two Torznab entries a user made by hand (one at Prowlarr's feed URL, one
-//! straight at a site). Then a sequence of steps: the apps added to Prowlarr; indexers renamed,
-//! disabled, re-enabled, given a sync profile, new seed settings, deleted; entries edited and
-//! deleted in the app followed by a full sync; a full sync with nothing changed; the sync levels
-//! "add and remove only" and "disabled"; app tags; narrower sync categories; an app removed.
+//! Newznab sites whose caps cover different categories; Sonarr already holds Torznab entries a
+//! user made by hand (at Prowlarr's feed URL, straight at a site). The steps change indexers,
+//! entries in the apps, sync levels, tags, sync categories and apps, with full syncs between.
 //!
 //! Prowlarr reaches each app through a logging proxy of this task (`Proxy`), so every request it
 //! sends an app is recorded with its body. After each step the task waits until Prowlarr has no
 //! command running and has sent nothing for `QUIET` (the step's `settled_ms`), then records each
-//! app's indexer entries (`GET /api/v3/indexer`), the requests Prowlarr sent the apps, the
-//! requests that reached the mock, and Prowlarr's health messages.
-//!
-//! Written to `verify/golden/<prowlarr>/sync/sync.json`, API keys replaced by `{PROWLARR_KEY}`,
-//! `{SONARR_KEY}` and `{RADARR_KEY}`. Nothing leaves loopback; the run happens inside the rig
+//! app's indexer entries, the requests Prowlarr sent the apps, the requests that reached the
+//! mock, and Prowlarr's health messages. Nothing leaves loopback; the run happens inside the rig
 //! namespace.
 
+use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
@@ -323,99 +318,6 @@ pub(crate) fn set_field(item: &mut Value, name: &str, value: Value) {
     field["value"] = value;
 }
 
-struct Run {
-    key: String,
-    sonarr: Arr,
-    radarr: Arr,
-    log: Log,
-    steps: Vec<Value>,
-    /// Each app's entries as last recorded: a step records them only when they changed.
-    last: [Value; 2],
-}
-
-impl Run {
-    fn prowlarr(&self, method: &str, path: &str, body: Option<&Value>) -> (u16, Value) {
-        let text = body.map(Value::to_string);
-        let r = api(&rig::prowlarr_url(""), &self.key, method, path, text.as_deref());
-        (
-            r.status,
-            serde_json::from_str(&r.body).unwrap_or_else(|_| json!(r.body.chars().take(1500).collect::<String>())),
-        )
-    }
-
-    fn app(&self, name: &str) -> &Arr {
-        if name == "sonarr" { &self.sonarr } else { &self.radarr }
-    }
-
-    /// The app's indexer entries as recorded: each field as `{name, value}` (the rest of a field
-    /// is the app's schema), and without the app's links and labels.
-    fn entries(&self, name: &str) -> Value {
-        let app = self.app(name);
-        let list = api(&app.url(""), &app.key, "GET", "/api/v3/indexer", None).json();
-        Value::Array(list.as_array().expect("indexer list").iter().map(entry).collect())
-    }
-
-    fn settle(&self) -> Duration {
-        settle(&self.key, &self.log)
-    }
-
-    /// One step: `act` runs its actions (each recorded with Prowlarr's or the app's answer),
-    /// then the step settles and the apps' entries are recorded.
-    fn step(&mut self, label: &str, act: impl FnOnce(&mut Run, &mut Vec<Value>)) {
-        let from = self.log.lock().expect("log").len();
-        let mark = log_mark();
-        let mut actions = Vec::new();
-        act(self, &mut actions);
-        let settled = self.settle();
-        let sent: Vec<Value> = self.log.lock().expect("log")[from..].to_vec();
-        let hits: Vec<String> = mock_log_since(mark)
-            .iter()
-            .map(|e| format!("{} {}", e["site"].as_str().unwrap_or("?"), e["uri"].as_str().unwrap_or("?")))
-            .collect();
-        let (_, health) = self.prowlarr("GET", "/api/v1/health", None);
-        let health: Vec<Value> = health
-            .as_array()
-            .map(|a| {
-                a.iter().map(|h| json!({"source": h["source"], "type": h["type"], "message": h["message"]})).collect()
-            })
-            .unwrap_or_default();
-        let (sonarr, radarr) = (self.entries("sonarr"), self.entries("radarr"));
-        let summary = |v: &Value| {
-            v.as_array()
-                .map(|a| a.iter().map(|e| e["name"].as_str().unwrap_or("?").to_string()).collect::<Vec<_>>().join(", "))
-                .unwrap_or_default()
-        };
-        eprintln!(
-            "{label}: settled after {:.1} s; {} request(s) to the apps ({}); {} at the mock\n  sonarr: {}\n  radarr: {}",
-            settled.as_secs_f64(),
-            sent.len(),
-            sent.iter()
-                .map(|s| format!(
-                    "{} {} {} -> {}",
-                    s["app"].as_str().unwrap_or(""),
-                    s["method"].as_str().unwrap_or(""),
-                    s["path"].as_str().unwrap_or(""),
-                    s["status"]
-                ))
-                .collect::<Vec<_>>()
-                .join("; "),
-            hits.len(),
-            summary(&sonarr),
-            summary(&radarr),
-        );
-        let mut changed = |n: usize, now: Value| -> Value {
-            if now == self.last[n] {
-                json!("unchanged")
-            } else {
-                self.last[n] = now.clone();
-                now
-            }
-        };
-        let (sonarr, radarr) = (changed(0, sonarr), changed(1, radarr));
-        self.steps.push(json!({"step": label, "actions": actions, "settled_ms": settled.as_millis() as u64, "sent_to_apps": sent, "mock_requests": hits, "health": health, "sonarr": sonarr, "radarr": radarr}));
-    }
-}
-
 /// Wait until Prowlarr (API key `key`) runs no command and has sent the apps nothing (`log`) for
 /// `QUIET`; the time it took.
 pub(crate) fn settle(key: &str, log: &Log) -> Duration {
@@ -490,315 +392,374 @@ pub(crate) fn entry(e: &Value) -> Value {
     Value::Object(out)
 }
 
-/// An action through Prowlarr's API, recorded with its answer (an indexer or application by its
-/// id, name and the fields that matter here; anything else whole).
-fn act(run: &Run, actions: &mut Vec<Value>, method: &str, path: &str, body: Option<Value>) -> Value {
-    let (status, answer) = run.prowlarr(method, path, body.as_ref());
-    eprintln!("  {method} {path} -> {status}");
-    let kept = match &answer {
-        Value::Object(o) if o.contains_key("implementation") => {
-            json!({"id": o.get("id"), "name": o.get("name"), "enable": o.get("enable"), "syncLevel": o.get("syncLevel"), "appProfileId": o.get("appProfileId"), "tags": o.get("tags"), "priority": o.get("priority")})
-        }
-        Value::Object(o) if o.contains_key("message") => json!({"message": o["message"]}),
-        other => other.clone(),
-    };
-    actions.push(json!({"via": "prowlarr", "method": method, "path": path, "status": status, "answer": kept}));
-    answer
-}
-
-/// An action through an app's own API (as its user would), recorded with its status.
-fn act_app(run: &Run, actions: &mut Vec<Value>, app: &str, method: &str, path: &str, body: Option<Value>) -> Value {
-    let a = run.app(app);
-    let r = api(&a.url(""), &a.key, method, path, body.as_ref().map(Value::to_string).as_deref());
-    eprintln!("  {app} {method} {path} -> {}", r.status);
-    let request = body.as_ref().map(entry);
-    actions.push(json!({"via": app, "method": method, "path": path, "request": request, "status": r.status}));
-    serde_json::from_str(&r.body).unwrap_or(Value::Null)
-}
-
-/// Change Prowlarr's indexer `id` with `change` and save it (`forceSave`: the step is about the
-/// sync, not the indexer's test).
-fn edit_indexer(run: &Run, actions: &mut Vec<Value>, id: u64, change: impl FnOnce(&mut Value)) {
-    let (status, mut item) = run.prowlarr("GET", &format!("/api/v1/indexer/{id}"), None);
-    assert_eq!(status, 200, "indexer {id}: {item}");
-    change(&mut item);
-    let answer = act(run, actions, "PUT", &format!("/api/v1/indexer/{id}?forceSave=true"), Some(item));
-    assert_eq!(answer["id"].as_u64(), Some(id), "editing indexer {id}: {answer}");
-}
-
-fn edit_app(run: &Run, actions: &mut Vec<Value>, id: u64, change: impl FnOnce(&mut Value)) {
-    let (status, mut item) = run.prowlarr("GET", &format!("/api/v1/applications/{id}"), None);
-    assert_eq!(status, 200, "application {id}: {item}");
-    change(&mut item);
-    let answer = act(run, actions, "PUT", &format!("/api/v1/applications/{id}"), Some(item));
-    assert_eq!(answer["id"].as_u64(), Some(id), "editing application {id}: {answer}");
-}
-
-/// The app's entry for Prowlarr's indexer `id` (its feed URL ends in `/{id}/`).
-fn app_entry_for(run: &Run, app: &str, id: u64) -> Value {
-    let a = run.app(app);
-    let list = api(&a.url(""), &a.key, "GET", "/api/v3/indexer", None).json();
-    let suffix = format!("{PROWLARR_URL}/{id}/");
-    list.as_array()
-        .and_then(|l| {
-            l.iter().find(|e| {
-                e["fields"]
-                    .as_array()
-                    .is_some_and(|f| f.iter().any(|f| f["name"] == "baseUrl" && f["value"] == suffix.as_str()))
-            })
-        })
-        .cloned()
-        .unwrap_or_else(|| panic!("{app} has no entry for Prowlarr's indexer {id}"))
-}
-
-fn full_sync(run: &Run, actions: &mut Vec<Value>) {
-    act(run, actions, "POST", "/api/v1/command", Some(json!({"name": "ApplicationIndexerSync"})));
-}
-
-/// A user's own Torznab entry in an app, saved with `forceSave` (the app still refuses a feed
-/// that fails): the request as recorded and the app's status.
-pub(crate) fn user_entry(app: &Arr, name: &str, base_url: &str, key: &str, cats: &[u32]) -> (Value, u16) {
-    let schema = api(&app.url(""), &app.key, "GET", &format!("{}/indexer/schema", app.api()), None).json();
-    let mut item = schema
-        .as_array()
-        .and_then(|a| a.iter().find(|i| i["implementation"] == "Torznab"))
-        .expect("Torznab in the app's schema")
-        .clone();
-    item["name"] = json!(name);
-    item["enableRss"] = json!(true);
-    item["enableAutomaticSearch"] = json!(true);
-    item["enableInteractiveSearch"] = json!(true);
-    set_field(&mut item, "baseUrl", json!(base_url));
-    set_field(&mut item, "apiPath", json!("/api"));
-    set_field(&mut item, "apiKey", json!(key));
-    set_field(&mut item, "categories", json!(cats));
-    let r =
-        api(&app.url(""), &app.key, "POST", &format!("{}/indexer?forceSave=true", app.api()), Some(&item.to_string()));
-    eprintln!("  {} POST the user's entry {name} -> {}", app.name, r.status);
-    if r.status >= 300 {
-        eprintln!("    {:.600}", r.body);
-    }
-    (entry(&item), r.status)
-}
-
+/// `cargo xt compare sync [--scenario <file>]`: records `sync/sync.json` from the scenario stored
+/// in it (see [`record`]).
 pub fn run() -> bool {
+    record("sync", "sync/sync.json", rig::Range::Sync)
+}
+
+/// Records the golden `golden` (under `verify/golden/prowlarr-<pin>/`) of `cargo xt compare
+/// <topic>` from the scenario stored in it, or from `--scenario <file>`, its Generic sites on the
+/// loopback range `range`. Prowlarr's first two indexers are the Cardigann bench sites of
+/// `cargo xt arr`; the scenario's keys:
+/// - `apps`: the apps Prowlarr syncs to (`name` as `rig::start_arr` knows it, Prowlarr's
+///   `implementation`, the `proxy` port Prowlarr reaches it through);
+/// - `app_indexer_schema` (optional, `true`): the golden keeps each app's Torznab and Newznab
+///   entry schema;
+/// - `indexers`: the Generic sites, Prowlarr's ids 3 on in this order when added: `site`, its
+///   `implementation`, `apiKey`, the `mock` site configuration (`{"$page": <file>}` as in
+///   `crate::scenario`), and `set` (item keys) and `fields` (field values) of Prowlarr's item;
+/// - `run`: the steps, each a label (`step`) and its actions (`do`), recorded as
+///   [`Run::step`] says. An action's `do`: `add` (the indexer of the site `indexer`), `user_entry`
+///   (a user's own Torznab entry in `app`, saved with `forceSave`: the app's schema item with `set`
+///   and `fields`), `add_app`
+///   (`app`, at full sync), `edit` (GET the item at `path` without its query, apply `set` and
+///   `fields`, PUT it to `path`), `call` (`method`, `path`, `body`; its answer is named `as`),
+///   `edit_entry` and `delete_entry` (in `app`, its entry for Prowlarr's indexer `indexer`) and
+///   `sync` (a full sync). In an action, `{key}` is Prowlarr's API key, `{prowlarr_url}` the
+///   address the apps reach it at, `{site:<name>}` a site's URL, and answers named by `as` are
+///   referred to as `crate::scenario::with_ids` reads them.
+///
+/// API keys are written as `{PROWLARR_KEY}` and `{<APP>_KEY}`.
+pub(crate) fn record(topic: &str, golden: &str, range: rig::Range) -> bool {
+    let Some(scenario) = crate::scenario::stored(topic, golden) else { return false };
     rig::ensure_contained();
     let _mock = rig::start_mock();
     let version = rig::pin("PROWLARR_VERSION");
-    let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/sync"));
-
+    let path = rig::root().join(format!("verify/golden/prowlarr-{version}/{golden}"));
     let cardigann = arr::sites();
     for s in &cardigann {
         set_site(&s.name, json!({"kind": s.kind, "total": 100}));
     }
-    let generic = generic_sites();
-    for g in &generic {
-        set_site(g.name, mock_site(g));
+    let first_id = cardigann.len() as u64 + 1;
+    let mut sites: Vec<Value> = cardigann
+        .iter()
+        .map(|s| json!({"prowlarr_id": s.id, "name": s.name, "kind": format!("cardigann {}", s.kind), "url": s.url}))
+        .collect();
+    for (n, ix) in scenario["indexers"].as_array().expect("indexers").iter().enumerate() {
+        let name = ix["site"].as_str().expect("site");
+        let mut cfg = ix["mock"].clone();
+        crate::scenario::pages(&mut cfg, "");
+        sites.push(json!({"prowlarr_id": first_id + n as u64, "name": name, "kind": ix["implementation"], "url": range.site_url(n + 1, name), "caps": cfg["routes"][0]["body"]}));
+        set_site(name, cfg);
     }
     let prowlarr = arr::start_prowlarr(&cardigann);
     eprintln!("Prowlarr {} is up", prowlarr.version);
     let key = prowlarr.key.clone();
-    let schema = api(&rig::prowlarr_url(""), &key, "GET", "/api/v1/indexer/schema", None)
-        .json()
-        .as_array()
-        .cloned()
-        .expect("schema array");
-    let (_, app_schema) = {
-        let r = api(&rig::prowlarr_url(""), &key, "GET", "/api/v1/applications/schema", None);
-        (r.status, r.json())
-    };
-    let (_, profiles) = {
-        let r = api(&rig::prowlarr_url(""), &key, "GET", "/api/v1/appprofile", None);
-        (r.status, r.json())
-    };
+    let get = |path: &str| api(&rig::prowlarr_url(""), &key, "GET", path, None).json();
+    let schema = get("/api/v1/indexer/schema").as_array().cloned().expect("schema array");
+    let app_schema = get("/api/v1/applications/schema");
+    let profiles = get("/api/v1/appprofile");
 
     let log: Log = Arc::default();
-    Proxy::start("sonarr", 18989, 8989, Arc::clone(&log));
-    Proxy::start("radarr", 17878, 7878, Arc::clone(&log));
-    let sonarr = rig::start_arr("sonarr", &rig::run_dir().join("sync/sonarr"), true);
-    let radarr = rig::start_arr("radarr", &rig::run_dir().join("sync/radarr"), true);
-    eprintln!("Sonarr {} and Radarr {} are up", sonarr.version, radarr.version);
-    let mut run = Run { key: key.clone(), sonarr, radarr, log, steps: Vec::new(), last: [Value::Null, Value::Null] };
-
-    // Prowlarr numbers indexers in the order added: 1 and 2 the Cardigann bench sites, then in
-    // `generic_sites` order 3 synctv, 4 syncmovies, 5 syncaudio, 6 syncnzb, 7 syncall, 8 syncoff;
-    // syncnew (9) and syncnew2 (10) come in later steps.
-    let add_generic = |run: &Run, actions: &mut Vec<Value>, n: usize| {
-        let g = &generic[n];
-        let key = (g.implementation == "Newznab").then_some(SITE_KEY);
-        let mut item =
-            crate::compare_newznab::generic_item(&schema, g.implementation, g.name, &site_url(n, g.name), key, None);
-        if g.name == "synctv" {
-            item["priority"] = json!(10);
-            set_field(&mut item, "torrentBaseSettings.seedRatio", json!(2.5));
-            set_field(&mut item, "torrentBaseSettings.seedTime", json!(60));
-            set_field(&mut item, "torrentBaseSettings.packSeedTime", json!(120));
-            set_field(&mut item, "torrentBaseSettings.appMinimumSeeders", json!(3));
-        }
-        if g.name == "syncoff" {
-            item["enable"] = json!(false);
-        }
-        let answer = act(run, actions, "POST", "/api/v1/indexer?forceSave=true", Some(item));
-        assert_eq!(answer["id"].as_u64(), Some(n as u64 + 3), "Prowlarr's id for {}: {answer}", g.name);
+    let stem = path.file_stem().and_then(|s| s.to_str()).expect("golden name");
+    let mut apps = Vec::new();
+    for a in scenario["apps"].as_array().expect("apps") {
+        let name: &'static str = a["name"].as_str().expect("name").to_string().leak();
+        let app = rig::start_arr(name, &rig::run_dir().join(format!("{stem}/{name}")), true);
+        Proxy::start(name, a["proxy"].as_u64().expect("proxy") as u16, app.port, Arc::clone(&log));
+        eprintln!("{name} {} is up", app.version);
+        apps.push(app);
+    }
+    let mut run = Run {
+        scenario: &scenario,
+        key: key.clone(),
+        last: vec![Value::Null; apps.len()],
+        apps,
+        log,
+        range,
+        first_id,
+        schema,
+        app_schema: app_schema.clone(),
+        bodies: BTreeMap::new(),
+        steps: Vec::new(),
     };
-    run.step("indexers added, no apps yet", |run, actions| {
-        for n in 0..6 {
-            add_generic(run, actions, n);
-        }
-    });
-    run.step("the user's own entries in Sonarr", |run, actions| {
-        // Indexer 8 is disabled: an id Prowlarr does not have at all cannot be saved, the app's
-        // caps request fails.
-        let entries = [
-            ("Mine (Prowlarr)", format!("{PROWLARR_URL}/7/"), run.key.clone(), vec![5000, 5040]),
-            ("Direct", site_url(4, "syncall"), String::new(), vec![5000]),
-            ("Disabled (Prowlarr)", format!("{PROWLARR_URL}/8/"), run.key.clone(), vec![5000]),
-        ];
-        for (name, url, key, cats) in entries {
-            let (request, status) = user_entry(&run.sonarr, name, &url, &key, &cats);
-            actions.push(json!({"via": "sonarr", "method": "POST", "path": "/api/v3/indexer?forceSave=true", "request": request, "status": status}));
-        }
-    });
-    let app_item = |implementation: &str, port: u16, app_key: &str| -> Value {
-        let mut item = app_schema
-            .as_array()
-            .and_then(|a| a.iter().find(|i| i["implementation"] == implementation))
-            .expect("app in Prowlarr's schema")
-            .clone();
-        item["name"] = json!(implementation);
-        item["syncLevel"] = json!("fullSync");
-        set_field(&mut item, "prowlarrUrl", json!(PROWLARR_URL));
-        set_field(&mut item, "baseUrl", json!(format!("http://127.0.0.1:{port}")));
-        set_field(&mut item, "apiKey", json!(app_key));
-        item
-    };
-    let (sonarr_key, radarr_key) = (run.sonarr.key.clone(), run.radarr.key.clone());
-    run.step("Sonarr added (full sync)", |run, actions| {
-        let a = act(run, actions, "POST", "/api/v1/applications", Some(app_item("Sonarr", 18989, &sonarr_key)));
-        assert_eq!(a["id"].as_u64(), Some(1), "Sonarr: {a}");
-    });
-    run.step("Radarr added (full sync)", |run, actions| {
-        let a = act(run, actions, "POST", "/api/v1/applications", Some(app_item("Radarr", 17878, &radarr_key)));
-        assert_eq!(a["id"].as_u64(), Some(2), "Radarr: {a}");
-    });
-    run.step("indexer 3 renamed, priority 5", |run, actions| {
-        edit_indexer(run, actions, 3, |i| {
-            i["name"] = json!("synctv renamed");
-            i["priority"] = json!(5);
-        });
-    });
-    run.step("indexer 4 disabled", |run, actions| edit_indexer(run, actions, 4, |i| i["enable"] = json!(false)));
-    run.step("indexer 4 enabled again", |run, actions| edit_indexer(run, actions, 4, |i| i["enable"] = json!(true)));
-    run.step("sync profile on indexer 7 (interactive only, 7 seeders)", |run, actions| {
-        let p = act(run, actions, "POST", "/api/v1/appprofile", Some(json!({"name": "Interactive", "enableRss": false, "enableAutomaticSearch": false, "enableInteractiveSearch": true, "minimumSeeders": 7})));
-        let profile = p["id"].as_u64().expect("profile id");
-        edit_indexer(run, actions, 7, |i| i["appProfileId"] = json!(profile));
-    });
-    run.step("indexer 3's seed settings changed", |run, actions| {
-        edit_indexer(run, actions, 3, |i| {
-            set_field(i, "torrentBaseSettings.seedRatio", json!(1.0));
-            set_field(i, "torrentBaseSettings.seedTime", Value::Null);
-            set_field(i, "torrentBaseSettings.packSeedTime", json!(30));
-            set_field(i, "torrentBaseSettings.appMinimumSeeders", Value::Null);
-        });
-    });
-    run.step("indexer 6 deleted", |run, actions| {
-        act(run, actions, "DELETE", "/api/v1/indexer/6", None);
-    });
-    run.step("Sonarr's entry for indexer 3 edited in Sonarr, then a full sync", |run, actions| {
-        let mut e = app_entry_for(run, "sonarr", 3);
-        let id = e["id"].as_u64().expect("id");
-        e["name"] = json!("edited in Sonarr");
-        e["priority"] = json!(50);
-        e["enableRss"] = json!(false);
-        set_field(&mut e, "categories", json!([5040]));
-        act_app(run, actions, "sonarr", "PUT", &format!("/api/v3/indexer/{id}?forceSave=true"), Some(e));
-        full_sync(run, actions);
-    });
-    run.step("Radarr's entry for indexer 4 deleted in Radarr, then a full sync", |run, actions| {
-        let id = app_entry_for(run, "radarr", 4)["id"].as_u64().expect("id");
-        act_app(run, actions, "radarr", "DELETE", &format!("/api/v3/indexer/{id}"), None);
-        full_sync(run, actions);
-    });
-    run.step("a full sync with nothing changed", |run, actions| full_sync(run, actions));
-    run.step("Radarr set to add and remove only", |run, actions| {
-        edit_app(run, actions, 2, |a| a["syncLevel"] = json!("addOnly"))
-    });
-    run.step("add and remove only: indexer 7 renamed", |run, actions| {
-        edit_indexer(run, actions, 7, |i| i["name"] = json!("syncall renamed"))
-    });
-    run.step("add and remove only: indexer 9 added", |run, actions| add_generic(run, actions, 6));
-    run.step("add and remove only: indexer 9 deleted", |run, actions| {
-        act(run, actions, "DELETE", "/api/v1/indexer/9", None);
-    });
-    run.step("add and remove only: a full sync", |run, actions| full_sync(run, actions));
-    run.step("Sonarr set to disabled, indexer 10 added", |run, actions| {
-        edit_app(run, actions, 1, |a| a["syncLevel"] = json!("disabled"));
-        add_generic(run, actions, 7);
-    });
-    run.step("Sonarr set to full sync again", |run, actions| {
-        edit_app(run, actions, 1, |a| a["syncLevel"] = json!("fullSync"))
-    });
-    run.step("Sonarr tagged", |run, actions| {
-        let t = act(run, actions, "POST", "/api/v1/tag", Some(json!({"label": "synced"})));
-        let tag = t["id"].as_u64().expect("tag id");
-        edit_app(run, actions, 1, |a| a["tags"] = json!([tag]));
-    });
-    run.step("Sonarr tagged: a full sync", |run, actions| full_sync(run, actions));
-    run.step("indexer 3 given Sonarr's tag", |run, actions| {
-        let (_, tags) = run.prowlarr("GET", "/api/v1/tag", None);
-        let tag = tags
-            .as_array()
-            .and_then(|a| a.iter().find(|t| t["label"] == "synced"))
-            .and_then(|t| t["id"].as_u64())
-            .expect("tag");
-        edit_indexer(run, actions, 3, |i| i["tags"] = json!([tag]));
-    });
-    run.step("indexer 3 tagged: a full sync", |run, actions| full_sync(run, actions));
-    run.step("Radarr: full sync, sync categories 2040 only", |run, actions| {
-        edit_app(run, actions, 2, |a| {
-            a["syncLevel"] = json!("fullSync");
-            set_field(a, "syncCategories", json!([2040]));
-        });
-    });
-    run.step("Radarr removed from Prowlarr", |run, actions| {
-        act(run, actions, "DELETE", "/api/v1/applications/2", None);
-    });
-
+    let mut doc = json!({"prowlarr": version, "prowlarr_url": PROWLARR_URL, "app_profiles": profiles, "sites": sites});
+    if scenario["app_indexer_schema"] == true {
+        doc["app_indexer_schema"] = run.apps.iter().map(|a| (a.name.to_string(), indexer_schema(a))).collect();
+    }
+    for step in scenario["run"].as_array().expect("run") {
+        run.step(step);
+    }
+    let implementations: Vec<&Value> =
+        scenario["apps"].as_array().expect("apps").iter().map(|a| &a["implementation"]).collect();
     let kept_schema: Vec<Value> = app_schema
         .as_array()
         .map(|a| {
             a.iter()
-                .filter(|i| matches!(i["implementation"].as_str(), Some("Sonarr" | "Radarr")))
+                .filter(|i| implementations.contains(&&i["implementation"]))
                 .map(|i| json!({"implementation": i["implementation"], "syncLevel": i["syncLevel"], "fields": i["fields"].as_array().map(|f| f.iter().map(|f| json!({"name": f["name"], "value": f.get("value").cloned().unwrap_or(Value::Null)})).collect::<Vec<_>>())}))
                 .collect()
         })
         .unwrap_or_default();
-    let sites: Vec<Value> = cardigann
-        .iter()
-        .map(|s| json!({"prowlarr_id": s.id, "name": s.name, "kind": format!("cardigann {}", s.kind), "url": s.url}))
-        .chain(generic.iter().enumerate().map(|(n, g)| json!({"prowlarr_id": n + 3, "name": g.name, "kind": g.implementation, "url": site_url(n, g.name), "caps": g.caps})))
-        .collect();
-    let doc = json!({
-        "prowlarr": version,
-        "sonarr": run.sonarr.version,
-        "radarr": run.radarr.version,
-        "prowlarr_url": PROWLARR_URL,
-        "app_schema": kept_schema,
-        "app_profiles": profiles,
-        "sites": sites,
-        "steps": run.steps,
-    });
+    for a in &run.apps {
+        doc[a.name] = json!(a.version);
+    }
+    doc["app_schema"] = json!(kept_schema);
+    doc["steps"] = json!(run.steps);
+    doc["scenario"] = scenario.clone();
     let mut text = String::new();
     layout(&doc, 0, &mut text);
-    let text = text
-        .replace(&key, "{PROWLARR_KEY}")
-        .replace(&run.sonarr.key, "{SONARR_KEY}")
-        .replace(&run.radarr.key, "{RADARR_KEY}");
-    std::fs::create_dir_all(&dir).expect("golden dir");
-    std::fs::write(dir.join("sync.json"), text + "\n").expect("write golden");
-    eprintln!("\nwritten to {}", dir.join("sync.json").display());
+    let mut text = text.replace(&key, "{PROWLARR_KEY}");
+    for a in &run.apps {
+        text = text.replace(&a.key, &format!("{{{}_KEY}}", a.name.to_uppercase()));
+    }
+    std::fs::create_dir_all(path.parent().expect("golden dir")).expect("golden dir");
+    std::fs::write(&path, text + "\n").expect("write golden");
+    eprintln!("\nwritten to {}", path.display());
     true
+}
+
+/// The Torznab and Newznab entries of an app's indexer schema, each field as name and value.
+fn indexer_schema(app: &Arr) -> Value {
+    let schema = api(&app.url(""), &app.key, "GET", &format!("{}/indexer/schema", app.api()), None).json();
+    let kept = schema
+        .as_array()
+        .expect("indexer schema")
+        .iter()
+        .filter(|i| matches!(i["implementation"].as_str(), Some("Torznab" | "Newznab")))
+        .map(entry)
+        .collect();
+    Value::Array(kept)
+}
+
+/// `item` with the action's (or indexer's) `set` keys and `fields` values.
+fn apply(item: &mut Value, change: &Value) {
+    for (k, v) in change["set"].as_object().into_iter().flatten() {
+        item[k] = v.clone();
+    }
+    for (k, v) in change["fields"].as_object().into_iter().flatten() {
+        set_field(item, k, v.clone());
+    }
+}
+
+/// A recording of [`record`] under way.
+struct Run<'s> {
+    scenario: &'s Value,
+    key: String,
+    apps: Vec<Arr>,
+    log: Log,
+    range: rig::Range,
+    /// Prowlarr's id of the scenario's first indexer.
+    first_id: u64,
+    /// Prowlarr's indexer schema.
+    schema: Vec<Value>,
+    app_schema: Value,
+    /// The answers of the actions named by `as`.
+    bodies: BTreeMap<String, Value>,
+    steps: Vec<Value>,
+    /// Each app's entries as last recorded: a step records them only when they changed.
+    last: Vec<Value>,
+}
+
+impl<'s> Run<'s> {
+    fn prowlarr(&self, method: &str, path: &str, body: Option<&Value>) -> (u16, Value) {
+        let text = body.map(Value::to_string);
+        let r = api(&rig::prowlarr_url(""), &self.key, method, path, text.as_deref());
+        (r.status, serde_json::from_str(&r.body).unwrap_or_else(|_| json!(crate::scenario::short(&r.body))))
+    }
+
+    fn app(&self, name: &str) -> &Arr {
+        self.apps.iter().find(|a| a.name == name).unwrap_or_else(|| panic!("no app {name}"))
+    }
+
+    /// The app's indexer entries as recorded (see [`entry`]).
+    fn entries(&self, name: &str) -> Value {
+        let app = self.app(name);
+        let list = api(&app.url(""), &app.key, "GET", &format!("{}/indexer", app.api()), None).json();
+        Value::Array(list.as_array().expect("indexer list").iter().map(entry).collect())
+    }
+
+    /// The scenario's indexer of the site `site` and its place among them.
+    fn indexer(&self, site: &str) -> (usize, &'s Value) {
+        let all = self.scenario["indexers"].as_array().expect("indexers");
+        all.iter().enumerate().find(|(_, i)| i["site"] == site).unwrap_or_else(|| panic!("no indexer {site}"))
+    }
+
+    /// One step: its actions (each recorded with Prowlarr's or the app's answer), then, once
+    /// Prowlarr has settled ([`settle`]), the requests Prowlarr sent the apps, those that reached
+    /// the mock, Prowlarr's health messages and each app's entries.
+    fn step(&mut self, step: &'s Value) {
+        let label = step["step"].as_str().expect("step");
+        let from = self.log.lock().expect("log").len();
+        let mark = log_mark();
+        let mut actions = Vec::new();
+        for a in step["do"].as_array().expect("do") {
+            self.action(&mut actions, a);
+        }
+        let settled = settle(&self.key, &self.log);
+        let sent: Vec<Value> = self.log.lock().expect("log")[from..].to_vec();
+        let hits: Vec<String> = mock_log_since(mark)
+            .iter()
+            .map(|e| format!("{} {}", e["site"].as_str().unwrap_or("?"), e["uri"].as_str().unwrap_or("?")))
+            .collect();
+        let (_, health) = self.prowlarr("GET", "/api/v1/health", None);
+        let health: Vec<Value> = health
+            .as_array()
+            .map(|a| {
+                a.iter().map(|h| json!({"source": h["source"], "type": h["type"], "message": h["message"]})).collect()
+            })
+            .unwrap_or_default();
+        eprintln!(
+            "{label}: settled after {:.1} s; {} request(s) to the apps; {} at the mock",
+            settled.as_secs_f64(),
+            sent.len(),
+            hits.len()
+        );
+        for s in &sent {
+            eprintln!("  {} {} {} -> {} {}", s["app"], s["method"], s["path"], s["status"], s["refusal"]);
+        }
+        let mut record = json!({"step": label, "actions": actions, "settled_ms": settled.as_millis() as u64, "sent_to_apps": sent, "mock_requests": hits, "health": health});
+        for n in 0..self.apps.len() {
+            let name = self.apps[n].name;
+            let now = self.entries(name);
+            let names: Vec<&str> =
+                now.as_array().into_iter().flatten().map(|e| e["name"].as_str().unwrap_or("?")).collect();
+            eprintln!("  {name}: {}", names.join(", "));
+            record[name] = if now == self.last[n] {
+                json!("unchanged")
+            } else {
+                self.last[n] = now.clone();
+                now
+            };
+        }
+        self.steps.push(record);
+    }
+
+    /// One action of a step (see [`record`]), recorded into `actions`.
+    fn action(&mut self, actions: &mut Vec<Value>, action: &Value) {
+        let mut text = crate::scenario::with_ids(&action.to_string(), &self.bodies)
+            .replace("{key}", &self.key)
+            .replace("{prowlarr_url}", PROWLARR_URL);
+        for (n, ix) in self.scenario["indexers"].as_array().expect("indexers").iter().enumerate() {
+            let site = ix["site"].as_str().expect("site");
+            text = text.replace(&format!("{{site:{site}}}"), &self.range.site_url(n + 1, site));
+        }
+        let a: Value = serde_json::from_str(&text).expect("an action is JSON");
+        let str_of = |k: &str| a[k].as_str().unwrap_or_else(|| panic!("{k} in {a}"));
+        match str_of("do") {
+            "add" => {
+                let (n, ix) = self.indexer(str_of("indexer"));
+                let (site, implementation) = (ix["site"].as_str().expect("site"), &ix["implementation"]);
+                let url = self.range.site_url(n + 1, site);
+                let implementation = implementation.as_str().expect("implementation");
+                let mut item = crate::compare_newznab::generic_item(
+                    &self.schema,
+                    implementation,
+                    site,
+                    &url,
+                    ix["apiKey"].as_str(),
+                    None,
+                );
+                apply(&mut item, ix);
+                let answer = self.act(actions, "POST", "/api/v1/indexer?forceSave=true", Some(item));
+                assert_eq!(answer["id"].as_u64(), Some(self.first_id + n as u64), "Prowlarr's id for {site}: {answer}");
+            }
+            "user_entry" => {
+                let app = self.app(str_of("app"));
+                let schema = api(&app.url(""), &app.key, "GET", &format!("{}/indexer/schema", app.api()), None).json();
+                let mut item = schema
+                    .as_array()
+                    .and_then(|a| a.iter().find(|i| i["implementation"] == "Torznab"))
+                    .expect("Torznab in the app's schema")
+                    .clone();
+                apply(&mut item, &a);
+                let path = format!("{}/indexer?forceSave=true", app.api());
+                self.act_app(actions, str_of("app"), "POST", &path, Some(item));
+            }
+            "add_app" => {
+                let n = self.apps.iter().position(|x| x.name == str_of("app")).expect("app");
+                let spec = &self.scenario["apps"][n];
+                let implementation = &spec["implementation"];
+                let mut item = self
+                    .app_schema
+                    .as_array()
+                    .and_then(|a| a.iter().find(|i| &i["implementation"] == implementation))
+                    .unwrap_or_else(|| panic!("{implementation} in Prowlarr's schema"))
+                    .clone();
+                item["name"] = implementation.clone();
+                item["syncLevel"] = json!("fullSync");
+                set_field(&mut item, "prowlarrUrl", json!(PROWLARR_URL));
+                set_field(&mut item, "baseUrl", json!(format!("http://127.0.0.1:{}", spec["proxy"])));
+                set_field(&mut item, "apiKey", json!(self.apps[n].key));
+                let answer = self.act(actions, "POST", "/api/v1/applications", Some(item));
+                assert_eq!(answer["id"].as_u64(), Some(n as u64 + 1), "{implementation}: {answer}");
+            }
+            "edit" => {
+                let path = str_of("path");
+                let item_path = path.split('?').next().expect("path");
+                let (status, mut item) = self.prowlarr("GET", item_path, None);
+                assert_eq!(status, 200, "{item_path}: {item}");
+                apply(&mut item, &a);
+                let id = item["id"].clone();
+                let answer = self.act(actions, "PUT", path, Some(item));
+                assert_eq!(answer["id"], id, "editing {item_path}: {answer}");
+            }
+            "call" => {
+                let answer = self.act(actions, str_of("method"), str_of("path"), a.get("body").cloned());
+                if let Some(name) = a["as"].as_str() {
+                    self.bodies.insert(name.to_string(), answer);
+                }
+            }
+            "edit_entry" | "delete_entry" => {
+                let app = str_of("app");
+                let mut e = self.app_entry_for(app, a["indexer"].as_u64().expect("indexer"));
+                let path = format!("{}/indexer/{}", self.app(app).api(), e["id"]);
+                if str_of("do") == "edit_entry" {
+                    apply(&mut e, &a);
+                    self.act_app(actions, app, "PUT", &format!("{path}?forceSave=true"), Some(e));
+                } else {
+                    self.act_app(actions, app, "DELETE", &path, None);
+                }
+            }
+            "sync" => {
+                self.act(actions, "POST", "/api/v1/command", Some(json!({"name": "ApplicationIndexerSync"})));
+            }
+            other => panic!("unknown action {other:?}"),
+        }
+    }
+
+    /// An action through Prowlarr's API, recorded with its answer (an indexer or application by
+    /// its id, name and the fields that matter here; anything else whole).
+    fn act(&self, actions: &mut Vec<Value>, method: &str, path: &str, body: Option<Value>) -> Value {
+        let (status, answer) = self.prowlarr(method, path, body.as_ref());
+        eprintln!("  {method} {path} -> {status}");
+        let kept = match &answer {
+            Value::Object(o) if o.contains_key("implementation") => {
+                json!({"id": o.get("id"), "name": o.get("name"), "enable": o.get("enable"), "syncLevel": o.get("syncLevel"), "appProfileId": o.get("appProfileId"), "tags": o.get("tags"), "priority": o.get("priority")})
+            }
+            Value::Object(o) if o.contains_key("message") => json!({"message": o["message"]}),
+            other => other.clone(),
+        };
+        actions.push(json!({"via": "prowlarr", "method": method, "path": path, "status": status, "answer": kept}));
+        answer
+    }
+
+    /// An action through an app's own API (as its user would), recorded with its status.
+    fn act_app(&self, actions: &mut Vec<Value>, app: &str, method: &str, path: &str, body: Option<Value>) {
+        let a = self.app(app);
+        let r = api(&a.url(""), &a.key, method, path, body.as_ref().map(Value::to_string).as_deref());
+        eprintln!("  {app} {method} {path} -> {}", r.status);
+        let request = body.as_ref().map(entry);
+        actions.push(json!({"via": app, "method": method, "path": path, "request": request, "status": r.status}));
+    }
+
+    /// The app's entry for Prowlarr's indexer `id` (its feed URL ends in `/{id}/`).
+    fn app_entry_for(&self, app: &str, id: u64) -> Value {
+        let a = self.app(app);
+        let list = api(&a.url(""), &a.key, "GET", &format!("{}/indexer", a.api()), None).json();
+        let suffix = format!("{PROWLARR_URL}/{id}/");
+        list.as_array()
+            .and_then(|l| {
+                l.iter().find(|e| {
+                    e["fields"]
+                        .as_array()
+                        .is_some_and(|f| f.iter().any(|f| f["name"] == "baseUrl" && f["value"] == suffix.as_str()))
+                })
+            })
+            .cloned()
+            .unwrap_or_else(|| panic!("{app} has no entry for Prowlarr's indexer {id}"))
+    }
 }
 
 /// Prowlarr's recorded sync (the golden of [`run`]) replayed through dredgr's planner
