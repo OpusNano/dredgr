@@ -35,11 +35,11 @@ use dredgr_engine::date::Clock;
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, resolve_url};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, Step};
+use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError};
 use serde_json::Value;
 
+use crate::asker::Asker;
 use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
-use dredgr_engine::search::Run;
 
 pub const SPEC: Spec = Spec {
     id: "torrentnetwork",
@@ -204,21 +204,64 @@ impl TorrentNetwork {
 impl Tracker for TorrentNetwork {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, _clock: Clock<'a>) -> TrackerRun<'a> {
-        let categories = query.categories.clone();
         // The site is asked for 100 whatever the limit: the limit cuts its answer (Jackett's).
         let limit = query.limit.filter(|&l| l > 0).map(|l| l as usize);
-        let run = match self.search_url(query) {
-            Some(url) => {
-                SearchRun { x: Some(Exchange::new(self, session, url)), result: None, categories, limit, idle: None }
+        let url = self.search_url(query);
+        TrackerRun::code(move |asker| async move {
+            let Some(url) = url else { return Ok(Outcome::default()) };
+            let mut logged_in = log_in_when_due(self, &asker, session, false).await?;
+            loop {
+                let headers = vec![
+                    ("Authorization".to_string(), get(session, TOKEN).unwrap_or("").to_string()),
+                    ("Referer".into(), self.base.clone()),
+                ];
+                let resp = asker.ask(Request { method: Method::Get, url: url.clone(), headers, body: None }).await;
+                // The site's error (an old token: `no access`), or its refusal, logs in again once.
+                let error = site_error(&resp.body);
+                if (error.is_some() || matches!(resp.status, 401 | 403)) && !logged_in {
+                    logged_in = log_in_when_due(self, &asker, session, true).await?;
+                    continue;
+                }
+                return match (resp.status, error) {
+                    (200, Some(e)) => Err(SearchError::SiteSays(e)),
+                    (200, None) => read(self, &resp.body, &query.categories, limit),
+                    (s @ (401 | 403), _) => Err(SearchError::LoggedOut(s)),
+                    (s, _) => Err(SearchError::Status(s)),
+                };
             }
-            None => SearchRun { x: None, result: Some(Ok(Outcome::default())), categories, limit, idle: Some(session) },
-        };
-        TrackerRun::login(run)
+        })
     }
 
+    /// The login when there is no passkey, then the link with the passkey after it, redirects
+    /// on the site followed.
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        let x = Exchange::new(self, session, link.to_string());
-        Some(TrackerRun::login(GrabRun { x, url: None, hops: 0, result: None }))
+        let link = link.to_string();
+        Some(TrackerRun::code(move |asker| async move {
+            log_in_when_due(self, &asker, session, false).await?;
+            let mut url = format!("{}/{}", link.trim_end_matches('/'), get(session, PASSKEY).unwrap_or(""));
+            let mut hops = 0;
+            loop {
+                let headers = vec![("Referer".into(), self.base.clone())];
+                let resp = asker.ask(Request { method: Method::Get, url: url.clone(), headers, body: None }).await;
+                let location = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string);
+                let grabbed = match (resp.status, location) {
+                    (300..=399, Some(l)) if l.len() > 7 && l[..7].eq_ignore_ascii_case("magnet:") => Grabbed::Magnet(l),
+                    (300..=399, Some(l)) if hops < MAX_REDIRECTS => {
+                        hops += 1;
+                        url = resolve_url(&url, &l);
+                        continue;
+                    }
+                    (300..=399, _) => {
+                        return Err(SearchError::Redirects(format!(
+                            "the site redirected the file more than {MAX_REDIRECTS} times"
+                        )));
+                    }
+                    (200..=299, _) => Grabbed::File(resp),
+                    (s, _) => return Err(SearchError::Status(s)),
+                };
+                return Ok(crate::grabbed(grabbed));
+            }
+        }))
     }
 }
 
@@ -241,278 +284,54 @@ fn site_error(body: &[u8]) -> Option<String> {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    /// The login's first request is due.
-    AuthDue,
-    AuthWait,
-    /// The user (for the passkey) is due.
-    UserDue,
-    UserWait,
-    /// The login is done: the caller's request is due.
-    Ready,
-    /// The caller's request is out.
-    Asked,
+/// The login when `relogin` or when `session` lacks the token or the passkey, until it holds
+/// both (an adopted session may not). Whether a login ran or was adopted.
+async fn log_in_when_due(
+    t: &TorrentNetwork,
+    asker: &Asker,
+    session: &mut Session,
+    mut relogin: bool,
+) -> Result<bool, SearchError> {
+    let mut logged_in = false;
+    while relogin || get(session, TOKEN).is_none() || get(session, PASSKEY).is_none() {
+        asker.log_in(session, log_in(t, asker)).await?;
+        logged_in = true;
+        relogin = false;
+    }
+    Ok(logged_in)
 }
 
-/// The login when due: the token, then the passkey; a session that holds both is used as it is.
-struct Exchange<'a> {
-    t: &'a TorrentNetwork,
-    session: &'a mut Session,
-    /// The search's address or the file's link.
-    url: String,
-    state: State,
-    /// A login ran (or was adopted) here: the site refusing the token again is the answer.
-    logged_in: bool,
+/// The login: the token, then the user for the passkey. The session holding both.
+async fn log_in(t: &TorrentNetwork, asker: &Asker) -> Result<Session, SearchError> {
+    let refused = |why: String| SearchError::Login(LoginError::Rejected(why));
+    let auth = login_answer(&asker.ask(t.auth_request()).await)?;
+    let token = field(&auth, "token").ok_or_else(|| {
+        refused(field(&auth, "error").map_or_else(|| "the site's login answer holds no token".into(), str::to_string))
+    })?;
+    let mut session = Session::new();
+    session.set(TOKEN, token);
+    let user = login_answer(&asker.ask(t.api(Method::Post, "curuser", Some(token), Some("null".into()))).await)?;
+    let passkey = field(&user, PASSKEY).ok_or_else(|| {
+        refused(
+            field(&user, "error")
+                .map_or_else(|| "the site's user has no passkey".into(), |e| format!("the site refused the user: {e}")),
+        )
+    })?;
+    session.set(PASSKEY, passkey);
+    Ok(session)
 }
 
-impl<'a> Exchange<'a> {
-    fn new(t: &'a TorrentNetwork, session: &'a mut Session, url: String) -> Exchange<'a> {
-        let state = if get(session, TOKEN).is_some() && get(session, PASSKEY).is_some() {
-            State::Ready
-        } else {
-            State::AuthDue
-        };
-        Exchange { t, session, url, state, logged_in: false }
-    }
-
-    /// The login's next request, or none when the caller's is due.
-    fn login_step(&mut self) -> Option<Request> {
-        match self.state {
-            State::AuthDue => {
-                self.state = State::AuthWait;
-                Some(self.t.auth_request())
-            }
-            State::UserDue => {
-                self.state = State::UserWait;
-                Some(self.t.api(Method::Post, "curuser", get(self.session, TOKEN), Some("null".into())))
-            }
-            State::Ready => {
-                self.state = State::Asked;
-                None
-            }
-            State::AuthWait | State::UserWait | State::Asked => {
-                panic!("TorrentNetwork: stepped while an answer is owed")
-            }
+/// A login answer's JSON object; a refusal with the site's message (429 is its limit), another
+/// status or an answer that is not a JSON object the login's error.
+fn login_answer(resp: &Response) -> Result<Value, SearchError> {
+    let json: Option<Value> = serde_json::from_slice(&resp.body).ok().filter(Value::is_object);
+    match json {
+        Some(v) if (200..300).contains(&resp.status) => Ok(v),
+        Some(v) if (400..500).contains(&resp.status) && resp.status != 429 && field(&v, "error").is_some() => {
+            Err(SearchError::Login(LoginError::Rejected(field(&v, "error").unwrap_or_default().to_string())))
         }
-    }
-
-    /// A login answer: `Ok(())` when the next request is due.
-    fn feed_login(&mut self, resp: &Response) -> Result<(), SearchError> {
-        let refused = |why: String| SearchError::Login(LoginError::Rejected(why));
-        let json: Option<Value> = serde_json::from_slice(&resp.body).ok().filter(Value::is_object);
-        match (self.state, json) {
-            (State::AuthWait, Some(v)) if (200..300).contains(&resp.status) => match field(&v, "token") {
-                Some(token) => {
-                    self.session.clear();
-                    self.session.set(TOKEN, token);
-                    self.state = State::UserDue;
-                    Ok(())
-                }
-                None => Err(refused(
-                    field(&v, "error").map_or_else(|| "the site's login answer holds no token".into(), str::to_string),
-                )),
-            },
-            (State::UserWait, Some(v)) if (200..300).contains(&resp.status) => match field(&v, PASSKEY) {
-                Some(passkey) => {
-                    self.session.set(PASSKEY, passkey);
-                    self.logged_in = true;
-                    self.state = State::Ready;
-                    Ok(())
-                }
-                None => Err(refused(field(&v, "error").map_or_else(
-                    || "the site's user has no passkey".into(),
-                    |e| format!("the site refused the user: {e}"),
-                ))),
-            },
-            // A refusal with the site's message (429 is its limit).
-            (_, Some(v)) if (400..500).contains(&resp.status) && resp.status != 429 && field(&v, "error").is_some() => {
-                Err(refused(field(&v, "error").unwrap_or_default().to_string()))
-            }
-            (_, _) if !(200..300).contains(&resp.status) => Err(SearchError::Login(LoginError::Status(resp.status))),
-            (_, _) => Err(refused("the site's login answer is not JSON".into())),
-        }
-    }
-
-    /// The token the site turned away: dropped, and the login due again; false when a login ran
-    /// here already.
-    fn relogin(&mut self) -> bool {
-        if self.logged_in {
-            return false;
-        }
-        self.session.clear();
-        self.state = State::AuthDue;
-        true
-    }
-
-    fn login_due(&self) -> bool {
-        self.state == State::AuthDue
-    }
-
-    fn logging_in(&self) -> bool {
-        matches!(self.state, State::AuthDue | State::AuthWait | State::UserDue | State::UserWait)
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        assert!(self.login_due(), "TorrentNetwork: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.state = if get(self.session, TOKEN).is_some() && get(self.session, PASSKEY).is_some() {
-            State::Ready
-        } else {
-            State::AuthDue
-        };
-    }
-}
-
-/// A search in progress: the login when due, then one request; a token the site turns away
-/// logs in again once.
-pub struct SearchRun<'a> {
-    x: Option<Exchange<'a>>,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    limit: Option<usize>,
-    /// The session when the site is not asked.
-    idle: Option<&'a mut Session>,
-}
-
-impl Run for SearchRun<'_> {
-    fn step(&mut self) -> Step {
-        if let Some(r) = self.result.take() {
-            return Step::Done(r);
-        }
-        let Some(x) = self.x.as_mut() else { return Step::Done(Ok(Outcome::default())) };
-        match x.login_step() {
-            Some(req) => Step::Request(req),
-            None => {
-                let mut headers = vec![("Authorization".to_string(), get(x.session, TOKEN).unwrap_or("").to_string())];
-                headers.push(("Referer".into(), x.t.base.clone()));
-                Step::Request(Request { method: Method::Get, url: x.url.clone(), headers, body: None })
-            }
-        }
-    }
-
-    fn feed(&mut self, resp: Response) {
-        let x = self.x.as_mut().expect("TorrentNetwork: an answer nobody asked for");
-        if x.state != State::Asked {
-            if let Err(e) = x.feed_login(&resp) {
-                self.result = Some(Err(e));
-            }
-            return;
-        }
-        // The site's error (an old token: `no access`), or its refusal, logs in again once.
-        let error = site_error(&resp.body);
-        if (error.is_some() || matches!(resp.status, 401 | 403)) && x.relogin() {
-            return;
-        }
-        self.result = Some(match (resp.status, error) {
-            (200, Some(e)) => Err(SearchError::SiteSays(e)),
-            (200, None) => read(x.t, &resp.body, &self.categories, self.limit),
-            (s @ (401 | 403), _) => Err(SearchError::LoggedOut(s)),
-            (s, _) => Err(SearchError::Status(s)),
-        });
-    }
-
-    fn login_due(&self) -> bool {
-        self.result.is_none() && self.x.as_ref().is_some_and(Exchange::login_due)
-    }
-
-    fn logging_in(&self) -> bool {
-        self.result.is_none() && self.x.as_ref().is_some_and(Exchange::logging_in)
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        self.x.as_mut().expect("TorrentNetwork: adopt_session without a login due").adopt_session(session);
-    }
-
-    fn session(&self) -> &Session {
-        match (&self.x, &self.idle) {
-            (Some(x), _) => x.session,
-            (None, Some(s)) => s,
-            (None, None) => unreachable!("a search holds its session"),
-        }
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-/// A grab in progress: the login when there is no passkey, then the link with the passkey
-/// after it, redirects on the site followed.
-pub struct GrabRun<'a> {
-    x: Exchange<'a>,
-    /// Where the file is asked, once the passkey is known (then a redirect's target).
-    url: Option<String>,
-    hops: u32,
-    result: Option<Result<Grabbed, SearchError>>,
-}
-
-impl Run for GrabRun<'_> {
-    fn step(&mut self) -> Step {
-        if let Some(r) = self.result.take() {
-            return Step::Done(r.map(|g| Outcome { releases: Releases::default(), grabbed: Some(g), unread: None }));
-        }
-        if let Some(req) = self.x.login_step() {
-            return Step::Request(req);
-        }
-        let url = self
-            .url
-            .get_or_insert_with(|| {
-                format!("{}/{}", self.x.url.trim_end_matches('/'), get(self.x.session, PASSKEY).unwrap_or(""))
-            })
-            .clone();
-        Step::Request(Request {
-            method: Method::Get,
-            url,
-            headers: vec![("Referer".into(), self.x.t.base.clone())],
-            body: None,
-        })
-    }
-
-    fn feed(&mut self, resp: Response) {
-        if self.x.state != State::Asked {
-            if let Err(e) = self.x.feed_login(&resp) {
-                self.result = Some(Err(e));
-            }
-            return;
-        }
-        let location = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string);
-        self.result = Some(match (resp.status, location) {
-            (300..=399, Some(l)) if l.len() > 7 && l[..7].eq_ignore_ascii_case("magnet:") => Ok(Grabbed::Magnet(l)),
-            (300..=399, Some(l)) if self.hops < MAX_REDIRECTS => {
-                self.hops += 1;
-                let from = self.url.take().unwrap_or_default();
-                self.url = Some(resolve_url(&from, &l));
-                self.x.state = State::Ready;
-                return;
-            }
-            (300..=399, _) => {
-                Err(SearchError::Redirects(format!("the site redirected the file more than {MAX_REDIRECTS} times")))
-            }
-            (200..=299, _) => Ok(Grabbed::File(resp)),
-            (s, _) => Err(SearchError::Status(s)),
-        });
-    }
-
-    fn login_due(&self) -> bool {
-        self.result.is_none() && self.x.login_due()
-    }
-
-    fn logging_in(&self) -> bool {
-        self.result.is_none() && self.x.logging_in()
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        self.x.adopt_session(session);
-    }
-
-    fn session(&self) -> &Session {
-        self.x.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+        _ if !(200..300).contains(&resp.status) => Err(SearchError::Login(LoginError::Status(resp.status))),
+        _ => Err(SearchError::Login(LoginError::Rejected("the site's login answer is not JSON".into()))),
     }
 }
 
@@ -622,6 +441,7 @@ fn torrent(t: &TorrentNetwork, row: &Value, requested: &[u32]) -> Result<Option<
 mod tests {
     use super::*;
     use dredgr_engine::date::{Timestamp, UTC};
+    use dredgr_engine::search::{Run, Step};
     use serde_json::json;
 
     fn json(status: u16, body: &serde_json::Value) -> Response {

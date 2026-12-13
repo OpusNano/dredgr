@@ -33,16 +33,16 @@ use dredgr_engine::date::{Clock, Timestamp, UTC};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases, resolve_url};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::release::{Release, resolve_url};
+use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType};
 use serde::de::MapAccess;
 use serde_json::Value;
 
+use crate::asker::Asker;
 use crate::lenient::parse_int64;
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
 use crate::single::MAX_REDIRECTS;
 use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
-use dredgr_engine::search::Run;
 
 const SETTINGS: &[Setting] = &[Setting::text("email", "Email", "Site Email", true).redacted(), Setting::PASSWORD];
 
@@ -292,302 +292,127 @@ fn token(session: &Session) -> Option<&str> {
     session.cookies().iter().find(|(k, _)| k == TOKEN).map(|(_, v)| v.as_str()).filter(|t| !t.is_empty())
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    LoginDue,
-    LoginWait,
-    Ask,
-    Wait,
-}
-
-/// The site's side of a search or a grab: the login when due (its redirects followed: observed
-/// `login-redirect`, a 302 to a page asked with GET), the request with the token (its
-/// redirects followed: `redirect-page`), and for a search a token the site turns away (401)
-/// dropped and the login sent once more (`expired`; a second 401 is the answer, `e401-always`).
-struct Exchange<'a> {
-    t: &'a SpeedApp,
-    session: &'a mut Session,
-    url: String,
-    state: State,
-    /// Where the login was redirected to, while it is followed.
-    login_at: Option<String>,
-    login_hops: u32,
-    hops: u32,
-    /// A login ran (or was adopted) here: a second refusal is the answer.
-    logged_in: bool,
-    /// A 401 logs in again (searches; a grab's 401 is its answer, observed `grab-401`).
+/// The site's side of a search or a grab: the login when due, the request with the token (its
+/// redirects followed: `redirect-page`), and when `relogin` (searches) a token the site turns
+/// away (401) dropped and the login sent once more (`expired`; a second 401 is the answer,
+/// `e401-always`; a grab's 401 is its answer, observed `grab-401`). The request's answer, past
+/// logins and redirects.
+async fn exchange(
+    t: &SpeedApp,
+    asker: &Asker,
+    session: &mut Session,
+    mut url: String,
     relogin: bool,
-}
-
-/// What an answer did to an [`Exchange`].
-enum Fed {
-    /// The next request is due.
-    Next,
-    /// The request's answer, past logins and redirects.
-    Answer(Response),
-    Failed(SearchError),
-}
-
-impl<'a> Exchange<'a> {
-    fn new(t: &'a SpeedApp, session: &'a mut Session, url: String, relogin: bool) -> Exchange<'a> {
-        let state = if token(session).is_none() { State::LoginDue } else { State::Ask };
-        Exchange { t, session, url, state, login_at: None, login_hops: 0, hops: 0, logged_in: false, relogin }
+) -> Result<Response, SearchError> {
+    // A login ran (or was adopted) here: a second refusal is the answer.
+    let mut logged_in = false;
+    if token(session).is_none() {
+        asker.log_in(session, log_in(t, asker)).await?;
+        logged_in = true;
     }
-
-    fn step(&mut self) -> Request {
-        match self.state {
-            State::LoginDue => {
-                self.state = State::LoginWait;
-                match &self.login_at {
-                    Some(url) => Request { method: Method::Get, url: url.clone(), headers: Vec::new(), body: None },
-                    None => self.t.login_request(),
-                }
-            }
-            State::Ask => {
-                self.state = State::Wait;
-                let auth = format!("Bearer {}", token(self.session).unwrap_or(""));
-                Request {
-                    method: Method::Get,
-                    url: self.url.clone(),
-                    headers: vec![("Accept".into(), "application/json".into()), ("Authorization".into(), auth)],
-                    body: None,
-                }
-            }
-            State::LoginWait | State::Wait => panic!("SpeedApp: stepped while an answer is owed"),
-        }
-    }
-
-    fn feed(&mut self, resp: Response) -> Fed {
-        match self.state {
-            State::LoginWait => self.read_login(&resp),
-            State::Wait => self.read_answer(resp),
-            _ => panic!("SpeedApp: an answer nobody asked for"),
-        }
-    }
-
-    fn read_login(&mut self, resp: &Response) -> Fed {
-        let location = resp.header("location").map(str::trim).filter(|l| !l.is_empty());
-        match (resp.status, location) {
-            (200..=299, _) => match auth_token(&resp.body) {
-                Some(t) => {
-                    self.session.set(TOKEN, &t);
-                    self.logged_in = true;
-                    self.login_at = None;
-                    self.state = State::Ask;
-                    Fed::Next
-                }
-                None => Fed::Failed(SearchError::Login(LoginError::Rejected(
-                    "the site's login answer holds no token".into(),
-                ))),
-            },
-            (300..=399, Some(location)) if self.login_hops < MAX_REDIRECTS => {
-                let from = self.login_at.clone().unwrap_or_else(|| format!("{}api/login", self.t.base));
-                self.login_hops += 1;
-                self.login_at = Some(resolve_url(&from, location));
-                self.state = State::LoginDue;
-                Fed::Next
-            }
-            (300..=399, Some(_)) => Fed::Failed(SearchError::Login(LoginError::Redirects(format!(
-                "the site redirected the login more than {MAX_REDIRECTS} times"
-            )))),
-            // A refusal with the site's message, quoted (`login-401`, `login-403`); 429 is the
-            // site's limit (`c-login-429`).
-            (s @ 400..=499, _) if s != 429 => match message(&resp.body) {
-                Some(m) => Fed::Failed(SearchError::Login(LoginError::Rejected(m))),
-                None => Fed::Failed(SearchError::Login(LoginError::Status(s))),
-            },
-            (s, _) => Fed::Failed(SearchError::Login(LoginError::Status(s))),
-        }
-    }
-
-    fn read_answer(&mut self, resp: Response) -> Fed {
+    let mut hops = 0;
+    loop {
+        let auth = format!("Bearer {}", token(session).unwrap_or(""));
+        let resp = asker
+            .ask(Request {
+                method: Method::Get,
+                url: url.clone(),
+                headers: vec![("Accept".into(), "application/json".into()), ("Authorization".into(), auth)],
+                body: None,
+            })
+            .await;
         let location = resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string);
         match (resp.status, location) {
-            (401, _) if self.relogin && !self.logged_in => {
-                self.session.clear();
-                self.state = State::LoginDue;
-                Fed::Next
+            (401, _) if relogin && !logged_in => {
+                asker.log_in(session, log_in(t, asker)).await?;
+                logged_in = true;
             }
-            (300..=399, Some(l)) if l.len() > 7 && l[..7].eq_ignore_ascii_case("magnet:") => Fed::Answer(resp),
-            (300..=399, Some(l)) if self.hops < MAX_REDIRECTS => {
-                self.hops += 1;
-                self.url = resolve_url(&self.url, &l);
-                self.state = State::Ask;
-                Fed::Next
+            (300..=399, Some(l)) if l.len() > 7 && l[..7].eq_ignore_ascii_case("magnet:") => return Ok(resp),
+            (300..=399, Some(l)) if hops < MAX_REDIRECTS => {
+                hops += 1;
+                url = resolve_url(&url, &l);
             }
             (300..=399, Some(_)) => {
-                Fed::Failed(SearchError::Redirects(format!("the site redirected more than {MAX_REDIRECTS} times")))
+                return Err(SearchError::Redirects(format!("the site redirected more than {MAX_REDIRECTS} times")));
             }
-            _ => Fed::Answer(resp),
+            _ => return Ok(resp),
         }
-    }
-
-    fn login_due(&self) -> bool {
-        self.state == State::LoginDue && self.login_at.is_none()
-    }
-
-    fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LoginWait)
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        assert!(self.login_due(), "SpeedApp: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.state = State::Ask;
     }
 }
 
-pub struct SearchRun<'a> {
-    x: Option<Exchange<'a>>,
-    clock: Clock<'a>,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    words: Option<term::Words>,
-    /// The session when the site is not asked.
-    idle: Option<&'a mut Session>,
-}
-
-impl Run for SearchRun<'_> {
-    fn step(&mut self) -> Step {
-        match (&mut self.x, self.result.is_some()) {
-            (Some(x), false) => Step::Request(x.step()),
-            _ => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
+/// The login, its redirects followed (observed `login-redirect`, a 302 to a page asked with
+/// GET): the session holding the answer's token.
+async fn log_in(t: &SpeedApp, asker: &Asker) -> Result<Session, SearchError> {
+    let mut request = t.login_request();
+    let mut hops = 0;
+    loop {
+        let from = request.url.clone();
+        let resp = asker.ask(request).await;
+        let location = resp.header("location").map(str::trim).filter(|l| !l.is_empty());
+        match (resp.status, location) {
+            (200..=299, _) => {
+                let token = auth_token(&resp.body).ok_or_else(|| {
+                    SearchError::Login(LoginError::Rejected("the site's login answer holds no token".into()))
+                })?;
+                let mut session = Session::new();
+                session.set(TOKEN, &token);
+                return Ok(session);
+            }
+            (300..=399, Some(location)) if hops < MAX_REDIRECTS => {
+                hops += 1;
+                request =
+                    Request { method: Method::Get, url: resolve_url(&from, location), headers: Vec::new(), body: None };
+            }
+            (300..=399, Some(_)) => {
+                return Err(SearchError::Login(LoginError::Redirects(format!(
+                    "the site redirected the login more than {MAX_REDIRECTS} times"
+                ))));
+            }
+            // A refusal with the site's message, quoted (`login-401`, `login-403`); 429 is the
+            // site's limit (`c-login-429`).
+            (s @ 400..=499, _) if s != 429 => {
+                return Err(SearchError::Login(match message(&resp.body) {
+                    Some(m) => LoginError::Rejected(m),
+                    None => LoginError::Status(s),
+                }));
+            }
+            (s, _) => return Err(SearchError::Login(LoginError::Status(s))),
         }
-    }
-
-    fn feed(&mut self, resp: Response) {
-        let x = self.x.as_mut().expect("SpeedApp: an answer nobody asked for");
-        self.result = match x.feed(resp) {
-            Fed::Next => None,
-            Fed::Failed(e) => Some(Err(e)),
-            Fed::Answer(resp) => Some(match resp.status {
-                200 => {
-                    // Prowlarr's check, without case (EXPLAINED `speedapp-content-type-case`).
-                    let ct = resp.header("content-type").unwrap_or("");
-                    if crate::names_json(ct) {
-                        read(x.t, &resp, &self.clock, &self.categories, self.words.as_ref())
-                    } else {
-                        Err(SearchError::Response(format!("the site answered {ct:?}, not JSON")))
-                    }
-                }
-                401 => Err(SearchError::LoggedOut(401)),
-                s => Err(SearchError::Status(s)),
-            }),
-        };
-    }
-
-    fn login_due(&self) -> bool {
-        self.result.is_none() && self.x.as_ref().is_some_and(Exchange::login_due)
-    }
-
-    fn logging_in(&self) -> bool {
-        self.result.is_none() && self.x.as_ref().is_some_and(Exchange::logging_in)
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        self.x.as_mut().expect("SpeedApp: adopt_session without a login due").adopt_session(session);
-    }
-
-    fn session(&self) -> &Session {
-        match (&self.x, &self.idle) {
-            (Some(x), _) => x.session,
-            (None, Some(s)) => s,
-            (None, None) => unreachable!("a search holds its session"),
-        }
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-/// A grab in progress: the file with the token; the login first without one; the site's 401
-/// is the grab's answer (Prowlarr does not log in again, observed `grab-401`).
-pub struct GrabRun<'a> {
-    x: Exchange<'a>,
-    result: Option<Result<Grabbed, SearchError>>,
-    done: bool,
-}
-
-impl Run for GrabRun<'_> {
-    fn step(&mut self) -> Step {
-        if !self.done {
-            return Step::Request(self.x.step());
-        }
-        Step::Done(match self.result.take() {
-            Some(Ok(g)) => Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None }),
-            Some(Err(e)) => Err(e),
-            None => Err(SearchError::Response("the grab ended without a file".into())),
-        })
-    }
-
-    fn feed(&mut self, resp: Response) {
-        let r = match self.x.feed(resp) {
-            Fed::Next => return,
-            Fed::Failed(e) => Err(e),
-            Fed::Answer(resp) => match (resp.status, resp.header("location").map(str::trim)) {
-                (300..=399, Some(l)) if l.len() > 7 => Ok(Grabbed::Magnet(l.to_string())),
-                (200..=299, _) => Ok(Grabbed::File(resp)),
-                (s, _) => Err(SearchError::Status(s)),
-            },
-        };
-        self.result = Some(r);
-        self.done = true;
-    }
-
-    fn login_due(&self) -> bool {
-        !self.done && self.x.login_due()
-    }
-
-    fn logging_in(&self) -> bool {
-        !self.done && self.x.logging_in()
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        self.x.adopt_session(session);
-    }
-
-    fn session(&self) -> &Session {
-        self.x.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
     }
 }
 
 impl Tracker for SpeedApp {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let words = term::Words::of(query);
-        let categories = query.categories.clone();
-        let run = match self.search_url(query) {
-            Some(url) => SearchRun {
-                x: Some(Exchange::new(self, session, url, true)),
-                clock,
-                result: None,
-                categories,
-                words,
-                idle: None,
-            },
-            None => SearchRun {
-                x: None,
-                clock,
-                result: Some(Ok(Outcome::default())),
-                categories,
-                words,
-                idle: Some(session),
-            },
-        };
-        TrackerRun::login(run)
+        let url = self.search_url(query);
+        TrackerRun::code(move |asker| async move {
+            let Some(url) = url else { return Ok(Outcome::default()) };
+            let resp = exchange(self, &asker, session, url, true).await?;
+            match resp.status {
+                200 => {
+                    // Prowlarr's check, without case (EXPLAINED `speedapp-content-type-case`).
+                    let ct = resp.header("content-type").unwrap_or("");
+                    if crate::names_json(ct) {
+                        read(self, &resp, &clock, &query.categories, term::Words::of(query).as_ref())
+                    } else {
+                        Err(SearchError::Response(format!("the site answered {ct:?}, not JSON")))
+                    }
+                }
+                401 => Err(SearchError::LoggedOut(401)),
+                s => Err(SearchError::Status(s)),
+            }
+        })
     }
 
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::login(GrabRun {
-            x: Exchange::new(self, session, link.to_string(), false),
-            result: None,
-            done: false,
+        let link = link.to_string();
+        Some(TrackerRun::code(move |asker| async move {
+            let resp = exchange(self, &asker, session, link, false).await?;
+            match (resp.status, resp.header("location").map(str::trim)) {
+                (300..=399, Some(l)) if l.len() > 7 => Ok(crate::grabbed(Grabbed::Magnet(l.to_string()))),
+                (200..=299, _) => Ok(crate::grabbed(Grabbed::File(resp))),
+                (s, _) => Err(SearchError::Status(s)),
+            }
         }))
     }
 }

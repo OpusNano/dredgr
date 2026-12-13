@@ -45,6 +45,7 @@
 //!   (`rows-left-out`).
 //! - Grab: the file's link as the page gives it (an address of the site's file host).
 
+use crate::asker::Asker;
 use crate::shared::form;
 use std::collections::VecDeque;
 use std::time::Duration;
@@ -56,7 +57,7 @@ use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::login::{CaptchaImage, LoginError, PendingLogin, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, parse_size, resolve_url};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, Run, SearchError, Step};
+use dredgr_engine::search::{Method, Outcome, Query, Request, SearchError};
 
 use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
@@ -185,39 +186,6 @@ impl LostFilm {
         Some(Plan { words, season: number(&q.season), episode: number(&q.ep) })
     }
 
-    fn run<'a>(&'a self, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
-        let plan = self.plan(query);
-        let mut queue = VecDeque::new();
-        let mut state = State::Next;
-        match &plan {
-            None => state = State::Finished,
-            Some(p) if p.words.is_empty() => queue.push_back(Ask::New),
-            Some(p) => queue.push_back(Ask::Search { words: p.words.len() }),
-        }
-        if state == State::Next && session.is_empty() {
-            state = State::LoginDue;
-        }
-        SearchRun {
-            t: self,
-            session,
-            plan: plan.unwrap_or_default(),
-            queue,
-            current: None,
-            url: String::new(),
-            hops: 0,
-            chains: 0,
-            state,
-            logged_in: false,
-            login: Session::new(),
-            page: None,
-            challenge_only: false,
-            releases: Releases::default(),
-            tally: Rows::default(),
-            result: None,
-            clock,
-        }
-    }
-
     /// The login: with the answer to the captcha the last login met, when one was given
     /// (`&need_captcha=1&captcha=..` after the other fields, observed: Jackett's recording of
     /// `captcha-answered`), and the cookies its page and image came with, which Jackett does not
@@ -260,7 +228,11 @@ impl LostFilm {
 impl Tracker for LostFilm {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        TrackerRun::login(Box::new(self.run(session, query, clock)))
+        let plan = self.plan(query);
+        TrackerRun::code(move |asker| async move {
+            let Some(plan) = plan else { return Ok(Outcome::default()) };
+            crawl(self, &asker, session, plan, &clock).await
+        })
     }
     fn takes_captcha(&self) -> bool {
         true
@@ -269,12 +241,11 @@ impl Tracker for LostFilm {
     /// to answer, in place of any kept before; the session's cookies are left as they were. The
     /// run ends with nothing found, or fails when the page or image cannot be had. A page without
     /// a captcha is kept all the same: the next login sends its cookies.
-    fn captcha<'a>(&'a self, session: &'a mut Session, clock: Clock<'a>) -> Option<TrackerRun<'a>> {
-        let mut run = self.run(session, &Query::default(), clock);
-        run.queue.clear();
-        run.state = State::PageDue;
-        run.challenge_only = true;
-        Some(TrackerRun::login(Box::new(run)))
+    fn captcha<'a>(&'a self, session: &'a mut Session, _clock: Clock<'a>) -> Option<TrackerRun<'a>> {
+        Some(TrackerRun::code(move |asker| async move {
+            session.keep_pending(fetch_captcha(self, &asker, Session::new(), true).await?);
+            Ok(Outcome::default())
+        }))
     }
 }
 
@@ -327,341 +298,248 @@ enum Ask {
     },
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    LoginDue,
-    LoginWait,
-    /// The login page is to be fetched, for the captcha the site wants.
-    PageDue,
-    PageWait,
-    /// The captcha's image is to be fetched ([`SearchRun::page`] says where).
-    ImageDue,
-    ImageWait,
-    Next,
-    Wait,
-    Finished,
-}
-
-/// A LostFilm search in progress.
-pub struct SearchRun<'a> {
-    t: &'a LostFilm,
-    session: &'a mut Session,
+/// A search's pages: those still to be asked, what they found so far.
+struct Crawl {
     plan: Plan,
     queue: VecDeque<Ask>,
-    /// What the request out now asks.
-    current: Option<Ask>,
-    /// The address asked now (a redirect's target once followed).
-    url: String,
-    hops: u32,
     /// Episodes and seasons queued so far ([`MAX_CHAINS`]).
     chains: usize,
-    state: State,
-    /// A login ran (or was adopted) in this search: a logged-out page is not logged in for again.
-    logged_in: bool,
-    login: Session,
-    /// The login page fetched for its captcha: its address, bytes, `Content-Type` and the
-    /// image's address.
-    page: Option<(String, Vec<u8>, Option<String>, String)>,
-    /// Only the login page and its captcha are fetched ([`LostFilm::captcha`]).
-    challenge_only: bool,
     releases: Releases,
     tally: Rows,
-    result: Option<Result<Outcome, SearchError>>,
-    clock: Clock<'a>,
 }
 
-impl Run for SearchRun<'_> {
-    fn step(&mut self) -> Step {
-        match self.state {
-            State::LoginDue => {
-                self.state = State::LoginWait;
-                // A kept captcha is sent with its answer and its page's cookies; one without an
-                // answer is dropped and the login starts afresh, so that it meets the captcha
-                // again (a new image kept) or, when the site no longer wants one, logs in.
-                let pending = self.session.take_pending().filter(|p| p.captcha().is_none() || p.answer().is_some());
-                self.login = Session::from_cookies(pending.as_ref().map(|p| p.cookies().to_vec()).unwrap_or_default());
-                Step::Request(
-                    self.t.login_request(pending.as_ref().and_then(PendingLogin::answer), self.login.header()),
-                )
+/// The search for `plan`: the login first without a session, then the pages it leads to.
+async fn crawl(
+    t: &LostFilm,
+    asker: &Asker,
+    session: &mut Session,
+    plan: Plan,
+    clock: &Clock<'_>,
+) -> Result<Outcome, SearchError> {
+    let first = if plan.words.is_empty() { Ask::New } else { Ask::Search { words: plan.words.len() } };
+    let mut crawl = Crawl {
+        plan,
+        queue: VecDeque::from([first]),
+        chains: 0,
+        releases: Releases::default(),
+        tally: Rows::default(),
+    };
+    // A login ran (or was adopted) in this search: a logged-out page is not logged in for again.
+    let mut logged_in = false;
+    if session.is_empty() {
+        log_in(t, asker, session).await?;
+        logged_in = true;
+    }
+    while let Some(ask) = crawl.queue.pop_front() {
+        let mut url = url_of(t, &ask);
+        let mut hops = 0;
+        // The page's answer; none when it led to the login page.
+        let page = loop {
+            let resp = asker.ask(crawl.request(session, &ask, &url, hops)).await;
+            if !(300..=399).contains(&resp.status) {
+                break Ok(Some(resp));
             }
-            State::PageDue => {
-                self.state = State::PageWait;
-                let headers = self.login.header().map(|c| ("Cookie".to_string(), c)).into_iter().collect();
-                Step::Request(Request { method: Method::Get, url: self.t.login_page(), headers, body: None })
-            }
-            State::ImageDue => {
-                self.state = State::ImageWait;
-                let (page, .., image) = self.page.as_ref().expect("the login page");
-                let mut headers = vec![("Referer".to_string(), page.clone())];
-                headers.extend(self.login.header().map(|c| ("Cookie".to_string(), c)));
-                Step::Request(Request { method: Method::Get, url: image.clone(), headers, body: None })
-            }
-            State::Next => {
-                if self.current.is_none() {
-                    let Some(ask) = self.queue.pop_front() else {
-                        self.end();
-                        return self.step();
-                    };
-                    self.url = self.url_of(&ask);
-                    self.hops = 0;
-                    self.current = Some(ask);
+            match resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(|l| resolve_url(&url, l)) {
+                Some(to) if path_is_login(&to) => break Ok(None),
+                Some(to) if hops < MAX_REDIRECTS => {
+                    hops += 1;
+                    url = to;
                 }
-                self.state = State::Wait;
-                Step::Request(self.request())
-            }
-            State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait | State::LoginWait | State::PageWait | State::ImageWait => {
-                panic!("LostFilm: stepped while an answer is owed")
-            }
-        }
-    }
-
-    fn feed(&mut self, resp: Response) {
-        match self.state {
-            State::LoginWait => self.feed_login(resp),
-            State::PageWait => self.feed_page(resp),
-            State::ImageWait => self.feed_image(resp),
-            State::Wait => {
-                self.state = State::Next;
-                let ask = self.current.clone().expect("an ask is out");
-                if (300..=399).contains(&resp.status) {
-                    let to = resp
-                        .header("location")
-                        .map(str::trim)
-                        .filter(|l| !l.is_empty())
-                        .map(|l| resolve_url(&self.url, l));
-                    match to {
-                        Some(to) if path_is_login(&to) => return self.logged_out(ask),
-                        Some(to) if self.hops < MAX_REDIRECTS => {
-                            self.hops += 1;
-                            self.url = to;
-                            return;
-                        }
-                        _ => return self.failed_ask(&ask, SearchError::Status(resp.status)),
-                    }
-                }
-                self.current = None;
-                if !(200..=299).contains(&resp.status) {
-                    return self.failed_ask(&ask, SearchError::Status(resp.status));
-                }
-                let body = String::from_utf8_lossy(&resp.body);
-                let guest = match ask {
-                    Ask::New | Ask::Series { .. } | Ask::Episode { .. } => body.contains(LOGGED_OUT),
-                    Ask::Files { .. } => body.trim() == LOG_IN_FIRST || body.contains(LOGGED_OUT),
-                    Ask::Search { .. } | Ask::List { .. } => false,
-                };
-                if guest && !self.logged_in {
-                    return self.logged_out(ask);
-                }
-                let read = self.read(ask.clone(), &body);
-                if let Err(e) = read {
-                    self.failed_ask(&ask, e);
-                }
-            }
-            _ => panic!("LostFilm: an answer nobody asked for"),
-        }
-    }
-
-    fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    fn logging_in(&self) -> bool {
-        !self.challenge_only
-            && matches!(
-                self.state,
-                State::LoginDue
-                    | State::LoginWait
-                    | State::PageDue
-                    | State::PageWait
-                    | State::ImageDue
-                    | State::ImageWait
-            )
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "LostFilm: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.state = State::Next;
-    }
-
-    fn session(&self) -> &Session {
-        self.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl SearchRun<'_> {
-    fn url_of(&self, ask: &Ask) -> String {
-        match ask {
-            Ask::New => format!("{}new", self.t.base),
-            Ask::Search { .. } => self.t.ajax(),
-            Ask::Series { url, .. } | Ask::Episode { url } | Ask::List { url, .. } => url.clone(),
-            Ask::Files { code, .. } => {
-                let mut url = format!("{}v_search.php?", self.t.base);
-                push_pair(&mut url, "c", &code.series);
-                push_pair(&mut url, "s", &code.season);
-                push_pair(&mut url, "e", &code.episode);
-                url
-            }
-        }
-    }
-
-    /// The request for the current ask, with the session's cookies.
-    fn request(&self) -> Request {
-        let mut headers = Vec::new();
-        headers.extend(self.session.header().map(|c| ("Cookie".to_string(), c)));
-        if let (Some(Ask::Search { words }), 0) = (&self.current, self.hops) {
-            let mut body = String::new();
-            for (k, v) in [("act", "common"), ("type", "search"), ("val", &self.plan.words[..*words].join(" "))] {
-                push_pair(&mut body, k, v);
-            }
-            headers.push(form());
-            return Request { method: Method::Post, url: self.url.clone(), headers, body: Some(body) };
-        }
-        Request { method: Method::Get, url: self.url.clone(), headers, body: None }
-    }
-
-    fn feed_login(&mut self, resp: Response) {
-        self.login.absorb(&resp.headers);
-        if !(200..=299).contains(&resp.status) {
-            return self.finish(Err(SearchError::Login(LoginError::Status(resp.status))));
-        }
-        let answer: serde_json::Value = serde_json::from_slice(&resp.body).unwrap_or_default();
-        if answer.get("success").and_then(serde_json::Value::as_bool) == Some(true) {
-            *self.session = std::mem::take(&mut self.login);
-            self.logged_in = true;
-            self.state = State::Next;
-            return;
-        }
-        let why = match answer.get("error").and_then(serde_json::Value::as_i64) {
-            // A captcha wanted, or the answer sent was wrong: the login page's captcha is
-            // fetched for the user to answer.
-            Some(1 | 2 | 4) => {
-                self.state = State::PageDue;
-                return;
-            }
-            Some(3) => WRONG.to_string(),
-            _ => {
-                let text = String::from_utf8_lossy(&resp.body);
-                let text = text.trim();
-                if text.is_empty() {
-                    "The site answered the login with nothing".to_string()
-                } else {
-                    format!("The site refused the login: {}", text.chars().take(200).collect::<String>())
-                }
+                _ => break Err(SearchError::Status(resp.status)),
             }
         };
-        self.finish(Err(SearchError::Login(LoginError::Rejected(why))))
-    }
-
-    /// The login page, for its captcha (`img#captcha_pictcha`, as Jackett's `LostFilm.cs` reads
-    /// it). **Probe**: a redirect or another status than 2xx is not followed; it fails the
-    /// login.
-    fn feed_page(&mut self, resp: Response) {
-        self.login.absorb(&resp.headers);
-        if !(200..=299).contains(&resp.status) {
-            return self.captcha_failed(resp.status, "the login page");
+        let resp = match page {
+            Ok(Some(resp)) if !(200..=299).contains(&resp.status) => Err(SearchError::Status(resp.status)),
+            page => page,
+        };
+        let page = match resp {
+            Ok(page) => page,
+            Err(e) => {
+                crawl.failed(&ask, &url, e)?;
+                continue;
+            }
+        };
+        let body = page.as_ref().map(|r| String::from_utf8_lossy(&r.body));
+        let gone = body.as_deref().is_none_or(|body| match ask {
+            Ask::New | Ask::Series { .. } | Ask::Episode { .. } => body.contains(LOGGED_OUT),
+            Ask::Files { .. } => body.trim() == LOG_IN_FIRST || body.contains(LOGGED_OUT),
+            Ask::Search { .. } | Ask::List { .. } => false,
+        });
+        // The session is gone: logged in and the ask asked again, once a search.
+        if gone && !logged_in {
+            session.clear();
+            log_in(t, asker, session).await?;
+            logged_in = true;
+            crawl.queue.push_front(ask);
+            continue;
         }
-        let url = self.t.login_page();
-        let text = String::from_utf8_lossy(&resp.body);
+        let read = match body {
+            Some(body) => crawl.read(t, ask.clone(), &url, &body, clock),
+            None => Err(SearchError::LoggedOut(200)),
+        };
+        if let Err(e) = read {
+            crawl.failed(&ask, &url, e)?;
+        }
+    }
+    let mut releases = crawl.releases;
+    releases.dedup_by_guid();
+    crawl.tally.end(releases)
+}
+
+/// The login that is due ([`Asker::log_in`]); one that meets a captcha keeps it in `session`
+/// for the user to answer.
+async fn log_in(t: &LostFilm, asker: &Asker, session: &mut Session) -> Result<(), SearchError> {
+    let pending = session.take_pending();
+    let mut kept = None;
+    let logged_in = asker.log_in(session, login(t, asker, pending, &mut kept)).await;
+    if let Some(page) = kept {
+        session.keep_pending(page);
+    }
+    logged_in
+}
+
+/// The login, with the answer to the captcha `pending` holds and its page's cookies. A captcha
+/// wanted, or the answer sent wrong: the login page's captcha is fetched for the user to
+/// answer, put in `kept`, and the login fails.
+async fn login(
+    t: &LostFilm,
+    asker: &Asker,
+    pending: Option<PendingLogin>,
+    kept: &mut Option<PendingLogin>,
+) -> Result<Session, SearchError> {
+    // A kept captcha is sent with its answer and its page's cookies; one without an answer is
+    // dropped and the login starts afresh, so that it meets the captcha again (a new image
+    // kept) or, when the site no longer wants one, logs in.
+    let pending = pending.filter(|p| p.captcha().is_none() || p.answer().is_some());
+    let mut login = Session::from_cookies(pending.as_ref().map(|p| p.cookies().to_vec()).unwrap_or_default());
+    let resp = asker.ask(t.login_request(pending.as_ref().and_then(PendingLogin::answer), login.header())).await;
+    login.absorb(&resp.headers);
+    if !(200..=299).contains(&resp.status) {
+        return Err(SearchError::Login(LoginError::Status(resp.status)));
+    }
+    let answer: serde_json::Value = serde_json::from_slice(&resp.body).unwrap_or_default();
+    if answer.get("success").and_then(serde_json::Value::as_bool) == Some(true) {
+        return Ok(login);
+    }
+    let why = match answer.get("error").and_then(serde_json::Value::as_i64) {
+        Some(1 | 2 | 4) => {
+            let page = fetch_captcha(t, asker, login, false).await?;
+            if page.captcha().is_none() {
+                return Err(SearchError::Login(LoginError::Rejected(CAPTCHA.to_string())));
+            }
+            *kept = Some(page);
+            return Err(SearchError::Login(LoginError::Captcha));
+        }
+        Some(3) => WRONG.to_string(),
+        _ => {
+            let text = String::from_utf8_lossy(&resp.body);
+            let text = text.trim();
+            if text.is_empty() {
+                "The site answered the login with nothing".to_string()
+            } else {
+                format!("The site refused the login: {}", text.chars().take(200).collect::<String>())
+            }
+        }
+    };
+    Err(SearchError::Login(LoginError::Rejected(why)))
+}
+
+/// The login page and the captcha it shows (`img#captcha_pictcha`, as Jackett's `LostFilm.cs`
+/// reads it), asked with `login`'s cookies: the page kept with every cookie so far (the image's
+/// own among them), and its image unless it shows none. **Probe**: a redirect or another status
+/// than 2xx is not followed; it fails, with the status for [`LostFilm::captcha`] (`challenge`)
+/// and as the login's failure otherwise.
+async fn fetch_captcha(
+    t: &LostFilm,
+    asker: &Asker,
+    mut login: Session,
+    challenge: bool,
+) -> Result<PendingLogin, SearchError> {
+    let failed = |status: u16, what: &str| {
+        if challenge {
+            SearchError::Status(status)
+        } else {
+            SearchError::Login(LoginError::Rejected(format!("{CAPTCHA} ({what} answered HTTP {status})")))
+        }
+    };
+    let url = t.login_page();
+    let headers = login.header().map(|c| ("Cookie".to_string(), c)).into_iter().collect();
+    let page = asker.ask(Request { method: Method::Get, url: url.clone(), headers, body: None }).await;
+    login.absorb(&page.headers);
+    if !(200..=299).contains(&page.status) {
+        return Err(failed(page.status, "the login page"));
+    }
+    let src = {
+        let text = String::from_utf8_lossy(&page.body);
         let doc = Document::parse(&text);
-        let src = selectors()
+        selectors()
             .captcha
             .select_first(&doc, DOCUMENT)
             .and_then(|n| doc.attr(n, "src"))
             .map(str::trim)
             .filter(|s| !s.is_empty())
-            .map(|s| resolve_url(&url, s));
-        let content_type = resp.header("content-type").map(str::to_string);
-        match src {
-            Some(image) => {
-                self.page = Some((url, resp.body, content_type, image));
-                self.state = State::ImageDue;
+            .map(|s| resolve_url(&url, s))
+    };
+    let content_type = page.header("content-type").map(str::to_string);
+    let mut captcha = None;
+    if let Some(src) = src {
+        let mut headers = vec![("Referer".to_string(), url.clone())];
+        headers.extend(login.header().map(|c| ("Cookie".to_string(), c)));
+        let image = asker.ask(Request { method: Method::Get, url: src, headers, body: None }).await;
+        login.absorb(&image.headers);
+        if !(200..=299).contains(&image.status) {
+            return Err(failed(image.status, "the captcha's image"));
+        }
+        let content_type = image.header("content-type").unwrap_or("").to_string();
+        captcha = Some(CaptchaImage { content_type, data: image.body });
+    }
+    Ok(PendingLogin::new(url, page.body, content_type, login.cookies().to_vec(), captcha))
+}
+
+fn url_of(t: &LostFilm, ask: &Ask) -> String {
+    match ask {
+        Ask::New => format!("{}new", t.base),
+        Ask::Search { .. } => t.ajax(),
+        Ask::Series { url, .. } | Ask::Episode { url } | Ask::List { url, .. } => url.clone(),
+        Ask::Files { code, .. } => {
+            let mut url = format!("{}v_search.php?", t.base);
+            push_pair(&mut url, "c", &code.series);
+            push_pair(&mut url, "s", &code.season);
+            push_pair(&mut url, "e", &code.episode);
+            url
+        }
+    }
+}
+
+impl Crawl {
+    /// The request for `ask` at `url`, `hops` redirects on, with the session's cookies.
+    fn request(&self, session: &Session, ask: &Ask, url: &str, hops: u32) -> Request {
+        let mut headers = Vec::new();
+        headers.extend(session.header().map(|c| ("Cookie".to_string(), c)));
+        if let (Ask::Search { words }, 0) = (ask, hops) {
+            let mut body = String::new();
+            for (k, v) in [("act", "common"), ("type", "search"), ("val", &self.plan.words[..*words].join(" "))] {
+                push_pair(&mut body, k, v);
             }
-            None if self.challenge_only => {
-                self.session.keep_pending(PendingLogin::new(
-                    url,
-                    resp.body,
-                    content_type,
-                    self.login.cookies().to_vec(),
-                    None,
-                ));
-                self.finish(Ok(Outcome::default()));
-            }
-            None => self.finish(Err(SearchError::Login(LoginError::Rejected(CAPTCHA.to_string())))),
+            headers.push(form());
+            return Request { method: Method::Post, url: url.to_string(), headers, body: Some(body) };
         }
+        Request { method: Method::Get, url: url.to_string(), headers, body: None }
     }
 
-    /// The captcha's image: kept with its page and every cookie so far (the image's own among
-    /// them) in the session, for the user to answer and the next login to send.
-    fn feed_image(&mut self, resp: Response) {
-        self.login.absorb(&resp.headers);
-        if !(200..=299).contains(&resp.status) {
-            return self.captcha_failed(resp.status, "the captcha's image");
-        }
-        let (url, body, content_type, _) = self.page.take().expect("the login page");
-        let image =
-            CaptchaImage { content_type: resp.header("content-type").unwrap_or("").to_string(), data: resp.body };
-        self.session.keep_pending(PendingLogin::new(
-            url,
-            body,
-            content_type,
-            self.login.cookies().to_vec(),
-            Some(image),
-        ));
-        self.finish(if self.challenge_only {
-            Ok(Outcome::default())
-        } else {
-            Err(SearchError::Login(LoginError::Captcha))
-        });
-    }
-
-    /// The login page or its image answered `status`: the captcha cannot be shown.
-    fn captcha_failed(&mut self, status: u16, what: &str) {
-        let e = if self.challenge_only {
-            SearchError::Status(status)
-        } else {
-            SearchError::Login(LoginError::Rejected(format!("{CAPTCHA} ({what} answered HTTP {status})")))
-        };
-        self.finish(Err(e));
-    }
-
-    /// The session is gone: logged in and the ask asked again, once a search; after that the
-    /// ask fails.
-    fn logged_out(&mut self, ask: Ask) {
-        self.current = None;
-        if self.logged_in {
-            return self.failed_ask(&ask, SearchError::LoggedOut(200));
-        }
-        self.session.clear();
-        self.queue.push_front(ask);
-        self.state = State::LoginDue;
-    }
-
-    /// An ask that failed: the search's own pages fail the search, an episode's or season's
-    /// leave its releases out.
-    fn failed_ask(&mut self, ask: &Ask, e: SearchError) {
-        self.current = None;
-        self.state = State::Next;
+    /// An ask of `url` that failed: the search's own pages fail the search, an episode's or
+    /// season's leave its releases out.
+    fn failed(&mut self, ask: &Ask, url: &str, e: SearchError) -> Result<(), SearchError> {
         let e = match (ask, e) {
-            (Ask::New | Ask::Search { .. }, e) => return self.finish(Err(e)),
-            (_, SearchError::Status(s)) => SearchError::Row(format!("the site answered {} with HTTP {s}", self.url)),
-            (_, SearchError::LoggedOut(_)) => {
-                SearchError::Row(format!("{} asked for a login again after one", self.url))
-            }
+            (Ask::New | Ask::Search { .. }, e) => return Err(e),
+            (_, SearchError::Status(s)) => SearchError::Row(format!("the site answered {url} with HTTP {s}")),
+            (_, SearchError::LoggedOut(_)) => SearchError::Row(format!("{url} asked for a login again after one")),
             (_, e) => e,
         };
-        if let Err(e) = self.tally.count::<()>(Err(e)) {
-            self.finish(Err(e));
-        }
+        self.tally.count::<()>(Err(e)).map(drop)
     }
 
-    fn read(&mut self, ask: Ask, body: &str) -> Result<(), SearchError> {
+    fn read(&mut self, t: &LostFilm, ask: Ask, url: &str, body: &str, clock: &Clock<'_>) -> Result<(), SearchError> {
         match ask {
             Ask::New => {
                 let doc = Document::parse(body);
@@ -675,7 +553,7 @@ impl SearchRun<'_> {
                     else {
                         continue;
                     };
-                    let url = self.t.at(href);
+                    let url = t.at(href);
                     self.chain(Ask::Episode { url });
                 }
                 Ok(())
@@ -691,7 +569,7 @@ impl SearchRun<'_> {
                 };
                 let (series, phrase) = narrowed(series, &self.plan.words[words..]);
                 for (_, link) in series.into_iter().take(MAX_SERIES) {
-                    let at = self.t.at(link.trim_end_matches('/'));
+                    let at = t.at(link.trim_end_matches('/'));
                     match (self.plan.season, self.plan.episode) {
                         (Some(s), Some(e)) => self.chain(Ask::Episode { url: format!("{at}/season_{s}/episode_{e}") }),
                         (Some(s), None) => self
@@ -706,7 +584,7 @@ impl SearchRun<'_> {
             }
             Ask::Series { url, phrase } => {
                 let doc = Document::parse(body);
-                for found in series_page(self.t, &doc, &url, &phrase, self.plan.season, self.plan.episode) {
+                for found in series_page(t, &doc, &url, &phrase, self.plan.season, self.plan.episode) {
                     self.chain(found);
                 }
                 Ok(())
@@ -727,15 +605,15 @@ impl SearchRun<'_> {
                     .and_then(|m| doc.attr(m, "content"))
                     .and_then(refresh_target);
                 let Some(target) = target else {
-                    return Err(SearchError::Row(format!("{} leads to no page of files", self.url)));
+                    return Err(SearchError::Row(format!("{url} leads to no page of files")));
                 };
-                let url = resolve_url(&self.url, target);
+                let url = resolve_url(url, target);
                 self.queue.push_front(Ask::List { url, code, details, published });
                 Ok(())
             }
             Ask::List { url, code, details, published } => {
                 let doc = Document::parse(body);
-                let published = published.unwrap_or(self.clock.now);
+                let published = published.unwrap_or(clock.now);
                 let read = files_page(&doc, &url, &code, &details, published);
                 if let Some(found) = self.tally.count(read)? {
                     for r in &found {
@@ -753,19 +631,6 @@ impl SearchRun<'_> {
             self.chains += 1;
             self.queue.push_back(ask);
         }
-    }
-
-    fn end(&mut self) {
-        let mut releases = std::mem::take(&mut self.releases);
-        releases.dedup_by_guid();
-        let tally = std::mem::take(&mut self.tally);
-        self.finish(tally.end(releases));
-    }
-
-    fn finish(&mut self, r: Result<Outcome, SearchError>) {
-        self.current = None;
-        self.result = Some(r);
-        self.state = State::Finished;
     }
 }
 
@@ -1136,6 +1001,7 @@ fn replace_ascii_ci(s: &str, from: &str, to: &str) -> String {
 #[cfg(test)]
 mod tests {
     use dredgr_engine::date::FixedZone;
+    use dredgr_engine::search::{Response, Run, Step};
 
     use super::*;
 
@@ -1225,7 +1091,8 @@ mod tests {
         let t = lostfilm();
         let now = Clock { now: Timestamp(1_765_000_000), zone: &FixedZone(0) };
         let mut session = Session::new();
-        let mut run = t.run(&mut session, &Query::default(), now);
+        let query = Query::default();
+        let mut run = t.search(&mut session, &query, now);
         step(&mut run);
         run.feed(ok(200, r#"{"error":4}"#));
         step(&mut run);

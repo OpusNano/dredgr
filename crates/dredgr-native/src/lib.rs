@@ -793,13 +793,8 @@ one_of! { $ each_login
     enum LoginRun<'a> {
         AvistaZSearch(avistaz::SearchRun<'a>),
         AvistaZGrab(avistaz::GrabRun<'a>),
-        LostFilmSearch(Box<lostfilm::SearchRun<'a>>),
         GreatPosterWallSearch(greatposterwall::SearchRun<'a>),
         GreatPosterWallGrab(greatposterwall::GrabRun<'a>),
-        SpeedAppSearch(speedapp::SearchRun<'a>),
-        SpeedAppGrab(speedapp::GrabRun<'a>),
-        TorrentNetworkSearch(torrentnetwork::SearchRun<'a>),
-        TorrentNetworkGrab(torrentnetwork::GrabRun<'a>),
     }
 }
 
