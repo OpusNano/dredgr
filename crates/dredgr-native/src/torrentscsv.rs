@@ -118,8 +118,8 @@ impl OneRequest for TorrentsCsv {
         push_pair(&mut url, "q", &term);
         Some(single::get(url, "application/json"))
     }
-    fn read(&self, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
-        read(self, &resp.body, clock, requested)
+    fn read(&self, resp: Response, _: &str, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+        read(self, &resp.body, clock, &q.categories)
     }
 }
 

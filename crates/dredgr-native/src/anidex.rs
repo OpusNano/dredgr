@@ -182,8 +182,8 @@ impl OneRequest for Anidex {
         }
         Some(single::get(url, "text/html"))
     }
-    fn read(&self, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
-        read(self, &String::from_utf8_lossy(&resp.body), clock, requested)
+    fn read(&self, resp: Response, _: &str, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+        read(self, &String::from_utf8_lossy(&resp.body), clock, &q.categories)
     }
 }
 

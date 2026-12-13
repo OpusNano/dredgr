@@ -144,7 +144,7 @@ impl OneRequest for NzbIndex {
     fn answers_json(&self, content_type: Option<&str>) -> bool {
         content_type.is_some_and(|t| t.contains("application/json"))
     }
-    fn read(&self, resp: &Response, clock: &Clock<'_>, _requested: &[u32]) -> Result<Outcome, SearchError> {
+    fn read(&self, resp: Response, _: &str, _: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
         read(self, &resp.body, resp.header("content-type").unwrap_or(""), clock)
     }
 }

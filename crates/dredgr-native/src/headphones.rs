@@ -23,9 +23,10 @@ use std::time::Duration;
 use dredgr_engine::date::Clock;
 use dredgr_engine::newznab::{self, Caps, FeedError, Mode, Protocol};
 use dredgr_engine::release::Releases;
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 
-use crate::{Session, Setting, Spec, Steps, Tracker, TrackerRun};
+use crate::single::{self, OneRequest};
+use crate::{Session, Setting, Spec, Tracker, TrackerRun};
 
 pub const SPEC: Spec = Spec {
     id: "headphones",
@@ -62,9 +63,6 @@ pub const APP_KEY: &str = "964d601959918a578a670984bdee9357";
 /// Least time between two requests: Prowlarr's default (Headphones sets none of its own).
 pub const SPACING: Duration = Duration::from_secs(2);
 
-/// Redirects followed for one request, as the other trackers' clients allow.
-const MAX_REDIRECTS: u32 = 5;
-
 /// Prowlarr's mappings: (site id, standard category).
 const CATEGORIES: &[(&str, u32)] = &[("3000", 3000), ("3010", 3010), ("3040", 3040)];
 
@@ -95,10 +93,28 @@ impl Headphones {
         r.headers.push(("Authorization".into(), self.authorization.clone()));
         r
     }
+}
 
+// The app is sent to the enclosure's link (the server's redirect, observed `rows`, `grab-*`).
+impl Tracker for Headphones {
+    fn caps(&self) -> &Caps {
+        &self.feed.caps
+    }
+    fn base_url(&self) -> &str {
+        &self.base
+    }
+    fn derived_secrets(&self) -> Vec<&str> {
+        vec![self.authorization.as_str()]
+    }
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        single::search(self, SPEC.name, session, query, clock)
+    }
+}
+
+impl OneRequest for Headphones {
     /// The search's request; none when the site is not asked (a mode, parameter or category the
     /// caps lack).
-    pub fn search_request(&self, q: &Query) -> Option<Request> {
+    fn request(&self, q: &Query) -> Option<Request> {
         if matches!(q.kind, SearchType::Tv | SearchType::Movie | SearchType::Book) || self.feed.caps.answers_empty(q) {
             return None;
         }
@@ -134,30 +150,27 @@ impl Headphones {
             url.push('=');
             newznab::push_query_encoded(value, &mut url);
         }
-        Some(self.with_credentials(Request {
-            method: Method::Get,
-            url,
-            headers: vec![("Accept".into(), newznab::ACCEPT.into())],
-            body: None,
-        }))
+        Some(self.with_credentials(single::get(url, newznab::ACCEPT)))
     }
-}
-
-// The app is sent to the enclosure's link (the server's redirect, observed `rows`, `grab-*`).
-impl Tracker for Headphones {
-    fn caps(&self) -> &Caps {
-        &self.feed.caps
+    /// Every answer, the feed's reader failing an HTTP error it does not read.
+    fn reads(&self, _: &Response) -> bool {
+        true
     }
-    fn base_url(&self) -> &str {
-        &self.base
-    }
-    fn derived_secrets(&self) -> Vec<&str> {
-        vec![self.authorization.as_str()]
-    }
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let request = self.search_request(query);
-        let state = if request.is_some() { State::Ask } else { State::Done };
-        TrackerRun::no_login(SearchRun { t: self, query, request, hops: 0, state, result: None, clock }, session)
+    fn read(&self, resp: Response, url: &str, query: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+        // An HTTP error naming XML is read as a feed (observed `e403-xml-feed`: its items
+        // answered; `e500-xml-error`: its `<error>` the failure); any other fails on its status.
+        let xml = resp.header("content-type").is_some_and(|t| t.contains("xml"));
+        let resp =
+            if resp.status != 200 && xml && !resp.body.is_empty() { Response { status: 200, ..resp } } else { resp };
+        self.feed
+            .read(query, &resp, url, clock)
+            .map(|mut releases: Releases| {
+                // A guid twice: the first kept; a blank title left out (observed `shapes`).
+                releases.retain_by_title(|t| !t.trim().is_empty());
+                releases.dedup_by_guid();
+                Outcome { releases, ..Outcome::default() }
+            })
+            .map_err(failure)
     }
 }
 
@@ -166,82 +179,11 @@ fn basic(user: &str, pass: &str) -> String {
     format!("Basic {}", dredgr_engine::filter::base64_encode(format!("{user}:{pass}").as_bytes()))
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
 /// A failure of the feed as the search's.
 fn failure(e: FeedError) -> SearchError {
     match e {
         FeedError::Status(s) => SearchError::Status(s),
         FeedError::RequestLimit => SearchError::RequestLimit(429),
         e => SearchError::Response(e.to_string()),
-    }
-}
-
-/// Where a redirect sends `url`, when `resp` is one this request may still follow.
-fn redirected(url: &str, resp: &Response, hops: u32) -> Option<String> {
-    let location = resp.header("location").map(str::trim).filter(|l| !l.is_empty())?;
-    ((300..=399).contains(&resp.status) && hops < MAX_REDIRECTS)
-        .then(|| dredgr_engine::release::resolve_url(url, location))
-}
-
-pub struct SearchRun<'a> {
-    t: &'a Headphones,
-    query: &'a Query,
-    request: Option<Request>,
-    hops: u32,
-    state: State,
-    result: Option<Result<Outcome, SearchError>>,
-    clock: Clock<'a>,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                Step::Request(self.request.clone().expect("a request to ask"))
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait => panic!("Headphones: stepped while an answer is owed"),
-        }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "Headphones: an answer nobody asked for");
-        self.state = State::Done;
-        let request = self.request.as_mut().expect("the request asked");
-        if let Some(next) = redirected(&request.url, &resp, self.hops) {
-            self.hops += 1;
-            request.url = next;
-            self.state = State::Ask;
-            return;
-        }
-        let url = request.url.clone();
-        // An HTTP error naming XML is read as a feed (observed `e403-xml-feed`: its items
-        // answered; `e500-xml-error`: its `<error>` the failure); any other fails on its status.
-        let xml = resp.header("content-type").is_some_and(|t| t.contains("xml"));
-        let resp =
-            if resp.status != 200 && xml && !resp.body.is_empty() { Response { status: 200, ..resp } } else { resp };
-        self.result = Some(
-            self.t
-                .feed
-                .read(self.query, &resp, &url, &self.clock)
-                .map(|mut releases: Releases| {
-                    // A guid twice: the first kept; a blank title left out (observed `shapes`).
-                    releases.retain_by_title(|t| !t.trim().is_empty());
-                    releases.dedup_by_guid();
-                    Outcome { releases, ..Outcome::default() }
-                })
-                .map_err(failure),
-        );
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
     }
 }

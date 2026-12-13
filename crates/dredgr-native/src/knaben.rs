@@ -212,14 +212,14 @@ impl OneRequest for Knaben {
     }
     // A 5xx asked three times in all, as Prowlarr's client asks it (observed `e500`, `e503`;
     // the engine asks again only what is safe to repeat, and this is a POST).
-    fn asks_5xx(&self) -> u32 {
-        3
+    fn asks(&self, status: u16) -> u32 {
+        if (500..=599).contains(&status) { 3 } else { 1 }
     }
     fn answers_json(&self, content_type: Option<&str>) -> bool {
         content_type.is_some_and(crate::names_json)
     }
-    fn read(&self, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
-        read(self, &resp.body, clock, requested)
+    fn read(&self, resp: Response, _: &str, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+        read(self, &resp.body, clock, &q.categories)
     }
 }
 

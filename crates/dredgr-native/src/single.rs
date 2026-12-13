@@ -1,4 +1,4 @@
-//! The search of a tracker that asks one request: its redirects followed, a 5xx asked again
+//! The search of a tracker that asks one request: its redirects followed, an answer asked again
 //! where the tracker's client does, the answer to it read by the tracker.
 
 use dredgr_engine::date::Clock;
@@ -18,17 +18,22 @@ pub(crate) trait OneRequest: Sync {
     fn follows(&self, status: u16) -> bool {
         (300..=399).contains(&status)
     }
-    /// Times a request answered with a 5xx is asked in all, at least 1.
-    fn asks_5xx(&self) -> u32 {
+    /// Times a request answered with `status` is asked in all, at least 1.
+    fn asks(&self, _status: u16) -> u32 {
         1
+    }
+    /// Whether an answer that is no redirect followed is read; one that is not fails on its
+    /// status. A 200 unless the tracker says otherwise.
+    fn reads(&self, resp: &Response) -> bool {
+        resp.status == 200
     }
     /// Whether a 200 with this content type is read; one that is not fails as not JSON. Any
     /// type unless the tracker says otherwise.
     fn answers_json(&self, _content_type: Option<&str>) -> bool {
         true
     }
-    /// A 200's outcome; `requested` the categories the search asked for.
-    fn read(&self, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError>;
+    /// An answer's outcome; `url` the request's, after its redirects.
+    fn read(&self, resp: Response, url: &str, query: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError>;
 }
 
 /// The run of `t`'s search for `query`; `name` the tracker's, in messages (`Knaben`).
@@ -36,7 +41,7 @@ pub(crate) fn search<'a>(
     t: &'a dyn OneRequest,
     name: &'static str,
     session: &'a mut Session,
-    query: &Query,
+    query: &'a Query,
     clock: Clock<'a>,
 ) -> TrackerRun<'a> {
     let request = t.request(query);
@@ -48,7 +53,7 @@ pub(crate) fn search<'a>(
         hops: 0,
         asked: 0,
         result: None,
-        categories: query.categories.clone(),
+        query,
         clock,
     };
     TrackerRun::no_login(run, session)
@@ -77,7 +82,7 @@ pub struct SearchRun<'a> {
     asked: u32,
     state: State,
     result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
+    query: &'a Query,
     clock: Clock<'a>,
 }
 
@@ -114,18 +119,20 @@ impl Steps for SearchRun<'_> {
             self.state = State::Ask;
             return;
         }
-        if (500..=599).contains(&resp.status) && self.asked < self.t.asks_5xx() {
+        if self.asked < self.t.asks(resp.status) {
             self.state = State::Ask;
             return;
         }
-        self.result = Some(match resp.status {
-            200 if !self.t.answers_json(resp.header("content-type")) => Err(SearchError::Response(format!(
+        self.result = Some(if !self.t.reads(&resp) {
+            Err(SearchError::Status(resp.status))
+        } else if resp.status == 200 && !self.t.answers_json(resp.header("content-type")) {
+            Err(SearchError::Response(format!(
                 "{} answered {}, not JSON",
                 self.name,
                 resp.header("content-type").unwrap_or("no content type")
-            ))),
-            200 => self.t.read(&resp, &self.clock, &self.categories),
-            s => Err(SearchError::Status(s)),
+            )))
+        } else {
+            self.t.read(resp, &self.request.url, self.query, &self.clock)
         });
     }
 

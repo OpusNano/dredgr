@@ -29,15 +29,15 @@ use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::{Regex, Replacement};
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 use serde::de::MapAccess;
 use serde_json::Value;
 
-use crate::iptorrents::MAX_REDIRECTS;
 use crate::scenehd::{number_text, push_uri_escaped, text, whole};
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
 use crate::shared::kind;
-use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, multi_values, push_pair, term};
+use crate::single::{self, OneRequest};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, multi_values, push_pair, term};
 
 /// The release types the site filters by: Prowlarr's values, as its schema lists them.
 const RELEASE_TYPES: &[(&str, &str)] = &[("1", "P2P"), ("2", "Scene"), ("3", "O Scene")];
@@ -222,18 +222,29 @@ impl TorrentSyndikat {
 
 impl Tracker for TorrentSyndikat {
     caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, _clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let run = SearchRun {
-            t: self,
-            state: if url.is_some() { State::Ask } else { State::Done },
-            url,
-            hops: 0,
-            asked_401: false,
-            result: None,
-            categories: query.categories.clone(),
-        };
-        TrackerRun::no_login(run, session)
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        single::search(self, SPEC.name, session, query, clock)
+    }
+}
+
+// Redirects followed (`redirect-page`, `redirect-301`; to a login page, not JSON:
+// `redirect-login`); a 5xx asked three times by the transport, as any search's GET (`e500`,
+// `e503`).
+impl OneRequest for TorrentSyndikat {
+    fn request(&self, q: &Query) -> Option<Request> {
+        // Prowlarr's `HttpAccept.Html`, though the API answers JSON.
+        Some(single::get(self.search_url(q)?, "text/html"))
+    }
+    // A 401 asked again once, its second answer read (`e401`, `e401-rows`).
+    fn asks(&self, status: u16) -> u32 {
+        if status == 401 { 2 } else { 1 }
+    }
+    // Any other answer is read, 4xx too (`e401-rows`; an error without rows fails).
+    fn reads(&self, resp: &Response) -> bool {
+        !matches!(resp.status, 429 | 500..=599)
+    }
+    fn read(&self, resp: Response, _: &str, q: &Query, _: &Clock<'_>) -> Result<Outcome, SearchError> {
+        read(self, &resp.body, &q.categories)
     }
 }
 
@@ -250,75 +261,6 @@ fn season_wildcard(term: &str) -> Cow<'_, str> {
     });
     // A pattern of fixed short pieces: it cannot give up on any input.
     re.replace_all(term, with).unwrap_or(Cow::Borrowed(term))
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
-/// A TorrentSyndikat search in progress: one request, its redirects followed (`redirect-page`,
-/// `redirect-301`; to a login page, not JSON: `redirect-login`); asked again once on a 401,
-/// whose second answer is read (`e401`, `e401-rows`); a 5xx asked three times by the transport,
-/// as any search's GET (`e500`, `e503`).
-pub struct SearchRun<'a> {
-    t: &'a TorrentSyndikat,
-    url: Option<String>,
-    state: State,
-    hops: u32,
-    asked_401: bool,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                // Prowlarr's `HttpAccept.Html`, though the API answers JSON.
-                let headers = vec![("Accept".into(), "text/html".into())];
-                Step::Request(Request {
-                    method: Method::Get,
-                    url: self.url.clone().unwrap_or_default(),
-                    headers,
-                    body: None,
-                })
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait => panic!("TorrentSyndikat: stepped while an answer is owed"),
-        }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "TorrentSyndikat: an answer nobody asked for");
-        self.state = State::Done;
-        if let (300..=399, Some(location)) =
-            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
-            && self.hops < MAX_REDIRECTS
-        {
-            self.hops += 1;
-            self.url = Some(dredgr_engine::release::resolve_url(self.url.as_deref().unwrap_or(""), location));
-            self.state = State::Ask;
-            return;
-        }
-        self.result = Some(match resp.status {
-            401 if !self.asked_401 => {
-                self.asked_401 = true;
-                self.state = State::Ask;
-                return;
-            }
-            // Any other answer is read, 4xx too (`e401-rows`; an error without rows fails).
-            429 | 500..=599 => Err(SearchError::Status(resp.status)),
-            _ => read(self.t, &resp.body, &self.categories),
-        });
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
 }
 
 /// The answer's releases, in the site's order: the body read as UTF-8 and as JSON as

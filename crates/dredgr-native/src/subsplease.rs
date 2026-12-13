@@ -150,8 +150,8 @@ impl OneRequest for SubsPlease {
         }
         Some(single::get(url, "application/json"))
     }
-    fn read(&self, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
-        read(self, &resp.body, resp.header("content-type").unwrap_or(""), clock, requested)
+    fn read(&self, resp: Response, _: &str, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+        read(self, &resp.body, resp.header("content-type").unwrap_or(""), clock, &q.categories)
     }
 }
 

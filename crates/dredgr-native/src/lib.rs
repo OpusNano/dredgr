@@ -812,7 +812,6 @@ one_of! { $ each_steps
         GazelleGamesSearch(gazellegames::SearchRun<'a>),
         GazelleGamesGrab(gazellegames::GrabRun<'a>),
         HdBitsSearch(hdbits::SearchRun<'a>),
-        HeadphonesSearch(headphones::SearchRun<'a>),
         IpTorrentsGrab(iptorrents::GrabRun<'a>),
         OneRequestSearch(single::SearchRun<'a>),
         MejorTorrentSearch(mejortorrent::SearchRun<'a>),
@@ -824,7 +823,6 @@ one_of! { $ each_steps
         ShazbatGrab(shazbat::GrabRun),
         TamilMvSearch(tamilmv::SearchRun<'a>),
         TolokaGrab(toloka::GrabRun),
-        TorrentPotatoSearch(torrentpotato::SearchRun<'a>),
         FileListSearch(filelist::SearchRun<'a>),
         IpTorrentsSearch(iptorrents::SearchRun<'a>),
         TorrentDaySearch(torrentday::SearchRun<'a>),
@@ -841,10 +839,6 @@ one_of! { $ each_steps
         HdTorrentsGrab(hdtorrents::GrabRun<'a>),
         SpeedCdGrab(speedcd::GrabRun<'a>),
         XSpeedsGrab(xspeeds::GrabRun<'a>),
-        BitHdtvSearch(bithdtv::SearchRun<'a>),
-        PixelHdSearch(pixelhd::SearchRun<'a>),
-        SceneHdSearch(scenehd::SearchRun<'a>),
-        TorrentSyndikatSearch(torrentsyndikat::SearchRun<'a>),
         UniotakuGrab(uniotaku::GrabRun<'a>),
     }
 }

@@ -22,11 +22,12 @@ use dredgr_engine::categories::{CategoryMap, Mapping};
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 use serde::de::{IgnoredAny, MapAccess};
 
 use crate::newton::{Fields, Item, ListOf, Newton, Unused, read_unused};
-use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, term};
+use crate::single::{self, OneRequest};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::text("user", "Username", "Indexer Username", true),
@@ -120,62 +121,19 @@ impl TorrentPotato {
 impl Tracker for TorrentPotato {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let state = if url.is_some() { State::Ask } else { State::Done };
-        let run = SearchRun {
-            url: url.unwrap_or_default(),
-            state,
-            result: None,
-            categories: query.categories.clone(),
-            clock,
-        };
-        TrackerRun::no_login(run, session)
+        single::search(self, SPEC.name, session, query, clock)
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
-pub struct SearchRun<'a> {
-    url: String,
-    state: State,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    clock: Clock<'a>,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                Step::Request(Request {
-                    method: Method::Get,
-                    url: self.url.clone(),
-                    headers: vec![("Accept".into(), "application/json".into())],
-                    body: None,
-                })
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait => panic!("TorrentPotato: stepped while an answer is owed"),
-        }
+impl OneRequest for TorrentPotato {
+    fn request(&self, q: &Query) -> Option<Request> {
+        Some(single::get(self.search_url(q)?, "application/json"))
     }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "TorrentPotato: an answer nobody asked for");
-        self.state = State::Done;
-        self.result = Some(match resp.status {
-            200 => read(&resp.body, resp.header("content-type").unwrap_or(""), &self.clock, &self.categories),
-            s => Err(SearchError::Status(s)),
-        });
+    fn follows(&self, _: u16) -> bool {
+        false
     }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+    fn read(&self, resp: Response, _: &str, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+        read(&resp.body, resp.header("content-type").unwrap_or(""), clock, &q.categories)
     }
 }
 

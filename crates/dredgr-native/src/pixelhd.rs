@@ -18,6 +18,7 @@
 //!   (`rows-left-out`).
 
 use crate::shared::{count, net_trim};
+use crate::single::{self, OneRequest};
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping};
@@ -26,10 +27,10 @@ use dredgr_engine::date::{Clock, DateFormat};
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 
-use crate::iptorrents::{GrabRun, MAX_REDIRECTS, cookie_header};
-use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use crate::iptorrents::{GrabRun, cookie_header};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::password("cookie", "Cookie", "The site's cookie, as your browser sends it", true),
@@ -115,17 +116,7 @@ impl PixelHd {
 impl Tracker for PixelHd {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let run = SearchRun {
-            t: self,
-            clock,
-            state: if url.is_some() { State::Ask } else { State::Done },
-            url,
-            hops: 0,
-            result: None,
-            categories: query.categories.clone(),
-        };
-        TrackerRun::no_login(run, session)
+        single::search(self, SPEC.name, session, query, clock)
     }
 
     /// A torrent's file, fetched with the cookie (not the agent: observed `rows`).
@@ -134,66 +125,15 @@ impl Tracker for PixelHd {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
-/// A PiXELHD search in progress: one request, its redirects followed with the cookie.
-pub struct SearchRun<'a> {
-    t: &'a PixelHd,
-    clock: Clock<'a>,
-    url: Option<String>,
-    state: State,
-    hops: u32,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                let headers = vec![
-                    ("Accept".into(), "text/html".into()),
-                    ("Cookie".into(), cookie_header(&self.t.cookie)),
-                    ("User-Agent".into(), self.t.agent.clone()),
-                ];
-                Step::Request(Request {
-                    method: Method::Get,
-                    url: self.url.clone().unwrap_or_default(),
-                    headers,
-                    body: None,
-                })
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait => panic!("PiXELHD: stepped while an answer is owed"),
-        }
+impl OneRequest for PixelHd {
+    fn request(&self, q: &Query) -> Option<Request> {
+        let mut request = single::get(self.search_url(q)?, "text/html");
+        request.headers.push(("Cookie".into(), cookie_header(&self.cookie)));
+        request.headers.push(("User-Agent".into(), self.agent.clone()));
+        Some(request)
     }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "PiXELHD: an answer nobody asked for");
-        self.state = State::Done;
-        if let (300..=399, Some(location)) =
-            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
-            && self.hops < MAX_REDIRECTS
-        {
-            self.hops += 1;
-            self.url = Some(dredgr_engine::release::resolve_url(self.url.as_deref().unwrap_or(""), location));
-            self.state = State::Ask;
-            return;
-        }
-        self.result = Some(match resp.status {
-            200 => read(self.t, &String::from_utf8_lossy(&resp.body), &self.clock, &self.categories),
-            s => Err(SearchError::Status(s)),
-        });
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+    fn read(&self, resp: Response, _: &str, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+        read(self, &String::from_utf8_lossy(&resp.body), clock, &q.categories)
     }
 }
 
