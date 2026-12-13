@@ -111,7 +111,7 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
     ("6", 5030, "TV Season Packs - SD"),
 ];
 
-const SITE: Site = Site { name: "ImmortalSeed", logged_in: b"logout.php", results: b"sortabletable" };
+const SITE: Site = Site::new("ImmortalSeed", b"logout.php", b"sortabletable");
 /// What the login says when the page is not logged in (Prowlarr's words).
 const FAILED: &str = "ImmortalSeed Auth Failed";
 

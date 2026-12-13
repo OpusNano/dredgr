@@ -793,13 +793,10 @@ one_of! { $ each_login
         HdTorrentsSearch(hdtorrents::SearchRun<'a>),
         SpeedCdSearch(speedcd::SearchRun<'a>),
         FormLoginSearch(formlogin::SearchRun<'a>),
-        RevolutionTtSearch(revolutiontt::SearchRun<'a>),
         SpeedAppSearch(speedapp::SearchRun<'a>),
         SpeedAppGrab(speedapp::GrabRun<'a>),
         TorrentNetworkSearch(torrentnetwork::SearchRun<'a>),
         TorrentNetworkGrab(torrentnetwork::GrabRun<'a>),
-        NorBitsSearch(norbits::SearchRun<'a>),
-        PreToMeSearch(pretome::SearchRun<'a>),
         UniotakuSearch(uniotaku::SearchRun<'a>),
     }
 }

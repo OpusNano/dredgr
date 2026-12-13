@@ -18,20 +18,19 @@
 //!   the size the seventh's text before its first tag, its link the files; ratio 1 and 48 h.
 //! - Differences: see `SPEC.declared` and `verify/EXPLAINED.toml` (`revolutiontt-*`).
 
-use crate::shared::{count, has, location, net_trim, query_value};
+use crate::formlogin::{self, FormLogin, SearchRedirect, Site, releases};
+use crate::shared::{count, net_trim, query_value};
 use std::time::Duration;
 
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat};
-use dredgr_engine::html::{DOCUMENT, Document, Kind, NodeId};
-use dredgr_engine::login::{LoginError, Session};
+use dredgr_engine::html::{Document, Kind, NodeId};
+use dredgr_engine::login::Session;
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::release::Release;
+use dredgr_engine::search::{Method, Outcome, Query, Request, SearchError, SearchType};
 
-use crate::formlogin::{self, session_get};
-use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
-use dredgr_engine::search::Run;
+use crate::{Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[Setting::USERNAME, Setting::PASSWORD];
 
@@ -62,9 +61,6 @@ pub const SPEC: Spec = Spec {
 
 /// Prowlarr's spacing between requests to the site.
 pub const SPACING: Duration = Duration::from_secs(2);
-
-/// Redirects a login may take (Prowlarr's: the fifth ends it).
-const MAX_REDIRECTS: u32 = 4;
 
 /// The ratio and seed time Prowlarr writes for every torrent.
 const MINIMUM_RATIO: f64 = 1.0;
@@ -107,12 +103,15 @@ const CATEGORIES: &[(&str, u32)] = &[
     ("48", 6000),
 ];
 
-/// What every logged-in page holds (the menu's logout link).
-const LOGGED_IN: &[u8] = b"/logout.php";
-/// What the results table is marked by.
-const RESULTS: &[u8] = b"torrents-table";
-/// What a search says of a page that is not its answer right after a login.
-const NOT_RESULTS: &str = "RevolutionTT answered the search right after logging in with a page that is neither logged in nor a list of torrents";
+/// A redirect or a page without the menu's logout link answering a search is a session ended
+/// (observed `login`, `renewed`, `login-page-200`). Right after a login the answer is read
+/// whatever its status, a redirect's too (observed `e400`, `redirect-none`), the results without
+/// the logout link too (`rows-no-logout`); one neither logged in nor holding the results fails
+/// (EXPLAINED `revolutiontt-not-a-results-page`; Prowlarr: no releases).
+const SITE: Site = Site {
+    search_redirect: SearchRedirect::SessionEnded,
+    ..Site::new("RevolutionTT", b"/logout.php", b"torrents-table")
+};
 /// What the login says when it fails (Prowlarr's words; the site's reason is not read).
 const FAILED: &str = "RevolutionTT authentication failed";
 
@@ -139,9 +138,11 @@ impl RevolutionTt {
         };
         RevolutionTt { base, username: get("username").to_string(), password: get("password").to_string(), caps }
     }
+}
 
+impl FormLogin for RevolutionTt {
     /// The search's address; none when the site is not asked (a category it does not have).
-    pub fn search_url(&self, q: &Query) -> Option<String> {
+    fn search_url(&self, q: &Query) -> Option<String> {
         if self.caps.answers_empty(q) {
             return None;
         }
@@ -174,13 +175,12 @@ impl RevolutionTt {
         Some(format!("{}browse.php?{query}", self.base))
     }
 
-    /// The login's first step: the login page, for its cookies.
-    fn landing_request(&self) -> Request {
-        Request { method: Method::Get, url: format!("{}login.php", self.base), headers: Vec::new(), body: None }
+    fn landing(&self, n: u8) -> Option<String> {
+        (n == 0).then(|| format!("{}login.php", self.base))
     }
 
     /// The login's form, the login page's cookies sent.
-    fn login_request(&self, session: &Session) -> Request {
+    fn form(&self, session: &Session) -> Request {
         let mut body = String::new();
         push_pair(&mut body, "username", &self.username);
         push_pair(&mut body, "password", &self.password);
@@ -190,230 +190,25 @@ impl RevolutionTt {
         }
         Request { method: Method::Post, url: format!("{}takelogin.php", self.base), headers, body: Some(body) }
     }
+
+    fn rejected(&self, _: &str) -> String {
+        FAILED.into()
+    }
+
+    fn read(&self, page: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
+        let doc = Document::parse(page);
+        releases(&doc, &selectors().rows, |row| torrent(self, &doc, row, clock, requested))
+    }
 }
 
 impl Tracker for RevolutionTt {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let state = match &url {
-            None => State::Finished,
-            Some(_) if session.is_empty() => State::LoginDue,
-            Some(_) => State::Search,
-        };
-        TrackerRun::login(SearchRun {
-            t: self,
-            session,
-            url,
-            state,
-            at: String::new(),
-            hops: 0,
-            logged_in: false,
-            result: None,
-            categories: query.categories.clone(),
-            clock,
-        })
+        formlogin::search(self, &SITE, session, query, clock)
     }
+
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
         Some(TrackerRun::no_login(formlogin::grab(&self.base, link), session))
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    LoginDue,
-    LandingFollow,
-    LandingWait,
-    Login,
-    LoginWait,
-    Search,
-    SearchWait,
-    Finished,
-}
-
-pub struct SearchRun<'a> {
-    t: &'a RevolutionTt,
-    session: &'a mut Session,
-    url: Option<String>,
-    state: State,
-    /// Where a login's redirect leads (empty: the step's own address).
-    at: String,
-    hops: u32,
-    /// A login ran (or was adopted) in this search: the next page is read as it is.
-    logged_in: bool,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    clock: Clock<'a>,
-}
-
-impl Run for SearchRun<'_> {
-    fn step(&mut self) -> Step {
-        let follow = !self.at.is_empty();
-        match self.state {
-            State::LoginDue => {
-                self.state = State::LandingWait;
-                // Prowlarr drops the old session's cookies before the login page.
-                self.session.clear();
-                self.hops = 0;
-                Step::Request(self.t.landing_request())
-            }
-            State::LandingFollow => {
-                self.state = State::LandingWait;
-                Step::Request(session_get(&self.t.base, &self.at, self.session))
-            }
-            State::Login => {
-                self.state = State::LoginWait;
-                Step::Request(if follow {
-                    session_get(&self.t.base, &self.at, self.session)
-                } else {
-                    self.t.login_request(self.session)
-                })
-            }
-            State::Search => {
-                self.state = State::SearchWait;
-                let mut req =
-                    session_get(&self.t.base, self.url.as_deref().expect("a search with an address"), self.session);
-                req.headers.push(("Accept".into(), "text/html".into()));
-                Step::Request(req)
-            }
-            State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::LandingWait | State::LoginWait | State::SearchWait => {
-                panic!("RevolutionTT: stepped while an answer is owed")
-            }
-        }
-    }
-
-    fn feed(&mut self, resp: Response) {
-        match self.state {
-            State::LandingWait => self.read_landing(resp),
-            State::LoginWait => self.read_login(resp),
-            State::SearchWait => self.read_search(resp),
-            _ => panic!("RevolutionTT: an answer nobody asked for"),
-        }
-    }
-
-    fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    fn logging_in(&self) -> bool {
-        matches!(
-            self.state,
-            State::LoginDue | State::LandingFollow | State::LandingWait | State::Login | State::LoginWait
-        )
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "RevolutionTT: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.hops = 0;
-        self.state = State::Search;
-    }
-
-    fn session(&self) -> &Session {
-        self.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl SearchRun<'_> {
-    /// A login's redirect to follow from `from`: its target kept; a redirect without one, or one
-    /// too many, the error.
-    fn redirect(&mut self, from: String, resp: &Response) -> Result<(), SearchError> {
-        let Some(to) = location(&from, resp) else {
-            return Err(SearchError::Login(LoginError::Status(resp.status)));
-        };
-        if self.hops >= MAX_REDIRECTS {
-            return Err(SearchError::Login(LoginError::Redirects(format!(
-                "RevolutionTT redirected more than {MAX_REDIRECTS} times"
-            ))));
-        }
-        self.hops += 1;
-        self.at = to;
-        Ok(())
-    }
-
-    /// The login page's answer: its cookies kept for the form, its redirects followed, a 4xx or
-    /// 5xx the login's failure.
-    fn read_landing(&mut self, resp: Response) {
-        self.session.absorb(&resp.headers);
-        if (300..400).contains(&resp.status) {
-            let from =
-                if self.at.is_empty() { format!("{}login.php", self.t.base) } else { std::mem::take(&mut self.at) };
-            match self.redirect(from, &resp) {
-                Ok(()) => self.state = State::LandingFollow,
-                Err(e) => self.fail_login(e),
-            }
-            return;
-        }
-        self.at.clear();
-        if !(200..300).contains(&resp.status) {
-            return self.fail_login(SearchError::Login(LoginError::Status(resp.status)));
-        }
-        self.hops = 0;
-        self.state = State::Login;
-    }
-
-    /// The form's answer, its redirects followed: logged in when it holds `/logout.php`.
-    fn read_login(&mut self, resp: Response) {
-        self.session.absorb(&resp.headers);
-        if (300..400).contains(&resp.status) {
-            let from =
-                if self.at.is_empty() { format!("{}takelogin.php", self.t.base) } else { std::mem::take(&mut self.at) };
-            match self.redirect(from, &resp) {
-                Ok(()) => self.state = State::Login,
-                Err(e) => self.fail_login(e),
-            }
-            return;
-        }
-        self.at.clear();
-        if !(200..300).contains(&resp.status) {
-            return self.fail_login(SearchError::Login(LoginError::Status(resp.status)));
-        }
-        if has(&resp.body, LOGGED_IN) {
-            self.logged_in = true;
-            self.hops = 0;
-            self.state = State::Search;
-            return;
-        }
-        self.fail_login(SearchError::Login(LoginError::Rejected(FAILED.into())));
-    }
-
-    fn read_search(&mut self, resp: Response) {
-        let redirected = (300..400).contains(&resp.status);
-        let read = match resp.status {
-            s @ (429 | 500..=599) => Err(SearchError::Status(s)),
-            // The session ended (a redirect, not followed, or a page without the logout link):
-            // log in and ask once more (observed `login`, `renewed`, `login-page-200`).
-            _ if (redirected || !has(&resp.body, LOGGED_IN)) && !self.logged_in => {
-                self.state = State::LoginDue;
-                return;
-            }
-            // Right after a login, an answer neither logged in nor holding the results fails
-            // (EXPLAINED `revolutiontt-not-a-results-page`; Prowlarr: no releases); the body is
-            // read whatever the status, a redirect's too (observed `e400`, `redirect-none`), the
-            // results without the logout link too (`rows-no-logout`).
-            _ if !has(&resp.body, LOGGED_IN) && !has(&resp.body, RESULTS) => {
-                Err(SearchError::Response(NOT_RESULTS.into()))
-            }
-            _ => read(self.t, &String::from_utf8_lossy(&resp.body), &self.clock, &self.categories),
-        };
-        self.finish(read);
-    }
-
-    fn fail_login(&mut self, e: SearchError) {
-        self.session.clear();
-        self.at.clear();
-        self.finish(Err(e));
-    }
-
-    fn finish(&mut self, r: Result<Outcome, SearchError>) {
-        self.result = Some(r);
-        self.state = State::Finished;
     }
 }
 
@@ -436,24 +231,6 @@ selectors!("RevolutionTT's";
 fn date_format() -> &'static DateFormat {
     static F: std::sync::OnceLock<DateFormat> = std::sync::OnceLock::new();
     F.get_or_init(|| DateFormat::new("yyyy-MM-ddHH:mm:ss").expect("RevolutionTT's date format compiles"))
-}
-
-/// The page's releases, in the site's order.
-fn read(t: &RevolutionTt, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
-    let doc = Document::parse(text);
-    let rows = selectors().rows.select_all(&doc, DOCUMENT);
-    let mut releases = Releases::default();
-    releases.reserve(rows.len(), 256);
-    let mut tally = Rows::default();
-    let mut seen = std::collections::HashSet::new();
-    for &row in &rows {
-        if let Some(Some((release, peers))) = tally.count(torrent(t, &doc, row, clock, requested))?
-            && seen.insert(release.guid.clone())
-        {
-            releases.push_with_peers(&release, peers);
-        }
-    }
-    tally.end(releases)
 }
 
 /// The files and snatches: the first number in the text (`40 times`), 0 when there is none

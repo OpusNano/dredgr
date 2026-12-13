@@ -138,7 +138,7 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
     ("147", 5030, "TV Boxset SD"),
 ];
 
-const SITE: Site = Site { name: "XSpeeds", logged_in: b"logout.php", results: b"sortabletable" };
+const SITE: Site = Site::new("XSpeeds", b"logout.php", b"sortabletable");
 /// What the login says when the page names no reason.
 const UNKNOWN: &str = "Unknown error message, please report.";
 
@@ -188,8 +188,8 @@ impl FormLogin for XSpeeds {
         Some(format!("{}browse.php?{}", self.base, browse_query(q, category)))
     }
 
-    fn landing(&self) -> Option<String> {
-        Some(format!("{}login.php", self.base))
+    fn landing(&self, n: u8) -> Option<String> {
+        (n == 0).then(|| format!("{}login.php", self.base))
     }
 
     fn form(&self, session: &Session) -> Request {

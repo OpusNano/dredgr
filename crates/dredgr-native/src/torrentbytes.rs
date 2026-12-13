@@ -97,7 +97,7 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
     ("29", 6000, "XXX/Web"),
 ];
 
-const SITE: Site = Site { name: "TorrentBytes", logged_in: b"my.php", results: b"colhead" };
+const SITE: Site = Site::new("TorrentBytes", b"my.php", b"colhead");
 /// What the login says when the page names no reason.
 const UNKNOWN: &str = "Unknown error message, please report.";
 

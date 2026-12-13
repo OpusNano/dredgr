@@ -17,20 +17,19 @@
 //!   release free (ratioless), ratio 0.75 and 60 h.
 //! - Differences: see `SPEC.declared` and `verify/EXPLAINED.toml` (`pretome-*`).
 
-use crate::shared::{count_trimmed, decode, has, location, net_trim};
+use crate::formlogin::{self, FormLogin, SearchRedirect, Site, releases};
+use crate::shared::{count_trimmed, decode, net_trim};
+use std::borrow::Cow;
 use std::time::Duration;
 
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::Clock;
 use dredgr_engine::html::{DOCUMENT, Document, Kind, NodeId};
-use dredgr_engine::login::LoginError;
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::release::Release;
+use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType};
 
-use crate::formlogin::{self, session_get};
-use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
-use dredgr_engine::search::Run;
+use crate::{Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[Setting::USERNAME, Setting::PASSWORD, Setting::password("pin", "Pin", "Site Pin", true)];
 
@@ -55,9 +54,6 @@ pub const SPEC: Spec = Spec {
 
 /// Prowlarr's spacing between requests to the site (its rate limit for PreToMe).
 pub const SPACING: Duration = Duration::from_secs(2);
-
-/// Redirects the login may take (Prowlarr's: the fifth ends it).
-const MAX_REDIRECTS: u32 = 4;
 
 /// Tags asked at most: with more, none is sent (Prowlarr's limit, to spare the site).
 const MAX_TAGS: usize = 6;
@@ -136,11 +132,16 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
     ("cat[]=51&tags=XXX-VR180", 6070, "XXX/VR180"),
 ];
 
-/// What every logged-in page holds (the menu's logout link).
-const LOGGED_IN: &[u8] = b"logout.php";
-/// What a search says of a page that is not its answer right after a login.
-const NOT_RESULTS: &str =
-    "PreToMe answered the search right after logging in with a page that is neither logged in nor a list of torrents";
+/// The login page's answer is not read, only its cookies kept. A redirect or a page without the
+/// menu's logout link answering a search is a session ended; right after a login, a redirect or a
+/// page neither logged in nor holding the results fails (EXPLAINED `pretome-not-a-results-page`;
+/// Prowlarr: no releases).
+const SITE: Site = Site {
+    landing_checked: false,
+    search_redirect: SearchRedirect::SessionEnded,
+    results: None,
+    ..Site::new("PreToMe", b"logout.php", b"")
+};
 /// What the login says without a reason on the page (Prowlarr's words).
 const UNKNOWN: &str = "Unknown error message, please report.";
 
@@ -173,9 +174,11 @@ impl PreToMe {
             caps,
         }
     }
+}
 
+impl FormLogin for PreToMe {
     /// The search's address; none when the site is not asked (a category it does not have).
-    pub fn search_url(&self, q: &Query) -> Option<String> {
+    fn search_url(&self, q: &Query) -> Option<String> {
         if !self.caps.mode(q.kind).available() || self.caps.answers_empty(q) {
             return None;
         }
@@ -228,14 +231,13 @@ impl PreToMe {
         Some(format!("{}browse.php?{query}", self.base))
     }
 
-    /// The login page, asked for its cookies.
-    fn login_page(&self) -> Request {
-        Request { method: Method::Get, url: format!("{}login.php", self.base), headers: Vec::new(), body: None }
+    fn landing(&self, n: u8) -> Option<String> {
+        (n == 0).then(|| format!("{}login.php", self.base))
     }
 
     /// The login's form, its values in ISO-8859-1 (Prowlarr's encoding for the site), with the
     /// login page's cookies.
-    fn login_request(&self, session: &Session) -> Request {
+    fn form(&self, session: &Session) -> Request {
         let latin1 = dredgr_engine::encoding::lookup("iso-8859-1").expect("ISO-8859-1 is known");
         let mut body = String::new();
         for (k, v) in [
@@ -258,201 +260,35 @@ impl PreToMe {
         }
         Request { method: Method::Post, url: format!("{}takelogin.php", self.base), headers, body: Some(body) }
     }
+
+    fn text<'b>(&self, body: &'b [u8]) -> Cow<'b, str> {
+        decode(body)
+    }
+
+    fn rejected(&self, page: &str) -> String {
+        error_text(page)
+    }
+
+    /// Not a redirect, and a logged-in page or one with rows.
+    fn is_answer(&self, resp: &Response, menu: bool, _: &Site) -> bool {
+        !(300..400).contains(&resp.status)
+            && (menu || selectors().rows.select_first(&Document::parse(&decode(&resp.body)), DOCUMENT).is_some())
+    }
+
+    fn read(&self, page: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
+        let doc = Document::parse(page);
+        releases(&doc, &selectors().rows, |row| torrent(self, &doc, row, clock, requested))
+    }
 }
 
 impl Tracker for PreToMe {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let state = match &url {
-            None => State::Finished,
-            Some(_) if session.is_empty() => State::LoginDue,
-            Some(_) => State::Search,
-        };
-        let run = SearchRun {
-            t: self,
-            session,
-            url,
-            state,
-            at: String::new(),
-            hops: 0,
-            logged_in: false,
-            result: None,
-            categories: query.categories.clone(),
-            clock,
-        };
-        TrackerRun::login(run)
+        formlogin::search(self, &SITE, session, query, clock)
     }
 
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
         Some(TrackerRun::no_login(formlogin::grab(&self.base, link), session))
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    LoginDue,
-    LoginPageWait,
-    Post,
-    Follow,
-    LoginWait,
-    Search,
-    SearchWait,
-    Finished,
-}
-
-/// A PreToMe search in progress.
-pub struct SearchRun<'a> {
-    t: &'a PreToMe,
-    session: &'a mut Session,
-    url: Option<String>,
-    state: State,
-    /// Where the login's redirect leads.
-    at: String,
-    hops: u32,
-    /// A login ran (or was adopted) in this search: the next page is read as it is.
-    logged_in: bool,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    clock: Clock<'a>,
-}
-
-impl Run for SearchRun<'_> {
-    fn step(&mut self) -> Step {
-        match self.state {
-            State::LoginDue => {
-                self.state = State::LoginPageWait;
-                // Prowlarr drops the old session's cookies before the login page.
-                self.session.clear();
-                self.hops = 0;
-                Step::Request(self.t.login_page())
-            }
-            State::Post => {
-                self.state = State::LoginWait;
-                Step::Request(self.t.login_request(self.session))
-            }
-            State::Follow => {
-                self.state = State::LoginWait;
-                Step::Request(session_get(&self.t.base, &self.at, self.session))
-            }
-            State::Search => {
-                self.state = State::SearchWait;
-                let mut req =
-                    session_get(&self.t.base, self.url.as_deref().expect("a search with an address"), self.session);
-                req.headers.push(("Accept".into(), "text/html".into()));
-                Step::Request(req)
-            }
-            State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::LoginPageWait | State::LoginWait | State::SearchWait => {
-                panic!("PreToMe: stepped while an answer is owed")
-            }
-        }
-    }
-
-    fn feed(&mut self, resp: Response) {
-        match self.state {
-            State::LoginPageWait => {
-                // Only its cookies are wanted; what it says is not read.
-                self.session.absorb(&resp.headers);
-                self.state = State::Post;
-            }
-            State::LoginWait => self.read_login(resp),
-            State::SearchWait => self.read_search(resp),
-            _ => panic!("PreToMe: an answer nobody asked for"),
-        }
-    }
-
-    fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LoginPageWait | State::Post | State::Follow | State::LoginWait)
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "PreToMe: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.state = State::Search;
-    }
-
-    fn session(&self) -> &Session {
-        self.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl SearchRun<'_> {
-    /// The form's answer, its redirects followed: logged in when it holds `logout.php`.
-    fn read_login(&mut self, resp: Response) {
-        self.session.absorb(&resp.headers);
-        if (300..400).contains(&resp.status) {
-            let from =
-                if self.at.is_empty() { format!("{}takelogin.php", self.t.base) } else { std::mem::take(&mut self.at) };
-            let Some(to) = location(&from, &resp) else {
-                return self.fail_login(SearchError::Login(LoginError::Status(resp.status)));
-            };
-            if self.hops >= MAX_REDIRECTS {
-                return self.fail_login(SearchError::Login(LoginError::Redirects(format!(
-                    "PreToMe redirected more than {MAX_REDIRECTS} times"
-                ))));
-            }
-            self.hops += 1;
-            self.at = to;
-            self.state = State::Follow;
-            return;
-        }
-        self.at.clear();
-        if !(200..300).contains(&resp.status) {
-            return self.fail_login(SearchError::Login(LoginError::Status(resp.status)));
-        }
-        if has(&resp.body, LOGGED_IN) {
-            self.logged_in = true;
-            self.state = State::Search;
-            return;
-        }
-        self.fail_login(SearchError::Login(LoginError::Rejected(error_text(&decode(&resp.body)))));
-    }
-
-    fn read_search(&mut self, resp: Response) {
-        let ended = (300..400).contains(&resp.status) || !has(&resp.body, LOGGED_IN);
-        let read = match resp.status {
-            s @ (429 | 500..=599) => Err(SearchError::Status(s)),
-            // A redirect (the login page's) or a page without the menu: the session ended, log
-            // in and ask once more.
-            _ if ended && !self.logged_in => {
-                self.state = State::LoginDue;
-                return;
-            }
-            // Right after a login, a redirect or a page neither logged in nor holding the
-            // results fails (EXPLAINED `pretome-not-a-results-page`; Prowlarr: no releases).
-            s if (300..400).contains(&s) => Err(SearchError::Response(NOT_RESULTS.into())),
-            _ => {
-                let text = decode(&resp.body);
-                let doc = Document::parse(&text);
-                if ended && selectors().rows.select_first(&doc, DOCUMENT).is_none() {
-                    Err(SearchError::Response(NOT_RESULTS.into()))
-                } else {
-                    read(self.t, &doc, &self.clock, &self.categories)
-                }
-            }
-        };
-        self.finish(read);
-    }
-
-    fn fail_login(&mut self, e: SearchError) {
-        self.session.clear();
-        self.at.clear();
-        self.finish(Err(e));
-    }
-
-    fn finish(&mut self, r: Result<Outcome, SearchError>) {
-        self.result = Some(r);
-        self.state = State::Finished;
     }
 }
 
@@ -469,23 +305,6 @@ selectors!("PreToMe's";
     seeders: "td:nth-of-type(10)",
     leechers: "td:nth-of-type(11)",
 );
-
-/// The page's releases, in the site's order.
-fn read(t: &PreToMe, doc: &Document, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
-    let rows = selectors().rows.select_all(doc, DOCUMENT);
-    let mut releases = Releases::default();
-    releases.reserve(rows.len(), 256);
-    let mut tally = Rows::default();
-    let mut guids_seen = std::collections::HashSet::new();
-    for &row in &rows {
-        if let Some(Some((release, peers))) = tally.count(torrent(t, doc, row, clock, requested))?
-            && guids_seen.insert(release.guid.clone())
-        {
-            releases.push_with_peers(&release, peers);
-        }
-    }
-    tally.end(releases)
-}
 
 /// An element's inside as HTML, the way Prowlarr's `InnerHtml` writes it: text with `&`, `<`,
 /// `>` and no-break spaces escaped, elements with their attributes (`"`, `&`, `<`, `>` and
@@ -641,13 +460,14 @@ mod tests {
     use dredgr_engine::login::Session;
 
     use super::{PreToMe, age};
+    use crate::formlogin::FormLogin;
 
     #[test]
     fn the_login_form_sends_the_cookies_so_far() {
         let t = PreToMe::new("https://pretome.info/".into(), |_| "x");
-        let req = t.login_request(&Session::from_cookies(vec![("PHPSESSID".into(), "l-1".into())]));
+        let req = t.form(&Session::from_cookies(vec![("PHPSESSID".into(), "l-1".into())]));
         assert!(req.headers.contains(&("Cookie".to_string(), "PHPSESSID=l-1".to_string())));
-        assert!(t.login_request(&Session::new()).headers.iter().all(|(k, _)| k != "Cookie"));
+        assert!(t.form(&Session::new()).headers.iter().all(|(k, _)| k != "Cookie"));
     }
 
     #[test]

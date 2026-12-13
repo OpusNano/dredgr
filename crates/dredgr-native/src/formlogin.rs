@@ -21,15 +21,50 @@ use dredgr_engine::search::Run;
 /// Redirects a request may take (Prowlarr's: the fifth ends it).
 const MAX_REDIRECTS: u32 = 4;
 
-/// What a [`FormLogin`] tracker's messages and pages are known by.
+/// What a [`FormLogin`] tracker's messages and pages are known by, and how its site answers.
 #[derive(Debug)]
 pub(crate) struct Site {
     /// The tracker's name in messages (`XSpeeds`).
     pub name: &'static str,
     /// What every logged-in page holds.
     pub logged_in: &'static [u8],
-    /// What a results page holds.
-    pub results: &'static [u8],
+    /// What a results page holds, for the default [`FormLogin::is_answer`]; none for a tracker
+    /// whose own `is_answer` tells.
+    pub results: Option<&'static [u8]>,
+    /// The cookie one of the form's answers sets when the login worked; none: the form's last
+    /// answer being a logged-in page is the sign.
+    pub session_cookie: Option<&'static str>,
+    /// Whether a landing page's answer is checked: its redirects followed, a 4xx or 5xx the
+    /// login's failure. Otherwise only its cookies are kept.
+    pub landing_checked: bool,
+    /// What a redirect answering the search means.
+    pub search_redirect: SearchRedirect,
+}
+
+impl Site {
+    /// A site logged in by a logged-in page, its landing pages checked, its search's redirects
+    /// followed.
+    pub const fn new(name: &'static str, logged_in: &'static [u8], results: &'static [u8]) -> Site {
+        Site {
+            name,
+            logged_in,
+            results: Some(results),
+            session_cookie: None,
+            landing_checked: true,
+            search_redirect: SearchRedirect::Follow,
+        }
+    }
+}
+
+/// What a redirect answering a search means.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SearchRedirect {
+    /// Followed, up to the limit, and where it leads read.
+    Follow,
+    /// Read as a page.
+    Page,
+    /// The session ended; right after a login, read as a page.
+    SessionEnded,
 }
 
 /// A tracker that logs in with a form and searches with one page.
@@ -37,8 +72,10 @@ pub(crate) trait FormLogin: crate::Tracker {
     /// The search's address; none when the site is not asked (a mode the caps lack, a category
     /// it does not have).
     fn search_url(&self, q: &Query) -> Option<String>;
-    /// The page asked before the form, for its cookies; none when the form is sent first.
-    fn landing(&self) -> Option<String> {
+    /// The `n`th page (from 0) asked before the form, for its cookies; none when the form is
+    /// next.
+    fn landing(&self, n: u8) -> Option<String> {
+        let _ = n;
         None
     }
     /// The login form, `session` holding the landing page's cookies.
@@ -49,6 +86,11 @@ pub(crate) trait FormLogin: crate::Tracker {
     }
     /// Why the form's answer `page`, which is not logged in, refused the login.
     fn rejected(&self, page: &str) -> String;
+    /// Whether `resp`, the search's answer right after a login (`menu`: it holds the site's
+    /// `logged_in`), is read: by default a logged-in page or one holding the site's `results`.
+    fn is_answer(&self, resp: &Response, menu: bool, site: &Site) -> bool {
+        menu || site.results.is_some_and(|r| has(&resp.body, r))
+    }
     /// A results page's outcome, only releases in `requested` kept.
     fn read(&self, page: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError>;
 }
@@ -76,6 +118,8 @@ pub(crate) fn search<'a>(
         at: String::new(),
         sent: String::new(),
         hops: 0,
+        landed: 0,
+        cookie: false,
         logged_in: false,
         result: None,
         categories: query.categories.clone(),
@@ -128,14 +172,22 @@ pub(crate) fn browse_query(q: &Query, category: &str) -> String {
 pub(crate) fn releases(
     doc: &Document,
     rows: &Selector,
+    torrent: impl FnMut(NodeId) -> Result<Option<(Release, Option<u64>)>, SearchError>,
+) -> Result<Outcome, SearchError> {
+    releases_of(&rows.select_all(doc, DOCUMENT), torrent)
+}
+
+/// The releases of `rows` that `torrent` reads, in their order; a torrent listed twice is one
+/// release (the first kept).
+pub(crate) fn releases_of(
+    rows: &[NodeId],
     mut torrent: impl FnMut(NodeId) -> Result<Option<(Release, Option<u64>)>, SearchError>,
 ) -> Result<Outcome, SearchError> {
-    let rows = rows.select_all(doc, DOCUMENT);
     let mut releases = Releases::default();
     releases.reserve(rows.len(), 256);
     let mut tally = Rows::default();
     let mut seen = HashSet::new();
-    for &row in &rows {
+    for &row in rows {
         if let Some(Some((release, peers))) = tally.count(torrent(row))?
             && seen.insert(release.guid.clone())
         {
@@ -169,6 +221,10 @@ pub struct SearchRun<'a> {
     /// The address of the request last sent.
     sent: String,
     hops: u32,
+    /// The landing pages answered in this login.
+    landed: u8,
+    /// One of the form's answers set the site's session cookie.
+    cookie: bool,
     /// A login ran (or was adopted) in this search: the next page is read as it is.
     logged_in: bool,
     result: Option<Result<Outcome, SearchError>>,
@@ -184,13 +240,15 @@ impl Run for SearchRun<'_> {
             // Prowlarr drops the old session's cookies before the login.
             self.session.clear();
             self.hops = 0;
-            self.state = match self.t.landing() {
-                Some(url) => {
-                    next = url;
-                    State::Landing
-                }
-                None => State::Login,
-            };
+            self.landed = 0;
+            self.cookie = false;
+            self.state = State::Landing;
+        }
+        if self.state == State::Landing && next.is_empty() {
+            match self.t.landing(self.landed) {
+                Some(url) => next = url,
+                None => self.state = State::Login,
+            }
         }
         let (wait, url) = match self.state {
             State::Landing => (State::LandingWait, next),
@@ -239,9 +297,7 @@ impl Run for SearchRun<'_> {
     fn adopt_session(&mut self, session: Session) {
         assert_eq!(self.state, State::LoginDue, "{}: adopt_session without a login due", self.site.name);
         *self.session = session;
-        self.logged_in = true;
-        self.hops = 0;
-        self.state = State::Search;
+        self.log_in();
     }
 
     fn session(&self) -> &Session {
@@ -283,6 +339,14 @@ impl SearchRun<'_> {
     fn read_login(&mut self, resp: Response, from: &str) {
         let landing = self.state == State::LandingWait;
         self.session.absorb(&resp.headers);
+        if landing && !self.site.landing_checked {
+            self.landed += 1;
+            self.state = State::Landing;
+            return;
+        }
+        if !landing && let Some(name) = self.site.session_cookie {
+            self.cookie |= sets_cookie(&resp, name);
+        }
         if (300..400).contains(&resp.status) {
             match self.redirect(from, &resp, true) {
                 Ok(()) => self.state = if landing { State::Landing } else { State::Login },
@@ -290,47 +354,56 @@ impl SearchRun<'_> {
             }
             return;
         }
+        if self.cookie {
+            return self.log_in();
+        }
         if !(200..300).contains(&resp.status) {
             return self.fail_login(SearchError::Login(LoginError::Status(resp.status)));
         }
         if landing {
             self.hops = 0;
-            self.state = State::Login;
-        } else if has(&resp.body, self.site.logged_in) {
-            self.logged_in = true;
-            self.hops = 0;
-            self.state = State::Search;
+            self.landed += 1;
+            self.state = State::Landing;
+        } else if self.site.session_cookie.is_none() && has(&resp.body, self.site.logged_in) {
+            self.log_in();
         } else {
             let why = self.t.rejected(&self.t.text(&resp.body));
             self.fail_login(SearchError::Login(LoginError::Rejected(why)));
         }
     }
 
+    fn log_in(&mut self) {
+        self.logged_in = true;
+        self.hops = 0;
+        self.state = State::Search;
+    }
+
     fn read_search(&mut self, resp: Response, from: &str) {
         let site = self.site;
+        let redirected = (300..400).contains(&resp.status);
+        let menu = has(&resp.body, site.logged_in);
         let read = match resp.status {
             s @ (429 | 500..=599) => Err(SearchError::Status(s)),
-            // Prowlarr follows a search's redirect and reads where it leads.
-            s if (300..400).contains(&s) => match self.redirect(from, &resp, false) {
-                Ok(()) => {
-                    self.state = State::Search;
-                    return;
+            _ if redirected && site.search_redirect == SearchRedirect::Follow => {
+                match self.redirect(from, &resp, false) {
+                    Ok(()) => {
+                        self.state = State::Search;
+                        return;
+                    }
+                    Err(e) => Err(e),
                 }
-                Err(e) => Err(e),
-            },
+            }
             // The session ended: log in and ask once more.
-            _ if !has(&resp.body, site.logged_in) && !self.logged_in => {
+            _ if !self.logged_in && (!menu || redirected && site.search_redirect == SearchRedirect::SessionEnded) => {
                 self.state = State::LoginDue;
                 return;
             }
-            // Right after a login, a page neither logged in nor holding the results fails
-            // (Prowlarr: no releases); the results without the menu are read.
-            _ if !has(&resp.body, site.logged_in) && !has(&resp.body, site.results) => {
-                Err(SearchError::Response(format!(
-                    "{} answered the search right after logging in with a page that is neither logged in nor a list of torrents",
-                    site.name
-                )))
-            }
+            // Right after a login, an answer that is not the search's fails (Prowlarr: no
+            // releases).
+            _ if !self.t.is_answer(&resp, menu, site) => Err(SearchError::Response(format!(
+                "{} answered the search right after logging in with a page that is neither logged in nor a list of torrents",
+                site.name
+            ))),
             _ => self.t.read(&self.t.text(&resp.body), &self.clock, &self.categories),
         };
         self.finish(read);
@@ -345,6 +418,16 @@ impl SearchRun<'_> {
         self.result = Some(r);
         self.state = State::Finished;
     }
+}
+
+/// Whether `resp` sets the cookie `name` (a value, not a removal).
+fn sets_cookie(resp: &Response, name: &str) -> bool {
+    resp.headers.iter().filter(|(n, _)| n.eq_ignore_ascii_case("set-cookie")).any(|(_, v)| {
+        v.split(';')
+            .next()
+            .and_then(|c| c.split_once('='))
+            .is_some_and(|(n, v)| n.trim() == name && !v.trim().is_empty())
+    })
 }
 
 /// The grab of the file at `link` of the site at `base`, with the session's cookies.

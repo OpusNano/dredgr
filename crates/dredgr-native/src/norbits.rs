@@ -17,21 +17,19 @@
 //!   IMDb id from a link to it, free leech from an image's `title`; ratio 1 and 48 h.
 //! - Differences: see `SPEC.declared` and `verify/EXPLAINED.toml` (`norbits-*`).
 
-use crate::shared::{count, has, location, net_trim};
+use crate::formlogin::{self, FormLogin, SearchRedirect, Site, releases_of};
+use crate::shared::{count, net_trim};
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat};
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
-use dredgr_engine::login::LoginError;
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::release::Release;
+use dredgr_engine::search::{Method, Outcome, Query, Request, SearchError, SearchType};
 
-use crate::formlogin::{self, session_get};
-use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
-use dredgr_engine::search::Run;
+use crate::{Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -69,9 +67,6 @@ pub const SPEC: Spec = Spec {
 /// Prowlarr's spacing between requests to the site.
 pub const SPACING: Duration = Duration::from_secs(2);
 
-/// Redirects a request may take (Prowlarr's: the fifth ends it).
-const MAX_REDIRECTS: u32 = 4;
-
 /// The site's categories: its id (the value of `main_cat[]`), the standard category, its name
 /// (Prowlarr's mapping, in its order: a parent asked sends its children's ids in this order).
 /// Prowlarr's keys are the whole `main_cat[]=<id>`: the custom categories are of those.
@@ -87,14 +82,15 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
     ("40", 3050, "Podcasts"),
 ];
 
-/// What every logged-in page holds (the menu's logout link).
-const LOGGED_IN: &[u8] = b"logout.php";
-/// What the results table is marked by.
-const RESULTS: &[u8] = b"torrentTable";
-const SESSION_COOKIE: &str = "uid";
-/// What a search says of a page that is not its answer right after a login.
-const NOT_RESULTS: &str =
-    "NorBits answered the search right after logging in with a page that is neither logged in nor a list of torrents";
+/// Logged in when one of the form's answers sets a `uid` cookie. A search's redirect is read as
+/// a page; one without the menu's logout link is a session ended (observed `login`, `renewed`,
+/// `logged-out`), right after a login one neither logged in nor holding the results fails
+/// (EXPLAINED `norbits-not-a-results-page`; Prowlarr: no releases).
+const SITE: Site = Site {
+    session_cookie: Some("uid"),
+    search_redirect: SearchRedirect::Page,
+    ..Site::new("NorBits", b"logout.php", b"torrentTable")
+};
 /// What the login says when no session cookie came (Prowlarr's words).
 const FAILED: &str = "Login failed";
 
@@ -146,9 +142,11 @@ impl NorBits {
             caps,
         }
     }
+}
 
+impl FormLogin for NorBits {
     /// The search's address; none when the site is not asked (a category it does not have).
-    pub fn search_url(&self, q: &Query) -> Option<String> {
+    fn search_url(&self, q: &Query) -> Option<String> {
         if !self.caps.mode(q.kind).available() || self.caps.answers_empty(q) {
             return None;
         }
@@ -193,14 +191,17 @@ impl NorBits {
         Some(format!("{}/browse.php?{query}", self.base.trim_end_matches('/')))
     }
 
-    /// The login's first two steps: the home page, then the login page.
-    fn landing_request(&self, step: u8, session: &Session) -> Request {
-        let url = if step == 0 { self.base.clone() } else { format!("{}/login.php", self.base.trim_end_matches('/')) };
-        session_get(&self.base, &url, session)
+    /// The home page, then the login page.
+    fn landing(&self, n: u8) -> Option<String> {
+        match n {
+            0 => Some(self.base.clone()),
+            1 => Some(format!("{}/login.php", self.base.trim_end_matches('/'))),
+            _ => None,
+        }
     }
 
     /// The login's form, the cookies so far sent.
-    fn login_request(&self, session: &Session) -> Request {
+    fn form(&self, session: &Session) -> Request {
         let mut body = String::new();
         push_pair(&mut body, "username", &self.username);
         push_pair(&mut body, "password", &self.password);
@@ -217,262 +218,27 @@ impl NorBits {
         }
         Request { method: Method::Post, url: format!("{root}/takelogin.php"), headers, body: Some(body) }
     }
+
+    fn rejected(&self, _: &str) -> String {
+        FAILED.into()
+    }
+
+    /// The table's rows but the first (its header).
+    fn read(&self, page: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
+        let doc = Document::parse(page);
+        let rows = selectors().rows.select_all(&doc, DOCUMENT);
+        releases_of(rows.get(1..).unwrap_or_default(), |row| torrent(self, &doc, row, clock, requested))
+    }
 }
 
 impl Tracker for NorBits {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let state = match &url {
-            None => State::Finished,
-            Some(_) if session.is_empty() => State::LoginDue,
-            Some(_) => State::Search,
-        };
-        let run = SearchRun {
-            t: self,
-            session,
-            url,
-            state,
-            at: String::new(),
-            hops: 0,
-            landing: 0,
-            uid: false,
-            logged_in: false,
-            result: None,
-            categories: query.categories.clone(),
-            clock,
-        };
-        TrackerRun::login(run)
+        formlogin::search(self, &SITE, session, query, clock)
     }
 
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
         Some(TrackerRun::no_login(formlogin::grab(&self.base, link), session))
-    }
-}
-
-/// Whether the answer sets the session cookie (a value, not a removal).
-fn sets_uid(resp: &Response) -> bool {
-    resp.headers.iter().filter(|(n, _)| n.eq_ignore_ascii_case("set-cookie")).any(|(_, v)| {
-        v.split(';')
-            .next()
-            .and_then(|c| c.split_once('='))
-            .is_some_and(|(n, v)| n.trim() == SESSION_COOKIE && !v.trim().is_empty())
-    })
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    LoginDue,
-    /// The home page or the login page asked (or a redirect of theirs).
-    Landing,
-    LandingWait,
-    Login,
-    LoginWait,
-    Search,
-    SearchWait,
-    Finished,
-}
-
-/// A NorBits search in progress.
-pub struct SearchRun<'a> {
-    t: &'a NorBits,
-    session: &'a mut Session,
-    url: Option<String>,
-    state: State,
-    /// Where a login's redirect leads (empty: the step's own address).
-    at: String,
-    hops: u32,
-    /// The login's page being asked: 0 the home page, 1 the login page.
-    landing: u8,
-    /// The form's answers set the session cookie.
-    uid: bool,
-    /// A login ran (or was adopted) in this search: the next page is read as it is.
-    logged_in: bool,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    clock: Clock<'a>,
-}
-
-impl Run for SearchRun<'_> {
-    fn step(&mut self) -> Step {
-        let follow = !self.at.is_empty();
-        match self.state {
-            State::LoginDue => {
-                // Prowlarr drops the old session's cookies before the login.
-                self.session.clear();
-                self.hops = 0;
-                self.landing = 0;
-                self.uid = false;
-                self.state = State::LandingWait;
-                Step::Request(self.t.landing_request(0, self.session))
-            }
-            State::Landing => {
-                self.state = State::LandingWait;
-                Step::Request(if follow {
-                    session_get(&self.t.base, &self.at, self.session)
-                } else {
-                    self.t.landing_request(self.landing, self.session)
-                })
-            }
-            State::Login => {
-                self.state = State::LoginWait;
-                Step::Request(if follow {
-                    session_get(&self.t.base, &self.at, self.session)
-                } else {
-                    self.t.login_request(self.session)
-                })
-            }
-            State::Search => {
-                self.state = State::SearchWait;
-                let mut req =
-                    session_get(&self.t.base, self.url.as_deref().expect("a search with an address"), self.session);
-                req.headers.push(("Accept".into(), "text/html".into()));
-                Step::Request(req)
-            }
-            State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::LandingWait | State::LoginWait | State::SearchWait => {
-                panic!("NorBits: stepped while an answer is owed")
-            }
-        }
-    }
-
-    fn feed(&mut self, resp: Response) {
-        match self.state {
-            State::LandingWait => self.read_landing(resp),
-            State::LoginWait => self.read_login(resp),
-            State::SearchWait => self.read_search(resp),
-            _ => panic!("NorBits: an answer nobody asked for"),
-        }
-    }
-
-    fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::Landing | State::LandingWait | State::Login | State::LoginWait)
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "NorBits: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.hops = 0;
-        self.state = State::Search;
-    }
-
-    fn session(&self) -> &Session {
-        self.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl SearchRun<'_> {
-    /// A login's redirect to follow from `from`: its target kept; a redirect without one, or one
-    /// too many, the error.
-    fn redirect(&mut self, from: String, resp: &Response) -> Result<(), SearchError> {
-        let Some(to) = location(&from, resp) else {
-            return Err(SearchError::Login(LoginError::Status(resp.status)));
-        };
-        if self.hops >= MAX_REDIRECTS {
-            return Err(SearchError::Login(LoginError::Redirects(format!(
-                "NorBits redirected more than {MAX_REDIRECTS} times"
-            ))));
-        }
-        self.hops += 1;
-        self.at = to;
-        Ok(())
-    }
-
-    /// The home page's or the login page's answer: its cookies kept, its redirects followed, a
-    /// 4xx or 5xx the login's failure.
-    fn read_landing(&mut self, resp: Response) {
-        self.session.absorb(&resp.headers);
-        if (300..400).contains(&resp.status) {
-            let from = if self.at.is_empty() {
-                self.t.landing_request(self.landing, self.session).url
-            } else {
-                std::mem::take(&mut self.at)
-            };
-            match self.redirect(from, &resp) {
-                Ok(()) => self.state = State::Landing,
-                Err(e) => self.fail_login(e),
-            }
-            return;
-        }
-        self.at.clear();
-        if !(200..300).contains(&resp.status) {
-            return self.fail_login(SearchError::Login(LoginError::Status(resp.status)));
-        }
-        self.hops = 0;
-        if self.landing == 0 {
-            self.landing = 1;
-            self.state = State::Landing;
-        } else {
-            self.state = State::Login;
-        }
-    }
-
-    /// The form's answer, its redirects followed: logged in when one of them set `uid`.
-    fn read_login(&mut self, resp: Response) {
-        self.session.absorb(&resp.headers);
-        self.uid |= sets_uid(&resp);
-        if (300..400).contains(&resp.status) {
-            let from = if self.at.is_empty() {
-                format!("{}/takelogin.php", self.t.base.trim_end_matches('/'))
-            } else {
-                std::mem::take(&mut self.at)
-            };
-            match self.redirect(from, &resp) {
-                Ok(()) => self.state = State::Login,
-                Err(e) => self.fail_login(e),
-            }
-            return;
-        }
-        self.at.clear();
-        if self.uid {
-            self.logged_in = true;
-            self.hops = 0;
-            self.state = State::Search;
-            return;
-        }
-        if !(200..300).contains(&resp.status) {
-            return self.fail_login(SearchError::Login(LoginError::Status(resp.status)));
-        }
-        self.fail_login(SearchError::Login(LoginError::Rejected(FAILED.into())));
-    }
-
-    fn read_search(&mut self, resp: Response) {
-        let read = match resp.status {
-            s @ (429 | 500..=599) => Err(SearchError::Status(s)),
-            // The session ended (a page without the logout link): log in and ask once more
-            // (observed `login`, `renewed`, `logged-out`).
-            _ if !has(&resp.body, LOGGED_IN) && !self.logged_in => {
-                self.state = State::LoginDue;
-                return;
-            }
-            // Right after a login, an answer neither logged in nor holding the results fails
-            // (EXPLAINED `norbits-not-a-results-page`; Prowlarr: no releases).
-            _ if !has(&resp.body, LOGGED_IN) && !has(&resp.body, RESULTS) => {
-                Err(SearchError::Response(NOT_RESULTS.into()))
-            }
-            _ => read(self.t, &String::from_utf8_lossy(&resp.body), &self.clock, &self.categories),
-        };
-        self.finish(read);
-    }
-
-    fn fail_login(&mut self, e: SearchError) {
-        self.session.clear();
-        self.at.clear();
-        self.finish(Err(e));
-    }
-
-    fn finish(&mut self, r: Result<Outcome, SearchError>) {
-        self.result = Some(r);
-        self.state = State::Finished;
     }
 }
 
@@ -498,24 +264,6 @@ selectors!("NorBits'";
 fn date_format() -> &'static DateFormat {
     static F: std::sync::OnceLock<DateFormat> = std::sync::OnceLock::new();
     F.get_or_init(|| DateFormat::new("yyyy-MM-ddHH:mm:ss").expect("NorBits' date format compiles"))
-}
-
-/// The page's releases, in the site's order: the table's rows but the first (its header).
-fn read(t: &NorBits, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
-    let doc = Document::parse(text);
-    let rows = selectors().rows.select_all(&doc, DOCUMENT);
-    let mut releases = Releases::default();
-    releases.reserve(rows.len(), 256);
-    let mut tally = Rows::default();
-    let mut guids_seen = std::collections::HashSet::new();
-    for &row in rows.iter().skip(1) {
-        if let Some(Some((release, peers))) = tally.count(torrent(t, &doc, row, clock, requested))?
-            && guids_seen.insert(release.guid.clone())
-        {
-            releases.push_with_peers(&release, peers);
-        }
-    }
-    tally.end(releases)
 }
 
 fn torrent(
@@ -638,12 +386,13 @@ mod tests {
     use dredgr_engine::login::Session;
 
     use super::NorBits;
+    use crate::formlogin::FormLogin;
 
     #[test]
     fn the_login_form_sends_the_cookies_so_far() {
         let t = NorBits::new("https://norbits.net/".into(), |_| "x");
-        let req = t.login_request(&Session::from_cookies(vec![("PHPSESSID".into(), "l-1".into())]));
+        let req = t.form(&Session::from_cookies(vec![("PHPSESSID".into(), "l-1".into())]));
         assert!(req.headers.contains(&("Cookie".to_string(), "PHPSESSID=l-1".to_string())));
-        assert!(t.login_request(&Session::new()).headers.iter().all(|(k, _)| k != "Cookie"));
+        assert!(t.form(&Session::new()).headers.iter().all(|(k, _)| k != "Cookie"));
     }
 }
