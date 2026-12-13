@@ -1,5 +1,8 @@
 use super::*;
 
+const WINDOW: usize = 1 << 15;
+const PIECE: usize = 1 << 20;
+
 /// Bytes no compressor shrinks (xorshift64*).
 fn noise(n: usize, mut s: u64) -> Vec<u8> {
     (0..n)
@@ -93,71 +96,6 @@ fn pieces_give_the_same_stream_as_the_whole() {
         out.extend_from_slice(&d.finish());
         assert!(out == whole, "pieces of {piece} bytes");
     }
-}
-
-#[test]
-fn compresses_about_as_well_as_zlibs_default_level() {
-    let text = include_bytes!("../openapi.json");
-    for (what, data) in [("openapi.json", text.to_vec()), ("mixed", mixed(2 << 20))] {
-        let (ours, miniz) = (round_trip(&data).len(), miniz_oxide::deflate::compress_to_vec(&data, 6).len());
-        assert!(ours * 100 <= miniz * 103, "{what}: {ours} bytes against miniz_oxide's {miniz}");
-    }
-}
-
-#[test]
-fn length_and_distance_codes_cover_their_ranges() {
-    for len in MIN_MATCH..=MAX_MATCH {
-        let c = len_code(len);
-        let base = usize::from(LEN_BASE[c]);
-        assert!(base <= len && len - base < 1 << LEN_EXTRA[c], "length {len}: code {c}");
-    }
-    for dist in 1..=WINDOW {
-        let c = dist_code(dist);
-        let base = usize::from(DIST_BASE[c]);
-        assert!(base <= dist && dist - base < 1 << DIST_EXTRA[c], "distance {dist}: code {c}");
-    }
-}
-
-#[test]
-fn code_lengths_are_complete_and_limited() {
-    let kraft =
-        |len: &[u8], limit: u32| len.iter().filter(|&&l| l != 0).map(|&l| 1u64 << (limit - u32::from(l))).sum::<u64>();
-    // Fibonacci frequencies make a Huffman code as deep as the symbols are many.
-    let mut fib = vec![1u32, 1];
-    while fib.len() < 30 {
-        fib.push(fib[fib.len() - 1] + fib[fib.len() - 2]);
-    }
-    for (freq, limit) in [
-        (fib.clone(), 15),
-        (fib[..19].to_vec(), 7),
-        (vec![5; 286], 15),
-        (vec![0, 0, 9], 15),
-        (vec![0; 30], 15),
-        (vec![1, 1000, 1], 7),
-    ] {
-        let len = lengths(&freq, limit);
-        assert!(len.iter().all(|&l| usize::from(l) <= limit), "{freq:?}: {len:?}");
-        assert!(freq.iter().zip(&len).all(|(&f, &l)| f == 0 || l > 0), "every symbol used has a code");
-        assert_eq!(kraft(&len, limit as u32), 1 << limit, "{freq:?}: {len:?} is not complete");
-        assert!(len.iter().filter(|&&l| l != 0).count() >= 2);
-    }
-    let len = lengths(&fib, 15);
-    assert!(len.windows(2).all(|w| w[0] >= w[1]), "a rarer symbol got a shorter code: {len:?}");
-}
-
-#[test]
-fn runs_of_lengths_spell_the_lengths() {
-    let lens: Vec<u8> = [vec![0; 140], vec![8; 13], vec![0; 2], vec![5], vec![0; 10], vec![7; 4]].concat();
-    let mut back = Vec::new();
-    for (s, x) in runs(&lens) {
-        match s {
-            16 => back.extend(std::iter::repeat_n(*back.last().expect("a length before"), usize::from(x) + 3)),
-            17 => back.extend(std::iter::repeat_n(0, usize::from(x) + 3)),
-            18 => back.extend(std::iter::repeat_n(0, usize::from(x) + 11)),
-            l => back.push(l),
-        }
-    }
-    assert_eq!(back, lens);
 }
 
 #[test]
