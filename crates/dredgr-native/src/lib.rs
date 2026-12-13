@@ -72,6 +72,7 @@ pub mod beyondhd;
 pub mod bithdtv;
 pub mod brokenstones;
 pub mod btn;
+mod crawler;
 pub mod desigaane;
 pub mod dicmusic;
 pub mod dontorrent;
@@ -804,13 +805,12 @@ one_of! { $ each_steps
         AudioBookBayGrab(audiobookbay::GrabRun),
         BakaBtGrab(bakabt::GrabRun<'a>),
         BtnSearch(btn::SearchRun<'a>),
-        DonTorrentSearch(dontorrent::SearchRun<'a>),
+        CrawlerSearch(crawler::SearchRun<'a>),
         DonTorrentGrab(dontorrent::GrabRun),
         GazelleGamesSearch(gazellegames::SearchRun<'a>),
         GazelleGamesGrab(gazellegames::GrabRun<'a>),
         OneRequestGrab(single::GrabRun),
         OneRequestSearch(single::SearchRun<'a>),
-        MejorTorrentSearch(mejortorrent::SearchRun<'a>),
         MejorTorrentGrab(mejortorrent::GrabRun),
         MyAnonamouseSearch(myanonamouse::SearchRun<'a>),
         RuTrackerGrab(rutracker::TopicRun),
