@@ -159,7 +159,7 @@ impl FormLogin for TorrentBytes {
     }
 
     /// The login's form, its values in ISO-8859-1 (Prowlarr's encoding for the site).
-    fn form(&self, _: &Session) -> Request {
+    fn form(&self, _: &Session, _: &str) -> Request {
         let latin1 = dredgr_engine::encoding::lookup("iso-8859-1").expect("ISO-8859-1 is known");
         let mut body = String::new();
         for (k, v) in [

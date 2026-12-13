@@ -180,7 +180,7 @@ impl FormLogin for RevolutionTt {
     }
 
     /// The login's form, the login page's cookies sent.
-    fn form(&self, session: &Session) -> Request {
+    fn form(&self, session: &Session, _: &str) -> Request {
         let mut body = String::new();
         push_pair(&mut body, "username", &self.username);
         push_pair(&mut body, "password", &self.password);

@@ -78,8 +78,20 @@ pub(crate) trait FormLogin: crate::Tracker {
         let _ = n;
         None
     }
-    /// The login form, `session` holding the landing page's cookies.
-    fn form(&self, session: &Session) -> Request;
+    /// The `n`th request asked before the form: by default a GET of [`landing`](Self::landing)
+    /// with the session's cookies.
+    fn landing_request(&self, n: u8, session: &Session) -> Option<Request> {
+        self.landing(n).map(|url| session_get(self.base_url(), &url, session))
+    }
+    /// What the form takes from a checked landing page's answer `body`: by default nothing; an
+    /// error is why the login is refused.
+    fn token(&self, body: &[u8]) -> Result<String, String> {
+        let _ = body;
+        Ok(String::new())
+    }
+    /// The login form, `session` holding the landing pages' cookies and `token` what the last
+    /// checked one gave.
+    fn form(&self, session: &Session, token: &str) -> Request;
     /// A page's text: UTF-8 unless the tracker says otherwise.
     fn text<'b>(&self, body: &'b [u8]) -> Cow<'b, str> {
         String::from_utf8_lossy(body)
@@ -119,6 +131,7 @@ pub(crate) fn search<'a>(
         sent: String::new(),
         hops: 0,
         landed: 0,
+        token: String::new(),
         cookie: false,
         logged_in: false,
         result: None,
@@ -223,6 +236,8 @@ pub struct SearchRun<'a> {
     hops: u32,
     /// The landing pages answered in this login.
     landed: u8,
+    /// What the last checked landing page gave the form.
+    token: String,
     /// One of the form's answers set the site's session cookie.
     cookie: bool,
     /// A login ran (or was adopted) in this search: the next page is read as it is.
@@ -235,7 +250,7 @@ pub struct SearchRun<'a> {
 impl Run for SearchRun<'_> {
     fn step(&mut self) -> Step {
         let name = self.site.name;
-        let mut next = std::mem::take(&mut self.at);
+        let next = std::mem::take(&mut self.at);
         if self.state == State::LoginDue {
             // Prowlarr drops the old session's cookies before the login.
             self.session.clear();
@@ -245,8 +260,12 @@ impl Run for SearchRun<'_> {
             self.state = State::Landing;
         }
         if self.state == State::Landing && next.is_empty() {
-            match self.t.landing(self.landed) {
-                Some(url) => next = url,
+            match self.t.landing_request(self.landed, self.session) {
+                Some(request) => {
+                    self.state = State::LandingWait;
+                    self.sent.clone_from(&request.url);
+                    return Step::Request(request);
+                }
                 None => self.state = State::Login,
             }
         }
@@ -254,7 +273,7 @@ impl Run for SearchRun<'_> {
             State::Landing => (State::LandingWait, next),
             State::Login if next.is_empty() => {
                 self.state = State::LoginWait;
-                let form = self.t.form(self.session);
+                let form = self.t.form(self.session, &self.token);
                 self.sent.clone_from(&form.url);
                 return Step::Request(form);
             }
@@ -361,6 +380,10 @@ impl SearchRun<'_> {
             return self.fail_login(SearchError::Login(LoginError::Status(resp.status)));
         }
         if landing {
+            match self.t.token(&resp.body) {
+                Ok(token) => self.token = token,
+                Err(why) => return self.fail_login(SearchError::Login(LoginError::Rejected(why))),
+            }
             self.hops = 0;
             self.landed += 1;
             self.state = State::Landing;

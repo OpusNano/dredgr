@@ -237,7 +237,7 @@ impl FormLogin for PreToMe {
 
     /// The login's form, its values in ISO-8859-1 (Prowlarr's encoding for the site), with the
     /// login page's cookies.
-    fn form(&self, session: &Session) -> Request {
+    fn form(&self, session: &Session, _: &str) -> Request {
         let latin1 = dredgr_engine::encoding::lookup("iso-8859-1").expect("ISO-8859-1 is known");
         let mut body = String::new();
         for (k, v) in [
@@ -465,9 +465,9 @@ mod tests {
     #[test]
     fn the_login_form_sends_the_cookies_so_far() {
         let t = PreToMe::new("https://pretome.info/".into(), |_| "x");
-        let req = t.form(&Session::from_cookies(vec![("PHPSESSID".into(), "l-1".into())]));
+        let req = t.form(&Session::from_cookies(vec![("PHPSESSID".into(), "l-1".into())]), "");
         assert!(req.headers.contains(&("Cookie".to_string(), "PHPSESSID=l-1".to_string())));
-        assert!(t.form(&Session::new()).headers.iter().all(|(k, _)| k != "Cookie"));
+        assert!(t.form(&Session::new(), "").headers.iter().all(|(k, _)| k != "Cookie"));
     }
 
     #[test]

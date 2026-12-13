@@ -161,7 +161,7 @@ impl FormLogin for ImmortalSeed {
         Some(format!("{}browse.php?{query}", self.base))
     }
 
-    fn form(&self, _: &Session) -> Request {
+    fn form(&self, _: &Session, _: &str) -> Request {
         let mut body = String::new();
         push_pair(&mut body, "username", &self.username);
         push_pair(&mut body, "password", &self.password);

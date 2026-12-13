@@ -29,10 +29,10 @@ use dredgr_engine::html::{DOCUMENT, Document};
 use dredgr_engine::login::LoginError;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, Step};
+use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, Step};
 use serde::de::MapAccess;
 
-use crate::formlogin::session_get;
+use crate::formlogin::{self, session_get};
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
 use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
 use dredgr_engine::search::Run;
@@ -195,8 +195,7 @@ impl Tracker for Uniotaku {
     }
 
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        let run =
-            GrabRun { base: &self.base, url: link.to_string(), details: true, hops: 0, waiting: false, result: None };
+        let run = GrabRun { base: &self.base, url: link.to_string(), waiting: false, failure: None, file: None };
         Some(TrackerRun::no_login(run, session))
     }
 }
@@ -585,83 +584,60 @@ fn categories(name: &str) -> Vec<u32> {
 }
 
 /// A UniOtaku grab: the details page with the session's cookies, then the file at its download
-/// link, redirects followed (a magnet given as it is).
+/// link (a magnet given as it is).
 pub struct GrabRun<'a> {
     base: &'a str,
     url: String,
-    /// The details page is asked (not the file yet).
-    details: bool,
-    hops: u32,
     waiting: bool,
-    result: Option<Result<Grabbed, SearchError>>,
+    /// The details page's failure, until it is reported.
+    failure: Option<SearchError>,
+    /// The file's grab, once the details page named it.
+    file: Option<crate::single::GrabRun>,
 }
 
 impl Steps for GrabRun<'_> {
     fn step(&mut self, session: &mut Session) -> Step {
-        assert!(!self.waiting, "stepped while an answer is owed");
-        match self.result.take() {
-            None => {
-                self.waiting = true;
-                let mut req = session_get(self.base, &self.url, session);
-                if self.details {
-                    req.headers.push(("Accept".into(), "text/html".into()));
-                }
-                Step::Request(req)
-            }
-            Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
-            Some(Err(e)) => Step::Done(Err(e)),
+        if let Some(file) = &mut self.file {
+            return file.step(session);
         }
+        assert!(!self.waiting, "stepped while an answer is owed");
+        if let Some(e) = self.failure.take() {
+            return Step::Done(Err(e));
+        }
+        self.waiting = true;
+        let mut req = session_get(self.base, &self.url, session);
+        req.headers.push(("Accept".into(), "text/html".into()));
+        Step::Request(req)
     }
 
-    fn feed(&mut self, _: &mut Session, resp: Response) {
+    fn feed(&mut self, session: &mut Session, resp: Response) {
+        if let Some(file) = &mut self.file {
+            return file.feed(session, resp);
+        }
         assert!(self.waiting, "an answer nobody asked for");
         self.waiting = false;
-        if self.details {
-            self.result = match resp.status {
-                200..=299 => {
-                    let page = Document::parse(&String::from_utf8_lossy(&resp.body));
-                    match selectors().download.select_first(&page, DOCUMENT).and_then(|a| page.attr(a, "href")) {
-                        Some(href) => {
-                            self.details = false;
-                            self.url = format!("{}{}", self.base, net_trim(href));
-                            None
-                        }
-                        None => {
-                            Some(Err(SearchError::NoLink(format!("no download link on the details page {}", self.url))))
-                        }
-                    }
-                }
-                // The details page's failure is the release's, not the site's: no back-off
-                // (observed `grab-details-404`, `grab-details-500`, `grab-details-redirect`).
-                s => Some(Err(SearchError::NoLink(format!("the details page {} answered {s}", self.url)))),
-            };
-            return;
-        }
-        self.result = Some(match resp.status {
-            300..=399 => {
-                let Some(location) =
-                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
-                else {
-                    self.result = Some(Err(SearchError::Status(resp.status)));
-                    return;
-                };
-                if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
-                    Ok(Grabbed::Magnet(location))
-                } else if self.hops >= MAX_REDIRECTS {
-                    Err(SearchError::Redirects(format!("the site redirected the grab more than {MAX_REDIRECTS} times")))
-                } else {
-                    self.hops += 1;
-                    self.url = dredgr_engine::release::resolve_url(&self.url, &location);
-                    return;
-                }
+        let link = match resp.status {
+            200..=299 => {
+                let page = Document::parse(&String::from_utf8_lossy(&resp.body));
+                selectors()
+                    .download
+                    .select_first(&page, DOCUMENT)
+                    .and_then(|a| page.attr(a, "href"))
+                    .map(|href| format!("{}{}", self.base, net_trim(href)))
+                    .ok_or_else(|| SearchError::NoLink(format!("no download link on the details page {}", self.url)))
             }
-            200..=299 => Ok(Grabbed::File(resp)),
-            s => Err(SearchError::Status(s)),
-        });
+            // The details page's failure is the release's, not the site's: no back-off
+            // (observed `grab-details-404`, `grab-details-500`, `grab-details-redirect`).
+            s => Err(SearchError::NoLink(format!("the details page {} answered {s}", self.url))),
+        };
+        match link {
+            Ok(link) => self.file = Some(formlogin::grab(self.base, &link)),
+            Err(e) => self.failure = Some(e),
+        }
     }
 
     fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+        self.failure.is_some() || self.file.as_ref().is_some_and(Steps::failed)
     }
 }
 

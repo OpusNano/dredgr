@@ -791,7 +791,6 @@ one_of! { $ each_login
         GreatPosterWallGrab(greatposterwall::GrabRun<'a>),
         LibbleSearch(libble::SearchRun<'a>),
         HdTorrentsSearch(hdtorrents::SearchRun<'a>),
-        SpeedCdSearch(speedcd::SearchRun<'a>),
         FormLoginSearch(formlogin::SearchRun<'a>),
         SpeedAppSearch(speedapp::SearchRun<'a>),
         SpeedAppGrab(speedapp::GrabRun<'a>),
@@ -830,7 +829,6 @@ one_of! { $ each_steps
         SimurgGrab(simurg::GrabRun<'a>),
         LibbleGrab(libble::GrabRun<'a>),
         HdTorrentsGrab(hdtorrents::GrabRun<'a>),
-        SpeedCdGrab(speedcd::GrabRun<'a>),
         UniotakuGrab(uniotaku::GrabRun<'a>),
     }
 }

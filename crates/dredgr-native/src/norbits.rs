@@ -201,7 +201,7 @@ impl FormLogin for NorBits {
     }
 
     /// The login's form, the cookies so far sent.
-    fn form(&self, session: &Session) -> Request {
+    fn form(&self, session: &Session, _: &str) -> Request {
         let mut body = String::new();
         push_pair(&mut body, "username", &self.username);
         push_pair(&mut body, "password", &self.password);
@@ -391,8 +391,8 @@ mod tests {
     #[test]
     fn the_login_form_sends_the_cookies_so_far() {
         let t = NorBits::new("https://norbits.net/".into(), |_| "x");
-        let req = t.form(&Session::from_cookies(vec![("PHPSESSID".into(), "l-1".into())]));
+        let req = t.form(&Session::from_cookies(vec![("PHPSESSID".into(), "l-1".into())]), "");
         assert!(req.headers.contains(&("Cookie".to_string(), "PHPSESSID=l-1".to_string())));
-        assert!(t.form(&Session::new()).headers.iter().all(|(k, _)| k != "Cookie"));
+        assert!(t.form(&Session::new(), "").headers.iter().all(|(k, _)| k != "Cookie"));
     }
 }

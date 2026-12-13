@@ -192,7 +192,7 @@ impl FormLogin for XSpeeds {
         (n == 0).then(|| format!("{}login.php", self.base))
     }
 
-    fn form(&self, session: &Session) -> Request {
+    fn form(&self, session: &Session, _: &str) -> Request {
         let mut body = String::new();
         push_pair(&mut body, "username", &self.username);
         push_pair(&mut body, "password", &self.password);

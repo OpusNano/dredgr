@@ -20,20 +20,19 @@
 //!   row without its download link is left out (`speedcd-no-download-link`; Prowlarr links the
 //!   site's root); other rows Prowlarr fails on are left out (`rows-left-out`).
 
-use crate::shared::on_site;
-use crate::shared::{count, has, location};
+use crate::formlogin::{self, FormLogin, Site, releases};
+use crate::shared::count;
 use std::time::Duration;
 
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat, UTC};
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
-use dredgr_engine::login::{LoginError, Session};
+use dredgr_engine::login::Session;
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::release::Release;
+use dredgr_engine::search::{Method, Outcome, Query, Request, SearchError, SearchType};
 
-use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
-use dredgr_engine::search::Run;
+use crate::{Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -63,9 +62,6 @@ pub const SPEC: Spec = Spec {
 
 /// Prowlarr's spacing between requests to the site.
 pub const SPACING: Duration = Duration::from_secs(2);
-
-/// Redirects a request may take (Prowlarr's: the fifth ends it).
-const MAX_REDIRECTS: u32 = 4;
 
 /// The seeding rules Prowlarr writes for every torrent (72 hours, ratio 1).
 const SEED_TIME: u64 = 259_200;
@@ -106,13 +102,11 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
     ("29", 3020, "Music/Video"),
 ];
 
-/// The text of every logged-in page.
-const LOGGED_IN: &[u8] = b"/browse.php";
+/// Every logged-in page holds `/browse.php`; a results page `boxContent` (EXPLAINED
+/// `speedcd-not-a-results-page`).
+const SITE: Site = Site::new("Speed.CD", b"/browse.php", b"boxContent");
 /// What comes before the token in the first step's answer (its HTML escaped in JSON).
 const TOKEN_BEFORE: &str = "name=\\\"a\\\" value=\\\"";
-/// What a search says of a page that is not its answer right after a login.
-const NOT_RESULTS: &str =
-    "Speed.CD answered the search right after logging in with a page that is neither logged in nor a list of torrents";
 const NO_TOKEN: &str = "Error parsing the login form";
 const CAPTCHA: &str = "Captcha required due to a failed login attempt. Login via a browser to whitelist your IP and then reconfigure Prowlarr.";
 /// What the login says when the page names no reason.
@@ -156,9 +150,18 @@ impl SpeedCd {
         self.base.trim_end_matches('/')
     }
 
-    /// The search's address; none when the site is not asked (a mode the caps lack, a category
-    /// it does not have).
-    pub fn search_url(&self, q: &Query) -> Option<String> {
+    fn post(&self, path: &str, body: String, session: &Session) -> Request {
+        let url = format!("{}/{path}", self.root());
+        let mut headers = vec![("Content-Type".into(), "application/x-www-form-urlencoded".into())];
+        if let Some(c) = session.header() {
+            headers.push(("Cookie".to_string(), c));
+        }
+        Request { method: Method::Post, url, headers, body: Some(body) }
+    }
+}
+
+impl FormLogin for SpeedCd {
+    fn search_url(&self, q: &Query) -> Option<String> {
         if self.caps.answers_empty(q) {
             return None;
         }
@@ -207,69 +210,45 @@ impl SpeedCd {
         Some(url)
     }
 
-    fn post(&self, path: &str, body: String, session: &Session) -> Request {
-        let url = format!("{}/{path}", self.root());
-        let mut headers = vec![("Content-Type".into(), "application/x-www-form-urlencoded".into())];
-        if let Some(c) = session.header() {
-            headers.push(("Cookie".to_string(), c));
-        }
-        Request { method: Method::Post, url, headers, body: Some(body) }
+    /// The login's first step: the user name.
+    fn landing_request(&self, n: u8, _: &Session) -> Option<Request> {
+        (n == 0).then(|| {
+            let mut body = String::new();
+            push_pair(&mut body, "username", &self.username);
+            self.post("checkpoint/API", body, &Session::default())
+        })
     }
 
-    /// The login's first step: the user name.
-    fn api_request(&self) -> Request {
-        let mut body = String::new();
-        push_pair(&mut body, "username", &self.username);
-        self.post("checkpoint/API", body, &Session::default())
+    fn token(&self, body: &[u8]) -> Result<String, String> {
+        token(&String::from_utf8_lossy(body)).map(str::to_string).ok_or_else(|| NO_TOKEN.to_string())
     }
 
     /// The login's second step: the password and the first step's token, its cookies sent.
-    fn login_request(&self, token: &str, session: &Session) -> Request {
+    fn form(&self, session: &Session, token: &str) -> Request {
         let mut body = String::new();
         push_pair(&mut body, "pwd", &self.password);
         push_pair(&mut body, "a", token);
         self.post("checkpoint/", body, session)
     }
 
-    fn get(&self, url: &str, session: &Session) -> Request {
-        let mut headers = Vec::with_capacity(2);
-        if on_site(&self.base, url)
-            && let Some(c) = session.header()
-        {
-            headers.push(("Cookie".to_string(), c));
-        }
-        Request { method: Method::Get, url: url.to_string(), headers, body: None }
+    fn rejected(&self, page: &str) -> String {
+        error_text(page)
+    }
+
+    fn read(&self, page: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
+        let doc = Document::parse(page);
+        let utc = Clock { now: clock.now, zone: &UTC };
+        releases(&doc, &selectors().rows, |row| torrent(self, &doc, row, &utc, requested))
     }
 }
 
 impl Tracker for SpeedCd {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let state = match &url {
-            None => State::Finished,
-            Some(_) if session.is_empty() => State::LoginDue,
-            Some(_) => State::Search,
-        };
-        TrackerRun::login(SearchRun {
-            t: self,
-            session,
-            url,
-            state,
-            at: String::new(),
-            hops: 0,
-            token: String::new(),
-            logged_in: false,
-            result: None,
-            categories: query.categories.clone(),
-            clock,
-        })
+        formlogin::search(self, &SITE, session, query, clock)
     }
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(
-            GrabRun { t: self, url: link.to_string(), hops: 0, waiting: false, result: None },
-            session,
-        ))
+        Some(TrackerRun::no_login(formlogin::grab(&self.base, link), session))
     }
 }
 
@@ -281,227 +260,6 @@ fn token(body: &str) -> Option<&str> {
         let value = rest[..rest.find('"')?].strip_suffix('\\')?;
         (!value.is_empty()).then_some(value)
     })
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    LoginDue,
-    ApiFollow,
-    ApiWait,
-    Login,
-    LoginWait,
-    Search,
-    SearchWait,
-    Finished,
-}
-
-/// A Speed.CD search in progress.
-pub struct SearchRun<'a> {
-    t: &'a SpeedCd,
-    session: &'a mut Session,
-    url: Option<String>,
-    state: State,
-    /// Where a redirect leads (empty: the step's own address).
-    at: String,
-    hops: u32,
-    token: String,
-    /// A login ran (or was adopted) in this search: the next page is read as it is.
-    logged_in: bool,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    clock: Clock<'a>,
-}
-
-impl Run for SearchRun<'_> {
-    fn step(&mut self) -> Step {
-        let follow = !self.at.is_empty();
-        match self.state {
-            State::LoginDue => {
-                self.state = State::ApiWait;
-                self.session.clear();
-                self.hops = 0;
-                Step::Request(self.t.api_request())
-            }
-            State::ApiFollow => {
-                self.state = State::ApiWait;
-                Step::Request(self.t.get(&self.at, self.session))
-            }
-            State::Login => {
-                self.state = State::LoginWait;
-                Step::Request(if follow {
-                    self.t.get(&self.at, self.session)
-                } else {
-                    self.t.login_request(&self.token, self.session)
-                })
-            }
-            State::Search => {
-                self.state = State::SearchWait;
-                let url =
-                    if follow { self.at.as_str() } else { self.url.as_deref().expect("a search with an address") };
-                let mut req = self.t.get(url, self.session);
-                req.headers.push(("Accept".into(), "text/html".into()));
-                Step::Request(req)
-            }
-            State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::ApiWait | State::LoginWait | State::SearchWait => {
-                panic!("Speed.CD: stepped while an answer is owed")
-            }
-        }
-    }
-
-    fn feed(&mut self, resp: Response) {
-        match self.state {
-            State::ApiWait => self.read_api(resp),
-            State::LoginWait => self.read_login(resp),
-            State::SearchWait => self.read_search(resp),
-            _ => panic!("Speed.CD: an answer nobody asked for"),
-        }
-    }
-
-    fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::ApiFollow | State::ApiWait | State::Login | State::LoginWait)
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "Speed.CD: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.hops = 0;
-        self.state = State::Search;
-    }
-
-    fn session(&self) -> &Session {
-        self.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl SearchRun<'_> {
-    /// A redirect to follow from `from`: its target kept, `true`; a redirect without one, or one
-    /// too many, the error.
-    fn redirect(&mut self, from: String, resp: &Response, login: bool) -> Result<(), SearchError> {
-        let Some(to) = location(&from, resp) else {
-            return Err(if login {
-                SearchError::Login(LoginError::Status(resp.status))
-            } else {
-                SearchError::Status(resp.status)
-            });
-        };
-        if self.hops >= MAX_REDIRECTS {
-            let why = format!("Speed.CD redirected more than {MAX_REDIRECTS} times");
-            return Err(if login {
-                SearchError::Login(LoginError::Redirects(why))
-            } else {
-                SearchError::Redirects(why)
-            });
-        }
-        self.hops += 1;
-        self.at = to;
-        Ok(())
-    }
-
-    /// The first step's answer: its cookies kept for the second, the token taken.
-    fn read_api(&mut self, resp: Response) {
-        self.session.absorb(&resp.headers);
-        if (300..400).contains(&resp.status) {
-            let from = if self.at.is_empty() {
-                format!("{}/checkpoint/API", self.t.root())
-            } else {
-                std::mem::take(&mut self.at)
-            };
-            match self.redirect(from, &resp, true) {
-                // A redirected step is asked again where it leads (a GET), as Prowlarr's client does.
-                Ok(()) => self.state = State::ApiFollow,
-                Err(e) => self.fail_login(e),
-            }
-            return;
-        }
-        self.at.clear();
-        if !(200..300).contains(&resp.status) {
-            return self.fail_login(SearchError::Login(LoginError::Status(resp.status)));
-        }
-        match token(&String::from_utf8_lossy(&resp.body)) {
-            Some(t) => {
-                self.token = t.to_string();
-                self.state = State::Login;
-            }
-            None => self.fail_login(SearchError::Login(LoginError::Rejected(NO_TOKEN.into()))),
-        }
-    }
-
-    /// The second step's answer, its redirects followed: logged in when it holds `/browse.php`.
-    fn read_login(&mut self, resp: Response) {
-        self.session.absorb(&resp.headers);
-        if (300..400).contains(&resp.status) {
-            let from = if self.at.is_empty() {
-                format!("{}/checkpoint/", self.t.root())
-            } else {
-                std::mem::take(&mut self.at)
-            };
-            match self.redirect(from, &resp, true) {
-                Ok(()) => self.state = State::Login,
-                Err(e) => self.fail_login(e),
-            }
-            return;
-        }
-        self.at.clear();
-        if !(200..300).contains(&resp.status) {
-            return self.fail_login(SearchError::Login(LoginError::Status(resp.status)));
-        }
-        if has(&resp.body, LOGGED_IN) {
-            self.logged_in = true;
-            self.hops = 0;
-            self.state = State::Search;
-            return;
-        }
-        self.fail_login(SearchError::Login(LoginError::Rejected(error_text(&String::from_utf8_lossy(&resp.body)))));
-    }
-
-    fn read_search(&mut self, resp: Response) {
-        let url = if self.at.is_empty() { self.url.clone().unwrap_or_default() } else { std::mem::take(&mut self.at) };
-        let read = match resp.status {
-            s @ (429 | 500..=599) => Err(SearchError::Status(s)),
-            // Prowlarr follows a search's redirect and reads where it leads.
-            s if (300..400).contains(&s) => match self.redirect(url, &resp, false) {
-                Ok(()) => {
-                    self.state = State::Search;
-                    return;
-                }
-                Err(e) => Err(e),
-            },
-            // The session ended: log in and ask once more (observed `login`, `renewed`).
-            _ if !has(&resp.body, LOGGED_IN) && !self.logged_in => {
-                self.state = State::LoginDue;
-                return;
-            }
-            // Right after a login, a page neither logged in nor holding the results fails
-            // (EXPLAINED `speedcd-not-a-results-page`; Prowlarr: no releases). 4xx pages are read
-            // (`e400`, `e404`).
-            _ if !has(&resp.body, LOGGED_IN) && !has(&resp.body, b"boxContent") => {
-                Err(SearchError::Response(NOT_RESULTS.into()))
-            }
-            _ => read(self.t, &String::from_utf8_lossy(&resp.body), &self.clock, &self.categories),
-        };
-        self.finish(read);
-    }
-
-    fn fail_login(&mut self, e: SearchError) {
-        self.session.clear();
-        self.at.clear();
-        self.finish(Err(e));
-    }
-
-    fn finish(&mut self, r: Result<Outcome, SearchError>) {
-        self.result = Some(r);
-        self.state = State::Finished;
-    }
 }
 
 /// The login page's reason: the captcha's, the first `h5`'s, or Prowlarr's words for none.
@@ -518,33 +276,19 @@ fn error_text(page: &str) -> String {
         .unwrap_or_else(|| UNKNOWN.to_string())
 }
 
-struct Selectors {
-    error: Selector,
-    rows: Selector,
-    title: Selector,
-    download: Selector,
-    category: Selector,
-    date: Selector,
-    free: Selector,
-    cells: [Selector; 4],
-}
-
-fn selectors() -> &'static Selectors {
-    static S: std::sync::OnceLock<Selectors> = std::sync::OnceLock::new();
-    S.get_or_init(|| {
-        let s = |t: &str| Selector::new(t).expect("Speed.CD's selectors compile");
-        Selectors {
-            error: s("h5"),
-            rows: s("div.boxContent > table > tbody > tr"),
-            title: s("td:nth-child(2) > div > a[href^=\"/t/\"]"),
-            download: s("td:nth-child(4) a[href^=\"/download/\"]"),
-            category: s("td:nth-child(1) a"),
-            date: s("td:nth-child(2) span[class^=\"elapsedDate\"]"),
-            free: s("td:nth-child(2) span:contains(\"[Freeleech]\")"),
-            cells: [s("td:nth-child(6)"), s("td:nth-child(7)"), s("td:nth-child(8)"), s("td:nth-child(9)")],
-        }
-    })
-}
+selectors!("Speed.CD's";
+    error: "h5",
+    rows: "div.boxContent > table > tbody > tr",
+    title: "td:nth-child(2) > div > a[href^=\"/t/\"]",
+    download: "td:nth-child(4) a[href^=\"/download/\"]",
+    category: "td:nth-child(1) a",
+    date: "td:nth-child(2) span[class^=\"elapsedDate\"]",
+    free: "td:nth-child(2) span:contains(\"[Freeleech]\")",
+    size: "td:nth-child(6)",
+    grabs: "td:nth-child(7)",
+    seeders: "td:nth-child(8)",
+    leechers: "td:nth-child(9)",
+);
 
 /// The date of a row's span (`at` taken out): .NET's `dddd, MMMM d, yyyy h:mmtt`, its weekday
 /// checked.
@@ -574,26 +318,6 @@ fn clean_title(text: &str) -> String {
     out.trim_matches([' ', '.']).to_string()
 }
 
-/// The page's releases, in the site's order.
-fn read(t: &SpeedCd, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
-    let doc = Document::parse(text);
-    let rows = selectors().rows.select_all(&doc, DOCUMENT);
-    let mut releases = Releases::default();
-    releases.reserve(rows.len(), 256);
-    let mut tally = Rows::default();
-    let utc = Clock { now: clock.now, zone: &UTC };
-    // A torrent listed twice is one release (observed `row-twice`: the first kept).
-    let mut seen = std::collections::HashSet::new();
-    for &row in &rows {
-        if let Some(Some((release, peers))) = tally.count(torrent(t, &doc, row, &utc, requested))?
-            && seen.insert(release.guid.clone())
-        {
-            releases.push_with_peers(&release, peers);
-        }
-    }
-    tally.end(releases)
-}
-
 fn torrent(
     t: &SpeedCd,
     doc: &Document,
@@ -609,11 +333,11 @@ fn torrent(
     let published = date_format()
         .parse(&date, clock)
         .map_err(|_| SearchError::Row(format!("a date that cannot be read: {date:?}")))?;
-    let cell = |i: usize| sel.cells[i].select_first(doc, row).map(|c| doc.text(c)).ok_or_else(|| missing("counts"));
-    let size = dredgr_engine::release::parse_size(&cell(0)?).map_err(|e| SearchError::Row(e.to_string()))?;
-    let grabs = count(&cell(1)?)?;
-    let seeders = count(&cell(2)?)?;
-    let leechers = count(&cell(3)?)?;
+    let cell = |s: &Selector| s.select_first(doc, row).map(|c| doc.text(c)).ok_or_else(|| missing("counts"));
+    let size = dredgr_engine::release::parse_size(&cell(&sel.size)?).map_err(|e| SearchError::Row(e.to_string()))?;
+    let grabs = count(&cell(&sel.grabs)?)?;
+    let seeders = count(&cell(&sel.seeders)?)?;
+    let leechers = count(&cell(&sel.leechers)?)?;
     // A row without its download link is left out (Prowlarr links the site's root: EXPLAINED
     // `speedcd-no-download-link`).
     let file = sel
@@ -655,58 +379,4 @@ fn torrent(
         ..Release::default()
     };
     Ok(Some((release, Some(seeders + leechers))))
-}
-
-/// A Speed.CD grab: the file at its link with the session's cookies, redirects followed (a
-/// magnet given as it is).
-pub struct GrabRun<'a> {
-    t: &'a SpeedCd,
-    url: String,
-    hops: u32,
-    waiting: bool,
-    result: Option<Result<Grabbed, SearchError>>,
-}
-
-impl Steps for GrabRun<'_> {
-    fn step(&mut self, session: &mut Session) -> Step {
-        assert!(!self.waiting, "Speed.CD: stepped while an answer is owed");
-        match self.result.take() {
-            None => {
-                self.waiting = true;
-                Step::Request(self.t.get(&self.url, session))
-            }
-            Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
-            Some(Err(e)) => Step::Done(Err(e)),
-        }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert!(self.waiting, "Speed.CD: an answer nobody asked for");
-        self.waiting = false;
-        self.result = Some(match resp.status {
-            300..=399 => {
-                let Some(location) =
-                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
-                else {
-                    self.result = Some(Err(SearchError::Status(resp.status)));
-                    return;
-                };
-                if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
-                    Ok(Grabbed::Magnet(location))
-                } else if self.hops >= MAX_REDIRECTS {
-                    Err(SearchError::Redirects(format!("the site redirected the grab more than {MAX_REDIRECTS} times")))
-                } else {
-                    self.hops += 1;
-                    self.url = dredgr_engine::release::resolve_url(&self.url, &location);
-                    return;
-                }
-            }
-            200..=299 => Ok(Grabbed::File(resp)),
-            s => Err(SearchError::Status(s)),
-        });
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
 }
