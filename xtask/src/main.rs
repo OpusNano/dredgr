@@ -90,14 +90,11 @@ fn main() -> std::process::ExitCode {
     .then(rig::hold_quiet);
     match task.as_str() {
         "baseline" => {
-            match std::env::args().nth(2).as_deref() {
-                Some("startup") => baseline::startup_only(),
-                Some(other) => {
-                    eprintln!("unknown baseline mode: {other}");
-                    return std::process::ExitCode::from(2);
-                }
-                None => baseline::run(),
+            if let Some(other) = std::env::args().nth(2) {
+                eprintln!("unknown baseline mode: {other}");
+                return std::process::ExitCode::from(2);
             }
+            baseline::run();
             std::process::ExitCode::SUCCESS
         }
         "bench" if sub == "--ab" => {
