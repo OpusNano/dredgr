@@ -7,13 +7,14 @@
 //! answer. Nothing leaves loopback; the run happens inside the rig namespace (the one indexer is
 //! a Generic Torznab site of the mock).
 
+use std::collections::BTreeMap;
+
 use serde_json::{Value, json};
 
-use crate::compare::{api, mock};
-use crate::compare_newznab::{RSS, answer, fixed_mock, page};
+use crate::compare::api;
+use crate::compare_newznab::generic_item;
 use crate::rig;
-
-const SITE: &str = "tagsite";
+use crate::scenario::with_ids;
 
 /// What the golden keeps of a body: of an indexer, its id, name and tags (the rest is Prowlarr's
 /// indexer resource, recorded elsewhere, with the time it was added); of an error, its message
@@ -39,101 +40,50 @@ fn kept(status: u16, body: &str) -> Value {
     json!({"status": status, "body": body})
 }
 
+/// The golden, which also stores the scenario a recording reads back (`--scenario <file>`
+/// records from `<file>`): the mock site `site` given the configuration `sites.site`, then `run`,
+/// API calls (`label`, `method`, `path`, `body`), with `indexer` the indexer item of the site
+/// with its `tags` as the body. Paths and bodies name earlier answers as
+/// [`crate::scenario::with_ids`] reads them.
+const GOLDEN: &str = "tags/tags.json";
+
 pub fn run() -> bool {
+    let Some(scenario) = crate::scenario::stored("tags", GOLDEN) else { return false };
     rig::ensure_contained();
     let _mock = rig::start_mock();
     let version = rig::pin("PROWLARR_VERSION");
     let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/tags"));
     std::fs::create_dir_all(&dir).expect("golden dir");
-    let site = fixed_mock("tzcaps-all.xml", None, &answer(200, RSS, &page("tz-small.xml")));
-    let r = mock("PUT", &format!("/__mock/sites/{SITE}"), Some(&site.to_string()));
-    assert_eq!(r.status, 200, "mock rejected the site: {}", r.body);
+    let site = scenario["site"].as_str().expect("site");
+    crate::scenario::put_site(&scenario, site, "site");
 
     let data = rig::run_dir().join("prowlarr-tags");
     let _ = std::fs::remove_dir_all(&data);
     let prowlarr = rig::start_prowlarr_at(&data);
     eprintln!("Prowlarr {} is up", prowlarr.version);
     let key = prowlarr.key.clone();
-    let mut steps = Vec::new();
-    let mut call = |label: &str, method: &str, path: &str, body: Option<Value>| -> Value {
-        let text = body.as_ref().map(Value::to_string);
-        let r = api(&key, method, path, text.as_deref());
-        let got = kept(r.status, &r.body);
-        println!(
-            "{label}: {method} {path} {} -> {} {}",
-            text.as_deref().unwrap_or(""),
-            r.status,
-            r.body.chars().take(300).collect::<String>()
-        );
-        let request = body.as_ref().map(kept_body);
-        steps.push(json!({"step": label, "method": method, "path": path, "request": request, "answer": got}));
-        got
-    };
-    let id_of = |v: &Value| v["body"]["id"].as_u64();
-
-    call("list, none", "GET", "/api/v1/tag", None);
-    let movies = call("add Movies", "POST", "/api/v1/tag", Some(json!({"label": "Movies"})));
-    call("add movies again", "POST", "/api/v1/tag", Some(json!({"label": "movies"})));
-    call("add MOVIES again", "POST", "/api/v1/tag", Some(json!({"label": "MOVIES"})));
-    for label in ["tv", "4k-hdr", "tv shows", "a_b", "a.b", " padded ", "", "ünïcode", "x".repeat(300).as_str()] {
-        call(&format!("add {label:?}"), "POST", "/api/v1/tag", Some(json!({"label": label})));
-    }
-    call("add without a label", "POST", "/api/v1/tag", Some(json!({})));
-    call("add with an id", "POST", "/api/v1/tag", Some(json!({"id": 77, "label": "given-id"})));
-    let movies_id = id_of(&movies).expect("Movies got an id");
-    call("get Movies", "GET", &format!("/api/v1/tag/{movies_id}"), None);
-    call("get missing", "GET", "/api/v1/tag/9999", None);
-    call(
-        "rename Movies to Films",
-        "PUT",
-        &format!("/api/v1/tag/{movies_id}"),
-        Some(json!({"id": movies_id, "label": "Films"})),
-    );
-    call(
-        "rename Films onto tv",
-        "PUT",
-        &format!("/api/v1/tag/{movies_id}"),
-        Some(json!({"id": movies_id, "label": "tv"})),
-    );
-    call(
-        "rename Films to a bad label",
-        "PUT",
-        &format!("/api/v1/tag/{movies_id}"),
-        Some(json!({"id": movies_id, "label": "bad label"})),
-    );
-    call("rename missing", "PUT", "/api/v1/tag/9999", Some(json!({"id": 9999, "label": "nothing"})));
-    let list = call("list", "GET", "/api/v1/tag", None);
-    let tv_id = list["body"]
-        .as_array()
-        .and_then(|a| a.iter().find(|t| t["label"] == "tv"))
-        .and_then(|t| t["id"].as_u64())
-        .expect("tv");
-
-    let schema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
-    let url = format!("http://127.0.7.1:{}/site/{SITE}", rig::MOCK_PORT);
-    let mut item = crate::compare_newznab::generic_item(&schema, "Torznab", SITE, &url, None, None);
-    item["tags"] = json!([movies_id, 9999]);
-    let added = call("add an indexer with an unknown tag", "POST", "/api/v1/indexer", Some(item.clone()));
-    let indexer = match id_of(&added) {
-        Some(id) => id,
-        None => {
-            item["tags"] = json!([movies_id, tv_id]);
-            let added = call("add an indexer with two tags", "POST", "/api/v1/indexer", Some(item.clone()));
-            id_of(&added).expect("indexer added")
+    let (mut steps, mut bodies) = (Vec::new(), BTreeMap::new());
+    for step in scenario["run"].as_array().expect("run") {
+        let (label, method) = (step["label"].as_str().expect("label"), step["method"].as_str().expect("method"));
+        let path = with_ids(step["path"].as_str().expect("path"), &bodies);
+        let mut body = (!step["body"].is_null()).then(|| step["body"].clone());
+        if let Some(tags) = step.get("indexer") {
+            let schema = api(&key, "GET", "/api/v1/indexer/schema", None).json();
+            let url = format!("http://127.0.7.1:{}/site/{site}", rig::MOCK_PORT);
+            let mut item = generic_item(schema.as_array().expect("schema array"), "Torznab", site, &url, None, None);
+            item["tags"] = tags.clone();
+            body = Some(item);
         }
-    };
-    call("tag details", "GET", "/api/v1/tag/detail", None);
-    call("delete a tag the indexer holds", "DELETE", &format!("/api/v1/tag/{movies_id}"), None);
-    call("the indexer after", "GET", &format!("/api/v1/indexer/{indexer}"), None);
-    call("list after", "GET", "/api/v1/tag", None);
-    call("delete missing", "DELETE", "/api/v1/tag/9999", None);
-    let last = call("list before", "GET", "/api/v1/tag", None);
-    let highest = last["body"].as_array().and_then(|a| a.iter().filter_map(|t| t["id"].as_u64()).max()).expect("a tag");
-    call("delete the newest tag", "DELETE", &format!("/api/v1/tag/{highest}"), None);
-    call("add after deleting the newest", "POST", "/api/v1/tag", Some(json!({"label": "after-delete"})));
-    call("tag details at the end", "GET", "/api/v1/tag/detail", None);
+        let text = body.map(|b| with_ids(&b.to_string(), &bodies));
+        let r = api(&key, method, &path, text.as_deref());
+        let got = kept(r.status, &r.body);
+        println!("{label}: {method} {path} {} -> {} {:.300}", text.as_deref().unwrap_or(""), r.status, r.body);
+        let request = text.map(|t| kept_body(&serde_json::from_str(&t).expect("json")));
+        bodies.insert(label.to_string(), got["body"].clone());
+        steps.push(json!({"step": label, "method": method, "path": path, "request": request, "answer": got}));
+    }
 
-    let doc = json!({"prowlarr": version, "site": SITE, "steps": steps});
+    let doc = json!({"prowlarr": version, "site": site, "steps": steps, "scenario": scenario});
     let text = serde_json::to_string_pretty(&doc).expect("json").replace(&key, "{APIKEY}");
     std::fs::write(dir.join("tags.json"), text + "\n").expect("write golden");
     println!("\nProwlarr's answers are in {}", dir.display());

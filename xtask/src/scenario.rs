@@ -162,11 +162,62 @@ pub(crate) fn pages(v: &mut Value, base: &str) {
     }
 }
 
+/// The scenario's site configuration `name` for the mock site `site`, pages read and placed on
+/// its address.
+pub(crate) fn site_config(scenario: &Value, name: &str, site: &str) -> Value {
+    let mut cfg = scenario["sites"][name].clone();
+    assert!(cfg.is_object(), "no site configuration {name:?}");
+    if let Some(parent) = cfg.as_object_mut().expect("object").remove("extends") {
+        let mut base = site_config(scenario, parent.as_str().expect("extends names a configuration"), site);
+        for (k, v) in cfg.as_object().expect("object") {
+            base[k] = v.clone();
+        }
+        return base;
+    }
+    pages(&mut cfg, &expand_mock(&format!("{{mock}}/site/{site}/")));
+    cfg
+}
+
+/// The mock site `site` given the scenario's configuration `config`.
+pub(crate) fn put_site(scenario: &Value, site: &str, config: &str) {
+    let cfg = site_config(scenario, config, site);
+    let r = mock("PUT", &format!("/__mock/sites/{site}"), Some(&cfg.to_string()));
+    assert_eq!(r.status, 200, "mock rejected site {site}: {}", r.body);
+}
+
+/// `s` with each `{id:<label>}` replaced by the `id` of the answer body `bodies` holds for the
+/// step `<label>`, each `{max:<label>}` by the highest `id` in that answer's list and each
+/// `{guid:<label>}` by the `guid` of its first item; a whole JSON string that is one reference
+/// (`"{id:<label>}"`) becomes the bare number. Panics on a step without such an answer.
+pub(crate) fn with_ids(s: &str, bodies: &BTreeMap<String, Value>) -> String {
+    let mut out = s.to_string();
+    for kind in ["id", "max", "guid"] {
+        while let Some(i) = out.find(&format!("{{{kind}:")) {
+            let end = i + out[i..].find('}').expect("a reference ends with }");
+            let reference = out[i..=end].to_string();
+            let label = &reference[kind.len() + 2..reference.len() - 1];
+            let body = bodies.get(label).unwrap_or_else(|| panic!("{reference}: no step {label:?} before it"));
+            let value = match kind {
+                "id" => body["id"].as_u64().map(|n| n.to_string()),
+                "max" => {
+                    body.as_array().and_then(|a| a.iter().filter_map(|t| t["id"].as_u64()).max()).map(|n| n.to_string())
+                }
+                _ => body[0]["guid"].as_str().map(str::to_string),
+            };
+            let value = value.unwrap_or_else(|| panic!("{reference}: none in {body}"));
+            let bare = if kind == "guid" { format!("\"{value}\"") } else { value.clone() };
+            out = out.replace(&format!("\"{reference}\""), &bare).replace(&reference, &value);
+        }
+    }
+    out
+}
+
 fn expand_mock(s: &str) -> String {
     s.replace("{mock}", &format!("http://127.0.7.1:{}", rig::MOCK_PORT))
 }
 
-fn short(s: &str) -> String {
+/// `s` cut at 1500 characters.
+pub(crate) fn short(s: &str) -> String {
     s.chars().take(1500).collect()
 }
 
@@ -278,28 +329,6 @@ impl<'a> Run<'a> {
         self.steps.push(record);
     }
 
-    /// The site configuration `name` for `site`, pages read and placed on its address.
-    fn site_config(&self, name: &str, site: &str) -> Value {
-        let sites = &self.scenario["sites"];
-        let mut cfg = sites[name].clone();
-        assert!(cfg.is_object(), "no site configuration {name:?}");
-        if let Some(parent) = cfg.as_object_mut().expect("object").remove("extends") {
-            let mut base = self.site_config(parent.as_str().expect("extends names a configuration"), site);
-            for (k, v) in cfg.as_object().expect("object") {
-                base[k] = v.clone();
-            }
-            return base;
-        }
-        pages(&mut cfg, &expand_mock(&format!("{{mock}}/site/{site}/")));
-        cfg
-    }
-
-    fn put_site(&self, site: &str, config: &str) {
-        let cfg = self.site_config(config, site);
-        let r = mock("PUT", &format!("/__mock/sites/{site}"), Some(&cfg.to_string()));
-        assert_eq!(r.status, 200, "mock rejected site {site}: {}", r.body);
-    }
-
     fn get(&self, path: &str) -> http::Reply {
         let sep = if path.contains('?') { '&' } else { '?' };
         http::get(&rig::prowlarr_url(&format!("{path}{sep}apikey={}", self.key)), 120)
@@ -342,7 +371,7 @@ impl<'a> Run<'a> {
             },
             "site" => {
                 let site = self.site_of(step);
-                self.put_site(&site, step["config"].as_str().expect("config"));
+                put_site(self.scenario, &site, step["config"].as_str().expect("config"));
                 if !label.is_empty() {
                     self.push(json!({"step": label}));
                 }
@@ -623,7 +652,7 @@ impl<'a> Run<'a> {
         let id = self.indexer(site).id;
         let (next, between) = upstream_since(site, lane.since);
         lane.since = next;
-        self.put_site(site, step["config"].as_str().expect("config"));
+        put_site(self.scenario, site, step["config"].as_str().expect("config"));
         let test = step["test"] == true;
         let sent = self.now();
         let r = if test {

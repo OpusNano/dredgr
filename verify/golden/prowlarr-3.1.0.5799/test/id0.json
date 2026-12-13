@@ -42,7 +42,7 @@
     },
     {
       "apikey": true,
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Mon, 07 Dec 2026 09:39:50 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Sun, 13 Dec 2026 19:51:42 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
       "headers": [
         [
           "cache-control",
@@ -68,7 +68,7 @@
     },
     {
       "apikey": true,
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Mon, 07 Dec 2026 09:39:50 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Sun, 13 Dec 2026 19:51:42 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
       "headers": [
         [
           "cache-control",
@@ -94,7 +94,7 @@
     },
     {
       "apikey": true,
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Mon, 07 Dec 2026 09:39:50 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Sun, 13 Dec 2026 19:51:42 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
       "headers": [
         [
           "cache-control",
@@ -120,7 +120,7 @@
     },
     {
       "apikey": true,
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Mon, 07 Dec 2026 09:39:50 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Sun, 13 Dec 2026 19:51:42 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
       "headers": [
         [
           "cache-control",
@@ -146,7 +146,7 @@
     },
     {
       "apikey": true,
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Mon, 07 Dec 2026 09:39:50 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Sun, 13 Dec 2026 19:51:42 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
       "headers": [
         [
           "cache-control",
@@ -172,7 +172,7 @@
     },
     {
       "apikey": true,
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Mon, 07 Dec 2026 09:39:50 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Sun, 13 Dec 2026 19:51:42 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
       "headers": [
         [
           "cache-control",
@@ -198,7 +198,7 @@
     },
     {
       "apikey": true,
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Mon, 07 Dec 2026 09:39:50 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Sun, 13 Dec 2026 19:51:42 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
       "headers": [
         [
           "cache-control",
@@ -328,7 +328,7 @@
     },
     {
       "apikey": true,
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Mon, 07 Dec 2026 09:39:50 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Sun, 13 Dec 2026 19:51:42 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
       "headers": [
         [
           "cache-control",
@@ -477,7 +477,7 @@
     },
     {
       "apikey": true,
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Mon, 07 Dec 2026 09:40:36 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Sun, 13 Dec 2026 19:52:30 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
       "headers": [
         [
           "cache-control",
@@ -503,7 +503,7 @@
     },
     {
       "apikey": true,
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Mon, 07 Dec 2026 09:40:36 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Sun, 13 Dec 2026 19:52:30 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
       "headers": [
         [
           "cache-control",
@@ -529,7 +529,7 @@
     },
     {
       "apikey": true,
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Mon, 07 Dec 2026 09:40:36 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Sun, 13 Dec 2026 19:52:30 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
       "headers": [
         [
           "cache-control",
@@ -555,7 +555,7 @@
     },
     {
       "apikey": true,
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Mon, 07 Dec 2026 09:40:36 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Sun, 13 Dec 2026 19:52:30 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
       "headers": [
         [
           "cache-control",
@@ -581,7 +581,7 @@
     },
     {
       "apikey": true,
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Mon, 07 Dec 2026 09:40:36 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Sun, 13 Dec 2026 19:52:30 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
       "headers": [
         [
           "cache-control",
@@ -607,7 +607,7 @@
     },
     {
       "apikey": true,
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Mon, 07 Dec 2026 09:40:36 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Sun, 13 Dec 2026 19:52:30 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
       "headers": [
         [
           "cache-control",
@@ -633,7 +633,7 @@
     },
     {
       "apikey": true,
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Mon, 07 Dec 2026 09:40:36 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Sun, 13 Dec 2026 19:52:30 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
       "headers": [
         [
           "cache-control",
@@ -763,7 +763,7 @@
     },
     {
       "apikey": true,
-      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Mon, 07 Dec 2026 09:40:36 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n  <channel>\n    <atom:link rel=\"self\" type=\"application/rss+xml\" />\n    <title>Prowlarr</title>\n    <item>\n      <title>Test Release</title>\n      <description />\n      <guid>https://prowlarr.com</guid>\n      <prowlarrindexer id=\"0\" type=\"public\" />\n      <pubDate>Sun, 13 Dec 2026 19:52:30 +0100</pubDate>\n      <size />\n      <link>https://prowlarr.com</link>\n      <enclosure url=\"https://prowlarr.com\" type=\"application/x-nzb\" />\n      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>",
       "headers": [
         [
           "cache-control",

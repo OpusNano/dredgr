@@ -1,6 +1,226 @@
 {
   "caps_page": "tzcaps-all.xml",
   "prowlarr": "3.1.0.5799",
+  "scenario": {
+    "caps_page": "tzcaps-all.xml",
+    "first": "ok",
+    "id0": [
+      [
+        "caps",
+        "/0/api?t=caps",
+        true
+      ],
+      [
+        "caps-nokey",
+        "/0/api?t=caps",
+        false
+      ],
+      [
+        "search",
+        "/0/api?t=search",
+        true
+      ],
+      [
+        "search-q",
+        "/0/api?t=search&q=test",
+        true
+      ],
+      [
+        "search-paged",
+        "/0/api?t=search&offset=100&limit=100",
+        true
+      ],
+      [
+        "tvsearch",
+        "/0/api?t=tvsearch&q=x&season=1&ep=2",
+        true
+      ],
+      [
+        "movie",
+        "/0/api?t=movie&imdbid=tt0111161",
+        true
+      ],
+      [
+        "music",
+        "/0/api?t=music&q=x",
+        true
+      ],
+      [
+        "book",
+        "/0/api?t=book&q=x",
+        true
+      ],
+      [
+        "unknown-t",
+        "/0/api?t=nothing",
+        true
+      ],
+      [
+        "no-t",
+        "/0/api",
+        true
+      ],
+      [
+        "search-nokey",
+        "/0/api?t=search",
+        false
+      ],
+      [
+        "newznab-caps",
+        "/api/v1/indexer/0/newznab?t=caps",
+        true
+      ],
+      [
+        "newznab-search",
+        "/api/v1/indexer/0/newznab?t=search",
+        true
+      ],
+      [
+        "missing-id-caps",
+        "/987/api?t=caps",
+        true
+      ],
+      [
+        "missing-id-search",
+        "/987/api?t=search",
+        true
+      ]
+    ],
+    "run": [
+      {
+        "as": "no_indexers",
+        "do": "id0",
+        "when": "no indexers"
+      },
+      {
+        "do": "add"
+      },
+      {
+        "do": "test"
+      },
+      {
+        "do": "search",
+        "q": ""
+      },
+      {
+        "config": "failing",
+        "do": "site"
+      },
+      {
+        "do": "search",
+        "q": "fails"
+      },
+      {
+        "do": "search",
+        "q": "held"
+      },
+      {
+        "do": "test"
+      },
+      {
+        "config": "ok",
+        "do": "site"
+      },
+      {
+        "do": "search",
+        "q": "still held"
+      },
+      {
+        "do": "test"
+      },
+      {
+        "do": "search",
+        "q": "after test"
+      },
+      {
+        "config": "empty",
+        "do": "site"
+      },
+      {
+        "do": "test"
+      },
+      {
+        "do": "search",
+        "q": "after empty test"
+      },
+      {
+        "config": "ok",
+        "do": "site"
+      },
+      {
+        "as": "one_indexer",
+        "do": "id0",
+        "when": "one indexer"
+      }
+    ],
+    "site": "tztest",
+    "sites": {
+      "empty": {
+        "fallback": {
+          "body": {
+            "$page": "tz-emptychannel.xml"
+          },
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": {
+              "$page": "tzcaps-all.xml"
+            },
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "failing": {
+        "fallback": {
+          "body": "broken",
+          "content_type": "text/plain",
+          "status": 500
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": {
+              "$page": "tzcaps-all.xml"
+            },
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "ok": {
+        "fallback": {
+          "body": {
+            "$page": "tz-small.xml"
+          },
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": {
+              "$page": "tzcaps-all.xml"
+            },
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      }
+    }
+  },
   "site": "tztest",
   "steps": [
     {
@@ -62,7 +282,7 @@
     },
     {
       "answer": {
-        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 09:41:07 due to recent failures.\" />",
+        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/13/2026 19:52:59 due to recent failures.\" />",
         "items": 0,
         "status": 429
       },
@@ -87,7 +307,7 @@
     },
     {
       "answer": {
-        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 09:41:07 due to recent failures.\" />",
+        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/13/2026 19:52:59 due to recent failures.\" />",
         "items": 0,
         "status": 429
       },
@@ -125,7 +345,7 @@
     },
     {
       "answer": {
-        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 09:41:16 due to recent failures.\" />",
+        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/13/2026 19:53:09 due to recent failures.\" />",
         "items": 0,
         "status": 429
       },
@@ -182,7 +402,7 @@
     },
     {
       "answer": {
-        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 09:41:30 due to recent failures.\" />",
+        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/13/2026 19:53:23 due to recent failures.\" />",
         "items": 0,
         "status": 429
       },

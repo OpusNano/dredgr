@@ -21,6 +21,530 @@
     "tag": 1
   },
   "prowlarr": "3.1.0.5799",
+  "scenario": {
+    "doc": {
+      "ids": {
+        "apifail": "{id:add apifail}",
+        "apioff": "{id:add apioff}",
+        "apiok": "{id:add apiok}",
+        "appProfile": "{id:add an app profile}",
+        "tag": "{id:add a tag}"
+      },
+      "sites": [
+        {
+          "is": "works",
+          "name": "apiok"
+        },
+        {
+          "is": "searches fail",
+          "name": "apifail"
+        },
+        {
+          "is": "disabled, tagged",
+          "name": "apioff"
+        }
+      ]
+    },
+    "run": [
+      {
+        "auth": "none",
+        "do": "call",
+        "label": "ping",
+        "method": "GET",
+        "path": "/ping"
+      },
+      {
+        "auth": "none",
+        "do": "call",
+        "label": "ping, HEAD",
+        "method": "HEAD",
+        "path": "/ping"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "api versions",
+        "method": "GET",
+        "path": "/api"
+      },
+      {
+        "auth": "none",
+        "do": "call",
+        "label": "api versions, no key",
+        "method": "GET",
+        "path": "/api"
+      },
+      {
+        "auth": "none",
+        "do": "call",
+        "label": "status, no key",
+        "method": "GET",
+        "path": "/api/v1/system/status"
+      },
+      {
+        "auth": "none",
+        "do": "call",
+        "label": "status, wrong key",
+        "method": "GET",
+        "path": "/api/v1/system/status?apikey=wrongkey"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "status",
+        "method": "GET",
+        "path": "/api/v1/system/status"
+      },
+      {
+        "auth": "query",
+        "do": "call",
+        "label": "status, key in the query",
+        "method": "GET",
+        "path": "/api/v1/system/status"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "health, no indexers",
+        "method": "GET",
+        "path": "/api/v1/health"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "indexers, none",
+        "method": "GET",
+        "path": "/api/v1/indexer"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "indexer status, none",
+        "method": "GET",
+        "path": "/api/v1/indexerstatus"
+      },
+      {
+        "auth": "query",
+        "do": "call",
+        "label": "indexer stats, none",
+        "method": "GET",
+        "path": "/api/v1/indexerstats"
+      },
+      {
+        "auth": "header",
+        "body": {
+          "label": "dash"
+        },
+        "do": "call",
+        "label": "add a tag",
+        "method": "POST",
+        "path": "/api/v1/tag"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "app profiles, the default",
+        "method": "GET",
+        "path": "/api/v1/appprofile"
+      },
+      {
+        "auth": "header",
+        "body": {
+          "enableAutomaticSearch": false,
+          "enableInteractiveSearch": true,
+          "enableRss": false,
+          "minimumSeeders": 7,
+          "name": "Interactive"
+        },
+        "do": "call",
+        "label": "add an app profile",
+        "method": "POST",
+        "path": "/api/v1/appprofile"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "app profiles",
+        "method": "GET",
+        "path": "/api/v1/appprofile"
+      },
+      {
+        "auth": "query",
+        "do": "call",
+        "label": "app profiles, key in the query",
+        "method": "GET",
+        "path": "/api/v1/appprofile"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "app profile",
+        "method": "GET",
+        "path": "/api/v1/appprofile/{id:add an app profile}"
+      },
+      {
+        "auth": "query",
+        "do": "call",
+        "label": "app profile, the default",
+        "method": "GET",
+        "path": "/api/v1/appprofile/1"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "app profile, an unknown id",
+        "method": "GET",
+        "path": "/api/v1/appprofile/999"
+      },
+      {
+        "auth": "none",
+        "do": "call",
+        "label": "app profiles, no key",
+        "method": "GET",
+        "path": "/api/v1/appprofile"
+      },
+      {
+        "auth": "header",
+        "do": "indexer",
+        "label": "add apiok",
+        "method": "POST",
+        "path": "/api/v1/indexer?forceSave=true",
+        "site": "apiok"
+      },
+      {
+        "auth": "header",
+        "do": "indexer",
+        "label": "add apifail",
+        "method": "POST",
+        "path": "/api/v1/indexer?forceSave=true",
+        "site": "apifail"
+      },
+      {
+        "auth": "header",
+        "do": "indexer",
+        "label": "add apioff",
+        "method": "POST",
+        "path": "/api/v1/indexer?forceSave=true",
+        "set": {
+          "appProfileId": "{id:add an app profile}",
+          "enable": false,
+          "tags": [
+            "{id:add a tag}"
+          ]
+        },
+        "site": "apioff"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "app profiles, with indexers",
+        "method": "GET",
+        "path": "/api/v1/appprofile"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "indexers",
+        "method": "GET",
+        "path": "/api/v1/indexer"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "indexer status, before searching",
+        "method": "GET",
+        "path": "/api/v1/indexerstatus"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "health, before searching",
+        "method": "GET",
+        "path": "/api/v1/health"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "search, every indexer",
+        "method": "GET",
+        "path": "/api/v1/search?query=release&type=search"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "search, the working one, movies",
+        "method": "GET",
+        "path": "/api/v1/search?query=release&type=search&indexerIds={id:add apiok}&categories=2000&limit=100&offset=0"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "search, limit 1",
+        "method": "GET",
+        "path": "/api/v1/search?query=release&indexerIds={id:add apiok}&limit=1&offset=0"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "search, limit 1 offset 1",
+        "method": "GET",
+        "path": "/api/v1/search?query=release&indexerIds={id:add apiok}&limit=1&offset=1"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "search, tv",
+        "method": "GET",
+        "path": "/api/v1/search?query=release&type=tvsearch&indexerIds={id:add apiok}&categories=5000"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "search, movie by imdb",
+        "method": "GET",
+        "path": "/api/v1/search?query=%7BImdbId%3Att0111161%7D&type=movie&indexerIds={id:add apiok}"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "search, no query",
+        "method": "GET",
+        "path": "/api/v1/search?indexerIds={id:add apiok}"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "search, all torrent indexers (-2)",
+        "method": "GET",
+        "path": "/api/v1/search?query=release&indexerIds=-2"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "search, all usenet indexers (-1)",
+        "method": "GET",
+        "path": "/api/v1/search?query=release&indexerIds=-1"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "search, the disabled one",
+        "method": "GET",
+        "path": "/api/v1/search?query=release&indexerIds={id:add apioff}"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "search, an unknown id",
+        "method": "GET",
+        "path": "/api/v1/search?query=release&indexerIds=999"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "search, the failing one again",
+        "method": "GET",
+        "path": "/api/v1/search?query=release&indexerIds={id:add apifail}"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "search, unknown type",
+        "method": "GET",
+        "path": "/api/v1/search?query=release&type=nonsense&indexerIds={id:add apiok}"
+      },
+      {
+        "auth": "none",
+        "do": "call",
+        "label": "search, no key",
+        "method": "GET",
+        "path": "/api/v1/search?query=release"
+      },
+      {
+        "do": "grabs",
+        "from": "search, every indexer",
+        "indexer": "add apiok",
+        "titles": [
+          "Release 1",
+          "Release 2"
+        ]
+      },
+      {
+        "auth": "header",
+        "body": {
+          "guid": "{guid:search, every indexer}",
+          "indexerId": "{id:add apiok}"
+        },
+        "do": "call",
+        "label": "grab to a download client, none set",
+        "method": "POST",
+        "path": "/api/v1/search"
+      },
+      {
+        "auth": "header",
+        "body": {
+          "guid": "nothing",
+          "indexerId": "{id:add apiok}"
+        },
+        "do": "call",
+        "label": "grab to a download client, unknown release",
+        "method": "POST",
+        "path": "/api/v1/search"
+      },
+      {
+        "count": 3,
+        "do": "await grabs",
+        "indexer": "add apiok"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "indexer status, after",
+        "method": "GET",
+        "path": "/api/v1/indexerstatus"
+      },
+      {
+        "auth": "query",
+        "do": "call",
+        "label": "indexer stats",
+        "method": "GET",
+        "path": "/api/v1/indexerstats"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "indexer stats, header key",
+        "method": "GET",
+        "path": "/api/v1/indexerstats"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "indexer stats, one indexer",
+        "method": "GET",
+        "path": "/api/v1/indexerstats?indexers={id:add apiok}"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "indexer stats, two indexers",
+        "method": "GET",
+        "path": "/api/v1/indexerstats?indexers={id:add apiok},{id:add apifail}"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "indexer stats, the tag",
+        "method": "GET",
+        "path": "/api/v1/indexerstats?tags={id:add a tag}"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "indexer stats, torrent",
+        "method": "GET",
+        "path": "/api/v1/indexerstats?protocols=torrent"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "indexer stats, usenet",
+        "method": "GET",
+        "path": "/api/v1/indexerstats?protocols=usenet"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "indexer stats, from 2099",
+        "method": "GET",
+        "path": "/api/v1/indexerstats?startDate=2099-01-01T00:00:00Z"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "indexer stats, until 2000",
+        "method": "GET",
+        "path": "/api/v1/indexerstats?endDate=2000-01-01T00:00:00Z"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "indexer stats, a day",
+        "method": "GET",
+        "path": "/api/v1/indexerstats?startDate=2000-01-01&endDate=2099-12-31"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "indexer stats, bad date",
+        "method": "GET",
+        "path": "/api/v1/indexerstats?startDate=yesterday"
+      },
+      {
+        "auth": "none",
+        "do": "call",
+        "label": "indexer stats, no key",
+        "method": "GET",
+        "path": "/api/v1/indexerstats"
+      },
+      {
+        "auth": "header",
+        "body": {
+          "name": "CheckHealth"
+        },
+        "do": "call",
+        "label": "run the health check",
+        "method": "POST",
+        "path": "/api/v1/command"
+      },
+      {
+        "do": "await command",
+        "of": "run the health check"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "health, after",
+        "method": "GET",
+        "path": "/api/v1/health"
+      },
+      {
+        "auth": "query",
+        "do": "call",
+        "label": "health, key in the query",
+        "method": "GET",
+        "path": "/api/v1/health"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "test all",
+        "method": "POST",
+        "path": "/api/v1/indexer/testall"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "indexer status, after test all",
+        "method": "GET",
+        "path": "/api/v1/indexerstatus"
+      },
+      {
+        "auth": "query",
+        "do": "call",
+        "label": "indexers, at the end",
+        "method": "GET",
+        "path": "/api/v1/indexer"
+      },
+      {
+        "auth": "header",
+        "do": "call",
+        "label": "status, at the end",
+        "method": "GET",
+        "path": "/api/v1/system/status"
+      }
+    ]
+  },
   "sites": [
     {
       "is": "works",
@@ -141,7 +665,7 @@
           "packageUpdateMechanism": "builtIn",
           "runtimeName": "netcore",
           "runtimeVersion": "10.0.15",
-          "startTime": "2026-12-09T21:14:21Z",
+          "startTime": "2026-12-13T18:54:19Z",
           "startupPath": "{ROOT}/vendor/prowlarr/3.1.0.5799/Prowlarr",
           "urlBase": "",
           "version": "3.1.0.5799"
@@ -183,7 +707,7 @@
           "packageUpdateMechanism": "builtIn",
           "runtimeName": "netcore",
           "runtimeVersion": "10.0.15",
-          "startTime": "2026-12-09T21:14:21Z",
+          "startTime": "2026-12-13T18:54:19Z",
           "startupPath": "{ROOT}/vendor/prowlarr/3.1.0.5799/Prowlarr",
           "urlBase": "",
           "version": "3.1.0.5799"
@@ -411,7 +935,7 @@
     {
       "answer": {
         "body": {
-          "description": "NzbDrone.Core.Datastore.ModelNotFoundException: AppSyncProfile with ID 999 does not exist\n   at NzbDrone.Core.Datastore.BasicRepository`1.Get(Int32 id) in ./NzbDrone.Core/Datastore/BasicRepository.cs:line 128\n   at NzbDrone.Core.Profiles.AppSyncProfileService.Get(Int32 id) in ./NzbDrone.Core/Profiles/AppSyncProfileService.cs:line 64\n   at Prowlarr.Api.V1.Profiles.App.AppProfileController.GetResourceById(Int32 id) in ./Prowlarr.Api.V1/Profiles/App/AppProfileController.cs:line 59\n   at lambda_method40(Closure, Object, Object[])\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.SyncObjectResultExecutor.Execute(ActionContext actionContext, IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeActionMethodAsync()\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeNextActionFilterAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Prowlarr.Http.Middleware.BufferingMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/BufferingMiddleware.cs:line 27\n   at Prowlarr.Http.Middleware.IfModifiedMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/IfModifiedMiddleware.cs:line 40\n   at Prowlarr.Http.Middleware.CacheHeaderMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/CacheHeaderMiddleware.cs:line 32\n   at Prowlarr.Http.Middleware.StartingUpMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/StartingUpMiddleware.cs:line 37\n   at Prowlarr.Http.Middleware.UrlBaseMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/UrlBaseMiddleware.cs:line 28\n   at Prowlarr.Http.Middleware.VersionMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/VersionMiddleware.cs:line 28\n   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddlewareImpl.<Invoke>g__Awaited|10_0(ExceptionHandlerMiddlewareImpl middleware, HttpContext context, Task task)",
+          "description": "NzbDrone.Core.Datastore.ModelNotFoundException: AppSyncProfile with ID 999 does not exist\n   at NzbDrone.Core.Datastore.BasicRepository`1.Get(Int32 id) in ./NzbDrone.Core/Datastore/BasicRepository.cs:line 128\n   at NzbDrone.Core.Profiles.AppSyncProfileService.Get(Int32 id) in ./NzbDrone.Core/Profiles/AppSyncProfileService.cs:line 64\n   at Prowlarr.Api.V1.Profiles.App.AppProfileController.GetResourceById(Int32 id) in ./Prowlarr.Api.V1/Profiles/App/AppProfileController.cs:line 59\n   at lambda_method41(Closure, Object, Object[])\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ActionMethodExecutor.SyncObjectResultExecutor.Execute(ActionContext actionContext, IActionResultTypeMapper mapper, ObjectMethodExecutor executor, Object controller, Object[] arguments)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeActionMethodAsync()\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeNextActionFilterAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Rethrow(ActionExecutedContextSealed context)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.Next(State& next, Scope& scope, Object& state, Boolean& isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ControllerActionInvoker.InvokeInnerFilterAsync()\n--- End of stack trace from previous location ---\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeFilterPipelineAsync>g__Awaited|20_0(ResourceInvoker invoker, Task lastTask, State next, Scope scope, Object state, Boolean isCompleted)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Microsoft.AspNetCore.Mvc.Infrastructure.ResourceInvoker.<InvokeAsync>g__Awaited|17_0(ResourceInvoker invoker, Task task, IDisposable scope)\n   at Prowlarr.Http.Middleware.BufferingMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/BufferingMiddleware.cs:line 27\n   at Prowlarr.Http.Middleware.IfModifiedMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/IfModifiedMiddleware.cs:line 40\n   at Prowlarr.Http.Middleware.CacheHeaderMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/CacheHeaderMiddleware.cs:line 32\n   at Prowlarr.Http.Middleware.StartingUpMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/StartingUpMiddleware.cs:line 37\n   at Prowlarr.Http.Middleware.UrlBaseMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/UrlBaseMiddleware.cs:line 28\n   at Prowlarr.Http.Middleware.VersionMiddleware.InvokeAsync(HttpContext context) in ./Prowlarr.Http/Middleware/VersionMiddleware.cs:line 28\n   at Microsoft.AspNetCore.Authorization.AuthorizationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Authentication.AuthenticationMiddleware.Invoke(HttpContext context)\n   at Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddlewareImpl.<Invoke>g__Awaited|10_0(ExceptionHandlerMiddlewareImpl middleware, HttpContext context, Task task)",
           "message": "AppSyncProfile with ID 999 does not exist"
         },
         "contentType": "application/json",
@@ -438,7 +962,7 @@
     {
       "answer": {
         "body": {
-          "added": "2026-12-09T21:14:28Z",
+          "added": "2026-12-13T18:54:23Z",
           "appProfileId": 1,
           "capabilities": {
             "bookSearchParams": [
@@ -985,7 +1509,7 @@
     {
       "answer": {
         "body": {
-          "added": "2026-12-09T21:14:28Z",
+          "added": "2026-12-13T18:54:23Z",
           "appProfileId": 1,
           "capabilities": {
             "bookSearchParams": [
@@ -1532,7 +2056,7 @@
     {
       "answer": {
         "body": {
-          "added": "2026-12-09T21:14:28Z",
+          "added": "2026-12-13T18:54:23Z",
           "appProfileId": 2,
           "capabilities": {
             "bookSearchParams": [],
@@ -1992,7 +2516,7 @@
       "answer": {
         "body": [
           {
-            "added": "2026-12-09T21:14:28Z",
+            "added": "2026-12-13T18:54:23Z",
             "appProfileId": 1,
             "capabilities": {
               "bookSearchParams": [
@@ -2321,7 +2845,7 @@
             "tags": []
           },
           {
-            "added": "2026-12-09T21:14:28Z",
+            "added": "2026-12-13T18:54:23Z",
             "appProfileId": 2,
             "capabilities": {
               "bookSearchParams": [],
@@ -2531,7 +3055,7 @@
             ]
           },
           {
-            "added": "2026-12-09T21:14:28Z",
+            "added": "2026-12-13T18:54:23Z",
             "appProfileId": 1,
             "capabilities": {
               "bookSearchParams": [
@@ -2897,9 +3421,9 @@
       "answer": {
         "body": [
           {
-            "age": 29,
-            "ageHours": 707.2432190317222,
-            "ageMinutes": 42434.59314232167,
+            "age": 33,
+            "ageHours": 800.9081285815278,
+            "ageMinutes": 48054.487715351665,
             "categories": [
               {
                 "id": 5000,
@@ -2962,7 +3486,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=Y1ptb2xXOS9EYXMybVhrMXFxTkdWbzVWVS9ZWTlPZmpNck5wTUhJbERVMHZobU0vbElFL3JUWVZ2NzRlNStzbFJqSnZ6elRrWGgwNW9pQy8zNlFGUXc9PQ&file=Release+1",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=MUdlbkdqWDRRUW9FOHczcUhXRG5aSVBlZGZBYkZqUXdBRUllTWEwYTc3dktqVTM4M1krVmg3dW9sb2lOOHk2OVFTUS9KYi9jdXZxSVRFYitiMDU1WlE9PQ&file=Release+1",
             "fileName": "Release 1.torrent",
             "files": 0,
             "grabs": 0,
@@ -2983,9 +3507,9 @@
             "tvdbId": 0
           },
           {
-            "age": 29,
-            "ageHours": 708.2432219729444,
-            "ageMinutes": 42494.593318378335,
+            "age": 33,
+            "ageHours": 801.9081311818611,
+            "ageMinutes": 48114.487870916666,
             "categories": [
               {
                 "id": 5000,
@@ -3048,7 +3572,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=N2FPMU1UOGcxSXlyWnY2a3ZqWnZDcTJ3a212QUl2RkZJZXVmM2cyeS9leWJibEV3MGR4dzRQUC9QWUhVaXhWaFJPNXJDUmZYcG9KdzUvWSt2RUlwdGc9PQ&file=Release+2",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=UTBDMUkwQldqclpIRTdGQmF3VnJmRHRSa1FWUVUwbjFvNFpqQ2lwK3M1VU5WODV1eGpXYTJETXVRQ2srSjBteTRsZmJNZU1GTnVKeDNwZ1VBT2dqYmc9PQ&file=Release+2",
             "fileName": "Release 2.torrent",
             "files": 0,
             "grabs": 0,
@@ -3094,9 +3618,9 @@
       "answer": {
         "body": [
           {
-            "age": 29,
-            "ageHours": 707.2437871886111,
-            "ageMinutes": 42434.627231325,
+            "age": 33,
+            "ageHours": 800.9086963051944,
+            "ageMinutes": 48054.521778316666,
             "categories": [
               {
                 "id": 5000,
@@ -3159,7 +3683,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=d1hoQkNTR0xjczVlcGlOZzc3MDdvU2NuZDJWWWtpNHVHUEwvR29vaXozOGtUN1FIZ2VoU016YkJ6cmE5aTkzVXpXQU8xajBrN2dyZE9FNmJEd004b2c9PQ&file=Release+1",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=bnNpQjZheVN2Qko0KzBhU1Z2NVZveHdobjlsb2doR0lHN3FucWVFcGQvR1FzcGVXMFJrWmVhZEh4T0pIbjYvVnZlZkVZUVJScTUrUko0NzI2UmgrV0E9PQ&file=Release+1",
             "fileName": "Release 1.torrent",
             "files": 0,
             "grabs": 0,
@@ -3180,9 +3704,9 @@
             "tvdbId": 0
           },
           {
-            "age": 29,
-            "ageHours": 708.2437872485277,
-            "ageMinutes": 42494.627234913336,
+            "age": 33,
+            "ageHours": 801.90869636725,
+            "ageMinutes": 48114.52178203667,
             "categories": [
               {
                 "id": 5000,
@@ -3245,7 +3769,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=ekpXcG00VDBuajFwZkhST1lRKzhBYW50MUR4bjNGVTFUQWJkY2VNWWE0SHY5YVp5RXhaUW5ESWxjRnFrT2M2MmxlL2l0N2s0K21SQ0VqN1I1OURZZVE9PQ&file=Release+2",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=SGdmOUNyVGVUNnBtVHBEQXlMZWl6Qy9jeHRJZWRHVmYzRFlqN2FOejQ2S2syWll4RjZXQVhVODdtdXFvSjdYdHdSSk5GOGFMeE5FeXlmUlZXckNRbEE9PQ&file=Release+2",
             "fileName": "Release 2.torrent",
             "files": 0,
             "grabs": 0,
@@ -3279,9 +3803,9 @@
       "answer": {
         "body": [
           {
-            "age": 29,
-            "ageHours": 707.2443423458334,
-            "ageMinutes": 42434.660540755,
+            "age": 33,
+            "ageHours": 800.9092522046388,
+            "ageMinutes": 48054.555132283334,
             "categories": [
               {
                 "id": 5000,
@@ -3344,7 +3868,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=elBXeWpjeUZnRXNRVUdwcmF4ZHBnSXRIeWhLZTB5NzQrNjdoeFYwWHpQbDNzYkpCeldZZnBqbElSQmNSTU5jZ3NFeTFaOU5jVDVBOFlaUDZYQlg1Zmc9PQ&file=Release+1",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=c0tFeCszSmJvbkxTa3plQ3FDcHQ4c0VjVmo0d3F6M2tuSUZ1YkpGUkx3VHpyd3o1MitRRElxcWUxUUpzSjJkOTBiZzBTQ0FkZjdaM25PQVhxRnFkTEE9PQ&file=Release+1",
             "fileName": "Release 1.torrent",
             "files": 0,
             "grabs": 0,
@@ -3365,9 +3889,9 @@
             "tvdbId": 0
           },
           {
-            "age": 29,
-            "ageHours": 708.2443424004445,
-            "ageMinutes": 42494.660544026665,
+            "age": 33,
+            "ageHours": 801.9092522614723,
+            "ageMinutes": 48114.55513569167,
             "categories": [
               {
                 "id": 5000,
@@ -3430,7 +3954,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=OExObHM5b1VXMmxJeVloVFdGUlZsWlNlRERFa3dIdTFzU1paRW02TTJWeitxQVlXY2gwUURIWTM4dnBxK3hVYVpNLzBJU1ExOUpDa01IWVQ2S05KUWc9PQ&file=Release+2",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=QVRnUG1USFduRFBCb1NKTjFjSWl6ZHcxYStnQXhVVk9kalNtSmNWRUs3OEdwNVZFSmVJREFyTWc5QmJkckYzRDl4eGVQdW9xMGY1VGxOMlJmQy80MkE9PQ&file=Release+2",
             "fileName": "Release 2.torrent",
             "files": 0,
             "grabs": 0,
@@ -3464,9 +3988,9 @@
       "answer": {
         "body": [
           {
-            "age": 29,
-            "ageHours": 707.2448993395278,
-            "ageMinutes": 42434.693960376666,
+            "age": 33,
+            "ageHours": 800.9098080136389,
+            "ageMinutes": 48054.588480826664,
             "categories": [
               {
                 "id": 5000,
@@ -3529,7 +4053,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=dUNuajNBS3FTZUJUbVJZVVdhZjB4U3h1UG5hdGR2QjhJNkFzd3craC9Ba0xrR2VtOWRuang3L1hhWnI4TmdDb3p1Q0RKSUVwbG9saHBpczIxVGVraXc9PQ&file=Release+1",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=SWRubHRXeHBSdjlQYXZlVlloZUhLNVo1K1dPY0VmbkltdEE0UENxY3BjVWdhVHkzbXpkdnhXM2Q4T3JDT0VGMm54b1RxUmNhM1JkYnBaUjlES0I1S3c9PQ&file=Release+1",
             "fileName": "Release 1.torrent",
             "files": 0,
             "grabs": 0,
@@ -3550,9 +4074,9 @@
             "tvdbId": 0
           },
           {
-            "age": 29,
-            "ageHours": 708.2448994015556,
-            "ageMinutes": 42494.69396409667,
+            "age": 33,
+            "ageHours": 801.9098080685278,
+            "ageMinutes": 48114.588484115,
             "categories": [
               {
                 "id": 5000,
@@ -3615,7 +4139,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=ZFZLYi9xeGRCUlRIcHRuMUVKU2FWMEdyNVBVVDg3dmZlRDJ5U3E2WjlNVXpSaS9JL0VPZldnMi9pQlVzdUg5MDQvSzNpajk3Rk1rNnZCa1YrRXlwa3c9PQ&file=Release+2",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=MGlOQVpTWGcyc1NUb2ltbndrNVVGNFVYYW5Ya243cFNuc1lLUXBBZWdRQmhDNklPZzlyRmZKT2tETUd0UmlhNGQ4aVFDSVhJM3MwT1RPdHBzU1M4MlE9PQ&file=Release+2",
             "fileName": "Release 2.torrent",
             "files": 0,
             "grabs": 0,
@@ -3649,9 +4173,9 @@
       "answer": {
         "body": [
           {
-            "age": 29,
-            "ageHours": 707.2454531057223,
-            "ageMinutes": 42434.72718634833,
+            "age": 33,
+            "ageHours": 800.9103632806666,
+            "ageMinutes": 48054.621796845,
             "categories": [
               {
                 "id": 5000,
@@ -3714,7 +4238,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=T29ac3lTTWo3SVJ4WlROSEx2ZkpQUW5GNHl6NkFTSHpkY1NoeDhHVXF0eHVCY3FGbmEvcWpQNm56OWhJS1BRRCsvckZVNmN1WGY1NXZsTTAvQnpKUnc9PQ&file=Release+1",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=SlpMdytsdnBDa01HWHNaeVZEV3NXSEllcE54RGdOcEVObUxmWU16eG1mVzF0YVpMMmFhWGkwQTBNMlBnTlEwQUR6enJRUm16T2JDcmU0Ykx0QjJDM1E9PQ&file=Release+1",
             "fileName": "Release 1.torrent",
             "files": 0,
             "grabs": 0,
@@ -3735,9 +4259,9 @@
             "tvdbId": 0
           },
           {
-            "age": 29,
-            "ageHours": 708.2454531613889,
-            "ageMinutes": 42494.72718973,
+            "age": 33,
+            "ageHours": 801.9103633525277,
+            "ageMinutes": 48114.62180116,
             "categories": [
               {
                 "id": 5000,
@@ -3800,7 +4324,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=VXMzVnowOUorVURpVDJiRThHS09qK1N2WHRtdERDeWxBNUIwWXQ3VTRvMy9naEFzSE5JY3k1aU42ZTRDUGVHTUNFUzNIaXY5NVZ5VGpWMHpyRm9pemc9PQ&file=Release+2",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=TXlkMm4vVDdMenZzOUdwdFV6V2xCSS9xWG56emtHVThkWUlodWw4MnluOFI3OVkvSEFEY2NYNjQrVm42OW1IN3NyQUljZm83UjI2RFlHVlJSNE1xVWc9PQ&file=Release+2",
             "fileName": "Release 2.torrent",
             "files": 0,
             "grabs": 0,
@@ -3834,9 +4358,9 @@
       "answer": {
         "body": [
           {
-            "age": 29,
-            "ageHours": 707.2460088596389,
-            "ageMinutes": 42434.760531583335,
+            "age": 33,
+            "ageHours": 800.9109187762223,
+            "ageMinutes": 48054.65512658,
             "categories": [
               {
                 "id": 5000,
@@ -3899,7 +4423,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=c1VDL09ieDdTN1dZQ2NoVnMzODlxbE0vb2t5RUw2K0pTTVh2WS9IVVZMNkI5WDVIL0l2SXA4ekNrK1RqTTlFSWdOMjNHLzV1Q2c1WnEzZkR5cVNFMXc9PQ&file=Release+1",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=cmRwYm1tSWY4V0x0L3dqd0ZrTVpjRjZmTHF4b2NJL2NFTmttWEZFU3p0bXd2VXBPei9iSzFnQUVkL0F6Uk5hMkRsTlZvMyt0bXRKVDl5UHhJL1o1RkE9PQ&file=Release+1",
             "fileName": "Release 1.torrent",
             "files": 0,
             "grabs": 0,
@@ -3920,9 +4444,9 @@
             "tvdbId": 0
           },
           {
-            "age": 29,
-            "ageHours": 708.2460089051111,
-            "ageMinutes": 42494.760534308334,
+            "age": 33,
+            "ageHours": 801.9109188353889,
+            "ageMinutes": 48114.655130125,
             "categories": [
               {
                 "id": 5000,
@@ -3985,7 +4509,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=UWtJNU5VUm45U1YvR2RDWXFDY3lqY0twQ2w1ZGtCdUJ4QVVNNGRLaWZaOWsyd3l0N2N4VVRUQzhVUnMxaitrdlprYzlOdy9lRlZiR2hrcVBUSU1Xd2c9PQ&file=Release+2",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=MXNLNnVBWXJ2Ky9tdlp5TmlIZVZZbG9ialRYUS9hcVJIVW1xWDNIajNDelkvYjhyalhsSy8xTlJXTVRRZjA1NlNlRWFrblNnZkxTUS93ZjFHMGVFQ2c9PQ&file=Release+2",
             "fileName": "Release 2.torrent",
             "files": 0,
             "grabs": 0,
@@ -4019,9 +4543,9 @@
       "answer": {
         "body": [
           {
-            "age": 29,
-            "ageHours": 707.2465645062222,
-            "ageMinutes": 42434.79387038,
+            "age": 33,
+            "ageHours": 800.9114739917222,
+            "ageMinutes": 48054.68843950833,
             "categories": [
               {
                 "id": 5000,
@@ -4084,7 +4608,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=REhBRU5iNmdxUWg1UzQ2V0pVcE5NUWFqSDl3aDVQVDlua1FzNm53aEdHM1FLeGgrY1pNVkVFWFB1N1B0SFVhMTUyZW03aUQ4THR6eThkUVplS2pTcnc9PQ&file=Release+1",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=WHdacUZ0Z1NQd0VhYWFkU1dtQTVqWGs1MVROSUZDbU5HeHVRejJHSWtDSjkxK3llOUgzSWV0QjVvbFFvVHMzYjJLdW8rYnlKNVNzckdVVkFrenBVc0E9PQ&file=Release+1",
             "fileName": "Release 1.torrent",
             "files": 0,
             "grabs": 0,
@@ -4105,9 +4629,9 @@
             "tvdbId": 0
           },
           {
-            "age": 29,
-            "ageHours": 708.2465645566945,
-            "ageMinutes": 42494.793873401664,
+            "age": 33,
+            "ageHours": 801.9114740661666,
+            "ageMinutes": 48114.68844397167,
             "categories": [
               {
                 "id": 5000,
@@ -4170,7 +4694,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=WjZibzcwS25WWkJEdDg0ZVk2cE5UazJMamlFbUlEWXJPQU9TSUptZjM0WUk5ckI3Q0QzVDVkdUhUR1ZDRXkxRnNGRVhNU2dPT3BKODBWaXlka0RxUkE9PQ&file=Release+2",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=Q2EyNzF1YTdJQmwvSGhGRDdJYkZTRG1pQXVIODVIZ3NtWkpqOWNreFRxaldmcUtoMk9Yc2lzNTQzVHdyRk55Ym94WVJ3WnBYaWpJWVkxejFIRHZGaFE9PQ&file=Release+2",
             "fileName": "Release 2.torrent",
             "files": 0,
             "grabs": 0,
@@ -4264,9 +4788,9 @@
       "answer": {
         "body": [
           {
-            "age": 29,
-            "ageHours": 707.2471199355833,
-            "ageMinutes": 42434.827196143335,
+            "age": 33,
+            "ageHours": 800.9120308321388,
+            "ageMinutes": 48054.72184994,
             "categories": [
               {
                 "id": 5000,
@@ -4329,7 +4853,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=MmNUOVpwV0VqTjV4N04wRFcyMzJLQXhUL2RLd1B4STc4MzlsREhwV1RvOHQ1VmViSVlEcnpBQldBa1AzTUFCeFc0enkyTGJmYUhIa0VjeHRIU3l4elE9PQ&file=Release+1",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=ZnNEbmF2TW1IWWRGME9YdUtWWDJqb1RFY1RzOGpMa2NEWmVzcGl3Y09COCtVR01McjZWR3hvVDFzOEl1b2lheVdtcm1lQVg2aXVMaEpRZlF0bzJTOXc9PQ&file=Release+1",
             "fileName": "Release 1.torrent",
             "files": 0,
             "grabs": 0,
@@ -4350,9 +4874,9 @@
             "tvdbId": 0
           },
           {
-            "age": 29,
-            "ageHours": 708.2471199866667,
-            "ageMinutes": 42494.82719920333,
+            "age": 33,
+            "ageHours": 801.9120316123333,
+            "ageMinutes": 48114.72189674167,
             "categories": [
               {
                 "id": 5000,
@@ -4415,7 +4939,7 @@
                 "subCategories": []
               }
             ],
-            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=OVNuSFV2YlY4R3BicnhROEUzM0V5RDhXVGlYaGZ4QkI0MVZQRDQrY3d0eThDbU4ya0RlRVlvcm9MeXN6UDlJaHpEZWpzQlhrSnVTdmtOaWR0aHdxTHc9PQ&file=Release+2",
+            "downloadUrl": "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=V0FVbWFWMUxlQzFsZlhxR2pva2JFZ3JCaWpibnE4d0QxWFhyNGVFMGV1bkNydlpaQTZUcmN3YzNuT1RURDc4S1p1UUNSSllCSFhFeWZla0ZkNUxlc1E9PQ&file=Release+2",
             "fileName": "Release 2.torrent",
             "files": 0,
             "grabs": 0,
@@ -4497,10 +5021,10 @@
       "answer": {
         "body": [
           {
-            "disabledTill": "2026-12-09T21:15:35Z",
+            "disabledTill": "2026-12-13T18:55:29Z",
             "indexerId": 2,
-            "initialFailure": "2026-12-09T21:14:35Z",
-            "mostRecentFailure": "2026-12-09T21:14:35Z"
+            "initialFailure": "2026-12-13T18:54:29Z",
+            "mostRecentFailure": "2026-12-13T18:54:29Z"
           }
         ],
         "contentType": "application/json; charset=utf-8",
@@ -4944,7 +5468,7 @@
           },
           "status": 400,
           "title": "One or more validation errors occurred.",
-          "traceId": "00-8b73353af3bf24cdf6f94ced25ba2b29-fde66677b9916687-00",
+          "traceId": "00-c43019a3a65bcc50132bee437961e995-329a09b35b9df52d-00",
           "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1"
         },
         "contentType": "application/json; charset=utf-8",
@@ -4987,10 +5511,10 @@
           "id": 1,
           "name": "CheckHealth",
           "priority": "normal",
-          "queued": "2026-12-09T21:14:53Z",
+          "queued": "2026-12-13T18:54:47Z",
           "sendUpdatesToClient": true,
-          "started": "2026-12-09T21:14:53Z",
-          "stateChangeTime": "2026-12-09T21:14:53Z",
+          "started": "2026-12-13T18:54:47Z",
+          "stateChangeTime": "2026-12-13T18:54:47Z",
           "status": "started",
           "trigger": "manual",
           "updateScheduledTask": true
@@ -5083,7 +5607,7 @@
       "answer": {
         "body": [
           {
-            "added": "2026-12-09T21:14:28Z",
+            "added": "2026-12-13T18:54:23Z",
             "appProfileId": 1,
             "capabilities": {
               "bookSearchParams": [
@@ -5412,7 +5936,7 @@
             "tags": []
           },
           {
-            "added": "2026-12-09T21:14:28Z",
+            "added": "2026-12-13T18:54:23Z",
             "appProfileId": 2,
             "capabilities": {
               "bookSearchParams": [],
@@ -5622,7 +6146,7 @@
             ]
           },
           {
-            "added": "2026-12-09T21:14:28Z",
+            "added": "2026-12-13T18:54:23Z",
             "appProfileId": 1,
             "capabilities": {
               "bookSearchParams": [
@@ -5988,7 +6512,7 @@
           "packageUpdateMechanism": "builtIn",
           "runtimeName": "netcore",
           "runtimeVersion": "10.0.15",
-          "startTime": "2026-12-09T21:14:21Z",
+          "startTime": "2026-12-13T18:54:19Z",
           "startupPath": "{ROOT}/vendor/prowlarr/3.1.0.5799/Prowlarr",
           "urlBase": "",
           "version": "3.1.0.5799"

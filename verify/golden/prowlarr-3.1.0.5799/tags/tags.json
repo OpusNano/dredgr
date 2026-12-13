@@ -1,5 +1,258 @@
 {
   "prowlarr": "3.1.0.5799",
+  "scenario": {
+    "run": [
+      {
+        "label": "list, none",
+        "method": "GET",
+        "path": "/api/v1/tag"
+      },
+      {
+        "body": {
+          "label": "Movies"
+        },
+        "label": "add Movies",
+        "method": "POST",
+        "path": "/api/v1/tag"
+      },
+      {
+        "body": {
+          "label": "movies"
+        },
+        "label": "add movies again",
+        "method": "POST",
+        "path": "/api/v1/tag"
+      },
+      {
+        "body": {
+          "label": "MOVIES"
+        },
+        "label": "add MOVIES again",
+        "method": "POST",
+        "path": "/api/v1/tag"
+      },
+      {
+        "body": {
+          "label": "tv"
+        },
+        "label": "add \"tv\"",
+        "method": "POST",
+        "path": "/api/v1/tag"
+      },
+      {
+        "body": {
+          "label": "4k-hdr"
+        },
+        "label": "add \"4k-hdr\"",
+        "method": "POST",
+        "path": "/api/v1/tag"
+      },
+      {
+        "body": {
+          "label": "tv shows"
+        },
+        "label": "add \"tv shows\"",
+        "method": "POST",
+        "path": "/api/v1/tag"
+      },
+      {
+        "body": {
+          "label": "a_b"
+        },
+        "label": "add \"a_b\"",
+        "method": "POST",
+        "path": "/api/v1/tag"
+      },
+      {
+        "body": {
+          "label": "a.b"
+        },
+        "label": "add \"a.b\"",
+        "method": "POST",
+        "path": "/api/v1/tag"
+      },
+      {
+        "body": {
+          "label": " padded "
+        },
+        "label": "add \" padded \"",
+        "method": "POST",
+        "path": "/api/v1/tag"
+      },
+      {
+        "body": {
+          "label": ""
+        },
+        "label": "add \"\"",
+        "method": "POST",
+        "path": "/api/v1/tag"
+      },
+      {
+        "body": {
+          "label": "ünïcode"
+        },
+        "label": "add \"ünïcode\"",
+        "method": "POST",
+        "path": "/api/v1/tag"
+      },
+      {
+        "body": {
+          "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        "label": "add \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+        "method": "POST",
+        "path": "/api/v1/tag"
+      },
+      {
+        "body": {},
+        "label": "add without a label",
+        "method": "POST",
+        "path": "/api/v1/tag"
+      },
+      {
+        "body": {
+          "id": 77,
+          "label": "given-id"
+        },
+        "label": "add with an id",
+        "method": "POST",
+        "path": "/api/v1/tag"
+      },
+      {
+        "label": "get Movies",
+        "method": "GET",
+        "path": "/api/v1/tag/{id:add Movies}"
+      },
+      {
+        "label": "get missing",
+        "method": "GET",
+        "path": "/api/v1/tag/9999"
+      },
+      {
+        "body": {
+          "id": "{id:add Movies}",
+          "label": "Films"
+        },
+        "label": "rename Movies to Films",
+        "method": "PUT",
+        "path": "/api/v1/tag/{id:add Movies}"
+      },
+      {
+        "body": {
+          "id": "{id:add Movies}",
+          "label": "tv"
+        },
+        "label": "rename Films onto tv",
+        "method": "PUT",
+        "path": "/api/v1/tag/{id:add Movies}"
+      },
+      {
+        "body": {
+          "id": "{id:add Movies}",
+          "label": "bad label"
+        },
+        "label": "rename Films to a bad label",
+        "method": "PUT",
+        "path": "/api/v1/tag/{id:add Movies}"
+      },
+      {
+        "body": {
+          "id": 9999,
+          "label": "nothing"
+        },
+        "label": "rename missing",
+        "method": "PUT",
+        "path": "/api/v1/tag/9999"
+      },
+      {
+        "label": "list",
+        "method": "GET",
+        "path": "/api/v1/tag"
+      },
+      {
+        "indexer": [
+          "{id:add Movies}",
+          9999
+        ],
+        "label": "add an indexer with an unknown tag",
+        "method": "POST",
+        "path": "/api/v1/indexer"
+      },
+      {
+        "label": "tag details",
+        "method": "GET",
+        "path": "/api/v1/tag/detail"
+      },
+      {
+        "label": "delete a tag the indexer holds",
+        "method": "DELETE",
+        "path": "/api/v1/tag/{id:add Movies}"
+      },
+      {
+        "label": "the indexer after",
+        "method": "GET",
+        "path": "/api/v1/indexer/{id:add an indexer with an unknown tag}"
+      },
+      {
+        "label": "list after",
+        "method": "GET",
+        "path": "/api/v1/tag"
+      },
+      {
+        "label": "delete missing",
+        "method": "DELETE",
+        "path": "/api/v1/tag/9999"
+      },
+      {
+        "label": "list before",
+        "method": "GET",
+        "path": "/api/v1/tag"
+      },
+      {
+        "label": "delete the newest tag",
+        "method": "DELETE",
+        "path": "/api/v1/tag/{max:list before}"
+      },
+      {
+        "body": {
+          "label": "after-delete"
+        },
+        "label": "add after deleting the newest",
+        "method": "POST",
+        "path": "/api/v1/tag"
+      },
+      {
+        "label": "tag details at the end",
+        "method": "GET",
+        "path": "/api/v1/tag/detail"
+      }
+    ],
+    "site": "tagsite",
+    "sites": {
+      "site": {
+        "fallback": {
+          "body": {
+            "$page": "tz-small.xml"
+          },
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": {
+              "$page": "tzcaps-all.xml"
+            },
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      }
+    }
+  },
   "site": "tagsite",
   "steps": [
     {

@@ -13,76 +13,37 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use crate::compare::{api, encode, feed_items, kept_headers, mock, scrub_key};
-use crate::compare_newznab::{RSS, answer, fixed_mock, page};
+use crate::compare::{api, encode, feed_items, kept_headers, mock, scrub_key, upstream};
 use crate::http;
 use crate::rig;
+use crate::scenario::{put_site, short};
 
 /// Long enough for Prowlarr's per-host spacing (2 s) and for requests it sends after answering.
 const SETTLE: Duration = Duration::from_millis(2300);
-
-const SITE: &str = "tztest";
-
-/// Requests to indexer id 0, as an app testing Prowlarr's connection might send them: (label,
-/// path and query, with the API key).
-const ID0: &[(&str, &str, bool)] = &[
-    ("caps", "/0/api?t=caps", true),
-    ("caps-nokey", "/0/api?t=caps", false),
-    ("search", "/0/api?t=search", true),
-    ("search-q", "/0/api?t=search&q=test", true),
-    ("search-paged", "/0/api?t=search&offset=100&limit=100", true),
-    ("tvsearch", "/0/api?t=tvsearch&q=x&season=1&ep=2", true),
-    ("movie", "/0/api?t=movie&imdbid=tt0111161", true),
-    ("music", "/0/api?t=music&q=x", true),
-    ("book", "/0/api?t=book&q=x", true),
-    ("unknown-t", "/0/api?t=nothing", true),
-    ("no-t", "/0/api", true),
-    ("search-nokey", "/0/api?t=search", false),
-    ("newznab-caps", "/api/v1/indexer/0/newznab?t=caps", true),
-    ("newznab-search", "/api/v1/indexer/0/newznab?t=search", true),
-    ("missing-id-caps", "/987/api?t=caps", true),
-    ("missing-id-search", "/987/api?t=search", true),
-];
-
-enum Step {
-    Add,
-    Test,
-    Search(&'static str),
-    /// Replace the mock site with this configuration.
-    Site(Value),
-}
 
 fn with_key(path: &str, key: &str) -> String {
     let sep = if path.contains('?') { '&' } else { '?' };
     format!("{path}{sep}apikey={key}")
 }
 
-/// The site's requests in the mock's log: method, URI, status.
-fn upstream(site: &str) -> Vec<Value> {
-    let log = mock("GET", "/__mock/log", None).json().as_array().cloned().unwrap_or_default();
-    log.into_iter()
-        .filter(|e| e["site"] == site)
-        .map(|e| json!({"method": e["method"], "uri": e["uri"], "status": e["status"]}))
-        .collect()
-}
-
-fn short(s: &str) -> String {
-    s.chars().take(1500).collect()
-}
+/// The golden that also stores the scenario a recording reads back (`--scenario <file>` records
+/// from `<file>`): `id0`, the requests to indexer id 0 as an app testing Prowlarr's connection
+/// might send them (label, path and query, whether the API key is added); `caps_page`, the caps
+/// the sites serve; the mock site `site`
+/// given the configuration `first` of `sites`; then `run`, in order: `id0` (the requests, written
+/// to `id0.json` under `as`), `add` (the site's Generic Torznab indexer), `test` (Prowlarr's test
+/// of it), `search` (with the terms `q`) or `site` (the site given the configuration `config`).
+const GOLDEN: &str = "test/torznab.json";
 
 pub fn run() -> bool {
+    let Some(scenario) = crate::scenario::stored("test", GOLDEN) else { return false };
     rig::ensure_contained();
     let _mock = rig::start_mock();
     let version = rig::pin("PROWLARR_VERSION");
     let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/test"));
     std::fs::create_dir_all(&dir).expect("golden dir");
-
-    let caps = "tzcaps-all.xml";
-    let ok_site = fixed_mock(caps, None, &answer(200, RSS, &page("tz-small.xml")));
-    let failing_site = fixed_mock(caps, None, &answer(500, "text/plain", "broken"));
-    let empty_site = fixed_mock(caps, None, &answer(200, RSS, &page("tz-emptychannel.xml")));
-    let r = mock("PUT", &format!("/__mock/sites/{SITE}"), Some(&ok_site.to_string()));
-    assert_eq!(r.status, 200, "mock rejected the site: {}", r.body);
+    let site = scenario["site"].as_str().expect("site");
+    put_site(&scenario, site, scenario["first"].as_str().expect("first"));
 
     let data = rig::run_dir().join("prowlarr-test");
     let _ = std::fs::remove_dir_all(&data);
@@ -93,8 +54,10 @@ pub fn run() -> bool {
     let id0 = |when: &str| -> Vec<Value> {
         mock("DELETE", "/__mock/log", None);
         let mut out = Vec::new();
-        for (label, path, keyed) in ID0 {
-            let url = rig::prowlarr_url(&if *keyed { with_key(path, &key) } else { path.to_string() });
+        for case in scenario["id0"].as_array().expect("id0") {
+            let (label, path, keyed) =
+                (case[0].as_str().expect("label"), case[1].as_str().expect("path"), case[2] == true);
+            let url = rig::prowlarr_url(&if keyed { with_key(path, &key) } else { path.to_string() });
             let r = http::get(&url, 60).unwrap_or_else(|e| panic!("{path}: {e}"));
             let items = feed_items(&r.body);
             println!("id 0 ({when}) {label}: {} {} items", r.status, items.len());
@@ -125,45 +88,43 @@ pub fn run() -> bool {
         out.push(json!({"label": "upstream requests meanwhile", "count": up}));
         out
     };
-    let id0_empty = id0("no indexers");
 
-    let schema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
-    let url = format!("http://127.0.7.1:{}/site/{SITE}", rig::MOCK_PORT);
-    let mut item = crate::compare_newznab::generic_item(&schema, "Torznab", SITE, &url, None, None);
+    let url = format!("http://127.0.7.1:{}/site/{site}", rig::MOCK_PORT);
+    let mut item = Value::Null;
     let mut id: u64 = 0;
-    let steps = vec![
-        Step::Add,
-        Step::Test,
-        Step::Search(""),
-        Step::Site(failing_site.clone()),
-        Step::Search("fails"),
-        Step::Search("held"),
-        Step::Test,
-        Step::Site(ok_site.clone()),
-        Step::Search("still held"),
-        Step::Test,
-        Step::Search("after test"),
-        Step::Site(empty_site),
-        Step::Test,
-        Step::Search("after empty test"),
-        Step::Site(ok_site),
-    ];
     let mut out = Vec::new();
-    for step in &steps {
-        mock("DELETE", "/__mock/log", None);
-        let (label, answer) = match step {
-            Step::Add => {
+    let mut id0_doc = json!({"prowlarr": version});
+    for step in scenario["run"].as_array().expect("run") {
+        let (label, answer) = match step["do"].as_str().expect("do") {
+            "id0" => {
+                id0_doc[step["as"].as_str().expect("as")] = json!(id0(step["when"].as_str().expect("when")));
+                continue;
+            }
+            "add" => {
+                let schema = api(&key, "GET", "/api/v1/indexer/schema", None).json();
+                item = crate::compare_newznab::generic_item(
+                    schema.as_array().expect("schema"),
+                    "Torznab",
+                    site,
+                    &url,
+                    None,
+                    None,
+                );
+                mock("DELETE", "/__mock/log", None);
                 let r = api(&key, "POST", "/api/v1/indexer", Some(&item.to_string()));
                 assert_eq!(r.status, 201, "adding the indexer failed: {} {:.600}", r.status, r.body);
                 item = r.json();
                 id = item["id"].as_u64().expect("id");
                 ("add".to_string(), json!({"status": r.status}))
             }
-            Step::Test => {
+            "test" => {
+                mock("DELETE", "/__mock/log", None);
                 let r = api(&key, "POST", "/api/v1/indexer/test", Some(&item.to_string()));
                 ("test".to_string(), json!({"status": r.status, "body": short(&r.body)}))
             }
-            Step::Search(q) => {
+            "search" => {
+                mock("DELETE", "/__mock/log", None);
+                let q = step["q"].as_str().expect("q");
                 let mut params = vec![("t", "search")];
                 if !q.is_empty() {
                     params.push(("q", q));
@@ -174,14 +135,15 @@ pub fn run() -> bool {
                 let error = if r.status != 200 || r.body.contains("<error") { short(&r.body) } else { String::new() };
                 (format!("search {q:?}"), json!({"status": r.status, "items": items, "error": error}))
             }
-            Step::Site(cfg) => {
-                let r = mock("PUT", &format!("/__mock/sites/{SITE}"), Some(&cfg.to_string()));
-                assert_eq!(r.status, 200, "mock rejected the site change: {}", r.body);
+            "site" => {
+                mock("DELETE", "/__mock/log", None);
+                put_site(&scenario, site, step["config"].as_str().expect("config"));
                 ("site change".to_string(), json!({}))
             }
+            other => panic!("unknown step {other:?}"),
         };
         std::thread::sleep(SETTLE);
-        let up = upstream(SITE);
+        let up = upstream(site);
         println!("--- {label}: {answer}");
         for e in &up {
             println!(
@@ -193,13 +155,16 @@ pub fn run() -> bool {
         }
         out.push(json!({"step": label, "answer": answer, "upstream": up}));
     }
-    let id0_one = id0("one indexer");
 
     let write = |name: &str, doc: &Value| {
         std::fs::write(dir.join(name), serde_json::to_string_pretty(doc).expect("json") + "\n").expect("write golden")
     };
-    write("id0.json", &json!({"prowlarr": version, "no_indexers": id0_empty, "one_indexer": id0_one}));
-    write("torznab.json", &json!({"prowlarr": version, "site": SITE, "url": url, "caps_page": caps, "steps": out}));
+    write("id0.json", &id0_doc);
+    let caps = &scenario["caps_page"];
+    write(
+        "torznab.json",
+        &json!({"prowlarr": version, "site": site, "url": url, "caps_page": caps, "steps": out, "scenario": scenario}),
+    );
     println!("\nProwlarr's answers are in {}", dir.display());
     true
 }
