@@ -1159,6 +1159,7 @@ pub fn storage_read_bytes(pid: u32) -> u64 {
 }
 
 /// The `verify/EXPLAINED.toml` entries named by `ids` (comma separated), as `id: what` lines.
+#[cfg(test)]
 pub fn explained_text(ids: &str) -> String {
     let explained = std::fs::read_to_string(root().join("verify/EXPLAINED.toml")).expect("EXPLAINED.toml");
     let what = |id: &str| {
