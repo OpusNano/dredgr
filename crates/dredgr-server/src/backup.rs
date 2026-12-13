@@ -357,29 +357,20 @@ pub async fn make(
 }
 
 /// Why a backup was not staged.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Refused {
     /// Not a dredgr backup, or one this dredgr cannot take (a newer one's store).
+    #[error("not a backup dredgr can restore: {0}")]
     Unreadable(String),
     /// A backup dredgr could not start with as configured now.
+    #[error("dredgr would not start with this backup as it is configured now: {0}")]
     WouldNotStart(String),
     /// Its files unpack to more than the caller allows.
+    #[error("the backup is too large to restore here: {0}")]
     TooLarge(String),
     /// Reading or writing the data directory failed.
+    #[error("restore: {0}")]
     Io(String),
-}
-
-impl std::fmt::Display for Refused {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Refused::Unreadable(why) => write!(f, "not a backup dredgr can restore: {why}"),
-            Refused::WouldNotStart(why) => {
-                write!(f, "dredgr would not start with this backup as it is configured now: {why}")
-            }
-            Refused::TooLarge(why) => write!(f, "the backup is too large to restore here: {why}"),
-            Refused::Io(why) => write!(f, "restore: {why}"),
-        }
-    }
 }
 
 /// The config file in the backup against the one dredgr reads.

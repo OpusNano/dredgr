@@ -32,41 +32,25 @@ impl FileSync {
 }
 
 /// Why the file's indexers could not be written; nothing was changed.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum SyncError {
+    #[error("store: {0}")]
     Sqlite(rusqlite::Error),
     /// An id the file lists belongs to an indexer added through the API (its name).
-    TakenByApi {
-        id: u32,
-        name: String,
-    },
+    #[error(
+        "indexer id {id} in the config file belongs to an indexer added through the API ({name:?}); give the file's indexer another id or delete the other one"
+    )]
+    TakenByApi { id: u32, name: String },
     /// A value the store cannot hold as given.
-    Invalid {
-        id: u32,
-        why: &'static str,
-    },
+    #[error("indexer {id} in the config file: {why}")]
+    Invalid { id: u32, why: &'static str },
     /// The indexer holds a tag id no tag has.
+    #[error("no tag has the id {0}")]
     UnknownTag(u32),
     /// The indexer names a sync profile there is none of.
+    #[error("no sync profile has the id {0}")]
     UnknownProfile(u32),
 }
-
-impl std::fmt::Display for SyncError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            SyncError::Sqlite(e) => write!(f, "store: {e}"),
-            SyncError::TakenByApi { id, name } => write!(
-                f,
-                "indexer id {id} in the config file belongs to an indexer added through the API ({name:?}); give the file's indexer another id or delete the other one"
-            ),
-            SyncError::Invalid { id, why } => write!(f, "indexer {id} in the config file: {why}"),
-            SyncError::UnknownTag(tag) => write!(f, "no tag has the id {tag}"),
-            SyncError::UnknownProfile(p) => write!(f, "no sync profile has the id {p}"),
-        }
-    }
-}
-
-impl std::error::Error for SyncError {}
 
 impl From<rusqlite::Error> for SyncError {
     fn from(e: rusqlite::Error) -> SyncError {

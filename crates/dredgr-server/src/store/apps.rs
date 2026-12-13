@@ -47,34 +47,27 @@ pub struct App {
 }
 
 /// Why an app or a profile could not be written or deleted; nothing was changed.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error("{0}")]
     Sqlite(rusqlite::Error),
     /// Another app, or another profile, has the name (its id).
+    #[error("{0} has this name")]
     NameTaken(u32),
     /// No tag has this id.
+    #[error("no tag has the id {0}")]
     UnknownTag(u32),
     /// Indexers hold the profile (their ids).
+    #[error("indexers {0:?} hold the profile")]
     InUse(Vec<u32>),
     /// The default profile is never deleted.
+    #[error("the default profile is never deleted")]
     Default,
 }
 
 impl From<rusqlite::Error> for Error {
     fn from(e: rusqlite::Error) -> Error {
         Error::Sqlite(e)
-    }
-}
-
-impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Error::Sqlite(e) => write!(f, "{e}"),
-            Error::NameTaken(id) => write!(f, "{id} has this name"),
-            Error::UnknownTag(id) => write!(f, "no tag has the id {id}"),
-            Error::InUse(ids) => write!(f, "indexers {ids:?} hold the profile"),
-            Error::Default => write!(f, "the default profile is never deleted"),
-        }
     }
 }
 

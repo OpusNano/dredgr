@@ -14,24 +14,15 @@
 //! Inflate, CRC-32 and Adler-32 are dredgr's own; brotli too ([`brotli`]), held to RFC 7932's
 //! windows (no large-window streams).
 
-use std::fmt;
-
 /// Why a body could not be decoded.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Broken {
     /// The decoded body would be larger than the limit.
+    #[error("the decoded answer is too large")]
     TooLarge,
     /// The coding named and what is wrong with the data.
+    #[error("{0} data {1}")]
     Data(&'static str, &'static str),
-}
-
-impl fmt::Display for Broken {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Broken::TooLarge => f.write_str("the decoded answer is too large"),
-            Broken::Data(coding, why) => write!(f, "{coding} data {why}"),
-        }
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

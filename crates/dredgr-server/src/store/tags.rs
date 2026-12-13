@@ -27,18 +27,16 @@ pub struct Tag {
 }
 
 /// Why a tag could not be written; nothing was changed.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum TagError {
+    #[error("{0}")]
     Sqlite(rusqlite::Error),
     /// Another tag has the label (its id).
+    #[error("tag {0} has this label")]
     Taken(u32),
     /// Indexers, apps, proxies or webhooks hold the tag (their ids).
-    InUse {
-        indexers: Vec<u32>,
-        apps: Vec<u32>,
-        proxies: Vec<u32>,
-        webhooks: Vec<u32>,
-    },
+    #[error("indexers {indexers:?}, apps {apps:?}, proxies {proxies:?} and webhooks {webhooks:?} hold the tag")]
+    InUse { indexers: Vec<u32>, apps: Vec<u32>, proxies: Vec<u32>, webhooks: Vec<u32> },
 }
 
 impl From<rusqlite::Error> for TagError {

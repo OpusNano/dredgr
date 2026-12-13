@@ -480,50 +480,33 @@ pub struct Store {
     jobs: tokio::sync::mpsc::Sender<Msg>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error("{}: {}", .0.display(), .1)]
     Io(PathBuf, std::io::Error),
+    #[error("store: {0}")]
     Sqlite(rusqlite::Error),
     /// The file was written by a newer dredgr (its schema version is past the last migration
     /// this build knows).
-    Newer {
-        found: usize,
-        known: usize,
-    },
+    #[error(
+        "store: written by a newer dredgr (schema version {found}; this one knows up to {known}); start that version or restore a backup"
+    )]
+    Newer { found: usize, known: usize },
     /// The file is a database, but not dredgr's.
+    #[error("store: the file is not a dredgr database")]
     NotOurs,
     /// Another process holds the file (most likely a second dredgr on the same data directory).
+    #[error("store: the file is in use by another process (is another dredgr running on this data directory?)")]
     InUse,
     /// SQLite would not use a WAL journal for the file (the journal mode it kept instead).
+    #[error(
+        "store: the WAL journal was refused (journal mode stays {0}); is the data directory on a network file system?"
+    )]
     NoWal(String),
     /// The writer thread is gone (it panicked); nothing more can be stored.
+    #[error("store: the writer has stopped")]
     Closed,
 }
-
-impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Error::Io(path, e) => write!(f, "{}: {e}", path.display()),
-            Error::Sqlite(e) => write!(f, "store: {e}"),
-            Error::Newer { found, known } => write!(
-                f,
-                "store: written by a newer dredgr (schema version {found}; this one knows up to {known}); start that version or restore a backup"
-            ),
-            Error::NotOurs => write!(f, "store: the file is not a dredgr database"),
-            Error::InUse => write!(
-                f,
-                "store: the file is in use by another process (is another dredgr running on this data directory?)"
-            ),
-            Error::NoWal(mode) => write!(
-                f,
-                "store: the WAL journal was refused (journal mode stays {mode}); is the data directory on a network file system?"
-            ),
-            Error::Closed => write!(f, "store: the writer has stopped"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 impl From<rusqlite::Error> for Error {
     fn from(e: rusqlite::Error) -> Error {

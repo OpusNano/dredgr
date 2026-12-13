@@ -10,39 +10,28 @@ use crate::config::Source;
 use crate::proxy::{Configured, Kind, Proxy, Via};
 
 /// Why proxies could not be written; nothing was changed.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error("{0}")]
     Sqlite(rusqlite::Error),
     /// The config file lists a proxy under the id of one added through the API.
-    TakenByApi {
-        id: u32,
-        name: String,
-    },
+    #[error(
+        "the config file lists proxy {id}, but that id is the proxy {name:?} added through the API: give the file's proxy another id"
+    )]
+    TakenByApi { id: u32, name: String },
     /// Another proxy has the name (its id).
+    #[error("proxy {0} has this name")]
     NameTaken(u32),
+    #[error("no tag has the id {0}")]
     UnknownTag(u32),
     /// The proxy is the config file's: changed only there.
+    #[error("proxy {0} is the config file's")]
     File(u32),
 }
 
 impl From<rusqlite::Error> for Error {
     fn from(e: rusqlite::Error) -> Error {
         Error::Sqlite(e)
-    }
-}
-
-impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Error::Sqlite(e) => write!(f, "{e}"),
-            Error::TakenByApi { id, name } => write!(
-                f,
-                "the config file lists proxy {id}, but that id is the proxy {name:?} added through the API: give the file's proxy another id"
-            ),
-            Error::NameTaken(id) => write!(f, "proxy {id} has this name"),
-            Error::UnknownTag(id) => write!(f, "no tag has the id {id}"),
-            Error::File(id) => write!(f, "proxy {id} is the config file's"),
-        }
     }
 }
 

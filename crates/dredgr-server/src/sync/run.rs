@@ -126,24 +126,17 @@ impl Note {
 }
 
 /// Why a sync or a test could not run.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, thiserror::Error)]
 pub enum Failed {
     /// No app has this id.
+    #[error("no such app")]
     NoApp,
     /// The store has stopped or refused the work.
+    #[error("the store: {0}")]
     Store(String),
     /// The app could not be reached, or did not answer as one of the apps does.
+    #[error("{0}")]
     App(String),
-}
-
-impl std::fmt::Display for Failed {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Failed::NoApp => f.write_str("no such app"),
-            Failed::Store(e) => write!(f, "the store: {e}"),
-            Failed::App(e) => f.write_str(e),
-        }
-    }
 }
 
 /// An app's answer.

@@ -104,81 +104,72 @@ pub const LEARN_WINDOW: usize = 100;
 pub const LEARN_FACTOR: u32 = 8;
 
 /// Why an attempt was cut.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Cut {
     /// The request's deadline passed.
+    #[error("the site did not answer in time")]
     Deadline,
     /// No connection within [`Limits::connect`].
+    #[error("no connection to the site within {} s", .0.as_secs_f64())]
     Connect(Duration),
     /// The body paused longer than [`Limits::stall`].
+    #[error("the site stopped sending its answer for {} s", .0.as_secs_f64())]
     Stall(Duration),
     /// The indexer's fixed limit.
+    #[error("the site did not answer within this indexer's limit of {} s", .0.as_secs_f64())]
     Fixed(Duration),
     /// The indexer's learned limit, from the p99 of its last `answers` answers.
+    #[error("the site did not answer within {:.1} s, this indexer's learned limit (its last {answers} answers had a p99 of {:.2} s)", .limit.as_secs_f64(), .p99.as_secs_f64())]
     Learned { limit: Duration, p99: Duration, answers: usize },
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum TransportError {
     /// The attempt was cut before the site's answer was complete.
+    #[error("{0}")]
     Timeout(Cut),
     /// No connection, or the connection broke before a whole answer arrived.
+    #[error("connection failed: {0}")]
     Connection(String),
     /// The site's TLS failed: its certificate is not trusted or not for this name, or it
     /// refused the handshake. Not retried: another attempt would fail the same way.
+    #[error("TLS failed: {0}")]
     Tls(String),
     /// The answer was larger than [`MAX_BODY`] (decoded, when it came compressed).
+    #[error("the answer is larger than {} MiB", MAX_BODY >> 20)]
     TooLarge,
     /// The answer came compressed and its data is broken: damaged, cut short, or not what its
     /// `Content-Encoding` names. Not retried, as Prowlarr's one request.
+    #[error("the site's compressed answer is broken: {0}")]
     Compressed(String),
     /// A URL the transport cannot send.
+    #[error("{0}")]
     Unsupported(String),
     /// Not sent: the host's next free turn comes after the request's deadline (too many requests
     /// queued for this host). Not the site's doing.
+    #[error("not sent: too many requests are queued for this site; its next turn comes after this request's deadline")]
     NoTurn,
     /// Not sent: the request's deadline had passed when it came to take its turn (the work
     /// before it, a login for one, took the whole time). Not the site's doing.
+    #[error("not sent: this request's deadline passed before it could be sent")]
     Late,
     /// Not sent: the indexer went into back-off while the request waited for its turn.
+    #[error("not sent: the indexer went into back-off while this request waited for its turn")]
     Stopped,
     /// The indexer's proxy refused: the request or the credentials, or did not speak its
     /// protocol (`crate::proxy`). Not retried: Prowlarr asks a refusing proxy once.
+    #[error("{0}")]
     Proxy(String),
     /// The proxy works but gave no way to the site: it refused the tunnel or the connection to
     /// it (or a SOCKS4 proxy cannot be given the site's address). The site's failure, not the
     /// proxy's. Not retried, as [`TransportError::Proxy`].
+    #[error("{0}")]
     Unreached(String),
     /// The site's bot check stopped the request and the indexer's FlareSolverr gave no way past
     /// it: it failed, gave up or did not answer (`crate::solver`). Not retried: the
     /// request is not sent again (recorded).
+    #[error("{0}")]
     Solver(String),
-}
-
-impl std::fmt::Display for TransportError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            TransportError::Timeout(Cut::Deadline) => f.write_str("the site did not answer in time"),
-            TransportError::Timeout(Cut::Connect(d)) => write!(f, "no connection to the site within {} s", d.as_secs_f64()),
-            TransportError::Timeout(Cut::Stall(d)) => write!(f, "the site stopped sending its answer for {} s", d.as_secs_f64()),
-            TransportError::Timeout(Cut::Fixed(d)) => write!(f, "the site did not answer within this indexer's limit of {} s", d.as_secs_f64()),
-            TransportError::Timeout(Cut::Learned { limit, p99, answers }) => write!(
-                f,
-                "the site did not answer within {:.1} s, this indexer's learned limit (its last {answers} answers had a p99 of {:.2} s)",
-                limit.as_secs_f64(),
-                p99.as_secs_f64()
-            ),
-            TransportError::Connection(e) => write!(f, "connection failed: {e}"),
-            TransportError::Tls(e) => write!(f, "TLS failed: {e}"),
-            TransportError::TooLarge => write!(f, "the answer is larger than {} MiB", MAX_BODY >> 20),
-            TransportError::Compressed(e) => write!(f, "the site's compressed answer is broken: {e}"),
-            TransportError::Unsupported(e) => write!(f, "{e}"),
-            TransportError::NoTurn => f.write_str("not sent: too many requests are queued for this site; its next turn comes after this request's deadline"),
-            TransportError::Late => f.write_str("not sent: this request's deadline passed before it could be sent"),
-            TransportError::Stopped => f.write_str("not sent: the indexer went into back-off while this request waited for its turn"),
-            TransportError::Proxy(e) | TransportError::Unreached(e) | TransportError::Solver(e) => write!(f, "{e}"),
-        }
-    }
 }
 
 /// Where a request's time went, summed over its attempts (the `Server-Timing` answer header).

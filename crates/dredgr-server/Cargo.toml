@@ -23,6 +23,8 @@ hyper-util = { workspace = true, features = ["tokio"] }
 httparse = "1.10"
 serde.workspace = true
 serde_json.workspace = true
+# Derives the error types' `Display`; a compile-time crate.
+thiserror = "2"
 # The store: SQLite compiled in; no default features (no statement cache, no hashlink).
 rusqlite = { version = "0.42", default-features = false, features = ["bundled"] }
 tokio = { workspace = true, features = ["rt-multi-thread", "net", "time", "macros", "sync", "signal", "io-util"] }

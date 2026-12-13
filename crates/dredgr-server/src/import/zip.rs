@@ -5,14 +5,9 @@
 use crate::decode;
 
 /// What is wrong with an archive.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("not a readable zip archive: {0}")]
 pub struct ZipError(pub String);
-
-impl std::fmt::Display for ZipError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "not a readable zip archive: {}", self.0)
-    }
-}
 
 fn bad<T>(why: impl Into<String>) -> Result<T, ZipError> {
     Err(ZipError(why.into()))

@@ -103,14 +103,9 @@ pub const CONFIG_XML: &[(&str, Use, &str)] = &[
 ];
 
 /// Why a backup could not be read.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
+#[error("{0}")]
 pub struct ImportError(pub String);
-
-impl std::fmt::Display for ImportError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
-    }
-}
 
 impl From<zip::ZipError> for ImportError {
     fn from(e: zip::ZipError) -> Self {

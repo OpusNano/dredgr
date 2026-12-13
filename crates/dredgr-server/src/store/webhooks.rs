@@ -47,28 +47,21 @@ pub struct Webhook {
 }
 
 /// Why a webhook could not be written; nothing was changed.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error("{0}")]
     Sqlite(rusqlite::Error),
     /// Another webhook has the name (its id).
+    #[error("webhook {0} has this name")]
     NameTaken(u32),
     /// No tag has this id.
+    #[error("there is no tag {0}")]
     UnknownTag(u32),
 }
 
 impl From<rusqlite::Error> for Error {
     fn from(e: rusqlite::Error) -> Error {
         Error::Sqlite(e)
-    }
-}
-
-impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Error::Sqlite(e) => write!(f, "{e}"),
-            Error::NameTaken(id) => write!(f, "webhook {id} has this name"),
-            Error::UnknownTag(id) => write!(f, "there is no tag {id}"),
-        }
     }
 }
 

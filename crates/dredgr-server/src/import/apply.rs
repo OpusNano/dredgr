@@ -20,24 +20,16 @@ use super::plan::{Lacking, Note, Outcome, Plan};
 use crate::settings::Name;
 
 /// Why a plan was not applied; nothing was written.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Refused {
     /// The store holds things of its own (what, in words).
+    #[error(
+        "dredgr already holds {0}; an import goes into a dredgr without any (a new data directory, or delete them first). Nothing was imported."
+    )]
     NotEmpty(String),
     /// The store refused a row (which, and why).
+    #[error("the store refused the import ({0}). Nothing was imported.")]
     Store(String),
-}
-
-impl std::fmt::Display for Refused {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Refused::NotEmpty(held) => write!(
-                f,
-                "dredgr already holds {held}; an import goes into a dredgr without any (a new data directory, or delete them first). Nothing was imported."
-            ),
-            Refused::Store(why) => write!(f, "the store refused the import ({why}). Nothing was imported."),
-        }
-    }
 }
 
 /// What the store holds that an import would mix with Prowlarr's rows, in words; None when it

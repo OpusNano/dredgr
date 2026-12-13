@@ -67,19 +67,6 @@ fn failed(e: impl std::fmt::Display) -> Problem {
     )
 }
 
-impl std::fmt::Display for TagError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            TagError::Sqlite(e) => write!(f, "{e}"),
-            TagError::Taken(id) => write!(f, "tag {id} has this label"),
-            TagError::InUse { indexers, apps, proxies, webhooks } => write!(
-                f,
-                "indexers {indexers:?}, apps {apps:?}, proxies {proxies:?} and webhooks {webhooks:?} hold the tag"
-            ),
-        }
-    }
-}
-
 /// The tag id the path names; 404 when it cannot be one.
 fn id_of(call: &Call) -> Result<u32, Problem> {
     let raw = call.param("id");
