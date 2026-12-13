@@ -25,10 +25,10 @@ use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Method, Query, Request, Response, SearchError, SearchType};
-use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
+use serde::de::{Deserializer, MapAccess, Visitor};
 
 use crate::lenient::{Lenient, parse_int32};
-use crate::strict::{Each, Row, Wrong};
+use crate::strict::{Each, Kind, Read, strict_fields};
 
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun};
 
@@ -316,7 +316,7 @@ fn read(
     }
     let scheme = if base.starts_with("https:") { "https" } else { "http" };
     let mut categories = Vec::new();
-    for t in result.torrents {
+    for t in result.torrents.0 {
         if let Some(Some((release, peers))) = rows.count(torrent(map, t, requested, scheme, seen, &mut categories))? {
             out.push_with_peers(&release, peers);
         }
@@ -457,14 +457,16 @@ fn contains_ignore_case(hay: &[u8], needle: &[u8]) -> bool {
 }
 
 /// The JSON-RPC answer: whether `error` is set (not null), and `result`.
+#[derive(Default)]
 struct Answer {
     error: bool,
     result: Option<ResultBody>,
 }
 
+#[derive(Default)]
 struct ResultBody {
     results: i32,
-    torrents: Vec<Result<Torrent, String>>,
+    torrents: Torrents,
 }
 
 /// A torrent's fields as Prowlarr's reader holds them.
@@ -489,62 +491,42 @@ struct Torrent {
     download_url: Option<String>,
 }
 
-impl<'de> serde::Deserialize<'de> for Answer {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Answer;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a JSON-RPC answer")
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Answer, A::Error> {
-                let mut answer = Answer { error: false, result: None };
-                while let Some(k) = a.next_key::<std::borrow::Cow<'de, str>>()? {
-                    match k.to_ascii_lowercase().as_str() {
-                        "error" => answer.error = !matches!(a.next_value::<Lenient>()?, Lenient::None),
-                        "result" => answer.result = a.next_value::<Option<ResultBody>>()?,
-                        _ => {
-                            a.next_value::<IgnoredAny>()?;
-                        }
-                    }
-                }
-                Ok(answer)
-            }
-        }
-        d.deserialize_map(V)
-    }
+strict_fields!(Object Answer "a JSON-RPC answer" via Lenient {
+    "error" => error = is_set,
+    "result" => result,
+});
+
+fn is_set(v: Lenient, _: &str) -> Result<bool, Kind> {
+    Ok(!matches!(v, Lenient::None))
 }
 
-impl<'de> serde::Deserialize<'de> for ResultBody {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = ResultBody;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("the result object")
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<ResultBody, A::Error> {
-                let mut r = ResultBody { results: 0, torrents: Vec::new() };
-                while let Some(k) = a.next_key::<std::borrow::Cow<'de, str>>()? {
-                    match k.to_ascii_lowercase().as_str() {
-                        "results" => r.results = a.next_value::<Lenient>()?.int32("results")?.unwrap_or(0),
-                        "torrents" => r.torrents = a.next_value::<Option<Torrents>>()?.map_or_else(Vec::new, |t| t.0),
-                        _ => {
-                            a.next_value::<IgnoredAny>()?;
-                        }
-                    }
-                }
-                Ok(r)
-            }
-        }
-        d.deserialize_map(V)
-    }
+/// A whole number of 32 bits, 0 for null or an empty text.
+fn int32_or_0(v: Lenient, k: &str) -> Result<i32, Kind> {
+    v.int32(k).map(Option::unwrap_or_default)
 }
+
+/// A whole number of 64 bits, 0 for null or an empty text.
+fn int64_or_0(v: Lenient, k: &str) -> Result<i64, Kind> {
+    v.int64(k).map(Option::unwrap_or_default)
+}
+
+strict_fields!(Object ResultBody "the result object" via Lenient {
+    "results" => results = int32_or_0,
+    "torrents" => torrents,
+});
 
 /// The torrents' object in its order, each key a whole number; a key given twice keeps its first
 /// place with its last value (observed `key-twice`; a list fails, `torrents-list`). A torrent
 /// not an object, of a value of the wrong kind or under a key no whole number is left out.
+#[derive(Default)]
 struct Torrents(Vec<Result<Torrent, String>>);
+
+/// None for null.
+impl Read<Lenient> for Torrents {
+    fn read<'de, A: MapAccess<'de>>(a: &mut A, _: &str) -> Result<Result<Self, Kind>, A::Error> {
+        Ok(Ok(a.next_value::<Option<Torrents>>()?.unwrap_or_default()))
+    }
+}
 
 impl<'de> serde::Deserialize<'de> for Torrents {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
@@ -576,39 +558,35 @@ impl<'de> serde::Deserialize<'de> for Torrents {
     }
 }
 
-impl Row for Torrent {
-    const WHAT: &'static str = "a torrent";
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
-        let (t, v) = (self, a.next_value::<Lenient>()?);
-        // Every field Prowlarr's reader converts, the unused ones too: a value it cannot convert
-        // leaves the torrent out (Prowlarr fails the search).
-        match k {
-            "torrentid" => t.torrent_id = w.take(v.int32(k)).unwrap_or(0),
-            "groupid" => t.group_id = w.take(v.int32(k)).unwrap_or(0),
-            "seriesid" => w.take(v.int32(k).map(drop)),
-            "snatched" => t.snatched = w.take(v.int32(k)),
-            "seeders" => t.seeders = w.take(v.int32(k)),
-            "leechers" => t.leechers = w.take(v.int32(k)),
-            "size" => t.size = w.take(v.int64(k)).unwrap_or(0),
-            "time" => t.time = w.take(v.int64(k)).unwrap_or(0),
-            "tvdbid" => t.tvdb = w.take(v.int32(k)),
-            "tvrageid" => t.tvrage = w.take(v.int32(k)),
-            "category" => t.category = w.take(v.text(k)),
-            "container" => t.container = w.take(v.text(k)),
-            "resolution" => t.resolution = w.take(v.text(k)),
-            "origin" => t.origin = w.take(v.text(k)),
-            "releasename" => t.release_name = w.take(v.text(k)),
-            "imdbid" => t.imdb = w.take(v.text(k)),
-            "infohash" => t.info_hash = w.take(v.text(k)),
-            "downloadurl" => t.download_url = w.take(v.text(k)),
-            "groupname" | "series" | "seriesbanner" | "seriesposter" | "youtubetrailer" | "source" | "codec" => {
-                w.take(v.text(k).map(drop))
-            }
-            _ => {}
-        }
-        Ok(())
-    }
-}
+// Every field Prowlarr's reader converts, the unused ones too: a value it cannot convert leaves
+// the torrent out (Prowlarr fails the search).
+strict_fields!(Row Torrent "a torrent" via Lenient {
+    "torrentid" => torrent_id = int32_or_0,
+    "groupid" => group_id = int32_or_0,
+    "seriesid" => _: Option<i32>,
+    "snatched" => snatched,
+    "seeders" => seeders,
+    "leechers" => leechers,
+    "size" => size = int64_or_0,
+    "time" => time = int64_or_0,
+    "tvdbid" => tvdb,
+    "tvrageid" => tvrage,
+    "category" => category,
+    "container" => container,
+    "resolution" => resolution,
+    "origin" => origin,
+    "releasename" => release_name,
+    "imdbid" => imdb,
+    "infohash" => info_hash,
+    "downloadurl" => download_url,
+    "groupname" => _: Option<String>,
+    "series" => _: Option<String>,
+    "seriesbanner" => _: Option<String>,
+    "seriesposter" => _: Option<String>,
+    "youtubetrailer" => _: Option<String>,
+    "source" => _: Option<String>,
+    "codec" => _: Option<String>,
+});
 
 #[cfg(test)]
 mod tests {

@@ -26,6 +26,7 @@ use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
 
 use crate::single::GrabRun;
 use crate::single::MAX_REDIRECTS;
+use crate::strict::scalars;
 use crate::{Rows, Setting, Spec, Tracker, TrackerRun, term};
 
 const TYPES: &[(&str, &str)] = &[
@@ -694,21 +695,7 @@ impl<'de> serde::Deserialize<'de> for Torrent {
             fn visit_none<E>(self) -> Result<Torrent, E> {
                 Ok(Torrent { not_object: true, ..Torrent::default() })
             }
-            fn visit_bool<E>(self, _: bool) -> Result<Torrent, E> {
-                Ok(Torrent { not_object: true, ..Torrent::default() })
-            }
-            fn visit_i64<E>(self, _: i64) -> Result<Torrent, E> {
-                Ok(Torrent { not_object: true, ..Torrent::default() })
-            }
-            fn visit_u64<E>(self, _: u64) -> Result<Torrent, E> {
-                Ok(Torrent { not_object: true, ..Torrent::default() })
-            }
-            fn visit_f64<E>(self, _: f64) -> Result<Torrent, E> {
-                Ok(Torrent { not_object: true, ..Torrent::default() })
-            }
-            fn visit_str<E>(self, _: &str) -> Result<Torrent, E> {
-                Ok(Torrent { not_object: true, ..Torrent::default() })
-            }
+            scalars!(|_| Ok(Torrent { not_object: true, ..Torrent::default() }));
             fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Torrent, A::Error> {
                 while a.next_element::<de::IgnoredAny>()?.is_some() {}
                 Ok(Torrent { not_object: true, ..Torrent::default() })
@@ -762,21 +749,7 @@ impl<'de> serde::Deserialize<'de> for Answer {
                 while a.next_entry::<de::IgnoredAny, de::IgnoredAny>()?.is_some() {}
                 Ok(Data::Other)
             }
-            fn visit_bool<E>(self, _: bool) -> Result<Data, E> {
-                Ok(Data::Other)
-            }
-            fn visit_i64<E>(self, _: i64) -> Result<Data, E> {
-                Ok(Data::Other)
-            }
-            fn visit_u64<E>(self, _: u64) -> Result<Data, E> {
-                Ok(Data::Other)
-            }
-            fn visit_f64<E>(self, _: f64) -> Result<Data, E> {
-                Ok(Data::Other)
-            }
-            fn visit_str<E>(self, _: &str) -> Result<Data, E> {
-                Ok(Data::Other)
-            }
+            scalars!(|_| Ok(Data::Other));
         }
         struct DataSeed;
         impl<'de> de::DeserializeSeed<'de> for DataSeed {
@@ -810,21 +783,7 @@ impl<'de> serde::Deserialize<'de> for Answer {
             fn visit_none<E>(self) -> Result<Answer, E> {
                 Ok(Answer { not_object: true, ..Answer::default() })
             }
-            fn visit_bool<E>(self, _: bool) -> Result<Answer, E> {
-                Ok(Answer { not_object: true, ..Answer::default() })
-            }
-            fn visit_i64<E>(self, _: i64) -> Result<Answer, E> {
-                Ok(Answer { not_object: true, ..Answer::default() })
-            }
-            fn visit_u64<E>(self, _: u64) -> Result<Answer, E> {
-                Ok(Answer { not_object: true, ..Answer::default() })
-            }
-            fn visit_f64<E>(self, _: f64) -> Result<Answer, E> {
-                Ok(Answer { not_object: true, ..Answer::default() })
-            }
-            fn visit_str<E>(self, _: &str) -> Result<Answer, E> {
-                Ok(Answer { not_object: true, ..Answer::default() })
-            }
+            scalars!(|_| Ok(Answer { not_object: true, ..Answer::default() }));
             fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Answer, A::Error> {
                 while a.next_element::<de::IgnoredAny>()?.is_some() {}
                 Ok(Answer { not_object: true, ..Answer::default() })

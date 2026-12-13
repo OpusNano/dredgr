@@ -29,11 +29,10 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::{Regex, Replacement};
 use dredgr_engine::release::Release;
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
-use serde::de::MapAccess;
 use serde_json::Value;
 
 use crate::scenehd::push_uri_escaped;
-use crate::shape::{self, Field, List, Obj, Object, int, next, number_text, skip, text, whole};
+use crate::shape::{self, Field, List, Obj, int, number_text, object_fields, text, whole};
 use crate::shared::kind;
 use crate::single::{self, OneRequest, Urls};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, multi_values, push_pair, term};
@@ -292,15 +291,7 @@ struct Page<'a> {
     rows: Option<List<Obj<Row<'a>>>>,
 }
 
-impl<'de> Object<'de> for Page<'de> {
-    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
-        match key {
-            "rows" => self.rows = Some(next(a)?),
-            _ => skip(a)?,
-        }
-        Ok(())
-    }
-}
+object_fields!(Page { "rows" => rows });
 
 /// The fields of a torrent Prowlarr converts, each key's last value; keys in their case only
 /// (`keys-upper`).
@@ -328,35 +319,28 @@ struct Row<'a> {
     genres: Option<Field<'a>>,
 }
 
-impl<'de> Object<'de> for Row<'de> {
-    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
-        let slot = match key {
-            "id" => &mut self.id,
-            "seeders" => &mut self.seeders,
-            "name" => &mut self.name,
-            "category" => &mut self.category,
-            "added" => &mut self.added,
-            "size" => &mut self.size,
-            "numfiles" => &mut self.files,
-            "leechers" => &mut self.leechers,
-            "snatched" => &mut self.snatched,
-            "imdbId" => &mut self.imdb,
-            "tvdbId" => &mut self.tvdb,
-            "tmdbId" => &mut self.tmdb,
-            "poster" => &mut self.poster,
-            "title" => &mut self.title,
-            "title_origin" => &mut self.title_origin,
-            "year" => &mut self.year,
-            "pid" => &mut self.pid,
-            "release_type" => &mut self.release_type,
-            "tags" => &mut self.tags,
-            "genres" => &mut self.genres,
-            _ => return skip(a),
-        };
-        *slot = Some(next(a)?);
-        Ok(())
-    }
-}
+object_fields!(Row {
+    "id" => id,
+    "seeders" => seeders,
+    "name" => name,
+    "category" => category,
+    "added" => added,
+    "size" => size,
+    "numfiles" => files,
+    "leechers" => leechers,
+    "snatched" => snatched,
+    "imdbId" => imdb,
+    "tvdbId" => tvdb,
+    "tmdbId" => tmdb,
+    "poster" => poster,
+    "title" => title,
+    "title_origin" => title_origin,
+    "year" => year,
+    "pid" => pid,
+    "release_type" => release_type,
+    "tags" => tags,
+    "genres" => genres,
+});
 
 /// A torrent's release and peers; none when a filter drops it.
 fn torrent(

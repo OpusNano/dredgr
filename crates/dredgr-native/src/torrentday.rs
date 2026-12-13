@@ -20,10 +20,9 @@ use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::Release;
 use dredgr_engine::search::{Outcome, Query, Response, SearchError, SearchType};
-use serde::de::MapAccess;
 use serde_json::Value;
 
-use crate::shape::{self, Field, List, Obj, Object, next, number_text, skip, text, whole};
+use crate::shape::{self, Field, List, Obj, number_text, object_fields, text, whole};
 use crate::{Rows, Setting, Spec, term};
 
 const SETTINGS: &[Setting] = &[
@@ -240,26 +239,19 @@ struct Row<'a> {
     leechers: Option<Field<'a>>,
 }
 
-impl<'de> Object<'de> for Row<'de> {
-    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
-        let slot = match key {
-            "name" => &mut self.name,
-            "t" => &mut self.t,
-            "seeders" => &mut self.seeders,
-            "imdb-id" => &mut self.imdb,
-            "download-multiplier" => &mut self.factor,
-            "ctime" => &mut self.ctime,
-            "c" => &mut self.c,
-            "size" => &mut self.size,
-            "files" => &mut self.files,
-            "completed" => &mut self.completed,
-            "leechers" => &mut self.leechers,
-            _ => return skip(a),
-        };
-        *slot = Some(next(a)?);
-        Ok(())
-    }
-}
+object_fields!(Row {
+    "name" => name,
+    "t" => t,
+    "seeders" => seeders,
+    "imdb-id" => imdb,
+    "download-multiplier" => factor,
+    "ctime" => ctime,
+    "c" => c,
+    "size" => size,
+    "files" => files,
+    "completed" => completed,
+    "leechers" => leechers,
+});
 
 /// A torrent's release and peers; none when a filter drops it.
 fn torrent(t: &TorrentDay, row: &Obj<Row>, requested: &[u32]) -> Result<Option<(Release, Option<u64>)>, SearchError> {

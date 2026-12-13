@@ -9,6 +9,35 @@ use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::lenient::Lenient;
 
+/// Writes a [`Visitor`]'s methods for a boolean, a number and a text: each returns `$e`, with
+/// `$what` bound to the kind in words (`"a boolean"`, `"a number"`, `"a text"`).
+macro_rules! scalars {
+    (|$what:pat_param| $e:expr) => {
+        fn visit_bool<E>(self, _: bool) -> Result<Self::Value, E> {
+            let $what = "a boolean";
+            $e
+        }
+        fn visit_i64<E>(self, _: i64) -> Result<Self::Value, E> {
+            let $what = "a number";
+            $e
+        }
+        fn visit_u64<E>(self, _: u64) -> Result<Self::Value, E> {
+            let $what = "a number";
+            $e
+        }
+        fn visit_f64<E>(self, _: f64) -> Result<Self::Value, E> {
+            let $what = "a number";
+            $e
+        }
+        fn visit_str<E>(self, _: &str) -> Result<Self::Value, E> {
+            let $what = "a text";
+            $e
+        }
+    };
+}
+
+pub(crate) use scalars;
+
 /// A JSON value as System.Text.Json reads it into Prowlarr's classes (observed, the variant
 /// groups): a text only from a text or null; a whole number from a JSON number without a
 /// fraction or a text holding one (Prowlarr 3.1: `seeders-text` `"50"`; 2.7 refused it), in
@@ -437,21 +466,7 @@ impl<'de, T: Row> serde::Deserialize<'de> for Both<T> {
             fn visit_none<E>(self) -> Result<Both<T>, E> {
                 Self::not_object("null")
             }
-            fn visit_i64<E>(self, _: i64) -> Result<Both<T>, E> {
-                Self::not_object("a number")
-            }
-            fn visit_u64<E>(self, _: u64) -> Result<Both<T>, E> {
-                Self::not_object("a number")
-            }
-            fn visit_f64<E>(self, _: f64) -> Result<Both<T>, E> {
-                Self::not_object("a number")
-            }
-            fn visit_bool<E>(self, _: bool) -> Result<Both<T>, E> {
-                Self::not_object("a boolean")
-            }
-            fn visit_str<E>(self, _: &str) -> Result<Both<T>, E> {
-                Self::not_object("a text")
-            }
+            scalars!(|what| Self::not_object(what));
             fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Both<T>, A::Error> {
                 while a.next_element::<IgnoredAny>()?.is_some() {}
                 Self::not_object("a list")
@@ -509,21 +524,7 @@ impl<'de, T: Row> serde::Deserialize<'de> for Nested<T> {
             fn visit_none<E>(self) -> Result<Nested<T>, E> {
                 Ok(Nested(Ok(None)))
             }
-            fn visit_i64<E>(self, _: i64) -> Result<Nested<T>, E> {
-                Ok(not_object::<T>("a number"))
-            }
-            fn visit_u64<E>(self, _: u64) -> Result<Nested<T>, E> {
-                Ok(not_object::<T>("a number"))
-            }
-            fn visit_f64<E>(self, _: f64) -> Result<Nested<T>, E> {
-                Ok(not_object::<T>("a number"))
-            }
-            fn visit_bool<E>(self, _: bool) -> Result<Nested<T>, E> {
-                Ok(not_object::<T>("a boolean"))
-            }
-            fn visit_str<E>(self, _: &str) -> Result<Nested<T>, E> {
-                Ok(not_object::<T>("a text"))
-            }
+            scalars!(|what| Ok(not_object::<T>(what)));
             fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Nested<T>, A::Error> {
                 while a.next_element::<IgnoredAny>()?.is_some() {}
                 Ok(not_object::<T>("a list"))
@@ -561,21 +562,7 @@ impl<'de, T: Row> serde::Deserialize<'de> for NestedList<T> {
             fn visit_none<E>(self) -> Result<NestedList<T>, E> {
                 Ok(NestedList(Ok(None)))
             }
-            fn visit_i64<E>(self, _: i64) -> Result<NestedList<T>, E> {
-                Ok(not_list::<T>("a number"))
-            }
-            fn visit_u64<E>(self, _: u64) -> Result<NestedList<T>, E> {
-                Ok(not_list::<T>("a number"))
-            }
-            fn visit_f64<E>(self, _: f64) -> Result<NestedList<T>, E> {
-                Ok(not_list::<T>("a number"))
-            }
-            fn visit_bool<E>(self, _: bool) -> Result<NestedList<T>, E> {
-                Ok(not_list::<T>("a boolean"))
-            }
-            fn visit_str<E>(self, _: &str) -> Result<NestedList<T>, E> {
-                Ok(not_list::<T>("a text"))
-            }
+            scalars!(|what| Ok(not_list::<T>(what)));
             fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<NestedList<T>, A::Error> {
                 while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
                 Ok(not_list::<T>("an object"))
@@ -613,21 +600,7 @@ impl<'de> serde::Deserialize<'de> for Texts {
             fn visit_unit<E>(self) -> Result<Texts, E> {
                 Ok(Texts(Ok(None)))
             }
-            fn visit_bool<E>(self, _: bool) -> Result<Texts, E> {
-                Ok(not_list())
-            }
-            fn visit_i64<E>(self, _: i64) -> Result<Texts, E> {
-                Ok(not_list())
-            }
-            fn visit_u64<E>(self, _: u64) -> Result<Texts, E> {
-                Ok(not_list())
-            }
-            fn visit_f64<E>(self, _: f64) -> Result<Texts, E> {
-                Ok(not_list())
-            }
-            fn visit_str<E>(self, _: &str) -> Result<Texts, E> {
-                Ok(not_list())
-            }
+            scalars!(|_| Ok(not_list()));
             fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Texts, A::Error> {
                 while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
                 Ok(not_list())
@@ -665,7 +638,21 @@ macro_rules! read_by {
 }
 
 read_by!(Strict { Option<String> => text, i64 => int64, i32 => int32, u32 => uint32, f64 => double, bool => boolean });
-read_by!(Lenient { Option<String> => text, Option<i32> => int32 });
+read_by!(Lenient { Option<String> => text, Option<i32> => int32, Option<i64> => int64 });
+
+macro_rules! read_present {
+    ($($t:ty => $m:ident),* $(,)?) => {$(
+        /// A number of a class that is not nullable: null and an empty text fail
+        /// ([`Lenient::present`]).
+        impl Read<Lenient> for $t {
+            fn read<'de, A: MapAccess<'de>>(a: &mut A, k: &str) -> Result<Result<Self, Kind>, A::Error> {
+                Ok(a.next_value::<Lenient>()?.present::<Kind>(k).and_then(|v| v.$m(k)).map(Option::unwrap_or_default))
+            }
+        }
+    )*};
+}
+
+read_present!(i32 => int32, u32 => uint32, i64 => int64);
 
 /// A nullable whole number (.NET's `int?`).
 impl Read<Strict> for Option<i32> {
@@ -706,7 +693,8 @@ pub(crate) fn fail<T, E: de::Error>(read: Result<T, Kind>) -> Result<T, E> {
 /// Reads a struct's fields from a JSON object by their keys, written in lower case and matched
 /// without case ([`key`]): each field's conversion is chosen by its type ([`Read`] for the
 /// reader named after `via`), other keys are skipped. `"<key>" => _: <type>` checks a value the
-/// struct does not keep. The struct is `Default`, its value for a missing key. The forms:
+/// struct does not keep; `= <fn>` after a field converts the reader's value with `<fn>(value,
+/// key)`, a `Result<_, Kind>`, instead. The struct is `Default`, its value for a missing key. The forms:
 /// - `Row <type> "<what>" via <reader> { .. }`: a [`Row`], a value of the wrong kind leaving the
 ///   row out;
 /// - `Item <type> "<what>" in "<list>" via <reader> { .. }`: an [`Item`], a value of the wrong
@@ -714,13 +702,19 @@ pub(crate) fn fail<T, E: de::Error>(read: Result<T, Kind>) -> Result<T, E> {
 /// - `Object <type> "<expecting>" via <reader> { .. }`: the type deserializes from an object
 ///   (`Option` of it also from null), a value of the wrong kind failing it.
 macro_rules! strict_fields {
+    (@read $r:ty, $a:expr, $k:expr) => {
+        <_ as $crate::strict::Read<$r>>::read($a, $k)?
+    };
+    (@read $r:ty, $a:expr, $k:expr, $by:path) => {
+        $by(serde::de::MapAccess::next_value::<$r>($a)?, $k)
+    };
     (@set $s:ident, _: $t:ty, $v:expr) => {{
         let _: $t = $v;
     }};
     (@set $s:ident, $f:ident, $v:expr) => {
         $s.$f = $v
     };
-    (Row $ty:ident $what:literal via $r:ty { $($k:literal => $f:tt $(: $t:ty)?),* $(,)? }) => {
+    (Row $ty:ident $what:literal via $r:ty { $($k:literal => $f:tt $(: $t:ty)? $(= $by:path)?),* $(,)? }) => {
         impl $crate::strict::Row for $ty {
             const WHAT: &'static str = $what;
             fn field<'de, A: serde::de::MapAccess<'de>>(
@@ -732,7 +726,7 @@ macro_rules! strict_fields {
                 let s = self;
                 match k {
                     $($k => $crate::strict::strict_fields!(
-                        @set s, $f $(: $t)?, w.take(<_ as $crate::strict::Read<$r>>::read(a, k)?)
+                        @set s, $f $(: $t)?, w.take($crate::strict::strict_fields!(@read $r, a, k $(, $by)?))
                     ),)*
                     _ => {
                         a.next_value::<serde::de::IgnoredAny>()?;
@@ -742,7 +736,7 @@ macro_rules! strict_fields {
             }
         }
     };
-    (Item $ty:ident $what:literal in $list:literal via $r:ty { $($k:literal => $f:tt $(: $t:ty)?),* $(,)? }) => {
+    (Item $ty:ident $what:literal in $list:literal via $r:ty { $($k:literal => $f:tt $(: $t:ty)? $(= $by:path)?),* $(,)? }) => {
         impl $crate::strict::Item for $ty {
             const LIST: &'static str = $list;
             const WHAT: &'static str = $what;
@@ -750,7 +744,7 @@ macro_rules! strict_fields {
                 let s = self;
                 match k {
                     $($k => $crate::strict::strict_fields!(
-                        @set s, $f $(: $t)?, $crate::strict::fail(<_ as $crate::strict::Read<$r>>::read(a, k)?)?
+                        @set s, $f $(: $t)?, $crate::strict::fail($crate::strict::strict_fields!(@read $r, a, k $(, $by)?))?
                     ),)*
                     _ => {
                         a.next_value::<serde::de::IgnoredAny>()?;
@@ -760,7 +754,7 @@ macro_rules! strict_fields {
             }
         }
     };
-    (Object $ty:ident $what:literal via $r:ty { $($k:literal => $f:tt $(: $t:ty)?),* $(,)? }) => {
+    (Object $ty:ident $what:literal via $r:ty { $($k:literal => $f:tt $(: $t:ty)? $(= $by:path)?),* $(,)? }) => {
         impl<'de> serde::Deserialize<'de> for $ty {
             fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
                 struct V;
@@ -776,7 +770,7 @@ macro_rules! strict_fields {
                                 $($k => $crate::strict::strict_fields!(
                                     @set s,
                                     $f $(: $t)?,
-                                    $crate::strict::fail(<_ as $crate::strict::Read<$r>>::read(&mut a, &k)?)?
+                                    $crate::strict::fail($crate::strict::strict_fields!(@read $r, &mut a, &k $(, $by)?))?
                                 ),)*
                                 _ => {
                                     a.next_value::<serde::de::IgnoredAny>()?;

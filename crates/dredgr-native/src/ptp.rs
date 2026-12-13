@@ -24,10 +24,9 @@ use dredgr_engine::date::Clock;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType};
-use serde::de::MapAccess;
 use serde_json::Value;
 
-use crate::shape::{self, Field, List, Obj, Object, next, skip};
+use crate::shape::{self, Field, List, Obj, object_fields};
 use crate::single::{self, GrabRun, OneRequest, Urls};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
@@ -287,17 +286,7 @@ struct Torrent<'a> {
     f: [Option<Field<'a>>; TORRENT_FIELDS.len()],
 }
 
-impl<'de> Object<'de> for Page<'de> {
-    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
-        match key {
-            "TotalResults" => self.f[0] = Some(next(a)?),
-            "Page" => self.f[1] = Some(next(a)?),
-            "Movies" => self.movies = Some(next(a)?),
-            _ => skip(a)?,
-        }
-        Ok(())
-    }
-}
+object_fields!(Page { "TotalResults" => f[0], "Page" => f[1], "Movies" => movies });
 
 /// A film's field's place in [`FILM_FIELDS`].
 fn film_slot(key: &str) -> Option<usize> {
@@ -336,27 +325,9 @@ fn torrent_slot(key: &str) -> Option<usize> {
     })
 }
 
-impl<'de> Object<'de> for Film<'de> {
-    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
-        match (key, film_slot(key)) {
-            (_, Some(i)) => self.f[i] = Some(next(a)?),
-            ("Tags", _) => self.tags = Some(next(a)?),
-            ("Torrents", _) => self.torrents = Some(next(a)?),
-            _ => skip(a)?,
-        }
-        Ok(())
-    }
-}
+object_fields!(Film slots film_slot { "Tags" => tags, "Torrents" => torrents });
 
-impl<'de> Object<'de> for Torrent<'de> {
-    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
-        match torrent_slot(key) {
-            Some(i) => self.f[i] = Some(next(a)?),
-            None => skip(a)?,
-        }
-        Ok(())
-    }
-}
+object_fields!(Torrent slots torrent_slot {});
 
 fn bad(name: &str, v: &Value) -> String {
     format!("`{name}` is not what the API sends: {v}")

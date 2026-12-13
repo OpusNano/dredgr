@@ -35,12 +35,11 @@ use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, resolve_url};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType};
-use serde::de::MapAccess;
 use serde_json::Value;
 
 use crate::asker::Asker;
 use crate::lenient::parse_int64;
-use crate::shape::{self, Field, List, Obj, Object, next, skip};
+use crate::shape::{self, Field, List, Obj, object_fields};
 use crate::single::MAX_REDIRECTS;
 use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
@@ -468,63 +467,31 @@ struct Row<'a> {
     imdb: Option<Field<'a>>,
 }
 
-impl<'de> Object<'de> for Row<'de> {
-    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
-        let is = |k: &str| key.eq_ignore_ascii_case(k);
-        if is("category") {
-            self.category = Some(next(a)?);
-            return Ok(());
-        }
-        let slot = if is("id") {
-            &mut self.id
-        } else if is("name") {
-            &mut self.name
-        } else if is("url") {
-            &mut self.url
-        } else if is("short_description") {
-            &mut self.description
-        } else if is("size") {
-            &mut self.size
-        } else if is("created_at") {
-            &mut self.created
-        } else if is("times_completed") {
-            &mut self.grabs
-        } else if is("seeders") {
-            &mut self.seeders
-        } else if is("leechers") {
-            &mut self.leechers
-        } else if is("download_volume_factor") {
-            &mut self.dvf
-        } else if is("upload_volume_factor") {
-            &mut self.uvf
-        } else if is("poster") {
-            &mut self.poster
-        } else if is("imdb_id") {
-            &mut self.imdb
-        } else {
-            // `description`, `season`, `episode`, `tags`, `uploaded_by`: not used, not
-            // checked (EXPLAINED `speedapp-unused-fields`).
-            return skip(a);
-        };
-        *slot = Some(next(a)?);
-        Ok(())
-    }
-}
+// `description`, `season`, `episode`, `tags`, `uploaded_by`: not used, not checked (EXPLAINED
+// `speedapp-unused-fields`).
+object_fields!(Row nocase {
+    "category" => category,
+    "id" => id,
+    "name" => name,
+    "url" => url,
+    "short_description" => description,
+    "size" => size,
+    "created_at" => created,
+    "times_completed" => grabs,
+    "seeders" => seeders,
+    "leechers" => leechers,
+    "download_volume_factor" => dvf,
+    "upload_volume_factor" => uvf,
+    "poster" => poster,
+    "imdb_id" => imdb,
+});
 
 #[derive(Default)]
 struct Category<'a> {
     id: Option<Field<'a>>,
 }
 
-impl<'de> Object<'de> for Category<'de> {
-    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
-        if key.eq_ignore_ascii_case("id") {
-            self.id = Some(next(a)?);
-            return Ok(());
-        }
-        skip(a)
-    }
-}
+object_fields!(Category nocase { "id" => id });
 
 /// A torrent's release and peers; none when a filter drops it.
 fn torrent(

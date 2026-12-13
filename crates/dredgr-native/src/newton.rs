@@ -7,7 +7,7 @@ use std::fmt;
 use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::lenient::{parse_int32, parse_int64};
-use crate::strict::key;
+use crate::strict::{key, scalars};
 
 /// A JSON value as Newtonsoft hands it to a typed property of Prowlarr's classes, converted by
 /// the property's type ([`Newton::int32`], [`Newton::int64`], [`Newton::boolean`],
@@ -309,21 +309,7 @@ impl<'de> serde::Deserialize<'de> for Texts {
                 while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
                 Ok(Texts(Some("an object, not a list".into())))
             }
-            fn visit_bool<E>(self, _: bool) -> Result<Texts, E> {
-                Ok(Texts(Some("not a list".into())))
-            }
-            fn visit_i64<E>(self, _: i64) -> Result<Texts, E> {
-                Ok(Texts(Some("not a list".into())))
-            }
-            fn visit_u64<E>(self, _: u64) -> Result<Texts, E> {
-                Ok(Texts(Some("not a list".into())))
-            }
-            fn visit_f64<E>(self, _: f64) -> Result<Texts, E> {
-                Ok(Texts(Some("not a list".into())))
-            }
-            fn visit_str<E>(self, _: &str) -> Result<Texts, E> {
-                Ok(Texts(Some("not a list".into())))
-            }
+            scalars!(|_| Ok(Texts(Some("not a list".into()))));
         }
         d.deserialize_any(V)
     }
@@ -365,21 +351,7 @@ impl<'de> serde::Deserialize<'de> for Artist {
                 while a.next_element::<IgnoredAny>()?.is_some() {}
                 Ok(Artist(Some("an artist that is not an object".into())))
             }
-            fn visit_bool<E>(self, _: bool) -> Result<Artist, E> {
-                Ok(Artist(Some("an artist that is not an object".into())))
-            }
-            fn visit_i64<E>(self, _: i64) -> Result<Artist, E> {
-                Ok(Artist(Some("an artist that is not an object".into())))
-            }
-            fn visit_u64<E>(self, _: u64) -> Result<Artist, E> {
-                Ok(Artist(Some("an artist that is not an object".into())))
-            }
-            fn visit_f64<E>(self, _: f64) -> Result<Artist, E> {
-                Ok(Artist(Some("an artist that is not an object".into())))
-            }
-            fn visit_str<E>(self, _: &str) -> Result<Artist, E> {
-                Ok(Artist(Some("an artist that is not an object".into())))
-            }
+            scalars!(|_| Ok(Artist(Some("an artist that is not an object".into()))));
         }
         d.deserialize_any(V)
     }
@@ -409,21 +381,7 @@ impl<'de> serde::Deserialize<'de> for Artists {
                 while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
                 Ok(Artists(Some("an object, not a list".into())))
             }
-            fn visit_bool<E>(self, _: bool) -> Result<Artists, E> {
-                Ok(Artists(Some("not a list".into())))
-            }
-            fn visit_i64<E>(self, _: i64) -> Result<Artists, E> {
-                Ok(Artists(Some("not a list".into())))
-            }
-            fn visit_u64<E>(self, _: u64) -> Result<Artists, E> {
-                Ok(Artists(Some("not a list".into())))
-            }
-            fn visit_f64<E>(self, _: f64) -> Result<Artists, E> {
-                Ok(Artists(Some("not a list".into())))
-            }
-            fn visit_str<E>(self, _: &str) -> Result<Artists, E> {
-                Ok(Artists(Some("not a list".into())))
-            }
+            scalars!(|_| Ok(Artists(Some("not a list".into()))));
         }
         d.deserialize_any(V)
     }
@@ -474,21 +432,7 @@ impl<'de, T: Fields> serde::Deserialize<'de> for Item<T> {
                 while a.next_element::<IgnoredAny>()?.is_some() {}
                 Ok(Item::Other)
             }
-            fn visit_bool<E>(self, _: bool) -> Result<Item<T>, E> {
-                Ok(Item::Other)
-            }
-            fn visit_i64<E>(self, _: i64) -> Result<Item<T>, E> {
-                Ok(Item::Other)
-            }
-            fn visit_u64<E>(self, _: u64) -> Result<Item<T>, E> {
-                Ok(Item::Other)
-            }
-            fn visit_f64<E>(self, _: f64) -> Result<Item<T>, E> {
-                Ok(Item::Other)
-            }
-            fn visit_str<E>(self, _: &str) -> Result<Item<T>, E> {
-                Ok(Item::Other)
-            }
+            scalars!(|_| Ok(Item::Other));
         }
         d.deserialize_any(V(std::marker::PhantomData))
     }
@@ -516,21 +460,7 @@ impl<'de, T: Fields> serde::Deserialize<'de> for ListOf<T> {
                 while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
                 Ok(ListOf::Other)
             }
-            fn visit_bool<E>(self, _: bool) -> Result<ListOf<T>, E> {
-                Ok(ListOf::Other)
-            }
-            fn visit_i64<E>(self, _: i64) -> Result<ListOf<T>, E> {
-                Ok(ListOf::Other)
-            }
-            fn visit_u64<E>(self, _: u64) -> Result<ListOf<T>, E> {
-                Ok(ListOf::Other)
-            }
-            fn visit_f64<E>(self, _: f64) -> Result<ListOf<T>, E> {
-                Ok(ListOf::Other)
-            }
-            fn visit_str<E>(self, _: &str) -> Result<ListOf<T>, E> {
-                Ok(ListOf::Other)
-            }
+            scalars!(|_| Ok(ListOf::Other));
         }
         d.deserialize_any(V(std::marker::PhantomData))
     }

@@ -200,6 +200,41 @@ pub(crate) fn skip<'de, A: MapAccess<'de>>(a: &mut A) -> Result<(), A::Error> {
     a.next_value_seed(Seed::<Skip>(PhantomData)).map(|_| ())
 }
 
+/// Writes a struct's [`Object`]: each key's value read with [`next`] into `Some` of its field,
+/// other keys skipped. Keys match as written, or without ASCII case after `nocase`. `slots
+/// <fn>` first puts the value of a key that `<fn>` gives a place into that place of the array
+/// field `f`; `<field>[<n>]` is place `n` of an array field.
+macro_rules! object_fields {
+    ($t:ident $(slots $slot:ident)? { $($k:literal => $f:ident $([$i:literal])?),* $(,)? }) => {
+        impl<'de> $crate::shape::Object<'de> for $t<'de> {
+            fn field<A: serde::de::MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
+                $(if let Some(i) = $slot(key) {
+                    self.f[i] = Some($crate::shape::next(a)?);
+                    return Ok(());
+                })?
+                match key {
+                    $($k => self.$f $([$i])? = Some($crate::shape::next(a)?),)*
+                    _ => $crate::shape::skip(a)?,
+                }
+                Ok(())
+            }
+        }
+    };
+    ($t:ident nocase { $($k:literal => $f:ident),* $(,)? }) => {
+        impl<'de> $crate::shape::Object<'de> for $t<'de> {
+            fn field<A: serde::de::MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
+                $(if key.eq_ignore_ascii_case($k) {
+                    self.$f = Some($crate::shape::next(a)?);
+                    return Ok(());
+                })*
+                $crate::shape::skip(a)
+            }
+        }
+    };
+}
+
+pub(crate) use object_fields;
+
 /// A whole answer as `T`, or serde_json's error where `from_slice::<Value>` gives it. The body
 /// is checked as UTF-8 at once and read as text, which spares serde_json checking each string
 /// again. A body that is not UTF-8 is never JSON to serde_json (a byte above 127 outside a
@@ -344,15 +379,7 @@ mod tests {
     struct Pick<'a> {
         a: Option<Field<'a>>,
     }
-    impl<'de> Object<'de> for Pick<'de> {
-        fn field<A: MapAccess<'de>>(&mut self, key: &str, m: &mut A) -> Result<(), A::Error> {
-            match key {
-                "a" => self.a = Some(next(m)?),
-                _ => skip(m)?,
-            }
-            Ok(())
-        }
-    }
+    object_fields!(Pick { "a" => a });
 
     /// Accepted and refused as `Value` is, with its error (the place included), skipped parts
     /// too: the depth limit, bad UTF-8, a lone surrogate, trailing text; a key given twice keeps

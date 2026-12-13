@@ -21,12 +21,12 @@ use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
-use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
+use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::btn::push_json_string;
 use crate::lenient::{Lenient, parse_int32};
 use crate::single::{self, OneRequest, Urls};
-use crate::strict::{Each, Kind, Nested, Row, Wrong, key, strict_fields};
+use crate::strict::{Each, Kind, Read, Wrong, scalars, strict_fields};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, multi_values, push_pair, term};
 
 const CODECS: &[(&str, &str)] = &[("1", "H.264"), ("2", "MPEG-2"), ("3", "VC-1"), ("4", "XviD"), ("5", "HEVC")];
@@ -322,7 +322,7 @@ fn read(t: &HdBits, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> Re
         }
         None => return Err(SearchError::Response("the API's answer has no status".into())),
     }
-    let Some(torrents) = answer.data else {
+    let Some(torrents) = answer.data.0 else {
         return Err(SearchError::Response("the API's answer has no list of torrents".into()));
     };
     let mut out = Releases::default();
@@ -462,10 +462,11 @@ const STATUS_NAMES: &[&str] = &[
 
 /// The answer: its status (a number, a text of one or a name: observed `status-text`,
 /// `status-name`; none for null or missing), message and torrents (none unless a list).
+#[derive(Default)]
 struct Answer {
     status: Option<i64>,
     message: Option<String>,
-    data: Option<Vec<Result<Torrent, String>>>,
+    data: Data,
 }
 
 /// A torrent's fields as Prowlarr's class holds them; a missing number is 0.
@@ -502,47 +503,33 @@ struct Tvdb {
 }
 
 /// The status as Prowlarr's enum reads it: a whole number, or a name of it in any case.
-fn status_of<E: de::Error>(v: Lenient) -> Result<Option<i64>, E> {
+fn status_of(v: Lenient, _: &str) -> Result<Option<i64>, Kind> {
     match v {
         Lenient::Text(t) if parse_int32(&t).is_none() => STATUS_NAMES
             .iter()
             .position(|n| n.eq_ignore_ascii_case(t.trim()))
             .map(|n| Some(n as i64))
-            .ok_or_else(|| E::custom(format!("status {t:?} is not one the API has"))),
+            .ok_or_else(|| Kind(format!("status {t:?} is not one the API has"))),
         v => v.int32("status").map(|n| n.map(i64::from)),
     }
 }
 
-impl<'de> serde::Deserialize<'de> for Answer {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Answer;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("the API's answer")
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Answer, A::Error> {
-                let mut answer = Answer { status: None, message: None, data: None };
-                while let Some(k) = key(&mut a)? {
-                    match k.as_str() {
-                        "status" => answer.status = status_of(a.next_value::<Lenient>()?)?,
-                        "message" => answer.message = a.next_value::<Lenient>()?.text("message")?,
-                        "data" => answer.data = a.next_value::<Data>()?.0,
-                        _ => {
-                            a.next_value::<IgnoredAny>()?;
-                        }
-                    }
-                }
-                Ok(answer)
-            }
-        }
-        d.deserialize_map(V)
-    }
-}
+strict_fields!(Object Answer "the API's answer" via Lenient {
+    "status" => status = status_of,
+    "message" => message,
+    "data" => data,
+});
 
 /// `data`: a list of torrents, or none for anything else (observed `data-object`, `data-null`;
 /// an element not an object is a torrent left out, `data-not-objects`).
+#[derive(Default)]
 struct Data(Option<Vec<Result<Torrent, String>>>);
+
+impl<V> Read<V> for Data {
+    fn read<'de, A: MapAccess<'de>>(a: &mut A, _: &str) -> Result<Result<Self, Kind>, A::Error> {
+        Ok(Ok(a.next_value()?))
+    }
+}
 
 impl<'de> serde::Deserialize<'de> for Data {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
@@ -569,103 +556,66 @@ impl<'de> serde::Deserialize<'de> for Data {
             fn visit_none<E>(self) -> Result<Data, E> {
                 Ok(Data(None))
             }
-            fn visit_bool<E>(self, _: bool) -> Result<Data, E> {
-                Ok(Data(None))
-            }
-            fn visit_i64<E>(self, _: i64) -> Result<Data, E> {
-                Ok(Data(None))
-            }
-            fn visit_u64<E>(self, _: u64) -> Result<Data, E> {
-                Ok(Data(None))
-            }
-            fn visit_f64<E>(self, _: f64) -> Result<Data, E> {
-                Ok(Data(None))
-            }
-            fn visit_str<E>(self, _: &str) -> Result<Data, E> {
-                Ok(Data(None))
-            }
+            scalars!(|_| Ok(Data(None)));
         }
         d.deserialize_any(V)
     }
 }
 
-impl Row for Torrent {
-    const WHAT: &'static str = "a torrent";
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
-        let t = self;
-        // Every field Prowlarr's class converts, the unused ones too: a value it cannot convert
-        // leaves the torrent out (Prowlarr fails the search); a number it holds cannot be null.
-        let int32 = |v: Lenient| v.present::<Kind>(k)?.int32(k).map(|n| n.unwrap_or(0));
-        let uint32 = |v: Lenient| v.present::<Kind>(k)?.uint32(k).map(|n| n.unwrap_or(0));
-        let int64 = |v: Lenient| v.present::<Kind>(k)?.int64(k).map(|n| n.unwrap_or(0));
-        match k {
-            "imdb" => t.imdb = w.take(a.next_value::<Nested<Imdb>>()?.0),
-            "tvdb" => t.tvdb = w.take(a.next_value::<Nested<Tvdb>>()?.0),
-            // A date is text; a number or `true` fails (`added-number`).
-            "added" => {
-                t.added = w.take(match a.next_value::<Lenient>()?.present::<Kind>(k) {
-                    Ok(Lenient::Text(s)) => Ok(Some(s)),
-                    Ok(_) => Err(Kind("`added` is not a date".into())),
-                    Err(e) => Err(e),
-                });
-            }
-            "id" => {
-                t.id = w.take(
-                    a.next_value::<Lenient>()?
-                        .present::<Kind>(k)
-                        .and_then(|v| v.text(k))
-                        .map(|v| Some(v.unwrap_or_default())),
-                )
-            }
-            "hash" => t.hash = w.take(a.next_value::<Lenient>()?.text(k)),
-            "name" => t.name = w.take(a.next_value::<Lenient>()?.text(k)),
-            "filename" => t.filename = w.take(a.next_value::<Lenient>()?.text(k)),
-            "freeleech" => t.freeleech = w.take(a.next_value::<Lenient>()?.text(k)),
-            "leechers" => t.leechers = w.take(int32(a.next_value()?)),
-            "seeders" => t.seeders = w.take(int32(a.next_value()?)),
-            "type_category" => t.category = w.take(int32(a.next_value()?)),
-            "type_codec" => w.take(int32(a.next_value()?).map(drop)),
-            "type_medium" => t.medium = w.take(int32(a.next_value()?)),
-            "type_origin" => t.origin = w.take(int32(a.next_value()?)),
-            "type_exclusive" => t.exclusive = w.take(int32(a.next_value()?)),
-            "times_completed" => t.completed = w.take(uint32(a.next_value()?)),
-            "numfiles" => t.files = w.take(uint32(a.next_value()?)),
-            "comments" => w.take(uint32(a.next_value()?).map(drop)),
-            "size" => t.size = w.take(int64(a.next_value()?)),
-            "utadded" => w.take(int64(a.next_value()?).map(drop)),
-            _ => {
-                a.next_value::<IgnoredAny>()?;
-            }
-        }
-        Ok(())
+// Every field Prowlarr's class converts, the unused ones too: a value it cannot convert leaves the
+// torrent out (Prowlarr fails the search); a number it holds cannot be null.
+strict_fields!(Row Torrent "a torrent" via Lenient {
+    "imdb" => imdb,
+    "tvdb" => tvdb,
+    "added" => added = date,
+    "id" => id = present_text,
+    "hash" => hash,
+    "name" => name,
+    "filename" => filename,
+    "freeleech" => freeleech,
+    "leechers" => leechers,
+    "seeders" => seeders,
+    "type_category" => category,
+    "type_codec" => _: i32,
+    "type_medium" => medium,
+    "type_origin" => origin,
+    "type_exclusive" => exclusive,
+    "times_completed" => completed,
+    "numfiles" => files,
+    "comments" => _: u32,
+    "size" => size,
+    "utadded" => _: i64,
+});
+
+/// A date is text; a number or `true` fails (`added-number`).
+fn date(v: Lenient, k: &str) -> Result<Option<String>, Kind> {
+    match v.present(k)? {
+        Lenient::Text(s) => Ok(Some(s)),
+        _ => Err(Kind("`added` is not a date".into())),
     }
 }
 
-impl Row for Imdb {
-    const WHAT: &'static str = "a torrent's IMDb object";
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
-        match k {
-            // Not nullable (`imdb-id-null`), a number (`imdb-id-text`).
-            "id" => {
-                self.id = w.take(
-                    a.next_value::<Lenient>()?.present::<Kind>(k).and_then(|v| v.int32(k)).map(|n| n.unwrap_or(0)),
-                )
-            }
-            "year" => self.year = w.take(a.next_value::<Lenient>()?.int32(k)),
-            "englishtitle" | "originaltitle" => w.take(a.next_value::<Lenient>()?.text(k).map(drop)),
-            // A list of texts or null (`imdb-genres-text`).
-            "genres" => w.take(a.next_value::<Genres>()?.0),
-            // A number, or a text of one (assumed as Newtonsoft converts it).
-            "rating" => match a.next_value::<Lenient>()? {
-                Lenient::None | Lenient::Int(_) => {}
-                Lenient::Text(t) if t.is_empty() || t.trim().parse::<f64>().is_ok() => {}
-                _ => w.take::<()>(Err(Kind("`rating` is not a number".into()))),
-            },
-            _ => {
-                a.next_value::<IgnoredAny>()?;
-            }
-        }
-        Ok(())
+/// A text that cannot be null.
+fn present_text(v: Lenient, k: &str) -> Result<Option<String>, Kind> {
+    v.present(k)?.text(k).map(|v| Some(v.unwrap_or_default()))
+}
+
+strict_fields!(Row Imdb "a torrent's IMDb object" via Lenient {
+    // Not nullable (`imdb-id-null`), a number (`imdb-id-text`).
+    "id" => id,
+    "year" => year,
+    "englishtitle" => _: Option<String>,
+    "originaltitle" => _: Option<String>,
+    "genres" => _: Option<Genres>,
+    "rating" => _: () = rating,
+});
+
+/// IMDb's `rating`: a number, or a text of one (assumed as Newtonsoft converts it).
+fn rating(v: Lenient, _: &str) -> Result<(), Kind> {
+    match v {
+        Lenient::None | Lenient::Int(_) => Ok(()),
+        Lenient::Text(t) if t.is_empty() || t.trim().parse::<f64>().is_ok() => Ok(()),
+        _ => Err(Kind("`rating` is not a number".into())),
     }
 }
 
@@ -678,6 +628,12 @@ strict_fields!(Row Tvdb "a torrent's TVDb object" via Lenient {
 /// IMDb's `genres`: a list of texts or null; anything else (a list holding a list or an object
 /// too) is a value of the wrong kind, kept so the torrent is left out and the list reads on.
 struct Genres(Result<(), Kind>);
+
+impl<V> Read<V> for Option<Genres> {
+    fn read<'de, A: MapAccess<'de>>(a: &mut A, _: &str) -> Result<Result<Self, Kind>, A::Error> {
+        Ok(a.next_value::<Genres>()?.0.map(|()| None))
+    }
+}
 
 impl<'de> serde::Deserialize<'de> for Genres {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
@@ -693,21 +649,7 @@ impl<'de> serde::Deserialize<'de> for Genres {
             fn visit_none<E>(self) -> Result<Genres, E> {
                 Ok(Genres(Ok(())))
             }
-            fn visit_bool<E>(self, _: bool) -> Result<Genres, E> {
-                Ok(not_list())
-            }
-            fn visit_i64<E>(self, _: i64) -> Result<Genres, E> {
-                Ok(not_list())
-            }
-            fn visit_u64<E>(self, _: u64) -> Result<Genres, E> {
-                Ok(not_list())
-            }
-            fn visit_f64<E>(self, _: f64) -> Result<Genres, E> {
-                Ok(not_list())
-            }
-            fn visit_str<E>(self, _: &str) -> Result<Genres, E> {
-                Ok(not_list())
-            }
+            scalars!(|_| Ok(not_list()));
             fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Genres, A::Error> {
                 while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
                 Ok(not_list())

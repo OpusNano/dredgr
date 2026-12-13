@@ -27,9 +27,8 @@ use dredgr_engine::date::{Clock, DateFormat};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::Release;
 use dredgr_engine::search::{Outcome, Query, Response, SearchError, SearchType};
-use serde::de::MapAccess;
 
-use crate::shape::{self, Field, List, Obj, Object, int, next, skip, text, whole};
+use crate::shape::{self, Field, List, Obj, int, object_fields, text, whole};
 use crate::{Rows, Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[Setting::password("passkey", "Passkey", "Site Passkey", true)];
@@ -186,26 +185,19 @@ struct Row<'a> {
     imdb: Option<Field<'a>>,
 }
 
-impl<'de> Object<'de> for Row<'de> {
-    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
-        let slot = match key {
-            "name" => &mut self.name,
-            "id" => &mut self.id,
-            "added" => &mut self.added,
-            "is_freeleech" => &mut self.free,
-            "category" => &mut self.category,
-            "size" => &mut self.size,
-            "times_completed" => &mut self.grabs,
-            "numfiles" => &mut self.files,
-            "seeders" => &mut self.seeders,
-            "leechers" => &mut self.leechers,
-            "imdbid" => &mut self.imdb,
-            _ => return skip(a),
-        };
-        *slot = Some(next(a)?);
-        Ok(())
-    }
-}
+object_fields!(Row {
+    "name" => name,
+    "id" => id,
+    "added" => added,
+    "is_freeleech" => free,
+    "category" => category,
+    "size" => size,
+    "times_completed" => grabs,
+    "numfiles" => files,
+    "seeders" => seeders,
+    "leechers" => leechers,
+    "imdbid" => imdb,
+});
 
 /// The date format of `added`, read in the server's zone as Prowlarr's `DateTime.ParseExact`.
 static DATES: std::sync::LazyLock<DateFormat> =

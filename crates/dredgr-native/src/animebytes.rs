@@ -34,7 +34,7 @@ use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, Sear
 use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::single::{self, OneRequest, Urls};
-use crate::strict::{Both, Kind, Nested, NestedList, Row, Strict, Texts, Wrong, strict_fields};
+use crate::strict::{Both, Kind, Nested, NestedList, Row, Strict, Texts, Wrong, scalars, strict_fields};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
@@ -1059,21 +1059,7 @@ impl<'de> serde::Deserialize<'de> for Synonyms {
             fn visit_unit<E>(self) -> Result<Synonyms, E> {
                 Ok(Synonyms(Ok(None)))
             }
-            fn visit_bool<E>(self, _: bool) -> Result<Synonyms, E> {
-                Ok(not_object())
-            }
-            fn visit_i64<E>(self, _: i64) -> Result<Synonyms, E> {
-                Ok(not_object())
-            }
-            fn visit_u64<E>(self, _: u64) -> Result<Synonyms, E> {
-                Ok(not_object())
-            }
-            fn visit_f64<E>(self, _: f64) -> Result<Synonyms, E> {
-                Ok(not_object())
-            }
-            fn visit_str<E>(self, _: &str) -> Result<Synonyms, E> {
-                Ok(not_object())
-            }
+            scalars!(|_| Ok(not_object()));
             fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Synonyms, A::Error> {
                 while a.next_element::<IgnoredAny>()?.is_some() {}
                 Ok(not_object())

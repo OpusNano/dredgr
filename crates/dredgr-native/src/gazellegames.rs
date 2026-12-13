@@ -38,6 +38,7 @@ use crate::asker::Asker;
 use crate::lenient::{parse_int32, parse_int64};
 use crate::newton::{Fields, Item, ListOf, Newton, newton_fields};
 use crate::single::GrabRun;
+use crate::strict::scalars;
 use crate::{Rows, Setting, Spec, Tracker, TrackerRun, grabbed, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
@@ -693,21 +694,7 @@ impl<'de, T: Fields> serde::Deserialize<'de> for Dict<T> {
                 while a.next_element::<IgnoredAny>()?.is_some() {}
                 Ok(Dict::Other)
             }
-            fn visit_bool<E>(self, _: bool) -> Result<Dict<T>, E> {
-                Ok(Dict::Other)
-            }
-            fn visit_i64<E>(self, _: i64) -> Result<Dict<T>, E> {
-                Ok(Dict::Other)
-            }
-            fn visit_u64<E>(self, _: u64) -> Result<Dict<T>, E> {
-                Ok(Dict::Other)
-            }
-            fn visit_f64<E>(self, _: f64) -> Result<Dict<T>, E> {
-                Ok(Dict::Other)
-            }
-            fn visit_str<E>(self, _: &str) -> Result<Dict<T>, E> {
-                Ok(Dict::Other)
-            }
+            scalars!(|_| Ok(Dict::Other));
         }
         d.deserialize_any(V(std::marker::PhantomData))
     }

@@ -34,11 +34,10 @@ use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType};
-use serde::de::MapAccess;
 use serde_json::Value;
 
 use crate::asker::Asker;
-use crate::shape::{self, Entries, Field, List, Obj, Object, next, skip};
+use crate::shape::{self, Entries, Field, List, Obj, object_fields};
 use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 /// The settings every member asks for (Prowlarr's `AvistazSettings`).
@@ -640,51 +639,18 @@ struct Ids<'a> {
     tvdb: Option<Field<'a>>,
 }
 
-impl<'de> Object<'de> for Page<'de> {
-    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
-        match key {
-            "data" => self.data = Some(next(a)?),
-            _ => skip(a)?,
-        }
-        Ok(())
-    }
-}
+object_fields!(Page { "data" => data });
 
-impl<'de> Object<'de> for Row<'de> {
-    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
-        match (key, row_slot(key)) {
-            (_, Some(i)) => self.f[i] = Some(next(a)?),
-            ("category", _) => self.category = Some(next(a)?),
-            ("audio", _) => self.audio = Some(next(a)?),
-            ("subtitle", _) => self.subtitle = Some(next(a)?),
-            ("movie_tv", _) => self.movie_tv = Some(next(a)?),
-            _ => skip(a)?,
-        }
-        Ok(())
-    }
-}
+object_fields!(Row slots row_slot {
+    "category" => category,
+    "audio" => audio,
+    "subtitle" => subtitle,
+    "movie_tv" => movie_tv,
+});
 
-impl<'de> Object<'de> for Language<'de> {
-    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
-        match key {
-            "language" => self.language = Some(next(a)?),
-            _ => skip(a)?,
-        }
-        Ok(())
-    }
-}
+object_fields!(Language { "language" => language });
 
-impl<'de> Object<'de> for Ids<'de> {
-    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
-        match key {
-            "imdb" => self.imdb = Some(next(a)?),
-            "tmdb" => self.tmdb = Some(next(a)?),
-            "tvdb" => self.tvdb = Some(next(a)?),
-            _ => skip(a)?,
-        }
-        Ok(())
-    }
-}
+object_fields!(Ids { "imdb" => imdb, "tmdb" => tmdb, "tvdb" => tvdb });
 
 /// A row's fields read as the API's type for each, as Prowlarr's reader holds it (a value of
 /// another type fails the torrent (Prowlarr: the search); absent or null is none).

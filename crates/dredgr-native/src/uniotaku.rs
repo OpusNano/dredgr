@@ -29,11 +29,10 @@ use dredgr_engine::login::LoginError;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::Release;
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError};
-use serde::de::MapAccess;
 
 use crate::asker::Asker;
 use crate::formlogin::{self, session_get};
-use crate::shape::{self, Field, List, Obj, Object, next, skip};
+use crate::shape::{self, Field, List, Obj, object_fields};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
@@ -341,15 +340,7 @@ struct Page<'a> {
     data: Option<List<List<Field<'a>>>>,
 }
 
-impl<'de> Object<'de> for Page<'de> {
-    fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error> {
-        match key {
-            "data" => self.data = Some(next(a)?),
-            _ => skip(a)?,
-        }
-        Ok(())
-    }
-}
+object_fields!(Page { "data" => data });
 
 /// The answer's releases, in the site's order: the body read as UTF-8 and as JSON as
 /// Newtonsoft's `JObject.Parse` reads it (comments, trailing commas); an object whose `data` is
