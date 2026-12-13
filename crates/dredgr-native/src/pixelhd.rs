@@ -17,9 +17,8 @@
 //!   or a sub-page read (`pixelhd-imdb-link`); rows Prowlarr fails on are left out
 //!   (`rows-left-out`).
 
+use crate::cookie::{self, Indexer};
 use crate::shared::{count, net_trim};
-use crate::single::{self, OneRequest, Urls};
-use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping};
 use dredgr_engine::css::Selector;
@@ -27,11 +26,9 @@ use dredgr_engine::date::{Clock, DateFormat};
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
+use dredgr_engine::search::{Outcome, Query, Response, SearchError, SearchType};
 
-use crate::iptorrents::cookie_header;
-use crate::single::GrabRun;
-use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::password("cookie", "Cookie", "The site's cookie, as your browser sends it", true),
@@ -57,9 +54,6 @@ pub const SPEC: Spec = Spec {
     ..Spec::DEFAULT
 };
 
-/// Prowlarr's spacing between requests to the site (its default).
-pub const SPACING: Duration = Duration::from_secs(2);
-
 /// The ratio and seed time Prowlarr writes for every torrent.
 const MINIMUM_RATIO: f64 = 1.0;
 const MINIMUM_SEED_TIME: u64 = 259_200;
@@ -70,31 +64,29 @@ const CATEGORIES: [u32; 2] = [2000, 2040];
 /// What a search says of a login form instead of the results.
 const REFUSED: &str = "PiXELHD answered with its login form: the cookie is not taken (expired or wrong)";
 
-#[derive(Debug)]
-pub struct PixelHd {
-    pub(crate) base: String,
-    cookie: String,
-    agent: String,
-    pub(crate) caps: Caps,
-}
+pub type PixelHd = Indexer<Site>;
 
-impl PixelHd {
-    /// The cookie and agent required (Prowlarr's validator: checked by the [`Spec`]).
-    pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> PixelHd {
+#[derive(Debug)]
+pub struct Site;
+
+impl cookie::Site for Site {
+    const SPEC: &'static Spec = &SPEC;
+    const AGENT: bool = true;
+    fn new<'s>(_: &impl Fn(&str) -> &'s str) -> Site {
+        Site
+    }
+    fn caps() -> Caps {
         let mappings = vec![Mapping { tracker: "1".into(), standard: 2040, custom: None, desc: None, default: false }];
-        let caps = Caps {
+        Caps {
             search: Mode { params: vec!["q"] },
             movie: Mode { params: vec!["q", "imdbid"] },
             map: CategoryMap { mappings },
             ..Caps::default()
-        };
-        PixelHd { base, cookie: get("cookie").to_string(), agent: get("userAgent").to_string(), caps }
+        }
     }
 
-    /// The search's address; none when the site is not asked (a mode the caps lack, a category
-    /// it does not have).
-    pub fn search_url(&self, q: &Query) -> Option<String> {
-        if self.caps.answers_empty(q) || !matches!(q.kind, SearchType::Search | SearchType::Movie) {
+    fn search_url(t: &PixelHd, q: &Query) -> Option<String> {
+        if t.caps.answers_empty(q) || !matches!(q.kind, SearchType::Search | SearchType::Movie) {
             return None;
         }
         let mut query = String::new();
@@ -110,31 +102,14 @@ impl PixelHd {
         if !words.is_empty() {
             push_pair(&mut query, "groupname", words);
         }
-        Some(format!("{}/torrents.php?{query}", self.base.trim_end_matches('/')))
-    }
-}
-
-impl Tracker for PixelHd {
-    caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        single::search(self, SPEC.name, session, query, clock)
+        Some(format!("{}/torrents.php?{query}", t.base.trim_end_matches('/')))
     }
 
-    /// A torrent's file, fetched with the cookie (not the agent: observed `rows`).
-    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(GrabRun::with_cookie(cookie_header(&self.cookie), link), session))
+    fn reads(resp: &Response) -> bool {
+        resp.status == 200
     }
-}
-
-impl OneRequest for PixelHd {
-    fn request(&self, q: &Query) -> Option<Request> {
-        let mut request = single::get(self.search_url(q)?, "text/html");
-        request.headers.push(("Cookie".into(), cookie_header(&self.cookie)));
-        request.headers.push(("User-Agent".into(), self.agent.clone()));
-        Some(request)
-    }
-    fn read(&self, resp: Response, _: Urls<'_>, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
-        read(self, &String::from_utf8_lossy(&resp.body), clock, &q.categories)
+    fn read(t: &PixelHd, resp: Response, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+        read(t, &String::from_utf8_lossy(&resp.body), clock, &q.categories)
     }
 }
 
@@ -169,10 +144,8 @@ fn selectors() -> &'static Selectors {
 }
 
 /// A torrent's date in its `title`: `Nov 21 2026, 18:45`, the site's wall clock.
-fn date_format() -> &'static DateFormat {
-    static F: std::sync::OnceLock<DateFormat> = std::sync::OnceLock::new();
-    F.get_or_init(|| DateFormat::new("MMM dd yyyy, HH:mm").expect("PiXELHD's date format compiles"))
-}
+static DATES: std::sync::LazyLock<DateFormat> =
+    std::sync::LazyLock::new(|| DateFormat::new("MMM dd yyyy, HH:mm").expect("PiXELHD's date format compiles"));
 
 /// The page's releases, in the site's order.
 fn read(t: &PixelHd, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
@@ -244,7 +217,7 @@ fn torrent(
         .time
         .select_first(doc, row)
         .and_then(|s| doc.attr(s, "title"))
-        .and_then(|d| date_format().parse(net_trim(d), clock).ok());
+        .and_then(|d| DATES.parse(net_trim(d), clock).ok());
     let published = match stamp {
         Some(p) => p,
         None => {

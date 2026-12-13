@@ -20,7 +20,7 @@ use std::time::Duration;
 use dredgr_engine::date::{Clock, Timestamp, days_from_civil};
 use dredgr_engine::login::Session;
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases};
+use dredgr_engine::release::Release;
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
 
@@ -554,15 +554,7 @@ impl SearchRun<'_> {
     }
 
     fn finish(&self, rows: Vec<Torrent>, vip: bool) -> Result<Outcome, SearchError> {
-        let mut releases = Releases::default();
-        releases.reserve(rows.len(), 256);
-        let mut tally = Rows::default();
-        for row in rows {
-            if let Some(Some((release, peers))) = tally.count(release_of(self.t, row, vip, &self.categories))? {
-                releases.push_with_peers(&release, peers);
-            }
-        }
-        tally.end(releases)
+        Rows::collect(rows.into_iter(), |row| release_of(self.t, row, vip, &self.categories))
     }
 }
 

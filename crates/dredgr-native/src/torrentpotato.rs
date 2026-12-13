@@ -16,8 +16,6 @@
 //!   `details_url` the details page, `size` in MB (10^6 bytes), `imdb_id`, `publish_date`,
 //!   `seeders`, peers the seeders and `leechers`. Newest first.
 
-use std::time::Duration;
-
 use dredgr_engine::categories::{CategoryMap, Mapping};
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
@@ -52,9 +50,6 @@ pub const SPEC: Spec = Spec {
     ],
     ..Spec::DEFAULT
 };
-
-/// Least time between two requests: Prowlarr's default (TorrentPotato sets none of its own).
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// What the caps offer (the API takes no page size).
 const PAGE: u32 = 100;

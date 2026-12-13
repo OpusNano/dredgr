@@ -12,17 +12,16 @@
 //!   `Sort by ..` texts or by position; dates as time-ago texts; releases whose title lacks the
 //!   term's words dropped ([`term::Words`]).
 
+use crate::cookie::{self, Indexer};
 use crate::shared::net_trim;
-use std::time::Duration;
 
 use dredgr_engine::date::Clock;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
+use dredgr_engine::release::Release;
+use dredgr_engine::search::{Outcome, Query, Response, SearchError, SearchType};
 
-use crate::single::{self, GrabRun, OneRequest, Urls};
-use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 /// The sort orders a search may ask for (Prowlarr's `IPTorrentsSort`): its value and the
 /// site's `o`.
@@ -61,9 +60,6 @@ pub const SPEC: Spec = Spec {
     pages: true,
     ..Spec::DEFAULT
 };
-
-/// Least time between two requests: Prowlarr's default (IPTorrents sets none of its own).
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// What the caps offer.
 const PAGE: u32 = 100;
@@ -141,29 +137,21 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
 /// The torrent's minimum ratio and seed time Prowlarr states (336 hours).
 const SEED_TIME: u64 = 1_209_600;
 
+pub type IpTorrents = Indexer<Site>;
+
 #[derive(Debug)]
-pub struct IpTorrents {
-    pub(crate) base: String,
-    cookie: String,
-    agent: String,
+pub struct Site {
     freeleech_only: bool,
     /// The site's `o` for a search, none for its default.
     sort: Option<&'static str>,
-    pub(crate) caps: Caps,
 }
 
-impl IpTorrents {
-    pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> IpTorrents {
-        let caps = Caps {
-            limits: Some((PAGE, PAGE)),
-            search: Mode { params: vec!["q"] },
-            tv: Mode { params: vec!["q", "season", "ep", "imdbid"] },
-            movie: Mode { params: vec!["q", "imdbid"] },
-            music: Mode { params: vec!["q"] },
-            book: Mode { params: vec!["q"] },
-            map: crate::category_map(CATEGORIES),
-            ..Caps::default()
-        };
+/// One request, its redirects followed with the cookie (`redirect-page`, `redirect-login`); a 5xx
+/// asked three times by the transport, as any search's GET (`e500`); every answer read.
+impl cookie::Site for Site {
+    const SPEC: &'static Spec = &SPEC;
+    const AGENT: bool = true;
+    fn new<'s>(get: &impl Fn(&str) -> &'s str) -> Site {
         let sort = match get("searchSortBy") {
             "1" => Some("seeders"),
             "2" => Some("leechers"),
@@ -172,25 +160,23 @@ impl IpTorrents {
             "5" => Some("name"),
             _ => None,
         };
-        IpTorrents {
-            base,
-            cookie: get("cookie").to_string(),
-            agent: get("userAgent").to_string(),
-            freeleech_only: get("freeLeechOnly") == "true",
-            sort,
-            caps,
+        Site { freeleech_only: get("freeLeechOnly") == "true", sort }
+    }
+    fn caps() -> Caps {
+        Caps {
+            limits: Some((PAGE, PAGE)),
+            search: Mode { params: vec!["q"] },
+            tv: Mode { params: vec!["q", "season", "ep", "imdbid"] },
+            movie: Mode { params: vec!["q", "imdbid"] },
+            music: Mode { params: vec!["q"] },
+            book: Mode { params: vec!["q"] },
+            map: crate::category_map(CATEGORIES),
+            ..Caps::default()
         }
     }
 
-    /// The headers every request carries: the cookie and the agent it belongs to.
-    pub(crate) fn headers(&self) -> Vec<(String, String)> {
-        vec![("Cookie".into(), cookie_header(&self.cookie)), ("User-Agent".into(), self.agent.clone())]
-    }
-
-    /// The search's address, or none when the site is not asked (an id or category the caps
-    /// lack).
-    pub fn search_url(&self, q: &Query) -> Option<String> {
-        if self.caps.answers_empty(q) {
+    fn search_url(t: &IpTorrents, q: &Query) -> Option<String> {
+        if t.caps.answers_empty(q) {
             return None;
         }
         let words = term::sanitized(q.q.as_deref().unwrap_or(""));
@@ -210,18 +196,18 @@ impl IpTorrents {
             _ => (words.trim().to_string(), None),
         };
         // The site's categories as keys without values, in the caps' order (`cats-a`).
-        let mut url = format!("{}t?", self.base);
-        let mut cats = self.caps.map.tracker_categories(&q.categories);
+        let mut url = format!("{}t?", t.base);
+        let mut cats = t.caps.map.tracker_categories(&q.categories);
         cats.dedup();
         for c in &cats {
             push_pair(&mut url, c, "");
         }
-        if self.freeleech_only {
+        if t.site.freeleech_only {
             push_pair(&mut url, "free", "on");
         }
         // The sort order on searches, not RSS (`sort-*`).
         let has_term = !term.trim().is_empty();
-        if let Some(o) = self.sort.filter(|_| has_term || imdb.is_some()) {
+        if let Some(o) = t.site.sort.filter(|_| has_term || imdb.is_some()) {
             push_pair(&mut url, "o", o);
         }
         // An IMDb id and a term are one `q`, joined by a comma, before `qf` (`movie-imdb-q`,
@@ -246,70 +232,12 @@ impl IpTorrents {
         }
         Some(url)
     }
-}
 
-impl Tracker for IpTorrents {
-    caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        single::search(self, SPEC.name, session, query, clock)
-    }
-
-    /// A torrent's file, fetched with the cookie (not the agent: observed `rows`).
-    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(GrabRun::with_cookie(cookie_header(&self.cookie), link), session))
-    }
-}
-
-/// The cookie setting as the `Cookie` header Prowlarr sends (observed `cookie-*`): the
-/// `name=value` parts between `;`, trimmed, split at the first `=`; a part without `=` dropped; a
-/// name given twice takes the last value at the first one's place; a `Set-Cookie` attribute's
-/// name ([`COOKIE_ATTRIBUTES`], any case) dropped (observed BitHDTV `cookie-attrs`).
-pub(crate) fn cookie_header(cookie: &str) -> String {
-    let mut pairs: Vec<(&str, &str)> = Vec::new();
-    for part in cookie.split(';') {
-        let Some((name, value)) = part.split_once('=') else { continue };
-        let (name, value) = (net_trim(name), net_trim(value));
-        if COOKIE_ATTRIBUTES.iter().any(|a| a.eq_ignore_ascii_case(name)) {
-            continue;
-        }
-        match pairs.iter_mut().find(|(n, _)| *n == name) {
-            Some(p) => p.1 = value,
-            None => pairs.push((name, value)),
-        }
-    }
-    pairs.iter().map(|(n, v)| format!("{n}={v}")).collect::<Vec<_>>().join("; ")
-}
-
-/// The names a pasted cookie may carry that are a `Set-Cookie`'s attributes, not cookies:
-/// Prowlarr's cookie reader leaves them out (read in its `CookieUtil`).
-const COOKIE_ATTRIBUTES: &[&str] = &[
-    "comment",
-    "commenturl",
-    "discord",
-    "domain",
-    "expires",
-    "max-age",
-    "path",
-    "port",
-    "secure",
-    "version",
-    "httponly",
-    "samesite",
-];
-
-/// One request, its redirects followed with the cookie (`redirect-page`, `redirect-login`); a 5xx
-/// asked three times by the transport, as any search's GET (`e500`); every answer read.
-impl OneRequest for IpTorrents {
-    fn request(&self, q: &Query) -> Option<Request> {
-        let mut r = single::get(self.search_url(q)?, "text/html");
-        r.headers.extend(self.headers());
-        Some(r)
-    }
-    fn reads(&self, _: &Response) -> bool {
+    fn reads(_: &Response) -> bool {
         true
     }
-    fn read(&self, resp: Response, _: Urls<'_>, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
-        answer(self, &resp, clock, &q.categories, term::Words::of(q).as_ref())
+    fn read(t: &IpTorrents, resp: Response, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+        answer(t, &resp, clock, &q.categories, term::Words::of(q).as_ref())
     }
 }
 
@@ -359,11 +287,9 @@ fn read(
     let column = |name: &str| head.iter().position(|h| h == name);
     let size_at = column("Sort by size").unwrap_or(5);
     let files_at = column("Sort by files");
-    let mut releases = Releases::default();
     let rows = sel.rows.select_all(&doc, DOCUMENT);
-    releases.reserve(rows.len(), 256);
     // A row's release and peers; none when a filter drops it.
-    let torrent = |row: NodeId| -> Result<Option<(Release, u64)>, SearchError> {
+    let torrent = |row: NodeId| -> Result<Option<(Release, Option<u64>)>, SearchError> {
         let Some(title_link) = sel.title.select_first(&doc, row) else { return Ok(None) };
         let title = clean_title(&doc.text(title_link));
         let href = |id: NodeId| doc.attr(id, "href").ok_or_else(|| SearchError::Row("a link without its href".into()));
@@ -427,15 +353,9 @@ fn read(
             description,
             ..Release::default()
         };
-        Ok(Some((release, seeders + leechers)))
+        Ok(Some((release, Some(seeders + leechers))))
     };
-    let mut tally = Rows::default();
-    for row in rows {
-        if let Some(Some((release, peers))) = tally.count(torrent(row))? {
-            releases.push_with_peers(&release, Some(peers));
-        }
-    }
-    tally.end(releases)
+    Rows::collect(rows.into_iter(), torrent)
 }
 
 impl IpTorrents {

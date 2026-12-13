@@ -12,23 +12,19 @@
 //!   filter, no paging.
 //! - Files at `download.php/<t>/<t>.torrent`, fetched with the cookie (IPTorrents' grab).
 
+use crate::cookie::{self, Indexer};
 use crate::shared::kind;
 use std::borrow::Cow;
-use std::time::Duration;
 
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
+use dredgr_engine::release::Release;
+use dredgr_engine::search::{Outcome, Query, Response, SearchError, SearchType};
 use serde::de::MapAccess;
 use serde_json::Value;
 
-use crate::iptorrents::cookie_header;
-use crate::lenient::parse_int64;
-use crate::shape::{self, Field, List, Obj, Object, next, skip};
-use crate::single::GrabRun;
-use crate::single::{self, OneRequest, Urls};
-use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, term};
+use crate::shape::{self, Field, List, Obj, Object, next, number_text, skip, text, whole};
+use crate::{Rows, Setting, Spec, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::password("cookie", "Cookie", "The site's cookie, as your browser sends it (uid=..; pass=..)", true),
@@ -62,9 +58,6 @@ pub const SPEC: Spec = Spec {
     declared: &["native-force-save", "native-add-empty", "rows-left-out", "torrentday-out-of-range"],
     ..Spec::DEFAULT
 };
-
-/// Least time between two requests: Prowlarr's default (TorrentDay sets none of its own).
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// What the caps offer.
 const PAGE: u32 = 100;
@@ -124,20 +117,27 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
 /// The torrent's minimum ratio and seed time Prowlarr states (72 hours).
 const SEED_TIME: u64 = 259_200;
 
-/// What every search asks to be answered with (Prowlarr's, observed `modes-*`).
-const ACCEPT: &str = "application/rss+xml, text/rss+xml, application/xml, text/xml";
+pub type TorrentDay = Indexer<Site>;
 
 #[derive(Debug)]
-pub struct TorrentDay {
-    pub(crate) base: String,
-    cookie: String,
+pub struct Site {
     freeleech_only: bool,
-    pub(crate) caps: Caps,
 }
 
-impl TorrentDay {
-    pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> TorrentDay {
-        let caps = Caps {
+/// One request, its redirects followed with the cookie (`redirect-page`, `redirect-301`; a stale
+/// cookie's `login.php` is then a page that is not JSON: `redirect-login`, `test-fails`); asked
+/// again once on a 401, whose second answer is read (`e401`); a 5xx asked three times by the
+/// transport, as any search's GET (`e500`, `e503`); any other answer read, 4xx too (`e403-json`,
+/// `e404-json`; HTML fails).
+impl cookie::Site for Site {
+    const SPEC: &'static Spec = &SPEC;
+    /// Prowlarr's (observed `modes-*`).
+    const ACCEPT: &'static str = "application/rss+xml, text/rss+xml, application/xml, text/xml";
+    fn new<'s>(get: &impl Fn(&str) -> &'s str) -> Site {
+        Site { freeleech_only: get("freeLeechOnly") == "true" }
+    }
+    fn caps() -> Caps {
+        Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep", "imdbid"] },
@@ -146,14 +146,11 @@ impl TorrentDay {
             book: Mode { params: vec!["q"] },
             map: crate::category_map(CATEGORIES),
             ..Caps::default()
-        };
-        TorrentDay { base, cookie: get("cookie").to_string(), freeleech_only: get("freeLeechOnly") == "true", caps }
+        }
     }
 
-    /// The search's address, or none when the site is not asked (an id or category the caps
-    /// lack).
-    pub fn search_url(&self, q: &Query) -> Option<String> {
-        if self.caps.answers_empty(q) {
+    fn search_url(t: &TorrentDay, q: &Query) -> Option<String> {
+        if t.caps.answers_empty(q) {
             return None;
         }
         let (term, imdb) = match q.kind {
@@ -171,13 +168,13 @@ impl TorrentDay {
         // The site's categories in the caps' order, every one when none is asked (`cats-*`).
         let cats: Vec<&str> =
             if q.categories.is_empty() { CATEGORIES.iter().map(|c| c.0).collect() } else { Vec::new() };
-        let asked = self.caps.map.tracker_categories(&q.categories);
-        let mut url = format!("{}t.json?", self.base);
+        let asked = t.caps.map.tracker_categories(&q.categories);
+        let mut url = format!("{}t.json?", t.base);
         for c in cats.iter().copied().chain(asked.iter().map(String::as_str)) {
             url.push_str(c);
             url.push(';');
         }
-        if self.freeleech_only {
+        if t.site.freeleech_only {
             url.push_str("free;");
         }
         // The IMDb id and `+` before the term (`movie-imdb`: `q=tt0111161+`).
@@ -190,46 +187,21 @@ impl TorrentDay {
         Some(url)
     }
 
+    fn asks(status: u16) -> u32 {
+        if status == 401 { 2 } else { 1 }
+    }
+    fn read(t: &TorrentDay, resp: Response, q: &Query, _: &Clock<'_>) -> Result<Outcome, SearchError> {
+        read(t, &resp, &q.categories)
+    }
+}
+
+impl TorrentDay {
     fn details(&self, t: i64) -> String {
         format!("{}details.php?id={t}", self.base)
     }
 
     fn download(&self, t: i64) -> String {
         format!("{}download.php/{t}/{t}.torrent", self.base)
-    }
-}
-
-impl Tracker for TorrentDay {
-    caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        single::search(self, SPEC.name, session, query, clock)
-    }
-
-    /// A torrent's file, fetched with the cookie (observed `rows`, `cookie-spaces`).
-    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(GrabRun::with_cookie(cookie_header(&self.cookie), link), session))
-    }
-}
-
-/// One request, its redirects followed with the cookie (`redirect-page`, `redirect-301`; a stale
-/// cookie's `login.php` is then a page that is not JSON: `redirect-login`, `test-fails`); asked
-/// again once on a 401, whose second answer is read (`e401`); a 5xx asked three times by the
-/// transport, as any search's GET (`e500`, `e503`).
-impl OneRequest for TorrentDay {
-    fn request(&self, q: &Query) -> Option<Request> {
-        let mut r = single::get(self.search_url(q)?, ACCEPT);
-        r.headers.push(("Cookie".into(), cookie_header(&self.cookie)));
-        Some(r)
-    }
-    fn asks(&self, status: u16) -> u32 {
-        if status == 401 { 2 } else { 1 }
-    }
-    /// Any answer but a 429 or 5xx, 4xx too (`e403-json`, `e404-json`; HTML fails).
-    fn reads(&self, resp: &Response) -> bool {
-        !matches!(resp.status, 429 | 500..=599)
-    }
-    fn read(&self, resp: Response, _: Urls<'_>, q: &Query, _: &Clock<'_>) -> Result<Outcome, SearchError> {
-        read(self, &resp, &q.categories)
     }
 }
 
@@ -249,15 +221,7 @@ fn read(t: &TorrentDay, resp: &Response, requested: &[u32]) -> Result<Outcome, S
         List::Other(other) => return Err(SearchError::Response(format!("not a list of torrents: {}", kind(&other)))),
         List::Null => return Err(SearchError::Response("not a list of torrents: null".into())),
     };
-    let mut releases = Releases::default();
-    releases.reserve(rows.len(), 256);
-    let mut tally = Rows::default();
-    for row in &rows {
-        if let Some(Some((release, peers))) = tally.count(torrent(t, row, requested))? {
-            releases.push_with_peers(&release, peers);
-        }
-    }
-    tally.end(releases)
+    Rows::collect(rows.iter(), |row| torrent(t, row, requested))
 }
 
 /// The fields of a torrent Prowlarr converts, each key's last value.
@@ -349,29 +313,6 @@ fn torrent(t: &TorrentDay, row: &Obj<Row>, requested: &[u32]) -> Result<Option<(
     Ok(Some((release, Some(u64::try_from(i64::from(seeders) + i64::from(leechers)).unwrap_or(0)))))
 }
 
-/// A number as .NET writes it (`2019`, `1.5`; `11.0` is `11`).
-fn number_text(n: &serde_json::Number) -> String {
-    match n.as_f64() {
-        Some(f) if n.is_f64() && f.fract() == 0.0 && f.abs() < 1e15 => format!("{}", f as i64),
-        _ => n.to_string(),
-    }
-}
-
-/// `(string)row.x` (observed `name-*`, `imdb-number`): a text as it is, a number as .NET writes
-/// it, a boolean `True` or `False`; missing or null is none; a list or object fails.
-fn text<'a>(v: Option<&'a Field>, field: &str) -> Result<Option<Cow<'a, str>>, SearchError> {
-    match v {
-        None | Some(Field::Null) => Ok(None),
-        Some(Field::Text(s)) => Ok(Some(Cow::Borrowed(s))),
-        Some(Field::Int(n)) => Ok(Some(Cow::Owned(n.to_string()))),
-        Some(Field::Bool(b)) => Ok(Some(Cow::Borrowed(if *b { "True" } else { "False" }))),
-        Some(Field::Other(v)) => match &**v {
-            Value::Number(n) => Ok(Some(Cow::Owned(number_text(n)))),
-            other => Err(SearchError::Row(format!("`{field}` is {}, not a text", kind(other)))),
-        },
-    }
-}
-
 /// `row.c.ToString()` (observed `cat-*`): a text as it is, a number as .NET writes it (`11.0` is
 /// `11`), null empty; a list or an object its JSON, which names no category.
 fn token_text<'a>(v: &'a Field) -> Cow<'a, str> {
@@ -388,37 +329,13 @@ fn token_text<'a>(v: &'a Field) -> Cow<'a, str> {
 }
 
 /// A whole number as `(long)` or `(int)` converts a value (`Convert.ToInt64`, observed `t-*`,
-/// `size-*`, `seeders-*`, `completed-bool`): a number (a fraction rounded half to even), a text
-/// as `long.Parse` reads it (spaces around, a sign), `true` 1 and `false` 0; missing, null, an
-/// empty text, any other text, a list or an object fail, as does a number out of range.
-fn whole(v: Option<&Field>, field: &str, range: fn(i64) -> bool) -> Result<i64, SearchError> {
-    let bad = |why: &str| SearchError::Row(format!("`{field}` {why}"));
-    let n = match v {
-        None => return Err(bad("is missing")),
-        Some(Field::Null) => return Err(bad("is null")),
-        Some(Field::Bool(b)) => Some(i64::from(*b)),
-        Some(Field::Int(n)) => Some(*n),
-        Some(Field::Text(s)) => parse_int64(s),
-        Some(Field::Other(v)) => match &**v {
-            // A float, or a whole number above `i64::MAX` (out of range).
-            Value::Number(n) => n
-                .as_f64()
-                .filter(|_| n.is_f64())
-                .map(f64::round_ties_even)
-                .filter(|r| r.abs() < 9.2e18)
-                .map(|r| r as i64),
-            other => return Err(bad(&format!("is {}", kind(other)))),
-        },
-    };
-    n.filter(|&n| range(n)).ok_or_else(|| bad("is not a whole number in range"))
-}
-
+/// `size-*`, `seeders-*`, `completed-bool`): as [`whole`], a missing field failing.
 fn long(v: Option<&Field>, field: &str) -> Result<i64, SearchError> {
-    whole(v, field, |_| true)
+    whole(Some(v.ok_or_else(|| SearchError::Row(format!("`{field}` is missing")))?), field, |_| true)
 }
 
 fn int(v: Option<&Field>, field: &str) -> Result<i32, SearchError> {
-    whole(v, field, |n| i32::try_from(n).is_ok()).map(|n| n as i32)
+    shape::int(Some(v.ok_or_else(|| SearchError::Row(format!("`{field}` is missing")))?), field)
 }
 
 /// `(double?)row["download-multiplier"] ?? 1` (observed `factor-*`): missing or null is 1; a

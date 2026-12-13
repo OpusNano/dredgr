@@ -4,13 +4,12 @@
 //! with the session's cookies.
 
 use std::borrow::Cow;
-use std::collections::HashSet;
 
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::Clock;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::login::{LoginError, Session};
-use dredgr_engine::release::{Release, Releases};
+use dredgr_engine::release::Release;
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
 use crate::shared::{has, location, refused};
@@ -190,27 +189,7 @@ pub(crate) fn releases(
     rows: &Selector,
     torrent: impl FnMut(NodeId) -> Result<Option<(Release, Option<u64>)>, SearchError>,
 ) -> Result<Outcome, SearchError> {
-    releases_of(&rows.select_all(doc, DOCUMENT), torrent)
-}
-
-/// The releases of `rows` that `torrent` reads, in their order; a torrent listed twice is one
-/// release (the first kept).
-pub(crate) fn releases_of(
-    rows: &[NodeId],
-    mut torrent: impl FnMut(NodeId) -> Result<Option<(Release, Option<u64>)>, SearchError>,
-) -> Result<Outcome, SearchError> {
-    let mut releases = Releases::default();
-    releases.reserve(rows.len(), 256);
-    let mut tally = Rows::default();
-    let mut seen = HashSet::new();
-    for &row in rows {
-        if let Some(Some((release, peers))) = tally.count(torrent(row))?
-            && seen.insert(release.guid.clone())
-        {
-            releases.push_with_peers(&release, peers);
-        }
-    }
-    tally.end(releases)
+    Rows::collect_unique(rows.select_all(doc, DOCUMENT).into_iter(), torrent)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

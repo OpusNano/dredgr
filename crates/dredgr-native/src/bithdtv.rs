@@ -15,19 +15,16 @@
 //!   `bithdtv-cookie-refused`; Prowlarr: no releases); rows Prowlarr fails on are left out
 //!   (`rows-left-out`).
 
+use crate::cookie::{self, Indexer};
 use crate::shared::{count, decode, net_trim, query_value};
-use crate::single::{self, OneRequest, Urls};
-use std::time::Duration;
 
 use dredgr_engine::date::{Clock, DateFormat};
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
+use dredgr_engine::release::Release;
+use dredgr_engine::search::{Outcome, Query, Response, SearchError, SearchType};
 
-use crate::iptorrents::cookie_header;
-use crate::single::GrabRun;
-use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] =
     &[Setting::password("cookie", "Cookie", "The site's cookie, as your browser sends it (uid=..; pass=..)", true)];
@@ -49,9 +46,6 @@ pub const SPEC: Spec = Spec {
     ],
     ..Spec::DEFAULT
 };
-
-/// Prowlarr's spacing between requests to the site (its default).
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// The ratio and seed time Prowlarr writes for every torrent.
 const MINIMUM_RATIO: f64 = 1.0;
@@ -75,30 +69,28 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
 /// What a search says of a login form instead of the results.
 const REFUSED: &str = "BitHDTV answered with its login form: the cookie is not taken (expired or wrong)";
 
-#[derive(Debug)]
-pub struct BitHdtv {
-    pub(crate) base: String,
-    cookie: String,
-    pub(crate) caps: Caps,
-}
+pub type BitHdtv = Indexer<Site>;
 
-impl BitHdtv {
-    /// The cookie required (Prowlarr's validator: checked by the [`Spec`]).
-    pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> BitHdtv {
-        let caps = Caps {
+#[derive(Debug)]
+pub struct Site;
+
+impl cookie::Site for Site {
+    const SPEC: &'static Spec = &SPEC;
+    fn new<'s>(_: &impl Fn(&str) -> &'s str) -> Site {
+        Site
+    }
+    fn caps() -> Caps {
+        Caps {
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep", "imdbid"] },
             movie: Mode { params: vec!["q", "imdbid"] },
             map: crate::category_map(CATEGORIES),
             ..Caps::default()
-        };
-        BitHdtv { base, cookie: get("cookie").to_string(), caps }
+        }
     }
 
-    /// The search's address; none when the site is not asked (a mode the caps lack, a category
-    /// it does not have).
-    pub fn search_url(&self, q: &Query) -> Option<String> {
-        if self.caps.answers_empty(q) {
+    fn search_url(t: &BitHdtv, q: &Query) -> Option<String> {
+        if t.caps.answers_empty(q) {
             return None;
         }
         let imdb = match q.kind {
@@ -119,10 +111,10 @@ impl BitHdtv {
         // A child asks its parent's own site category too (observed `movies-bluray`: 2050 is `2`
         // and `7`, so `0`; `lossless`: 3040 is `6` alone, 3000 having none); one site category is
         // asked as it is, none or several as `0`.
-        let mut cats = self.caps.map.tracker_categories(&q.categories);
+        let mut cats = t.caps.map.tracker_categories(&q.categories);
         for &c in q.categories.iter().filter(|&&c| c < 100_000 && c % 1000 != 0) {
             let parent = dredgr_engine::categories::parent(c);
-            for m in self.caps.map.mappings.iter().filter(|m| m.standard == parent) {
+            for m in t.caps.map.mappings.iter().filter(|m| m.standard == parent) {
                 if !cats.contains(&m.tracker) {
                     cats.push(m.tracker.clone());
                 }
@@ -136,32 +128,11 @@ impl BitHdtv {
         push_pair(&mut query, "cat", cat);
         push_pair(&mut query, "search", &search);
         push_pair(&mut query, "options", options);
-        Some(format!("{}/torrents.php?{query}", self.base.trim_end_matches('/')))
-    }
-}
-
-impl Tracker for BitHdtv {
-    caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        single::search(self, SPEC.name, session, query, clock)
+        Some(format!("{}/torrents.php?{query}", t.base.trim_end_matches('/')))
     }
 
-    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(GrabRun::with_cookie(cookie_header(&self.cookie), link), session))
-    }
-}
-
-impl OneRequest for BitHdtv {
-    fn request(&self, q: &Query) -> Option<Request> {
-        let mut request = single::get(self.search_url(q)?, "text/html");
-        request.headers.push(("Cookie".into(), cookie_header(&self.cookie)));
-        Some(request)
-    }
-    fn reads(&self, resp: &Response) -> bool {
-        !matches!(resp.status, 429 | 500..=599)
-    }
-    fn read(&self, resp: Response, _: Urls<'_>, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
-        read(self, &decode(&resp.body), clock, &q.categories)
+    fn read(t: &BitHdtv, resp: Response, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+        read(t, &decode(&resp.body), clock, &q.categories)
     }
 }
 
@@ -175,10 +146,8 @@ selectors!("BitHDTV's";
 );
 
 /// A row's date, `yyyy-MM-ddHH:mm:ss` (the cell's text, its date and time run together).
-fn date_format() -> &'static DateFormat {
-    static F: std::sync::OnceLock<DateFormat> = std::sync::OnceLock::new();
-    F.get_or_init(|| DateFormat::new("yyyy-MM-ddHH:mm:ss").expect("BitHDTV's date format compiles"))
-}
+static DATES: std::sync::LazyLock<DateFormat> =
+    std::sync::LazyLock::new(|| DateFormat::new("yyyy-MM-ddHH:mm:ss").expect("BitHDTV's date format compiles"));
 
 /// The page's releases, in the site's order.
 fn read(t: &BitHdtv, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
@@ -196,16 +165,8 @@ fn read(t: &BitHdtv, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result
         return Ok(Outcome::default());
     };
     let rows: Vec<NodeId> = doc.element_children(body).skip(1).collect();
-    let mut releases = Releases::default();
-    releases.reserve(rows.len(), 256);
-    let mut tally = Rows::default();
     let mut seen = std::collections::HashSet::new();
-    for &row in &rows {
-        if let Some(Some((release, peers))) = tally.count(torrent(t, &doc, row, clock, requested, &mut seen))? {
-            releases.push_with_peers(&release, peers);
-        }
-    }
-    tally.end(releases)
+    Rows::collect(rows.iter().copied(), |row| torrent(t, &doc, row, clock, requested, &mut seen))
 }
 
 fn torrent(
@@ -251,9 +212,8 @@ fn torrent(
     let category = query_value(cat, "cat").unwrap_or("");
     let date = doc.text(cell(5)?);
     let date = net_trim(&date);
-    let published = date_format()
-        .parse(date, clock)
-        .map_err(|_| SearchError::Row(format!("a date that cannot be read: {date:?}")))?;
+    let published =
+        DATES.parse(date, clock).map_err(|_| SearchError::Row(format!("a date that cannot be read: {date:?}")))?;
     let size = dredgr_engine::release::parse_size(&doc.text(cell(6)?)).map_err(|e| SearchError::Row(e.to_string()))?;
     let seeders = count(net_trim(&doc.text(cell(8)?)))?;
     let leechers = count(net_trim(&doc.text(cell(9)?)))?;

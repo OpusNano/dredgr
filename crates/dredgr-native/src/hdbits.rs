@@ -16,7 +16,6 @@
 //!   `imdb` or `tvdb`; not an object) is left out (`rows-left-out`).
 
 use std::fmt;
-use std::time::Duration;
 
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
@@ -62,9 +61,6 @@ pub const SPEC: Spec = Spec {
     pages: true,
     ..Spec::DEFAULT
 };
-
-/// Least time between two requests: Prowlarr's default (HDBits sets none of its own).
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// Releases asked for, and what the caps offer: the site's page.
 const PAGE: u32 = 100;

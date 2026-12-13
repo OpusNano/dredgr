@@ -15,11 +15,10 @@
 //!   (`+03:00`); files at `download.php?id=<id>&passkey=<passkey>`, fetched as linked.
 
 use std::fmt;
-use std::time::Duration;
 
 use dredgr_engine::date::{Clock, EuZone, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases, tags};
+use dredgr_engine::release::{Release, tags};
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 
@@ -58,9 +57,6 @@ pub const SPEC: Spec = Spec {
     query_limit: Some(150),
     ..Spec::DEFAULT
 };
-
-/// Least time between two requests: Prowlarr's default (FileList sets none of its own).
-pub const SPACING: Duration = Duration::from_secs(2);
 
 const PAGE: u32 = 100;
 
@@ -266,17 +262,8 @@ fn read(t: &FileList, resp: &Response, requested: &[u32], words: Option<&term::W
     let torrents = serde_json::from_slice::<List<Torrent>>(&resp.body)
         .map_err(|e| SearchError::Response(format!("not the API's JSON: {e}")))?
         .0;
-    let mut releases = Releases::default();
-    releases.reserve(torrents.len(), 256);
     let mut categories = Vec::new();
-    let mut rows = Rows::default();
-    for r in torrents {
-        let release = rows.count(torrent(t, r, requested, words, &mut categories))?;
-        if let Some(Some((release, peers))) = release {
-            releases.push_with_peers(&release, peers);
-        }
-    }
-    rows.end(releases)
+    Rows::collect(torrents.into_iter(), |r| torrent(t, r, requested, words, &mut categories))
 }
 
 /// A torrent's release and peers; none when a filter drops it.

@@ -17,7 +17,6 @@
 //! - Grab: the release's page with the session, then its `.download_link`.
 
 use crate::shared::{net_trim, request_url};
-use std::time::Duration;
 
 use dredgr_engine::date::{Clock, DateFormat, Timestamp};
 use dredgr_engine::html::{DOCUMENT, Document, Kind, NodeId};
@@ -72,9 +71,6 @@ const FORUM: Forum = Forum {
     list_cookies: false,
     newest_first: false,
 };
-
-/// Least time between two requests: Prowlarr's default (BakaBT sets none of its own).
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// What the caps offer.
 const PAGE: u32 = 100;

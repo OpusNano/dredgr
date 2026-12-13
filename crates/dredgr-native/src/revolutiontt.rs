@@ -20,7 +20,6 @@
 
 use crate::formlogin::{self, FormLogin, SearchRedirect, Site, releases};
 use crate::shared::{count, net_trim, query_value};
-use std::time::Duration;
 
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat};
@@ -58,9 +57,6 @@ pub const SPEC: Spec = Spec {
     ],
     ..Spec::DEFAULT
 };
-
-/// Prowlarr's spacing between requests to the site.
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// The ratio and seed time Prowlarr writes for every torrent.
 const MINIMUM_RATIO: f64 = 1.0;
@@ -228,10 +224,8 @@ selectors!("RevolutionTT's";
 );
 
 /// A row's date, `yyyy-MM-ddHH:mm:ss` (the cell's text, its date and time run together).
-fn date_format() -> &'static DateFormat {
-    static F: std::sync::OnceLock<DateFormat> = std::sync::OnceLock::new();
-    F.get_or_init(|| DateFormat::new("yyyy-MM-ddHH:mm:ss").expect("RevolutionTT's date format compiles"))
-}
+static DATES: std::sync::LazyLock<DateFormat> =
+    std::sync::LazyLock::new(|| DateFormat::new("yyyy-MM-ddHH:mm:ss").expect("RevolutionTT's date format compiles"));
 
 /// The files and snatches: the first number in the text (`40 times`), 0 when there is none
 /// (Prowlarr's `GetLongFromString`, observed `grabs-text`, `files-none-text`), its thousands'
@@ -295,9 +289,8 @@ fn torrent(
     let href = doc.attr(link, "href").unwrap_or("");
     let date = first(&sel.date).map(|c| doc.text(c)).ok_or_else(|| missing("date"))?;
     let date = net_trim(&date);
-    let published = date_format()
-        .parse(date, clock)
-        .map_err(|_| SearchError::Row(format!("a date that cannot be read: {date:?}")))?;
+    let published =
+        DATES.parse(date, clock).map_err(|_| SearchError::Row(format!("a date that cannot be read: {date:?}")))?;
     let size_cell = first(&sel.size).ok_or_else(|| missing("size"))?;
     let size = dredgr_engine::release::parse_size(net_trim(&leading_text(doc, size_cell)))
         .map_err(|e| SearchError::Row(e.to_string()))?;

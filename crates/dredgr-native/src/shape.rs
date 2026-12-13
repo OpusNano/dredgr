@@ -11,6 +11,7 @@
 use std::borrow::Cow;
 use std::marker::PhantomData;
 
+use dredgr_engine::search::SearchError;
 use serde::de::value::{MapAccessDeserializer, SeqAccessDeserializer};
 use serde::de::{self, Deserialize, DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde_json::{Number, Value};
@@ -265,6 +266,59 @@ impl<'de, T: Shape<'de>> Visitor<'de> for Seed<T> {
     fn visit_map<A: MapAccess<'de>>(self, a: A) -> Result<T, A::Error> {
         T::map(a)
     }
+}
+
+/// A number as .NET writes it (`2019`, `1.5`; `11.0` is `11`).
+pub(crate) fn number_text(n: &serde_json::Number) -> String {
+    match n.as_f64() {
+        Some(f) if n.is_f64() && f.fract() == 0.0 && f.abs() < 1e15 => format!("{}", f as i64),
+        _ => n.to_string(),
+    }
+}
+
+/// `Value<string>`: a text as it is, a number as .NET writes it, a boolean `True` or `False`;
+/// missing or null is none; a list or an object fails.
+pub(crate) fn text<'a>(v: Option<&'a Field>, field: &str) -> Result<Option<Cow<'a, str>>, SearchError> {
+    match v {
+        None | Some(Field::Null) => Ok(None),
+        Some(Field::Text(s)) => Ok(Some(Cow::Borrowed(s))),
+        Some(Field::Int(n)) => Ok(Some(Cow::Owned(n.to_string()))),
+        Some(Field::Bool(b)) => Ok(Some(Cow::Borrowed(if *b { "True" } else { "False" }))),
+        Some(Field::Other(v)) => match &**v {
+            Value::Number(n) => Ok(Some(Cow::Owned(number_text(n)))),
+            other => Err(SearchError::Row(format!("`{field}` is {}, not a text", crate::shared::kind(other)))),
+        },
+    }
+}
+
+/// `Value<long>` and `Value<int>` (`Convert.ChangeType`): missing is 0; a number (a fraction
+/// rounded half to even), a text as `long.Parse` reads it (spaces around, a sign), `true` 1 and
+/// `false` 0; null, an empty text, any other text, a list or an object fail, as does a number
+/// out of range.
+pub(crate) fn whole(v: Option<&Field>, field: &str, range: fn(i64) -> bool) -> Result<i64, SearchError> {
+    let bad = |why: &str| SearchError::Row(format!("`{field}` {why}"));
+    let n = match v {
+        None => Some(0),
+        Some(Field::Null) => return Err(bad("is null")),
+        Some(Field::Bool(b)) => Some(i64::from(*b)),
+        Some(Field::Int(n)) => Some(*n),
+        Some(Field::Text(s)) => crate::lenient::parse_int64(s),
+        Some(Field::Other(v)) => match &**v {
+            Value::Number(n) => n
+                .as_f64()
+                .filter(|_| n.is_f64())
+                .map(f64::round_ties_even)
+                .filter(|r| r.abs() < 9.2e18)
+                .map(|r| r as i64),
+            other => return Err(bad(&format!("is {}", crate::shared::kind(other)))),
+        },
+    };
+    n.filter(|&n| range(n)).ok_or_else(|| bad("is not a whole number in range"))
+}
+
+/// `Value<int>`: [`whole`] within 32 bits.
+pub(crate) fn int(v: Option<&Field>, field: &str) -> Result<i32, SearchError> {
+    whole(v, field, |n| i32::try_from(n).is_ok()).map(|n| n as i32)
 }
 
 #[cfg(test)]

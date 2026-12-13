@@ -21,7 +21,6 @@
 
 use crate::formlogin::{self, FormLogin, Site, browse_query, releases};
 use crate::shared::{count, net_trim, query_value};
-use std::time::Duration;
 
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat};
@@ -57,9 +56,6 @@ pub const SPEC: Spec = Spec {
     ],
     ..Spec::DEFAULT
 };
-
-/// Prowlarr's spacing between requests to the site.
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// The ratio Prowlarr writes for every torrent (no seed time).
 const MINIMUM_RATIO: f64 = 0.8;
@@ -258,10 +254,8 @@ selectors!("XSpeeds'";
 );
 
 /// A row's date, `dd-MM-yyyy HH:mm` (the first place the text has it).
-fn date_format() -> &'static DateFormat {
-    static F: std::sync::OnceLock<DateFormat> = std::sync::OnceLock::new();
-    F.get_or_init(|| DateFormat::new("dd-MM-yyyy HH:mm").expect("XSpeeds' date format compiles"))
-}
+static DATES: std::sync::LazyLock<DateFormat> =
+    std::sync::LazyLock::new(|| DateFormat::new("dd-MM-yyyy HH:mm").expect("XSpeeds' date format compiles"));
 
 /// The first `\d{2}-\d{2}-\d{4} \d{2}:\d{2}` in `text` (ASCII digits).
 fn date_text(text: &str) -> Option<&str> {
@@ -313,9 +307,7 @@ fn torrent(
     let date = sel.date.select_first(doc, row).ok_or_else(|| missing("date"))?;
     let date = doc.text(date);
     let published = match date_text(net_trim(&date)) {
-        Some(d) => {
-            date_format().parse(d, clock).map_err(|_| SearchError::Row(format!("a date that cannot be read: {d:?}")))?
-        }
+        Some(d) => DATES.parse(d, clock).map_err(|_| SearchError::Row(format!("a date that cannot be read: {d:?}")))?,
         // No date in the text is the time of the search (observed `date-none`, `date-other`).
         None => clock.now,
     };

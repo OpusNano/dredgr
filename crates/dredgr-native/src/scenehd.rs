@@ -19,22 +19,18 @@
 //!   (`scenehd-passkey-secret`: Prowlarr's schema shows it); rows Prowlarr fails on are left out
 //!   (`rows-left-out`).
 
+use crate::cookie::{self, Indexer};
 use crate::shared::kind;
-use crate::single::{self, OneRequest, Urls};
-use std::borrow::Cow;
 use std::fmt::Write as _;
-use std::time::Duration;
 
 use dredgr_engine::date::{Clock, DateFormat};
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
+use dredgr_engine::release::Release;
+use dredgr_engine::search::{Outcome, Query, Response, SearchError, SearchType};
 use serde::de::MapAccess;
-use serde_json::Value;
 
-use crate::lenient::parse_int64;
-use crate::shape::{self, Field, List, Obj, Object, next, skip};
-use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
+use crate::shape::{self, Field, List, Obj, Object, int, next, skip, text, whole};
+use crate::{Rows, Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[Setting::password("passkey", "Passkey", "Site Passkey", true)];
 
@@ -59,9 +55,6 @@ pub const SPEC: Spec = Spec {
     ..Spec::DEFAULT
 };
 
-/// Prowlarr's spacing between requests to the site (its default).
-pub const SPACING: Duration = Duration::from_secs(2);
-
 /// The site's categories in Prowlarr's order: id, standard category, the site's name.
 const CATEGORIES: &[(&str, u32, &str)] = &[
     ("2", 2045, "Movie/2160"),
@@ -81,31 +74,37 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
 /// The text the site answers a search with when it does not know the passkey.
 const PASSKEY_UNKNOWN: &str = "User not found or passkey not set";
 
+pub type SceneHd = Indexer<Site>;
+
 #[derive(Debug)]
-pub struct SceneHd {
-    pub(crate) base: String,
+pub struct Site {
+    /// Of 32 characters (Prowlarr's validator: checked by the [`Spec`]).
     passkey: String,
-    pub(crate) caps: Caps,
 }
 
-impl SceneHd {
-    /// The passkey required, of 32 characters (Prowlarr's validator: checked by the [`Spec`]).
-    pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> SceneHd {
-        let caps = Caps {
+// Redirects followed (`redirect-page`; to a login page, not JSON: `redirect-login`); a 5xx
+// asked three times by the transport, as any search's GET (`e500`, `e503`); any other answer is
+// read, 4xx too (`e401`, `e403-json`; HTML fails).
+impl cookie::Site for Site {
+    const SPEC: &'static Spec = &SPEC;
+    const ACCEPT: &'static str = "application/json";
+    const COOKIE: bool = false;
+    fn new<'s>(get: &impl Fn(&str) -> &'s str) -> Site {
+        Site { passkey: get("passkey").to_string() }
+    }
+    fn caps() -> Caps {
+        Caps {
             search: Mode { params: vec!["q"] },
             tv: Mode { params: vec!["q", "season", "ep"] },
             movie: Mode { params: vec!["q", "imdbid"] },
             music: Mode { params: vec!["q"] },
             map: crate::category_map(CATEGORIES),
             ..Caps::default()
-        };
-        SceneHd { base, passkey: get("passkey").to_string(), caps }
+        }
     }
 
-    /// The search's address; none when the site is not asked (a mode or id the caps lack, a
-    /// category the site does not have).
-    pub fn search_url(&self, q: &Query) -> Option<String> {
-        if self.caps.answers_empty(q) {
+    fn search_url(t: &SceneHd, q: &Query) -> Option<String> {
+        if t.caps.answers_empty(q) {
             return None;
         }
         // The term trimmed, then cleaned (`spaces`; `q-special` keeps the space before a
@@ -120,15 +119,21 @@ impl SceneHd {
             [imdb.as_deref(), Some(term.as_str())].into_iter().flatten().filter(|s| !s.trim().is_empty()).collect();
         let mut query = String::new();
         push_pair(&mut query, "api", "");
-        push_pair(&mut query, "passkey", &self.passkey);
+        push_pair(&mut query, "passkey", &t.site.passkey);
         push_pair(&mut query, "search", &search.join(" "));
-        let cats = self.caps.map.tracker_categories(&q.categories);
+        let cats = t.caps.map.tracker_categories(&q.categories);
         if !cats.is_empty() {
             push_pair(&mut query, "cat", &cats.join(","));
         }
-        Some(format!("{}/browse.php?{query}", self.base.trim_end_matches('/')))
+        Some(format!("{}/browse.php?{query}", t.base.trim_end_matches('/')))
     }
 
+    fn read(t: &SceneHd, resp: Response, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+        read(t, &resp, clock, &q.categories)
+    }
+}
+
+impl SceneHd {
     fn details(&self, id: i64) -> String {
         format!("{}details.php?id={id}", self.base)
     }
@@ -138,30 +143,8 @@ impl SceneHd {
     /// of their UTF-8, the rest kept (a passkey is 32 hex digits, which no escaping changes).
     fn download(&self, id: i64) -> String {
         let mut url = format!("{}download.php?id={id}&passkey=", self.base);
-        push_uri_escaped(&mut url, self.passkey.trim_end());
+        push_uri_escaped(&mut url, self.site.passkey.trim_end());
         url
-    }
-}
-
-impl Tracker for SceneHd {
-    caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        single::search(self, SPEC.name, session, query, clock)
-    }
-}
-
-// Redirects followed (`redirect-page`; to a login page, not JSON: `redirect-login`); a 5xx
-// asked three times by the transport, as any search's GET (`e500`, `e503`).
-impl OneRequest for SceneHd {
-    fn request(&self, q: &Query) -> Option<Request> {
-        Some(single::get(self.search_url(q)?, "application/json"))
-    }
-    // Any other answer is read, 4xx too (`e401`, `e403-json`; HTML fails).
-    fn reads(&self, resp: &Response) -> bool {
-        !matches!(resp.status, 429 | 500..=599)
-    }
-    fn read(&self, resp: Response, _: Urls<'_>, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
-        read(self, &resp, clock, &q.categories)
     }
 }
 
@@ -184,15 +167,7 @@ fn read(t: &SceneHd, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> R
         List::Other(other) => return Err(SearchError::Response(format!("not a list of torrents: {}", kind(&other)))),
         List::Null => return Err(SearchError::Response("not a list of torrents: null".into())),
     };
-    let mut releases = Releases::default();
-    releases.reserve(rows.len(), 256);
-    let mut tally = Rows::default();
-    for row in &rows {
-        if let Some(Some((release, peers))) = tally.count(torrent(t, row, clock, requested))? {
-            releases.push_with_peers(&release, peers);
-        }
-    }
-    tally.end(releases)
+    Rows::collect(rows.iter(), |row| torrent(t, row, clock, requested))
 }
 
 /// The fields of a torrent Prowlarr converts, each key's last value as a `JObject` keeps it.
@@ -233,10 +208,8 @@ impl<'de> Object<'de> for Row<'de> {
 }
 
 /// The date format of `added`, read in the server's zone as Prowlarr's `DateTime.ParseExact`.
-fn date_format() -> &'static DateFormat {
-    static F: std::sync::OnceLock<DateFormat> = std::sync::OnceLock::new();
-    F.get_or_init(|| DateFormat::new("yyyy-MM-dd HH:mm:ss").expect("SceneHD's date format compiles"))
-}
+static DATES: std::sync::LazyLock<DateFormat> =
+    std::sync::LazyLock::new(|| DateFormat::new("yyyy-MM-dd HH:mm:ss").expect("SceneHD's date format compiles"));
 
 /// A torrent's release and peers; none when a filter drops it.
 fn torrent(
@@ -256,7 +229,7 @@ fn torrent(
     let added =
         text(row.added.as_ref(), "added")?.ok_or_else(|| SearchError::Row("a torrent without `added`".into()))?;
     let published =
-        date_format().parse(&added, clock).map_err(|_| SearchError::Row(format!("`added` {added:?} is not a date")))?;
+        DATES.parse(&added, clock).map_err(|_| SearchError::Row(format!("`added` {added:?} is not a date")))?;
     let free = int(row.free.as_ref(), "is_freeleech")? == 1;
     let categories = t.caps.map.release_categories(text(row.category.as_ref(), "category")?.as_deref().unwrap_or(""));
     let size = whole(row.size.as_ref(), "size", |_| true)?;
@@ -309,56 +282,4 @@ pub(crate) fn push_uri_escaped(url: &mut String, text: &str) {
             let _ = write!(url, "%{b:02X}");
         }
     }
-}
-
-/// A number as .NET writes it (`2019`, `1.5`; `11.0` is `11`).
-pub(crate) fn number_text(n: &serde_json::Number) -> String {
-    match n.as_f64() {
-        Some(f) if n.is_f64() && f.fract() == 0.0 && f.abs() < 1e15 => format!("{}", f as i64),
-        _ => n.to_string(),
-    }
-}
-
-/// `Value<string>`: a text as it is, a number as .NET writes it, a boolean `True` or `False`;
-/// missing or null is none; a list or an object fails.
-pub(crate) fn text<'a>(v: Option<&'a Field>, field: &str) -> Result<Option<Cow<'a, str>>, SearchError> {
-    match v {
-        None | Some(Field::Null) => Ok(None),
-        Some(Field::Text(s)) => Ok(Some(Cow::Borrowed(s))),
-        Some(Field::Int(n)) => Ok(Some(Cow::Owned(n.to_string()))),
-        Some(Field::Bool(b)) => Ok(Some(Cow::Borrowed(if *b { "True" } else { "False" }))),
-        Some(Field::Other(v)) => match &**v {
-            Value::Number(n) => Ok(Some(Cow::Owned(number_text(n)))),
-            other => Err(SearchError::Row(format!("`{field}` is {}, not a text", kind(other)))),
-        },
-    }
-}
-
-/// `Value<long>` and `Value<int>` (`Convert.ChangeType`): missing is 0; a number (a fraction
-/// rounded half to even), a text as `long.Parse` reads it (spaces around, a sign), `true` 1 and
-/// `false` 0; null, an empty text, any other text, a list or an object fail, as does a number
-/// out of range.
-pub(crate) fn whole(v: Option<&Field>, field: &str, range: fn(i64) -> bool) -> Result<i64, SearchError> {
-    let bad = |why: &str| SearchError::Row(format!("`{field}` {why}"));
-    let n = match v {
-        None => Some(0),
-        Some(Field::Null) => return Err(bad("is null")),
-        Some(Field::Bool(b)) => Some(i64::from(*b)),
-        Some(Field::Int(n)) => Some(*n),
-        Some(Field::Text(s)) => parse_int64(s),
-        Some(Field::Other(v)) => match &**v {
-            Value::Number(n) => n
-                .as_f64()
-                .filter(|_| n.is_f64())
-                .map(f64::round_ties_even)
-                .filter(|r| r.abs() < 9.2e18)
-                .map(|r| r as i64),
-            other => return Err(bad(&format!("is {}", kind(other)))),
-        },
-    };
-    n.filter(|&n| range(n)).ok_or_else(|| bad("is not a whole number in range"))
-}
-
-fn int(v: Option<&Field>, field: &str) -> Result<i32, SearchError> {
-    whole(v, field, |n| i32::try_from(n).is_ok()).map(|n| n as i32)
 }

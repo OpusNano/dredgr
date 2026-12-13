@@ -22,7 +22,6 @@
 
 use crate::formlogin::{self, FormLogin, Site, releases};
 use crate::shared::count;
-use std::time::Duration;
 
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat, UTC};
@@ -59,9 +58,6 @@ pub const SPEC: Spec = Spec {
     pages: true,
     ..Spec::DEFAULT
 };
-
-/// Prowlarr's spacing between requests to the site.
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// The seeding rules Prowlarr writes for every torrent (72 hours, ratio 1).
 const SEED_TIME: u64 = 259_200;
@@ -292,10 +288,8 @@ selectors!("Speed.CD's";
 
 /// The date of a row's span (`at` taken out): .NET's `dddd, MMMM d, yyyy h:mmtt`, its weekday
 /// checked.
-fn date_format() -> &'static DateFormat {
-    static F: std::sync::OnceLock<DateFormat> = std::sync::OnceLock::new();
-    F.get_or_init(|| DateFormat::new("dddd, MMMM d, yyyy h:mmtt").expect("Speed.CD's date format compiles"))
-}
+static DATES: std::sync::LazyLock<DateFormat> =
+    std::sync::LazyLock::new(|| DateFormat::new("dddd, MMMM d, yyyy h:mmtt").expect("Speed.CD's date format compiles"));
 
 /// A title as Prowlarr cleans it: `[REQ]` and `[REQUEST]` (any case) taken out, spaces and dots
 /// trimmed from both ends.
@@ -330,9 +324,8 @@ fn torrent(
     let main = sel.title.select_first(doc, row).ok_or_else(|| missing("title link"))?;
     let date = sel.date.select_first(doc, row).and_then(|d| doc.attr(d, "title")).ok_or_else(|| missing("date"))?;
     let date = date.replace(" at", "");
-    let published = date_format()
-        .parse(&date, clock)
-        .map_err(|_| SearchError::Row(format!("a date that cannot be read: {date:?}")))?;
+    let published =
+        DATES.parse(&date, clock).map_err(|_| SearchError::Row(format!("a date that cannot be read: {date:?}")))?;
     let cell = |s: &Selector| s.select_first(doc, row).map(|c| doc.text(c)).ok_or_else(|| missing("counts"));
     let size = dredgr_engine::release::parse_size(&cell(&sel.size)?).map_err(|e| SearchError::Row(e.to_string()))?;
     let grabs = count(&cell(&sel.grabs)?)?;

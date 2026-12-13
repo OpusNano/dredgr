@@ -20,7 +20,6 @@
 //! - Differences: see `SPEC.declared` and `verify/EXPLAINED.toml` (`uniotaku-*`).
 
 use crate::shared::net_trim;
-use std::time::Duration;
 
 use dredgr_engine::categories::custom_id;
 use dredgr_engine::date::{Clock, Timestamp};
@@ -28,7 +27,7 @@ use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document};
 use dredgr_engine::login::LoginError;
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases};
+use dredgr_engine::release::Release;
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, Step};
 use serde::de::MapAccess;
 
@@ -64,9 +63,6 @@ pub const SPEC: Spec = Spec {
     ],
     ..Spec::DEFAULT
 };
-
-/// Prowlarr's spacing between requests to the site.
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// Redirects a grab may take (Prowlarr's: the fifth ends it).
 const MAX_REDIRECTS: u32 = 4;
@@ -456,20 +452,10 @@ fn read(t: &Uniotaku, body: &[u8], clock: &Clock<'_>, requested: &[u32]) -> Resu
         }
         Obj::Other(_) => return Err(SearchError::Response("the answer is not an object".into())),
     };
-    let mut releases = Releases::default();
-    releases.reserve(rows.len(), 256);
-    let mut tally = Rows::default();
-    let mut seen = std::collections::HashSet::new();
-    for (i, row) in rows.iter().enumerate() {
-        // The n-th row published n minutes before now (Prowlarr's; the site gives no date).
-        let published = Timestamp(clock.now.0 - 60 * (i as i64 + 1));
-        if let Some(Some((release, peers))) = tally.count(torrent(t, row, published, requested))?
-            && seen.insert(release.guid.clone())
-        {
-            releases.push_with_peers(&release, peers);
-        }
-    }
-    tally.end(releases)
+    // The n-th row published n minutes before now (Prowlarr's; the site gives no date).
+    Rows::collect_unique(rows.iter().enumerate(), |(i, row)| {
+        torrent(t, row, Timestamp(clock.now.0 - 60 * (i as i64 + 1)), requested)
+    })
 }
 
 /// A cell's HTML: a cell that is not a text holds none (observed `details-null`, `cat-null`,
@@ -484,7 +470,7 @@ fn html<'r>(row: &'r [Field<'_>], i: usize, what: &str) -> Result<&'r str, Searc
 
 /// `Value<int>`, within 32 bits; below 0 written as 0 (EXPLAINED `uniotaku-out-of-range`).
 fn count(row: &[Field<'_>], i: usize, what: &str) -> Result<u64, SearchError> {
-    let n = crate::scenehd::whole(
+    let n = crate::shape::whole(
         Some(row.get(i).ok_or_else(|| SearchError::Row(format!("a row without its {what}")))?),
         what,
         |n| i32::try_from(n).is_ok(),

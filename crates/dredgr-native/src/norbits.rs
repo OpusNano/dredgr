@@ -17,9 +17,8 @@
 //!   IMDb id from a link to it, free leech from an image's `title`; ratio 1 and 48 h.
 //! - Differences: see `SPEC.declared` and `verify/EXPLAINED.toml` (`norbits-*`).
 
-use crate::formlogin::{self, FormLogin, SearchRedirect, Site, releases_of};
+use crate::formlogin::{self, FormLogin, SearchRedirect, Site};
 use crate::shared::{count, net_trim};
-use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::css::Selector;
@@ -29,7 +28,7 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::Release;
 use dredgr_engine::search::{Method, Outcome, Query, Request, SearchError, SearchType};
 
-use crate::{Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -63,9 +62,6 @@ pub const SPEC: Spec = Spec {
     ],
     ..Spec::DEFAULT
 };
-
-/// Prowlarr's spacing between requests to the site.
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// The site's categories: its id (the value of `main_cat[]`), the standard category, its name
 /// (Prowlarr's mapping, in its order: a parent asked sends its children's ids in this order).
@@ -227,7 +223,7 @@ impl FormLogin for NorBits {
     fn read(&self, page: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
         let doc = Document::parse(page);
         let rows = selectors().rows.select_all(&doc, DOCUMENT);
-        releases_of(rows.get(1..).unwrap_or_default(), |row| torrent(self, &doc, row, clock, requested))
+        Rows::collect_unique(rows.iter().skip(1).copied(), |row| torrent(self, &doc, row, clock, requested))
     }
 }
 
@@ -261,10 +257,8 @@ selectors!("NorBits'";
 );
 
 /// A row's date, `yyyy-MM-ddHH:mm:ss` (the cell's text, its date and time run together).
-fn date_format() -> &'static DateFormat {
-    static F: std::sync::OnceLock<DateFormat> = std::sync::OnceLock::new();
-    F.get_or_init(|| DateFormat::new("yyyy-MM-ddHH:mm:ss").expect("NorBits' date format compiles"))
-}
+static DATES: std::sync::LazyLock<DateFormat> =
+    std::sync::LazyLock::new(|| DateFormat::new("yyyy-MM-ddHH:mm:ss").expect("NorBits' date format compiles"));
 
 fn torrent(
     t: &NorBits,
@@ -287,9 +281,8 @@ fn torrent(
         .ok_or_else(|| missing("download link"))?;
     let date = text(&sel.date, "date")?;
     let date = net_trim(&date);
-    let published = date_format()
-        .parse(date, clock)
-        .map_err(|_| SearchError::Row(format!("a date that cannot be read: {date:?}")))?;
+    let published =
+        DATES.parse(date, clock).map_err(|_| SearchError::Row(format!("a date that cannot be read: {date:?}")))?;
     let size = dredgr_engine::release::parse_size(net_trim(&text(&sel.size, "size")?))
         .map_err(|e| SearchError::Row(e.to_string()))?;
     let seeders = count(net_trim(&text(&sel.seeders, "seeders")?))?;

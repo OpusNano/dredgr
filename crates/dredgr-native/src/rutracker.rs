@@ -22,7 +22,6 @@
 mod categories;
 
 use crate::shared::{count_with, net_trim};
-use std::time::Duration;
 
 use dredgr_engine::date::Clock;
 use dredgr_engine::definition::Privacy;
@@ -75,9 +74,6 @@ pub const SPEC: Spec = Spec {
     ],
     ..Spec::DEFAULT
 };
-
-/// Least time between two requests: Prowlarr's default (RuTracker sets none of its own).
-pub const SPACING: Duration = Duration::from_secs(2);
 
 const PAGE: u32 = 100;
 

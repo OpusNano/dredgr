@@ -24,7 +24,6 @@
 
 use crate::shared::on_site;
 use crate::shared::{net_trim, query_value, refused};
-use std::time::Duration;
 
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat};
@@ -57,9 +56,6 @@ pub const SPEC: Spec = Spec {
     ],
     ..Spec::DEFAULT
 };
-
-/// Prowlarr's spacing between requests to the site.
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// Redirects a file's link may take (Prowlarr's: the fifth ends it).
 const MAX_REDIRECTS: u32 = 4;
@@ -376,10 +372,8 @@ selectors!("HD-Torrents'";
 );
 
 /// The date format of a row's date tokens (lower case: the parser lowers attribute names).
-fn date_format() -> &'static DateFormat {
-    static F: std::sync::OnceLock<DateFormat> = std::sync::OnceLock::new();
-    F.get_or_init(|| DateFormat::new("dd MMM yyyy HH:mm:ss").expect("HD-Torrents' date format compiles"))
-}
+static DATES: std::sync::LazyLock<DateFormat> =
+    std::sync::LazyLock::new(|| DateFormat::new("dd MMM yyyy HH:mm:ss").expect("HD-Torrents' date format compiles"));
 
 /// The poster in a details link's `onmouseover`: Prowlarr's `src=\\'.\/([^']+)\\'`, any case,
 /// the first place it matches (any one character before the `/`; observed `hover-any-dot`), its
@@ -411,20 +405,9 @@ fn read(t: &HdTorrents, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Res
         FREE_RANKS.iter().any(|r| net_trim(&rank).eq_ignore_ascii_case(r))
     });
     let rows = sel.rows.select_all(&doc, DOCUMENT);
-    let mut releases = Releases::default();
-    releases.reserve(rows.len(), 256);
-    let mut tally = Rows::default();
-    // A torrent listed twice is one release (observed `row-twice`: the first kept).
-    let mut seen = std::collections::HashSet::new();
-    // The first row is the header (Prowlarr skips it whatever it holds: `header-plain`).
-    for &row in rows.iter().skip(1) {
-        if let Some(Some((release, peers))) = tally.count(torrent(t, &doc, row, free, clock, requested))?
-            && seen.insert(release.guid.clone())
-        {
-            releases.push_with_peers(&release, peers);
-        }
-    }
-    tally.end(releases)
+    // A torrent listed twice is one release (observed `row-twice`); the first row is the header
+    // (Prowlarr skips it whatever it holds: `header-plain`).
+    Rows::collect_unique(rows.iter().skip(1).copied(), |row| torrent(t, &doc, row, free, clock, requested))
 }
 
 /// A count as Prowlarr's `TryCoerceInt` reads it: the digits (none: 0, `Edit` too, observed
@@ -471,9 +454,8 @@ fn torrent(
     let date =
         doc.element_children(cell(6)?).next().ok_or_else(|| SearchError::Row("a row without its date".into()))?;
     let date = doc.attrs(date).map(|(name, _)| name).take(4).collect::<Vec<_>>().join(" ");
-    let published = date_format()
-        .parse(&date, clock)
-        .map_err(|_| SearchError::Row(format!("a date that cannot be read: {date:?}")))?;
+    let published =
+        DATES.parse(&date, clock).map_err(|_| SearchError::Row(format!("a date that cannot be read: {date:?}")))?;
     let first = doc
         .element_children(row)
         .next()

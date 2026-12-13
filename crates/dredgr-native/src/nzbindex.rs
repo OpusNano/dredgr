@@ -19,8 +19,6 @@
 //! - Grab: the app is sent to the file's link (Prowlarr's 301, the site not asked; the server's,
 //!   `api::grab`).
 
-use std::time::Duration;
-
 use dredgr_engine::categories::CategoryMap;
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::definition::Privacy;
@@ -62,9 +60,6 @@ const SETTINGS: &[Setting] = &[Setting::password(
     "Site API Key (optional: searching works without one, but with a lower rate limit)",
     false,
 )];
-
-/// Least time between two requests: Prowlarr's default (NZBIndex sets none of its own).
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// What the caps offer and what the API is asked for when the app names no limit.
 const PAGE: u32 = 100;

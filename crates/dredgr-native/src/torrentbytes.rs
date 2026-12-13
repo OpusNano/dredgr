@@ -22,7 +22,6 @@
 use crate::formlogin::{self, FormLogin, Site, releases};
 use crate::shared::{count, decode, net_trim, query_value};
 use std::borrow::Cow;
-use std::time::Duration;
 
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat};
@@ -54,9 +53,6 @@ pub const SPEC: Spec = Spec {
     ],
     ..Spec::DEFAULT
 };
-
-/// Prowlarr's spacing between requests to the site.
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// The site's categories: its id, the standard category, its name (Prowlarr's mapping, in its
 /// order: a parent asked sends its children's ids in this order).
@@ -223,10 +219,8 @@ selectors!("TorrentBytes'";
 );
 
 /// A row's date, `yyyy-MM-ddHH:mm:ss` (the cell's text, its date and time run together).
-fn date_format() -> &'static DateFormat {
-    static F: std::sync::OnceLock<DateFormat> = std::sync::OnceLock::new();
-    F.get_or_init(|| DateFormat::new("yyyy-MM-ddHH:mm:ss").expect("TorrentBytes' date format compiles"))
-}
+static DATES: std::sync::LazyLock<DateFormat> =
+    std::sync::LazyLock::new(|| DateFormat::new("yyyy-MM-ddHH:mm:ss").expect("TorrentBytes' date format compiles"));
 
 fn torrent(
     t: &TorrentBytes,
@@ -262,9 +256,8 @@ fn torrent(
         .ok_or_else(|| missing("download link"))?;
     let date = text(&sel.date, "date")?;
     let date = net_trim(&date);
-    let published = date_format()
-        .parse(date, clock)
-        .map_err(|_| SearchError::Row(format!("a date that cannot be read: {date:?}")))?;
+    let published =
+        DATES.parse(date, clock).map_err(|_| SearchError::Row(format!("a date that cannot be read: {date:?}")))?;
     let size = dredgr_engine::release::parse_size(net_trim(&text(&sel.size, "size")?))
         .map_err(|e| SearchError::Row(e.to_string()))?;
     let seeders = count(net_trim(&text(&sel.seeders, "seeders")?))?;

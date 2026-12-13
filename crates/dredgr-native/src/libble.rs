@@ -23,7 +23,6 @@
 
 use crate::formlogin::{self, FormLogin, SearchRedirect, Site};
 use crate::shared::{net_trim, query_value};
-use std::time::Duration;
 
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat, UTC};
@@ -67,9 +66,6 @@ pub const SPEC: Spec = Spec {
     pages: true,
     ..Spec::DEFAULT
 };
-
-/// Prowlarr's spacing between requests to the site.
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// The page size the caps offer (Prowlarr's caps: 100; pages are of the limit asked).
 const PAGE: u32 = 100;
@@ -266,10 +262,8 @@ fn selectors() -> &'static Selectors {
 }
 
 /// The date format of a torrent's `span[title]`.
-fn date_format() -> &'static DateFormat {
-    static F: std::sync::OnceLock<DateFormat> = std::sync::OnceLock::new();
-    F.get_or_init(|| DateFormat::new("MMM dd yyyy, HH:mm").expect("Libble's date format compiles"))
-}
+static DATES: std::sync::LazyLock<DateFormat> =
+    std::sync::LazyLock::new(|| DateFormat::new("MMM dd yyyy, HH:mm").expect("Libble's date format compiles"));
 
 fn has_class(doc: &Document, id: NodeId, class: &str) -> bool {
     doc.attr(id, "class").is_some_and(|c| c.split_ascii_whitespace().any(|x| x == class))
@@ -396,7 +390,7 @@ fn torrent(
         .date
         .select_first(doc, row)
         .and_then(|d| doc.attr(d, "title"))
-        .and_then(|d| date_format().parse(d, &utc).ok())
+        .and_then(|d| DATES.parse(d, &utc).ok())
     {
         Some(at) => at,
         None => crate::iptorrents::time_ago(&cell(1)?, clock)?,

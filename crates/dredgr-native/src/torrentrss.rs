@@ -32,8 +32,6 @@
 //! cookie is a secret, never shown, as IPTorrents' and TorrentDay's). Replayed against the goldens by
 //! `xtask compare_native::replay`.
 
-use std::time::Duration;
-
 use dredgr_engine::categories::{CategoryMap, Mapping};
 use dredgr_engine::date::{Clock, FixedZone, Timestamp};
 use dredgr_engine::definition::Privacy;
@@ -101,9 +99,6 @@ pub const SHOWRSS: Spec = Spec {
     settings: SHOWRSS_SETTINGS,
     ..SPEC
 };
-
-/// Least time between two requests: Prowlarr's default.
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// What Prowlarr's `Accept` for RSS asks for.
 const ACCEPT: &str = "application/rss+xml, text/rss+xml, application/xml, text/xml";

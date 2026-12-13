@@ -20,12 +20,11 @@
 use crate::shared::is_absolute;
 use std::fmt;
 use std::sync::OnceLock;
-use std::time::Duration;
 
 use dredgr_engine::date::{Clock, FixedZone, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::Regex;
-use dredgr_engine::release::{Release, Releases, tags};
+use dredgr_engine::release::{Release, tags};
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
@@ -54,9 +53,6 @@ pub const SPEC: Spec = Spec {
     pages: true,
     ..Spec::DEFAULT
 };
-
-/// Least time between two requests: Prowlarr's default (Nebulance sets none of its own).
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// What the caps offer, and `per_page` without the app's limit.
 const PAGE: u32 = 100;
@@ -193,15 +189,7 @@ fn read(t: &Nebulance, body: &[u8], requested: &[u32]) -> Result<Outcome, Search
         Some(items) if answer.total != 0 => items,
         _ => return Ok(Outcome::default()),
     };
-    let mut releases = Releases::default();
-    releases.reserve(torrents.len(), 256);
-    let mut rows = Rows::default();
-    for r in torrents {
-        if let Some(Some((release, peers))) = rows.count(torrent(t, r, requested))? {
-            releases.push_with_peers(&release, peers);
-        }
-    }
-    rows.end(releases)
+    Rows::collect(torrents.into_iter(), |r| torrent(t, r, requested))
 }
 
 /// The answer read as System.Text.Json reads it with Prowlarr's settings: trailing commas allowed

@@ -207,10 +207,8 @@ selectors!("ImmortalSeed's";
     double: "img[title^=\"x2 Torrent\"]",
 );
 
-fn date_format() -> &'static DateFormat {
-    static F: std::sync::OnceLock<DateFormat> = std::sync::OnceLock::new();
-    F.get_or_init(|| DateFormat::new("yyyy-MM-dd hh:mm tt").expect("ImmortalSeed's date format compiles"))
-}
+static DATES: std::sync::LazyLock<DateFormat> =
+    std::sync::LazyLock::new(|| DateFormat::new("yyyy-MM-dd hh:mm tt").expect("ImmortalSeed's date format compiles"));
 
 /// The first `\d{4}-\d{2}-\d{2} \d{2}:\d{2} [AaPp][Mm]` of `text` (ASCII digits, as .NET's
 /// `\d` reads the site's own digits).
@@ -286,9 +284,7 @@ fn torrent(
     }
     let date = text(&sel.date, "date")?;
     let published = match date_in(net_trim(&date)) {
-        Some(d) => {
-            date_format().parse(d, clock).map_err(|_| SearchError::Row(format!("a date that cannot be read: {d:?}")))?
-        }
+        Some(d) => DATES.parse(d, clock).map_err(|_| SearchError::Row(format!("a date that cannot be read: {d:?}")))?,
         // No date in the cell: now (observed `date-words`, `date-blank`, `date-24h`: Prowlarr's
         // default, as SpeedApp's undated rows).
         None => clock.now,

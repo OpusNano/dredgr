@@ -16,7 +16,6 @@
 //!   `anidex-magnet-only`).
 
 use crate::shared::{net_trim, request_url};
-use std::time::Duration;
 
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat, FixedZone, Timestamp};
@@ -86,9 +85,6 @@ pub const SPEC: Spec = Spec {
     declared: &["native-5xx-asked-again", "native-add-empty", "rows-left-out", "anidex-magnet-only"],
     ..Spec::DEFAULT
 };
-
-/// Least time between two requests: Prowlarr's default (Anidex sets none of its own).
-pub const SPACING: Duration = Duration::from_secs(2);
 
 const PAGE: u32 = 100;
 

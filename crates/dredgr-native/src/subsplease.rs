@@ -12,8 +12,6 @@
 //!   the GUID, the size the magnet's `xl` (else a guess by resolution), the show's page and
 //!   poster; anime, a film too when the episode is `Movie`; free, one seeder, one leecher.
 
-use std::time::Duration;
-
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
@@ -46,9 +44,6 @@ pub const SPEC: Spec = Spec {
     ],
     ..Spec::DEFAULT
 };
-
-/// Least time between two requests: Prowlarr's default (SubsPlease sets none of its own).
-pub const SPACING: Duration = Duration::from_secs(2);
 
 const PAGE: u32 = 100;
 

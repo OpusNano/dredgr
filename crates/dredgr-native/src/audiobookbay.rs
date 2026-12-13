@@ -185,7 +185,7 @@ impl AudioBookBay {
             None => None,
         };
         let published = match group(&p.posted, info) {
-            Some(d) => date_format()
+            Some(d) => DATES
                 .parse(d, &Clock { now: clock.now, zone: &UTC })
                 .map_err(|e| row(format!("the post at {details}: date {d:?}: {e}")))?,
             None => clock.now,
@@ -310,10 +310,8 @@ fn group<'t>(re: &Regex, text: &'t str) -> Option<&'t str> {
     re.captures(text).ok().flatten().and_then(|c| c.get(1)).map(str::trim).filter(|v| !v.is_empty())
 }
 
-fn date_format() -> &'static DateFormat {
-    static F: std::sync::OnceLock<DateFormat> = std::sync::OnceLock::new();
-    F.get_or_init(|| DateFormat::new("d MMM yyyy").expect("the format compiles"))
-}
+static DATES: std::sync::LazyLock<DateFormat> =
+    std::sync::LazyLock::new(|| DateFormat::new("d MMM yyyy").expect("the format compiles"));
 
 /// The genres of the post info's first line, `Category: Fantasy&nbsp; Sci-Fi&nbsp;`: split at
 /// the no-break spaces, joined by `, `.

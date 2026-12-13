@@ -32,7 +32,6 @@
 
 use crate::shared::is_redirect;
 use crate::shared::on_site;
-use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::{Clock, FixedZone, Timestamp};
@@ -82,9 +81,6 @@ pub const SPEC: Spec = Spec {
     ],
     ..Spec::DEFAULT
 };
-
-/// Least time between two requests: Prowlarr's default (the Gazelle base sets none of its own).
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// What the caps offer (the site takes no page size).
 const PAGE: u32 = 100;

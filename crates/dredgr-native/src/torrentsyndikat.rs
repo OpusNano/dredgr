@@ -23,18 +23,17 @@
 //!   (`rows-left-out`).
 
 use std::borrow::Cow;
-use std::time::Duration;
 
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::{Regex, Replacement};
-use dredgr_engine::release::{Release, Releases};
+use dredgr_engine::release::Release;
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 use serde::de::MapAccess;
 use serde_json::Value;
 
-use crate::scenehd::{number_text, push_uri_escaped, text, whole};
-use crate::shape::{self, Field, List, Obj, Object, next, skip};
+use crate::scenehd::push_uri_escaped;
+use crate::shape::{self, Field, List, Obj, Object, int, next, number_text, skip, text, whole};
 use crate::shared::kind;
 use crate::single::{self, OneRequest, Urls};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, multi_values, push_pair, term};
@@ -72,9 +71,6 @@ pub const SPEC: Spec = Spec {
     ],
     ..Spec::DEFAULT
 };
-
-/// Prowlarr's spacing between requests to the site (its default).
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// The API's path below the site's address (the site's, public in Prowlarr's source).
 const API: &str = "api_9djWe8Tb2NE3p6opyqnh/v1/browse.php";
@@ -287,15 +283,7 @@ fn read(t: &TorrentSyndikat, body: &[u8], requested: &[u32]) -> Result<Outcome, 
             return Err(SearchError::Response(format!("the answer is {}, not an object", kind(&other))));
         }
     };
-    let mut releases = Releases::default();
-    releases.reserve(rows.len(), 512);
-    let mut tally = Rows::default();
-    for row in &rows {
-        if let Some(Some((release, peers))) = tally.count(torrent(t, row, requested))? {
-            releases.push_with_peers(&release, peers);
-        }
-    }
-    tally.end(releases)
+    Rows::collect(rows.iter(), |row| torrent(t, row, requested))
 }
 
 /// The answer: its last `rows` (a key given twice, as a `JObject` keeps it).
@@ -508,11 +496,6 @@ fn token_text(v: &Value) -> String {
         Value::String(s) => s.clone(),
         other => serde_json::to_string_pretty(other).unwrap_or_default(),
     }
-}
-
-/// `Value<int>`: [`whole`] within 32 bits.
-fn int(v: Option<&Field>, field: &str) -> Result<i32, SearchError> {
-    whole(v, field, |n| i32::try_from(n).is_ok()).map(|n| n as i32)
 }
 
 /// `Value<int?>`: none when missing or null, else as `Value<int>` (an empty text fails,

@@ -14,8 +14,6 @@
 //!   release in Other: the magnet of its info hash the GUID and the link, the site's search for
 //!   its name the details page, the creation time its date; free. Newest first.
 
-use std::time::Duration;
-
 use dredgr_engine::categories::{CategoryMap, Mapping};
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::definition::Privacy;
@@ -49,9 +47,6 @@ pub const SPEC: Spec = Spec {
     ],
     ..Spec::DEFAULT
 };
-
-/// Least time between two requests: Prowlarr's default (TorrentsCSV sets none of its own).
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// What the caps offer and what the API is asked for.
 const PAGE: u32 = 100;

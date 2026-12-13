@@ -618,16 +618,9 @@ fn read(
     };
     // Dates without an offset are UTC (observed `rows` 106, 108: Newtonsoft's UTC handling).
     let utc = Clock { now: clock.now, zone: &UTC };
-    let mut releases = Releases::default();
-    releases.reserve(rows.len(), 256);
-    let mut tally = Rows::default();
-    for row in &rows {
-        if let Some(Some((release, peers))) = tally.count(torrent(t, row, &utc, requested, words))? {
-            releases.push_with_peers(&release, peers);
-        }
-    }
-    releases.dedup_by_guid();
-    tally.end(releases)
+    let mut outcome = Rows::collect(rows.iter(), |row| torrent(t, row, &utc, requested, words))?;
+    outcome.releases.dedup_by_guid();
+    Ok(outcome)
 }
 
 /// The fields of a torrent Prowlarr uses, by key in any case (Newtonsoft's, observed
@@ -721,10 +714,10 @@ fn torrent(
         Obj::Other(v) => return Err(SearchError::Row(format!("a torrent that is {}", crate::shared::kind(v)))),
     };
     let id = int(row.id.as_ref(), "id")?;
-    let name = crate::scenehd::text(row.name.as_ref(), "name")?
+    let name = crate::shape::text(row.name.as_ref(), "name")?
         .ok_or_else(|| SearchError::Row("a torrent without `name`".into()))?;
-    let url = crate::scenehd::text(row.url.as_ref(), "url")?;
-    let description = crate::scenehd::text(row.description.as_ref(), "short_description")?;
+    let url = crate::shape::text(row.url.as_ref(), "url")?;
+    let description = crate::shape::text(row.description.as_ref(), "short_description")?;
     let category = match &row.category {
         Some(Obj::Is(c)) => int(c.id.as_ref(), "category.id")?,
         Some(Obj::Other(v)) => return Err(SearchError::Row(format!("`category` is {}", crate::shared::kind(v)))),
@@ -746,8 +739,8 @@ fn torrent(
     let leechers = int(row.leechers.as_ref(), "leechers")?;
     let dvf = factor(row.dvf.as_ref(), "download_volume_factor")?;
     let uvf = factor(row.uvf.as_ref(), "upload_volume_factor")?;
-    let poster = crate::scenehd::text(row.poster.as_ref(), "poster")?;
-    let imdb = crate::scenehd::text(row.imdb.as_ref(), "imdb_id")?.and_then(|i| crate::torrentday::imdb_id(&i));
+    let poster = crate::shape::text(row.poster.as_ref(), "poster")?;
+    let imdb = crate::shape::text(row.imdb.as_ref(), "imdb_id")?.and_then(|i| crate::torrentday::imdb_id(&i));
 
     let title = clean_title(&name);
     if title.is_empty() {
@@ -838,7 +831,7 @@ fn int(v: Option<&Field>, field: &str) -> Result<i32, SearchError> {
 fn long(v: Option<&Field>, field: &str) -> Result<i64, SearchError> {
     match v {
         None | Some(Field::Null) => Ok(0),
-        v => crate::scenehd::whole(v, field, |_| true),
+        v => crate::shape::whole(v, field, |_| true),
     }
 }
 

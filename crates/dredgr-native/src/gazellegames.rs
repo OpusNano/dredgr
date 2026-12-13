@@ -25,7 +25,6 @@
 //!   redirects followed.
 
 use crate::shared::utc_time;
-use std::time::Duration;
 
 use dredgr_engine::categories::wanted;
 use dredgr_engine::date::Clock;
@@ -62,9 +61,6 @@ pub const SPEC: Spec = Spec {
     ],
     ..Spec::DEFAULT
 };
-
-/// The least time between two requests (Prowlarr's default rate limit).
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// What the caps offer (the site takes no page size).
 const PAGE: u32 = 100;

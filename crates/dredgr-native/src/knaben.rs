@@ -16,7 +16,6 @@
 //!   seeders; a date without an offset read at +01:00; free, as Prowlarr writes every hit.
 
 use std::fmt;
-use std::time::Duration;
 
 use dredgr_engine::date::{Clock, FixedZone, Timestamp};
 use dredgr_engine::definition::Privacy;
@@ -50,9 +49,6 @@ pub const SPEC: Spec = Spec {
     ],
     ..Spec::DEFAULT
 };
-
-/// Least time between two requests: Prowlarr's default (Knaben sets none of its own).
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// The API every search asks, whatever the indexer's address (Prowlarr's, fixed).
 pub const API: &str = "https://api.knaben.org/v1";

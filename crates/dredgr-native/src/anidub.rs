@@ -17,7 +17,6 @@
 //! - Grab: `<base>engine/download.php?id=<id>` with the session's cookies.
 
 use crate::shared::{accept, form, net_trim};
-use std::time::Duration;
 
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat, Timestamp, UTC};
@@ -71,10 +70,6 @@ const FORUM: Forum = Forum {
     list_cookies: false,
     newest_first: false,
 };
-
-/// Least time between two requests: Prowlarr's default (Anidub sets none of its own), the
-/// release pages' included.
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// What the caps offer.
 const PAGE: u32 = 100;

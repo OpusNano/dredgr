@@ -18,8 +18,6 @@
 //! - Grab: the app is sent to the enclosure's link (Prowlarr's 301, the site not asked; the
 //!   server's, `api::grab`), as NZBIndex's.
 
-use std::time::Duration;
-
 use dredgr_engine::date::Clock;
 use dredgr_engine::newznab::{self, Caps, FeedError, Mode, Protocol};
 use dredgr_engine::release::Releases;
@@ -59,9 +57,6 @@ const SETTINGS: &[Setting] = &[Setting::USERNAME, Setting::PASSWORD];
 /// (Prowlarr's `HeadphonesSettings` default, not a setting), public in Headphones' and
 /// Prowlarr's source; the user is known by the Basic credentials.
 pub const APP_KEY: &str = "964d601959918a578a670984bdee9357";
-
-/// Least time between two requests: Prowlarr's default (Headphones sets none of its own).
-pub const SPACING: Duration = Duration::from_secs(2);
 
 /// Prowlarr's mappings: (site id, standard category).
 const CATEGORIES: &[(&str, u32)] = &[("3000", 3000), ("3010", 3010), ("3040", 3040)];
