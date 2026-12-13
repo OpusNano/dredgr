@@ -30,6 +30,7 @@
 //! - Grab: the link with the key, redirects on the site followed; a page saying no token can be
 //!   spent asks again without `usetoken`, as Jackett does.
 
+use crate::gazelle::{Fed, FileGrab};
 use crate::shared::on_site;
 use std::time::Duration;
 
@@ -77,19 +78,8 @@ const PAGE: u32 = 50;
 /// The releases an RSS fetch keeps, newest first (Jackett's).
 const RSS_KEEP: usize = 50;
 
-/// Redirects a file's link may take on the site.
-const MAX_REDIRECTS: u32 = 4;
-
 /// Books, for a row whose category neither its name nor its format tells.
 const BOOKS: u32 = 7000;
-
-/// What a file asked with a token says when the token cannot be spent (Jackett's four).
-const NO_TOKEN: [&str; 4] = [
-    "You do not have any freeleech tokens left.",
-    "You do not have enough freeleech tokens",
-    "This torrent is too large.",
-    "You cannot use tokens here",
-];
 
 /// The site's categories: its id, the standard category, its name.
 const CATEGORIES: &[(&str, u32, &str)] =
@@ -185,7 +175,7 @@ impl Tracker for Simurg {
         single::search(self, SPEC.name, session, query, clock)
     }
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        let run = GrabRun { t: self, url: link.to_string(), hops: 0, asked_again: false, waiting: false, result: None };
+        let run = GrabRun { t: self, file: FileGrab::new(link.to_string(), true), waiting: false, result: None };
         Some(TrackerRun::no_login(run, session))
     }
 }
@@ -453,10 +443,7 @@ fn row(
 /// answer.
 pub struct GrabRun<'a> {
     t: &'a Simurg,
-    url: String,
-    hops: u32,
-    /// Asked once more without `usetoken` (no token could be spent).
-    asked_again: bool,
+    file: FileGrab,
     waiting: bool,
     result: Option<Result<Grabbed, SearchError>>,
 }
@@ -467,7 +454,7 @@ impl Steps for GrabRun<'_> {
         match self.result.take() {
             None => {
                 self.waiting = true;
-                Step::Request(self.t.request(&self.url, false))
+                Step::Request(self.t.request(&self.file.url, false))
             }
             Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
             Some(Err(e)) => Step::Done(Err(e)),
@@ -477,51 +464,13 @@ impl Steps for GrabRun<'_> {
     fn feed(&mut self, _: &mut Session, resp: Response) {
         assert!(self.waiting, "Simurg: an answer nobody asked for");
         self.waiting = false;
-        self.result = Some(match resp.status {
-            300..=399 => {
-                let Some(location) =
-                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
-                else {
-                    self.result = Some(Err(SearchError::Status(resp.status)));
-                    return;
-                };
-                if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
-                    Ok(Grabbed::Magnet(location))
-                } else if self.hops >= MAX_REDIRECTS {
-                    Err(SearchError::Redirects(format!("the site redirected the grab more than {MAX_REDIRECTS} times")))
-                } else {
-                    self.hops += 1;
-                    self.url = dredgr_engine::release::resolve_url(&self.url, &location);
-                    return;
-                }
-            }
-            200..=299 if self.no_token_left(&resp) => {
-                self.asked_again = true;
-                self.url = crate::greatposterwall::without_token(&self.url);
-                return;
-            }
-            200..=299 => Ok(Grabbed::File(resp)),
-            s => Err(SearchError::Status(s)),
-        });
+        if let Fed::Done(r) = self.file.feed(resp, |_| false) {
+            self.result = Some(r);
+        }
     }
 
     fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl GrabRun<'_> {
-    /// The site's page saying a token cannot be spent, for a link asking to spend one: not
-    /// starting as a torrent does, one of the site's four messages.
-    fn no_token_left(&self, resp: &Response) -> bool {
-        if self.asked_again
-            || resp.body.first().is_none_or(|&b| b == b'd')
-            || !self.url.split_once('?').is_some_and(|(_, q)| q.split('&').any(|p| p == "usetoken=1"))
-        {
-            return false;
-        }
-        let page = String::from_utf8_lossy(&resp.body);
-        NO_TOKEN.iter().any(|m| page.contains(m))
     }
 }
 

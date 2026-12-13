@@ -398,15 +398,6 @@ pub(crate) enum ListOf<T> {
     Other,
 }
 
-impl<T> ListOf<T> {
-    pub(crate) fn into_items(self) -> Vec<Item<T>> {
-        match self {
-            ListOf::Items(v) => v,
-            _ => Vec::new(),
-        }
-    }
-}
-
 /// Reads an object's properties into `T`.
 pub(crate) trait Fields: Default {
     fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error>;

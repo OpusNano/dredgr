@@ -35,8 +35,9 @@ use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 use serde::de::{IgnoredAny, MapAccess};
 
+use crate::gazelle::{Body, Fed, FileGrab, Reading, TokenUse, read_answer};
 use crate::newton::{Fields, Item, ListOf, Newton, Unused, read_unused};
-use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use crate::{Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
 
 const KEY: Setting =
     Setting::password("apikey", "API Key", "API Key from the Site (Found in Settings => Access Settings)", true);
@@ -133,14 +134,6 @@ const RSS_KEEP: usize = 50;
 /// `redirect-other`).
 const MAX_REDIRECTS: u32 = 4;
 
-/// What a file asked with a token says when the token cannot be spent (Prowlarr's four).
-const NO_TOKEN: [&str; 4] = [
-    "You do not have any freeleech tokens left.",
-    "You do not have enough freeleech tokens",
-    "This torrent is too large.",
-    "You cannot use tokens here",
-];
-
 /// The site's categories: its id, the standard category, its name (Prowlarr's caps); each also
 /// offered as its custom category.
 const CATEGORIES: &[(&str, u32, &str)] = &[
@@ -152,13 +145,6 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
     ("6", 8000, "Comedy"),
     ("7", 7030, "Comics"),
 ];
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum TokenUse {
-    Never,
-    Preferred,
-    Required,
-}
 
 #[derive(Debug)]
 pub struct Redacted {
@@ -196,11 +182,7 @@ impl Redacted {
             map: crate::category_map(CATEGORIES),
             ..Caps::default()
         };
-        let tokens = match get("useFreeleechToken").trim() {
-            "1" => TokenUse::Preferred,
-            "2" => TokenUse::Required,
-            _ => TokenUse::Never,
-        };
+        let tokens = TokenUse::read(get("useFreeleechToken"));
         let auth = format!("{}{key}", site.scheme);
         Ok(Redacted { site, base, key, auth, tokens, freeload: site.freeload && get("freeloadOnly") == "true", caps })
     }
@@ -301,7 +283,8 @@ impl Tracker for Redacted {
         TrackerRun::no_login(run, session)
     }
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        let run = GrabRun { t: self, url: link.to_string(), hops: 0, asked_again: false, waiting: false, result: None };
+        let file = FileGrab::new(link.to_string(), self.tokens == TokenUse::Preferred);
+        let run = GrabRun { t: self, file, waiting: false, result: None };
         Some(TrackerRun::no_login(run, session))
     }
 }
@@ -375,90 +358,18 @@ fn read(
     rss: bool,
     clock: &Clock<'_>,
 ) -> Result<Outcome, SearchError> {
-    let content_type = resp.header("content-type").unwrap_or("");
-    if !content_type.contains("application/json") {
-        return Err(SearchError::Response(format!(
-            "Unexpected response header {content_type} from indexer request, expected application/json"
-        )));
-    }
-    let name = t.site.spec.name;
-    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(&resp.body, content_type)
-        .map_err(|e| SearchError::Response(format!("{name}'s answer is not JSON as expected: {e}")))?;
-    let not_read = |why: &str| SearchError::Response(format!("{name}'s answer cannot be read: {why}"));
-    let Item::Is(answer) = answer else { return Err(not_read("it is not an object")) };
-    let status = answer.status.text("status").map_err(|e| not_read(&e))?;
-    let body = match answer.response {
-        Item::Is(b) => Some(b),
-        Item::Null => None,
-        Item::Other => return Err(not_read("`response` is not an object")),
-    };
-    if let Some(b) = &body {
-        b.current_page.clone().text("currentPage").and(b.pages.clone().text("pages")).map_err(|e| not_read(&e))?;
-    }
-    // Not `success` (as written), or no `response`: no releases (observed `failure`,
-    // `status-upper`, `status-missing`, `response-null`).
-    let Some(body) = body.filter(|_| status.as_deref() == Some("success")) else { return Ok(Outcome::default()) };
-    let groups = match body.results {
-        ListOf::Items(groups) => groups,
-        // Observed `results-null`, `results-missing`.
-        _ => return Err(not_read("`response.results` is not a list")),
-    };
-    let mut rows = Rows::default();
-    let mut page: Vec<(i64, Release, u64)> = Vec::new();
-    for g in groups {
-        let mut g = match g {
-            Item::Is(g) => g,
-            Item::Null => {
-                rows.count::<()>(Err(SearchError::Row("a group that is null".into())))?;
-                continue;
-            }
-            Item::Other => {
-                rows.count::<()>(Err(SearchError::Row("a group that is not an object".into())))?;
-                continue;
-            }
-        };
-        let torrents = std::mem::take(&mut g.torrents);
-        let info = match group_info(t.site.freeload, &g, &torrents) {
-            Ok(info) => info,
-            Err(why) => {
-                // Every row of a group that cannot be read is left out with it.
-                let n = match &torrents {
-                    ListOf::Items(ts) => ts.len().max(1),
-                    _ => 1,
-                };
-                for _ in 0..n {
-                    rows.count::<()>(Err(SearchError::Row(why.clone())))?;
-                }
-                continue;
-            }
-        };
-        match torrents {
-            ListOf::Items(ts) => {
-                for r in ts {
-                    if let Some(Some(x)) = rows.count(music(t, &info, r, requested, clock.now))? {
-                        page.push(x);
-                    }
-                }
-            }
-            // Any other category: the group is the one row (observed `rows`).
-            _ => {
-                if let Some(Some(x)) = rows.count(single(t, &info, requested, clock))? {
-                    page.push(x);
-                }
-            }
-        }
-    }
-    // Newest first, ties in the site's order (a stable sort).
-    page.sort_by_key(|(at, ..)| std::cmp::Reverse(*at));
-    if rss {
-        page.truncate(RSS_KEEP);
-    }
-    let mut releases = Releases::default();
-    releases.reserve(page.len(), 256);
-    for (_, release, peers) in &page {
-        releases.push_with_peers(release, Some(*peers));
-    }
-    rows.end(releases)
+    let keep = if rss { RSS_KEEP } else { usize::MAX };
+    let how = Reading { name: t.site.spec.name, check: Body::pages_as_text, keep };
+    // Any other category than music: the group is the one row (observed `rows`).
+    read_answer(
+        &how,
+        resp,
+        |g, ts| group_info(t.site.freeload, g, ts),
+        |info, r| match r {
+            Some(r) => music(t, info, r, requested, clock.now),
+            None => single(t, info, requested, clock),
+        },
+    )
 }
 
 /// A group's properties as Prowlarr's `GazelleRelease` converts them (each the first failure
@@ -588,19 +499,6 @@ fn download(t: &Redacted, id: i32, flags: Flags) -> String {
     url
 }
 
-/// The categories of a row named `category`: none or one naming "Select Category" is Music,
-/// another by its name without regard to case (observed `rows`, `nm-cat-*`); an unknown name
-/// gives none (the row is dropped, `cat-unknown`).
-fn categories(t: &Redacted, category: Option<&str>) -> Vec<u32> {
-    let mut out = Vec::new();
-    match category {
-        None => t.caps.map.add_release_categories("1", &mut out, 0),
-        Some(c) if c.contains("Select Category") => t.caps.map.add_release_categories("1", &mut out, 0),
-        Some(c) => t.caps.map.add_desc_categories(c, &mut out, 0),
-    }
-    out
-}
-
 /// The counts every row gives: seeders, peers (the sum unwrapped, EXPLAINED
 /// `redacted-out-of-range`, `orpheus-out-of-range`), files, grabs.
 pub(crate) struct Counts {
@@ -714,7 +612,7 @@ fn music(
         flags_text.push("Cue".into());
     }
     title = dredgr_engine::filter::html_decode(&format!("{title} [{}]", flags_text.join(" / ")));
-    let categories = categories(t, category.as_deref());
+    let categories = crate::gazelle::categories(&t.caps, category.as_deref());
     if title.trim().is_empty() || !dredgr_engine::categories::wanted(&categories, requested) {
         return Ok(None);
     }
@@ -746,7 +644,7 @@ fn single(
         if t.site.dated_groups { dated_group_time(g.time.as_deref(), clock) } else { group_time(g.time.as_deref()) }
             .map_err(row)?;
     let title = g.name.as_deref().map(dredgr_engine::filter::html_decode).unwrap_or_default();
-    let categories = categories(t, g.category.as_deref());
+    let categories = crate::gazelle::categories(&t.caps, g.category.as_deref());
     if title.trim().is_empty() || !dredgr_engine::categories::wanted(&categories, requested) {
         return Ok(None);
     }
@@ -797,14 +695,10 @@ pub(crate) fn dated_group_time(time: Option<&str>, clock: &Clock<'_>) -> Result<
         .map_err(|_| bad())
 }
 
-/// A grab in progress: the file with the key, redirects followed (observed
-/// `grab-redirect`), a magnet one the answer (`grab-magnet`).
+/// A grab in progress: the file with the key ([`FileGrab`]).
 pub struct GrabRun<'a> {
     t: &'a Redacted,
-    url: String,
-    hops: u32,
-    /// Asked once more without `usetoken` (tokens preferred, none could be spent).
-    asked_again: bool,
+    file: FileGrab,
     waiting: bool,
     result: Option<Result<Grabbed, SearchError>>,
 }
@@ -815,7 +709,7 @@ impl Steps for GrabRun<'_> {
         match self.result.take() {
             None => {
                 self.waiting = true;
-                Step::Request(self.t.request(&self.url, false))
+                Step::Request(self.t.request(&self.file.url, false))
             }
             Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
             Some(Err(e)) => Step::Done(Err(e)),
@@ -825,34 +719,9 @@ impl Steps for GrabRun<'_> {
     fn feed(&mut self, _: &mut Session, resp: Response) {
         assert!(self.waiting, "{}: an answer nobody asked for", self.t.site.spec.name);
         self.waiting = false;
-        self.result = Some(match resp.status {
-            300..=399 => {
-                let Some(location) =
-                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
-                else {
-                    self.result = Some(Err(SearchError::Status(resp.status)));
-                    return;
-                };
-                if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
-                    Ok(Grabbed::Magnet(location))
-                } else if self.hops >= MAX_REDIRECTS {
-                    Err(SearchError::Redirects(format!("the site redirected the grab more than {MAX_REDIRECTS} times")))
-                } else {
-                    self.hops += 1;
-                    self.url = dredgr_engine::release::resolve_url(&self.url, &location);
-                    return;
-                }
-            }
-            200..=299 if self.no_token_left(&resp) => {
-                // Asked again without the token (EXPLAINED `redacted-token-retry`,
-                // `orpheus-token-retry`: Prowlarr means to, but fails the grab on the page first).
-                self.asked_again = true;
-                self.url = crate::greatposterwall::without_token(&self.url);
-                return;
-            }
-            200..=299 => Ok(Grabbed::File(resp)),
-            s => Err(SearchError::Status(s)),
-        });
+        if let Fed::Done(r) = self.file.feed(resp, |_| false) {
+            self.result = Some(r);
+        }
     }
 
     fn failed(&self) -> bool {
@@ -860,67 +729,9 @@ impl Steps for GrabRun<'_> {
     }
 }
 
-impl GrabRun<'_> {
-    /// The site's page saying a token cannot be spent, for a link asking to spend one with tokens
-    /// "preferred" (Prowlarr's test: not starting as a torrent does, one of its four messages).
-    fn no_token_left(&self, resp: &Response) -> bool {
-        if self.asked_again
-            || self.t.tokens != TokenUse::Preferred
-            || resp.body.first().is_none_or(|&b| b == b'd')
-            || !self.url.split_once('?').is_some_and(|(_, q)| q.split('&').any(|p| p == "usetoken=1"))
-        {
-            return false;
-        }
-        let page = String::from_utf8_lossy(&resp.body);
-        NO_TOKEN.iter().any(|m| page.contains(m))
-    }
-}
-
 impl From<Option<String>> for Newton {
     fn from(v: Option<String>) -> Newton {
         v.map_or(Newton::Null, Newton::Text)
-    }
-}
-
-/// The answer as Prowlarr's `GazelleResponse` holds it.
-#[derive(Default)]
-pub(crate) struct Answer {
-    pub(crate) status: Newton,
-    pub(crate) response: Item<Body>,
-}
-
-impl Fields for Answer {
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
-        match k {
-            "status" => self.status = a.next_value()?,
-            "response" => self.response = a.next_value()?,
-            _ => {
-                a.next_value::<IgnoredAny>()?;
-            }
-        }
-        Ok(())
-    }
-}
-
-/// Its `response` (`GazelleBrowseResponse`: the page numbers are texts, observed `pages-text`).
-#[derive(Default)]
-pub(crate) struct Body {
-    pub(crate) current_page: Newton,
-    pub(crate) pages: Newton,
-    pub(crate) results: ListOf<Group>,
-}
-
-impl Fields for Body {
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
-        match k {
-            "currentpage" => self.current_page = a.next_value()?,
-            "pages" => self.pages = a.next_value()?,
-            "results" => self.results = a.next_value()?,
-            _ => {
-                a.next_value::<IgnoredAny>()?;
-            }
-        }
-        Ok(())
     }
 }
 
@@ -958,6 +769,13 @@ const GROUP_UNUSED: &[(&str, &str, Unused)] = &[
     ("totalsnatched", "totalSnatched", Unused::Int32),
     ("maxsize", "maxSize", Unused::Int64),
 ];
+
+impl crate::gazelle::Group for Group {
+    type Torrent = Torrent;
+    fn take_torrents(&mut self) -> ListOf<Torrent> {
+        std::mem::take(&mut self.torrents)
+    }
+}
 
 impl Fields for Group {
     fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {

@@ -30,13 +30,14 @@
 use dredgr_engine::date::{Clock, FixedZone, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::{Regex, Replacement};
-use dredgr_engine::release::{Release, Releases, tags};
+use dredgr_engine::release::{Release, tags};
 use dredgr_engine::search::{Outcome, Response, SearchError};
 
-use crate::greatposterwall::{GreatPosterWall, TokenUse, refused};
-use crate::newton::{Item, ListOf, Newton};
-use crate::redacted::{Answer, GroupInfo, Torrent, counts, details_at, group_info, in_years};
-use crate::{Rows, Setting, Spec, term};
+use crate::gazelle::{Body, Reading, TokenUse, categories, read_answer};
+use crate::greatposterwall::{GreatPosterWall, refused};
+use crate::newton::{Item, Newton};
+use crate::redacted::{GroupInfo, Torrent, counts, details_at, group_info, in_years};
+use crate::{Setting, Spec, term};
 
 const SETTINGS: &[Setting] = &[Setting::USERNAME, Setting::PASSWORD, Setting::FREELEECH_TOKEN];
 
@@ -88,98 +89,17 @@ pub(crate) fn read(t: &GreatPosterWall, url: &str, resp: &Response, requested: &
     if resp.status != 200 {
         return Err(refused(url, resp));
     }
-    let content_type = resp.header("content-type").unwrap_or("");
-    if !content_type.contains("application/json") {
-        return Err(SearchError::Response(format!(
-            "Unexpected response header {content_type} from indexer request, expected application/json"
-        )));
-    }
-    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(&resp.body, content_type)
-        .map_err(|e| SearchError::Response(format!("Secret Cinema's answer is not JSON as expected: {e}")))?;
-    let not_read = |why: &str| SearchError::Response(format!("Secret Cinema's answer cannot be read: {why}"));
-    let Item::Is(answer) = answer else { return Err(not_read("it is not an object")) };
-    let status = answer.status.text("status").map_err(|e| not_read(&e))?;
-    let body = match answer.response {
-        Item::Is(b) => Some(b),
-        Item::Null => None,
-        Item::Other => return Err(not_read("`response` is not an object")),
-    };
-    if let Some(b) = &body {
-        b.current_page.clone().text("currentPage").and(b.pages.clone().text("pages")).map_err(|e| not_read(&e))?;
-    }
-    // Not `success` (as written), or no `response`: no releases (observed `failure`,
-    // `status-upper`, `status-missing`, `response-null`, `object`).
-    let Some(body) = body.filter(|_| status.as_deref() == Some("success")) else { return Ok(Outcome::default()) };
-    let groups = match body.results {
-        ListOf::Items(groups) => groups,
-        // Observed `results-null`, `results-missing`.
-        _ => return Err(not_read("`response.results` is not a list")),
-    };
-    let mut rows = Rows::default();
-    let mut page: Vec<(i64, Release, u64)> = Vec::new();
-    for g in groups {
-        let mut g = match g {
-            Item::Is(g) => g,
-            Item::Null => {
-                rows.count::<()>(Err(SearchError::Row("a group that is null".into())))?;
-                continue;
-            }
-            Item::Other => {
-                rows.count::<()>(Err(SearchError::Row("a group that is not an object".into())))?;
-                continue;
-            }
-        };
-        let torrents = std::mem::take(&mut g.torrents);
-        let info = match group_info(false, &g, &torrents) {
-            Ok(info) => info,
-            Err(why) => {
-                let n = match &torrents {
-                    ListOf::Items(ts) => ts.len().max(1),
-                    _ => 1,
-                };
-                for _ in 0..n {
-                    rows.count::<()>(Err(SearchError::Row(why.clone())))?;
-                }
-                continue;
-            }
-        };
-        match torrents {
-            ListOf::Items(ts) => {
-                for r in ts {
-                    if let Some(Some(x)) = rows.count(torrent(t, &info, r, requested))? {
-                        page.push(x);
-                    }
-                }
-            }
-            // No torrents: the group is the one row (observed `rows`, `torrents-null`).
-            _ => {
-                if let Some(Some(x)) = rows.count(single(t, &info, requested))? {
-                    page.push(x);
-                }
-            }
-        }
-    }
-    // Newest first, ties in the site's order (a stable sort); every row (observed `paging`).
-    page.sort_by_key(|(at, ..)| std::cmp::Reverse(*at));
-    let mut releases = Releases::default();
-    releases.reserve(page.len(), 256);
-    for (_, release, peers) in &page {
-        releases.push_with_peers(release, Some(*peers));
-    }
-    rows.end(releases)
-}
-
-/// The categories of a row named `category`: none or one containing "Select Category" is
-/// Movies, another by its name without regard to case (observed `rows`: `movies`, `Select
-/// Category Please`); an unknown or empty name gives none (the row is dropped, `cat-*`).
-fn categories(t: &GreatPosterWall, category: Option<&str>) -> Vec<u32> {
-    let mut out = Vec::new();
-    match category {
-        None => t.caps.map.add_release_categories("1", &mut out, 0),
-        Some(c) if c.contains("Select Category") => t.caps.map.add_release_categories("1", &mut out, 0),
-        Some(c) => t.caps.map.add_desc_categories(c, &mut out, 0),
-    }
-    out
+    let how = Reading { name: "Secret Cinema", check: Body::pages_as_text, keep: usize::MAX };
+    // No torrents: the group is the one row (observed `rows`, `torrents-null`).
+    read_answer(
+        &how,
+        resp,
+        |g, ts| group_info(false, g, ts),
+        |info, r| match r {
+            Some(r) => torrent(t, info, r, requested),
+            None => single(t, info, requested),
+        },
+    )
 }
 
 /// The file's link: `useToken=1` whenever tokens are used, free or not (Prowlarr's; the site's
@@ -267,7 +187,7 @@ fn torrent(
     let details = details_at(&t.base, g.id.as_deref(), id)?;
     let size = Newton::from(size).parsed_int64("size").map_err(row)?;
     let c = counts(Newton::from(seeders), Newton::from(leechers))?;
-    let categories = categories(t, category.as_deref());
+    let categories = categories(&t.caps, category.as_deref());
     let decode = |s: &Option<String>| s.as_deref().map(dredgr_engine::filter::html_decode);
     let o = |s: Option<&str>| s.unwrap_or_default().to_string();
     let name = decode(&g.name);
@@ -370,7 +290,7 @@ fn single(t: &GreatPosterWall, g: &GroupInfo, requested: &[u32]) -> Result<Optio
     let c = counts(Newton::from(g.seeders.clone()), Newton::from(g.leechers.clone()))?;
     let published = group_time(g.time.as_deref()).map_err(row)?;
     let title = g.name.as_deref().map(dredgr_engine::filter::html_decode).unwrap_or_default();
-    let categories = categories(t, g.category.as_deref());
+    let categories = categories(&t.caps, g.category.as_deref());
     if title.trim().is_empty() || !dredgr_engine::categories::wanted(&categories, requested) {
         return Ok(None);
     }

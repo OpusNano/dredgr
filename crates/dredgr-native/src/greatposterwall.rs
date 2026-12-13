@@ -41,8 +41,9 @@ use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 use serde::de::{IgnoredAny, MapAccess};
 
+use crate::gazelle::{Body, Fed, FileGrab, Reading, TokenUse, read_answer};
 use crate::newton::{Fields, Item, ListOf, Newton, Unused, read_unused};
-use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
+use crate::{Setting, Spec, Tracker, TrackerRun, push_pair, term};
 use dredgr_engine::search::Run;
 
 /// When a freeleech token is spent (Prowlarr's `GazelleFreeleechTokenAction`).
@@ -89,23 +90,12 @@ const PAGE: u32 = 100;
 /// `paging`).
 const RSS_KEEP: usize = 50;
 
-/// Redirects a file's link may take (Prowlarr's: the fifth ends it, as for any grab).
-const MAX_GRAB_REDIRECTS: u32 = 4;
-
 /// China's time, the site's dates' zone (Prowlarr adds eight hours).
 const CHINA: FixedZone = FixedZone(8 * 3600);
 
 /// What Prowlarr says when the search is redirected to the login page (the user's cookie or
 /// credentials no longer work).
 const LOGIN_PAGE: &str = "We are being redirected to the login page. Most likely your session expired or was killed. Recheck your cookie or credentials and try testing the indexer.";
-
-/// What a file asked with a token says when the token cannot be spent (Prowlarr's four).
-const NO_TOKEN: [&str; 4] = [
-    "You do not have any freeleech tokens left.",
-    "You do not have enough freeleech tokens",
-    "This torrent is too large.",
-    "You cannot use tokens here",
-];
 
 /// Which site an instance is: the runs are one, the addresses and answers each site's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -129,13 +119,6 @@ impl Kind {
             Kind::AlphaRatio => &crate::alpharatio::SPEC,
         }
     }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum TokenUse {
-    Never,
-    Preferred,
-    Required,
 }
 
 #[derive(Debug)]
@@ -215,11 +198,7 @@ impl GreatPosterWall {
             Kind::DesiGaane => crate::desigaane::caps(),
             Kind::AlphaRatio => crate::alpharatio::caps(),
         };
-        let tokens = match get("useFreeleechToken").trim() {
-            "1" => TokenUse::Preferred,
-            "2" => TokenUse::Required,
-            _ => TokenUse::Never,
-        };
+        let tokens = TokenUse::read(get("useFreeleechToken"));
         Ok(GreatPosterWall {
             kind,
             base,
@@ -327,9 +306,7 @@ impl Tracker for GreatPosterWall {
             t: self,
             session,
             link: link.to_string(),
-            url: link.to_string(),
-            hops: 0,
-            asked_again: false,
+            file: FileGrab::new(link.to_string(), self.tokens == TokenUse::Preferred),
             login,
             logged_in: false,
             waiting: false,
@@ -514,83 +491,27 @@ pub(crate) fn refused(url: &str, resp: &Response) -> SearchError {
     SearchError::Status(resp.status)
 }
 
-/// A search's answer read: Prowlarr's checks, then its rows newest first.
+/// A search's answer read: Prowlarr's checks, then its rows newest first; `results` must be a
+/// list whatever the `status` (`GreatPosterWallResponse`'s integer page numbers, observed
+/// `results-*`). A group without torrents fails ([`group_info`]).
 fn read(t: &GreatPosterWall, url: &str, resp: &Response, requested: &[u32], rss: bool) -> Result<Outcome, SearchError> {
     if resp.status != 200 {
         return Err(refused(url, resp));
     }
-    let content_type = resp.header("content-type").unwrap_or("");
-    if !content_type.contains("application/json") {
-        return Err(SearchError::Response(format!(
-            "Unexpected response header {content_type} from indexer request, expected application/json"
-        )));
-    }
-    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(&resp.body, content_type)
-        .map_err(|e| SearchError::Response(format!("GreatPosterWall's answer is not JSON as expected: {e}")))?;
-    let not_read = |why: &str| SearchError::Response(format!("GreatPosterWall's answer cannot be read: {why}"));
-    let Item::Is(answer) = answer else { return Err(not_read("it is not an object")) };
-    let status = answer.status.text("status").map_err(|e| not_read(&e))?;
-    let body = match answer.response {
-        Item::Is(b) => Some(b),
-        Item::Null => None,
-        Item::Other => return Err(not_read("`response` is not an object")),
+    let check = |b: &Body<Group>| {
+        b.current_page.clone().int32("currentPage").and(b.pages.clone().int32("pages"))?;
+        match b.results {
+            ListOf::Items(_) => Ok(()),
+            _ => Err("`response.results` is not a list".to_string()),
+        }
     };
-    if let Some(b) = &body {
-        b.current_page.clone().int32("currentPage").and(b.pages.clone().int32("pages")).map_err(|e| not_read(&e))?;
-        if !matches!(b.results, ListOf::Items(_)) {
-            return Err(not_read("`response.results` is not a list"));
-        }
-    }
-    // Not `success` (as written), or no `response`: no releases (observed `failure`,
-    // `status-upper`, `response-null`).
-    let Some(body) = body.filter(|_| status.as_deref() == Some("success")) else { return Ok(Outcome::default()) };
-    let ListOf::Items(groups) = body.results else { unreachable!("checked above") };
-    let mut rows = Rows::default();
-    let mut page: Vec<(i64, Release, u64)> = Vec::new();
-    for g in groups {
-        let mut g = match g {
-            Item::Is(g) => g,
-            Item::Null => {
-                rows.count::<()>(Err(SearchError::Row("a group that is null".into())))?;
-                continue;
-            }
-            Item::Other => {
-                rows.count::<()>(Err(SearchError::Row("a group that is not an object".into())))?;
-                continue;
-            }
-        };
-        let torrents = std::mem::take(&mut g.torrents);
-        let info = match group_info(t, &g, &torrents) {
-            Ok(info) => info,
-            Err(why) => {
-                // Every torrent of a group that cannot be read is left out with it.
-                let n = match &torrents {
-                    ListOf::Items(ts) => ts.len().max(1),
-                    _ => 1,
-                };
-                for _ in 0..n {
-                    rows.count::<()>(Err(SearchError::Row(why.clone())))?;
-                }
-                continue;
-            }
-        };
-        for r in torrents.into_items() {
-            if let Some(Some(x)) = rows.count(torrent(t, &info, r, requested))? {
-                page.push(x);
-            }
-        }
-    }
-    // Newest first, ties in the site's order (a stable sort).
-    page.sort_by_key(|(at, ..)| std::cmp::Reverse(*at));
-    if rss {
-        page.truncate(RSS_KEEP);
-    }
-    let mut releases = Releases::default();
-    releases.reserve(page.len(), 256);
-    for (_, release, peers) in &page {
-        releases.push_with_peers(release, Some(*peers));
-    }
-    rows.end(releases)
+    let how = Reading { name: "GreatPosterWall", check, keep: if rss { RSS_KEEP } else { usize::MAX } };
+    read_answer(
+        &how,
+        resp,
+        |g, ts| group_info(t, g, ts),
+        |info, r| r.map_or(Ok(None), |r| torrent(t, info, r, requested)),
+    )
 }
 
 /// What a group gives each of its torrents.
@@ -758,10 +679,7 @@ pub struct GrabRun<'a> {
     session: &'a mut Session,
     /// The link as the release gave it: asked again after a login.
     link: String,
-    url: String,
-    hops: u32,
-    /// Asked once more without `usetoken` (tokens preferred, none could be spent).
-    asked_again: bool,
+    file: FileGrab,
     login: GrabLogin,
     /// A login ran (or was adopted) in this grab: the next turn-away is followed and fails.
     logged_in: bool,
@@ -781,12 +699,12 @@ impl Run for GrabRun<'_> {
             None => {
                 self.waiting = true;
                 let mut headers = Vec::new();
-                if on_site(&self.t.base, &self.url)
+                if on_site(&self.t.base, &self.file.url)
                     && let Some(c) = self.t.cookie_header(self.session)
                 {
                     headers.push(("Cookie".to_string(), c));
                 }
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
+                Step::Request(Request { method: Method::Get, url: self.file.url.clone(), headers, body: None })
             }
             Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
             Some(Err(e)) => Step::Done(Err(e)),
@@ -804,49 +722,19 @@ impl Run for GrabRun<'_> {
             }
             return;
         }
-        self.result = Some(match resp.status {
-            300..=399 => {
-                let Some(location) =
-                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
-                else {
-                    self.result = Some(Err(SearchError::Status(resp.status)));
-                    return;
-                };
-                let to = dredgr_engine::release::resolve_url(&self.url, &location);
-                if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
-                    Ok(Grabbed::Magnet(location))
-                } else if !self.logged_in
-                    && self.t.logs_in_for_grabs()
-                    && on_site(&self.t.base, &to)
-                    && is_login_page(&to)
-                {
-                    // The session ended: log in once and ask for the link again, its redirects
-                    // counted afresh (the token page's retry kept).
-                    self.session.clear();
-                    self.login = GrabLogin::Due;
-                    self.url = if self.asked_again { without_token(&self.link) } else { self.link.clone() };
-                    self.hops = 0;
-                    return;
-                } else if self.hops >= MAX_GRAB_REDIRECTS {
-                    Err(SearchError::Redirects(format!(
-                        "the site redirected the grab more than {MAX_GRAB_REDIRECTS} times"
-                    )))
-                } else {
-                    self.hops += 1;
-                    self.url = to;
-                    return;
-                }
+        let t = self.t;
+        let logs_in = !self.logged_in && t.logs_in_for_grabs();
+        match self.file.feed(resp, |to| logs_in && on_site(&t.base, to) && is_login_page(to)) {
+            Fed::Ask => {}
+            Fed::Done(r) => self.result = Some(r),
+            Fed::SessionEnded => {
+                // The session ended: log in once and ask for the link again (the token page's
+                // retry kept).
+                self.session.clear();
+                self.login = GrabLogin::Due;
+                self.file.restart(&self.link);
             }
-            200..=299 if self.no_token_left(&resp) => {
-                // Asked again without the token (EXPLAINED `greatposterwall-token-retry`:
-                // Prowlarr means to, but fails the grab on the page first).
-                self.asked_again = true;
-                self.url = without_token(&self.url);
-                return;
-            }
-            200..=299 => Ok(Grabbed::File(resp)),
-            s => Err(SearchError::Status(s)),
-        });
+        }
     }
 
     fn login_due(&self) -> bool {
@@ -874,80 +762,16 @@ impl Run for GrabRun<'_> {
     }
 }
 
-impl GrabRun<'_> {
-    /// The site's page saying a token cannot be spent, for a link asking to spend one with tokens
-    /// "preferred" (Prowlarr's test: not starting as a torrent does, one of its four messages).
-    /// The pair's name read without case: Secret Cinema's links say `useToken` (EXPLAINED
-    /// `secretcinema-token-retry`).
-    fn no_token_left(&self, resp: &Response) -> bool {
-        if self.asked_again
-            || self.t.tokens != TokenUse::Preferred
-            || resp.body.first().is_none_or(|&b| b == b'd')
-            || !self
-                .url
-                .split_once('?')
-                .is_some_and(|(_, q)| q.split('&').any(|p| p.eq_ignore_ascii_case("usetoken=1")))
-        {
-            return false;
-        }
-        let page = String::from_utf8_lossy(&resp.body);
-        NO_TOKEN.iter().any(|m| page.contains(m))
-    }
-}
-
 /// Whether `url` is the site's login page (`login.php`, any case; a search's redirect there is
 /// [`LOGIN_PAGE`]).
 fn is_login_page(url: &str) -> bool {
     url.to_ascii_lowercase().contains("/login.php")
 }
 
-/// The link without its `usetoken` pair (named in any case).
-pub(crate) fn without_token(url: &str) -> String {
-    let Some((path, query)) = url.split_once('?') else { return url.to_string() };
-    let kept: Vec<&str> =
-        query.split('&').filter(|p| !p.split('=').next().is_some_and(|k| k.eq_ignore_ascii_case("usetoken"))).collect();
-    if kept.is_empty() { path.to_string() } else { format!("{path}?{}", kept.join("&")) }
-}
-
-/// The answer as Prowlarr's `GreatPosterWallResponse` holds it.
-#[derive(Default)]
-struct Answer {
-    status: Newton,
-    response: Item<Body>,
-}
-
-impl Fields for Answer {
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
-        match k {
-            "status" => self.status = a.next_value()?,
-            "response" => self.response = a.next_value()?,
-            _ => {
-                a.next_value::<IgnoredAny>()?;
-            }
-        }
-        Ok(())
-    }
-}
-
-/// Its `response`.
-#[derive(Default)]
-struct Body {
-    current_page: Newton,
-    pages: Newton,
-    results: ListOf<Group>,
-}
-
-impl Fields for Body {
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
-        match k {
-            "currentpage" => self.current_page = a.next_value()?,
-            "pages" => self.pages = a.next_value()?,
-            "results" => self.results = a.next_value()?,
-            _ => {
-                a.next_value::<IgnoredAny>()?;
-            }
-        }
-        Ok(())
+impl crate::gazelle::Group for Group {
+    type Torrent = Torrent;
+    fn take_torrents(&mut self) -> ListOf<Torrent> {
+        std::mem::take(&mut self.torrents)
     }
 }
 

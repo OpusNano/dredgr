@@ -29,12 +29,14 @@
 //!   tokens required one that can use none and is not free is left out.
 
 use dredgr_engine::date::{Clock, Timestamp, UTC};
+use dredgr_engine::newznab::Caps;
 use dredgr_engine::release::{Release, Releases, tags};
-use dredgr_engine::search::{Outcome, Query, Response, SearchError, SearchType};
+use dredgr_engine::search::{Grabbed, Outcome, Query, Response, SearchError, SearchType};
+use serde::de::{IgnoredAny, MapAccess};
 
-use crate::greatposterwall::{GreatPosterWall, Kind, TokenUse, refused};
-use crate::newton::{Item, ListOf, Newton};
-use crate::redacted::{Answer, Flags, GroupInfo, Torrent, counts, dated_group_time, details_at, group_info};
+use crate::greatposterwall::{GreatPosterWall, Kind, refused};
+use crate::newton::{Fields, Item, ListOf, Newton};
+use crate::redacted::{Flags, GroupInfo, Torrent, counts, dated_group_time, details_at, group_info};
 use crate::{Rows, push_pair, term};
 
 /// The search's address; none when the site is not asked (a parameter or category the caps lack:
@@ -107,7 +109,8 @@ pub(crate) fn ends_session(resp: &Response) -> bool {
     }
 }
 
-/// A search's answer read by the base's parser: Prowlarr's checks, then every row newest first.
+/// A search's answer read by the base's parser: Prowlarr's checks, then every row newest first
+/// (observed `paging`); a group without torrents is the one row (observed `rows`).
 pub(crate) fn read(
     t: &GreatPosterWall,
     url: &str,
@@ -118,14 +121,123 @@ pub(crate) fn read(
     if resp.status != 200 {
         return Err(refused(url, resp));
     }
+    let how = Reading { name: t.spec().name, check: Body::pages_as_text, keep: usize::MAX };
+    let info = |g: &_, ts: &_| group_info(false, g, ts).map(|i| (poster(&t.base, i.cover.as_deref()), i));
+    read_answer(&how, resp, info, |(poster, info), r| match r {
+        Some(r) => torrent(t, info, poster.as_deref(), r, requested, clock.now),
+        None => single(t, info, poster.as_deref(), requested, clock),
+    })
+}
+
+/// A row of an answer: its date key (newest first; `i64::MIN`, no time, last), release and peers.
+pub(crate) type Row = (i64, Release, u64);
+
+/// How a site uses its freeleech tokens (the `useFreeleechToken` setting).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum TokenUse {
+    Never,
+    Preferred,
+    Required,
+}
+
+impl TokenUse {
+    /// The setting's value: `1` preferred, `2` required, anything else never.
+    pub(crate) fn read(setting: &str) -> TokenUse {
+        match setting.trim() {
+            "1" => TokenUse::Preferred,
+            "2" => TokenUse::Required,
+            _ => TokenUse::Never,
+        }
+    }
+}
+
+/// The answer as Prowlarr's `GazelleResponse` holds it (`GreatPosterWallResponse` alike), of
+/// groups `G`.
+#[derive(Default)]
+pub(crate) struct Answer<G> {
+    pub(crate) status: Newton,
+    pub(crate) response: Item<Body<G>>,
+}
+
+impl<G: Fields> Fields for Answer<G> {
+    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
+        match k {
+            "status" => self.status = a.next_value()?,
+            "response" => self.response = a.next_value()?,
+            _ => {
+                a.next_value::<IgnoredAny>()?;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Its `response` (`GazelleBrowseResponse`: the page numbers are texts, observed `pages-text`).
+#[derive(Default)]
+pub(crate) struct Body<G> {
+    pub(crate) current_page: Newton,
+    pub(crate) pages: Newton,
+    pub(crate) results: ListOf<G>,
+}
+
+impl<G: Fields> Fields for Body<G> {
+    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
+        match k {
+            "currentpage" => self.current_page = a.next_value()?,
+            "pages" => self.pages = a.next_value()?,
+            "results" => self.results = a.next_value()?,
+            _ => {
+                a.next_value::<IgnoredAny>()?;
+            }
+        }
+        Ok(())
+    }
+}
+
+impl<G> Body<G> {
+    /// The page numbers converted as texts (Prowlarr's `GazelleBrowseResponse`).
+    pub(crate) fn pages_as_text(&self) -> Result<(), String> {
+        self.current_page.clone().text("currentPage").and(self.pages.clone().text("pages")).map(drop)
+    }
+}
+
+/// A group of an answer, whose torrents are read one by one.
+pub(crate) trait Group: Fields {
+    type Torrent: Fields;
+    fn take_torrents(&mut self) -> ListOf<Self::Torrent>;
+}
+
+/// How a site's answer is read by [`read_answer`].
+pub(crate) struct Reading<'a, G> {
+    /// The site's name in the errors.
+    pub(crate) name: &'a str,
+    /// Run on a `response` before its `status` is looked at (the page numbers' conversion).
+    pub(crate) check: fn(&Body<G>) -> Result<(), String>,
+    /// The rows kept, the newest.
+    pub(crate) keep: usize,
+}
+
+/// A search's JSON answer as Prowlarr's Gazelle parsers read it: a type other than JSON fails; a
+/// `status` other than `success` (as written) or no `response` is no releases (observed
+/// `failure`, `status-upper`, `status-missing`, `response-null`); no `results` fails (observed
+/// `results-null`, `results-missing`). Each group's `info` is read first: a group that cannot be
+/// read is left out with every one of its torrents, at least one row. Then `row` reads each torrent,
+/// or the group itself (`None`) when it has no list of torrents. Rows newest first, ties in the
+/// site's order (a stable sort).
+pub(crate) fn read_answer<G: Group, I>(
+    how: &Reading<'_, G>,
+    resp: &Response,
+    info: impl Fn(&G, &ListOf<G::Torrent>) -> Result<I, String>,
+    mut row: impl FnMut(&I, Option<Item<G::Torrent>>) -> Result<Option<Row>, SearchError>,
+) -> Result<Outcome, SearchError> {
     let content_type = resp.header("content-type").unwrap_or("");
     if !content_type.contains("application/json") {
         return Err(SearchError::Response(format!(
             "Unexpected response header {content_type} from indexer request, expected application/json"
         )));
     }
-    let name = t.spec().name;
-    let answer: Item<Answer> = crate::strict::from_slice_newtonsoft(&resp.body, content_type)
+    let name = how.name;
+    let answer: Item<Answer<G>> = crate::strict::from_slice_newtonsoft(&resp.body, content_type)
         .map_err(|e| SearchError::Response(format!("{name}'s answer is not JSON as expected: {e}")))?;
     let not_read = |why: &str| SearchError::Response(format!("{name}'s answer cannot be read: {why}"));
     let Item::Is(answer) = answer else { return Err(not_read("it is not an object")) };
@@ -136,18 +248,12 @@ pub(crate) fn read(
         Item::Other => return Err(not_read("`response` is not an object")),
     };
     if let Some(b) = &body {
-        b.current_page.clone().text("currentPage").and(b.pages.clone().text("pages")).map_err(|e| not_read(&e))?;
+        (how.check)(b).map_err(|e| not_read(&e))?;
     }
-    // Not `success` (as written), or no `response`: no releases (observed `failure`,
-    // `status-upper`, `status-missing`, `response-null`, `object`).
     let Some(body) = body.filter(|_| status.as_deref() == Some("success")) else { return Ok(Outcome::default()) };
-    let groups = match body.results {
-        ListOf::Items(groups) => groups,
-        // Observed `results-null`, `results-missing`.
-        _ => return Err(not_read("`response.results` is not a list")),
-    };
+    let ListOf::Items(groups) = body.results else { return Err(not_read("`response.results` is not a list")) };
     let mut rows = Rows::default();
-    let mut page: Vec<(i64, Release, u64)> = Vec::new();
+    let mut page: Vec<Row> = Vec::new();
     for g in groups {
         let mut g = match g {
             Item::Is(g) => g,
@@ -160,11 +266,10 @@ pub(crate) fn read(
                 continue;
             }
         };
-        let torrents = std::mem::take(&mut g.torrents);
-        let info = match group_info(false, &g, &torrents) {
+        let torrents = g.take_torrents();
+        let info = match info(&g, &torrents) {
             Ok(info) => info,
             Err(why) => {
-                // Every row of a group that cannot be read is left out with it.
                 let n = match &torrents {
                     ListOf::Items(ts) => ts.len().max(1),
                     _ => 1,
@@ -175,31 +280,152 @@ pub(crate) fn read(
                 continue;
             }
         };
-        let poster = poster(&t.base, info.cover.as_deref());
         match torrents {
             ListOf::Items(ts) => {
                 for r in ts {
-                    if let Some(Some(x)) = rows.count(torrent(t, &info, poster.as_deref(), r, requested, clock.now))? {
+                    if let Some(Some(x)) = rows.count(row(&info, Some(r)))? {
                         page.push(x);
                     }
                 }
             }
-            // No torrents: the group is the one row (observed `rows`).
             _ => {
-                if let Some(Some(x)) = rows.count(single(t, &info, poster.as_deref(), requested, clock))? {
+                if let Some(Some(x)) = rows.count(row(&info, None))? {
                     page.push(x);
                 }
             }
         }
     }
-    // Newest first, ties in the site's order (a stable sort); every row (observed `paging`).
     page.sort_by_key(|(at, ..)| std::cmp::Reverse(*at));
+    page.truncate(how.keep);
     let mut releases = Releases::default();
     releases.reserve(page.len(), 256);
     for (_, release, peers) in &page {
         releases.push_with_peers(release, Some(*peers));
     }
     rows.end(releases)
+}
+
+/// The categories of a row named `category`: none or one containing "Select Category" is the
+/// site's first, another by its name without regard to case (observed `rows`: `music`, `movies`,
+/// `Select Category Please`); an unknown or empty name gives none (the row is dropped, `cat-*`).
+pub(crate) fn categories(caps: &Caps, category: Option<&str>) -> Vec<u32> {
+    let mut out = Vec::new();
+    match category {
+        None => caps.map.add_release_categories("1", &mut out, 0),
+        Some(c) if c.contains("Select Category") => caps.map.add_release_categories("1", &mut out, 0),
+        Some(c) => caps.map.add_desc_categories(c, &mut out, 0),
+    }
+    out
+}
+
+/// At most this many redirects for a file (Prowlarr's HTTP client).
+const MAX_GRAB_REDIRECTS: u32 = 4;
+
+/// What a file asked with a token says when the token cannot be spent (Prowlarr's four).
+const NO_TOKEN: [&str; 4] = [
+    "You do not have any freeleech tokens left.",
+    "You do not have enough freeleech tokens",
+    "This torrent is too large.",
+    "You cannot use tokens here",
+];
+
+/// A grab's file: redirects followed (observed `grab-redirect`), a magnet one the answer
+/// (`grab-magnet`); when `retry`, the site's page saying a token cannot be spent, for a link
+/// asking to spend one, asks once more without `usetoken` (as Jackett's Simurg; EXPLAINED
+/// `redacted-token-retry`, `orpheus-token-retry`, `greatposterwall-token-retry`: Prowlarr means
+/// to, but fails the grab on the page first).
+pub(crate) struct FileGrab {
+    /// The address asked next.
+    pub(crate) url: String,
+    hops: u32,
+    /// Asked once more without `usetoken`.
+    asked_again: bool,
+    retry: bool,
+}
+
+/// What the answer to [`FileGrab::url`] leads to.
+pub(crate) enum Fed {
+    /// [`FileGrab::url`] is asked: a redirect's address or the link without its token.
+    Ask,
+    Done(Result<Grabbed, SearchError>),
+    /// A redirect to an address the caller's `ends_session` named; nothing changed.
+    SessionEnded,
+}
+
+impl FileGrab {
+    pub(crate) fn new(url: String, retry: bool) -> FileGrab {
+        FileGrab { url, hops: 0, asked_again: false, retry }
+    }
+
+    /// The answer to [`FileGrab::url`]; `ends_session` is asked of a redirect's address before
+    /// it is followed.
+    pub(crate) fn feed(&mut self, resp: Response, ends_session: impl FnOnce(&str) -> bool) -> Fed {
+        Fed::Done(match resp.status {
+            300..=399 => {
+                let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()) else {
+                    return Fed::Done(Err(SearchError::Status(resp.status)));
+                };
+                if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
+                    Ok(Grabbed::Magnet(location.to_string()))
+                } else {
+                    let to = dredgr_engine::release::resolve_url(&self.url, location);
+                    if ends_session(&to) {
+                        return Fed::SessionEnded;
+                    }
+                    if self.hops >= MAX_GRAB_REDIRECTS {
+                        Err(SearchError::Redirects(format!(
+                            "the site redirected the grab more than {MAX_GRAB_REDIRECTS} times"
+                        )))
+                    } else {
+                        self.hops += 1;
+                        self.url = to;
+                        return Fed::Ask;
+                    }
+                }
+            }
+            200..=299 if self.no_token_left(&resp) => {
+                self.asked_again = true;
+                self.url = without_token(&self.url);
+                return Fed::Ask;
+            }
+            200..=299 => Ok(Grabbed::File(resp)),
+            s => Err(SearchError::Status(s)),
+        })
+    }
+
+    /// Asks `link` again from the start (a new session), without its token when it was asked
+    /// again without one; its redirects counted afresh.
+    pub(crate) fn restart(&mut self, link: &str) {
+        self.url = if self.asked_again { without_token(link) } else { link.to_string() };
+        self.hops = 0;
+    }
+
+    /// The site's page saying a token cannot be spent, for a link asking to spend one
+    /// (Prowlarr's test: not starting as a torrent does, one of its four messages). The pair's
+    /// name read without case: Secret Cinema's links say `useToken` (EXPLAINED
+    /// `secretcinema-token-retry`).
+    fn no_token_left(&self, resp: &Response) -> bool {
+        if !self.retry
+            || self.asked_again
+            || resp.body.first().is_none_or(|&b| b == b'd')
+            || !self
+                .url
+                .split_once('?')
+                .is_some_and(|(_, q)| q.split('&').any(|p| p.eq_ignore_ascii_case("usetoken=1")))
+        {
+            return false;
+        }
+        let page = String::from_utf8_lossy(&resp.body);
+        NO_TOKEN.iter().any(|m| page.contains(m))
+    }
+}
+
+/// The link without its `usetoken` pair (named in any case).
+pub(crate) fn without_token(url: &str) -> String {
+    let Some((path, query)) = url.split_once('?') else { return url.to_string() };
+    let kept: Vec<&str> =
+        query.split('&').filter(|p| !p.split('=').next().is_some_and(|k| k.eq_ignore_ascii_case("usetoken"))).collect();
+    if kept.is_empty() { path.to_string() } else { format!("{path}?{}", kept.join("&")) }
 }
 
 /// The poster of a group's `cover`: none when null or empty; as given when it starts with
@@ -212,19 +438,6 @@ fn poster(base: &str, cover: Option<&str>) -> Option<String> {
         return Some(cover.to_string());
     }
     Some(format!("{}/{}", base.trim_end_matches('/'), cover.trim_start_matches('/')))
-}
-
-/// The categories of a row named `category`: none or one containing "Select Category" is the
-/// site's first, another by its name without regard to case (observed `rows`: `music`, `Select
-/// Category Please`); an unknown or empty name gives none (the row is dropped, `cat-*`).
-fn categories(t: &GreatPosterWall, category: Option<&str>) -> Vec<u32> {
-    let mut out = Vec::new();
-    match category {
-        None => t.caps.map.add_release_categories("1", &mut out, 0),
-        Some(c) if c.contains("Select Category") => t.caps.map.add_release_categories("1", &mut out, 0),
-        Some(c) => t.caps.map.add_desc_categories(c, &mut out, 0),
-    }
-    out
 }
 
 /// Left out before it is read further: tokens required, none can be spent and it is not free
@@ -332,7 +545,7 @@ fn torrent(
         title.push_str(" [Cue]");
     }
     let title = dredgr_engine::filter::html_decode(&title);
-    let categories = categories(t, category.as_deref());
+    let categories = categories(&t.caps, category.as_deref());
     if !dredgr_engine::categories::wanted(&categories, requested) {
         return Ok(None);
     }
@@ -374,7 +587,7 @@ fn single(
     let c = counts(Newton::from(g.seeders.clone()), Newton::from(g.leechers.clone()))?;
     let published = dated_group_time(g.time.as_deref(), clock).map_err(row)?;
     let title = g.name.as_deref().map(dredgr_engine::filter::html_decode).unwrap_or_default();
-    let categories = categories(t, g.category.as_deref());
+    let categories = categories(&t.caps, g.category.as_deref());
     if title.trim().is_empty() || !dredgr_engine::categories::wanted(&categories, requested) {
         return Ok(None);
     }
