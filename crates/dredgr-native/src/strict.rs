@@ -137,6 +137,102 @@ pub(crate) fn key<'de, A: MapAccess<'de>>(a: &mut A) -> Result<Option<String>, A
     Ok(a.next_key::<std::borrow::Cow<'de, str>>()?.map(|k| k.to_ascii_lowercase()))
 }
 
+/// An item of an [`Answer`]'s list, read field by field from its object.
+pub(crate) trait Item: Default {
+    /// The answer's key (lower case) holding the list.
+    const LIST: &'static str;
+    /// What an item is, in a failure (`a hit`).
+    const WHAT: &'static str;
+    /// Reads key `k`'s value (lower case) into the item; an error fails this item alone.
+    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error>;
+}
+
+/// An answer `{"<LIST>": [..]}` as System.Text.Json reads it into a class: its list, none when
+/// the answer or the list is null, other keys ignored. Each item is read on its own: null is
+/// none, and one that cannot be read is its own error, not the answer's.
+pub(crate) struct Answer<T>(pub(crate) Option<Vec<Result<Option<T>, String>>>);
+
+impl<'de, T: Item> serde::Deserialize<'de> for Answer<T> {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V<T>(std::marker::PhantomData<T>);
+        impl<'de, T: Item> Visitor<'de> for V<T> {
+            type Value = Answer<T>;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("the API's answer")
+            }
+            fn visit_unit<E>(self) -> Result<Answer<T>, E> {
+                Ok(Answer(None))
+            }
+            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Answer<T>, A::Error> {
+                let mut list = None;
+                while let Some(k) = key(&mut a)? {
+                    if k == T::LIST {
+                        list = a.next_value::<Items<T>>()?.0;
+                    } else {
+                        a.next_value::<IgnoredAny>()?;
+                    }
+                }
+                Ok(Answer(list))
+            }
+        }
+        d.deserialize_any(V(std::marker::PhantomData))
+    }
+}
+
+/// The list of an [`Answer`], or null; anything else fails.
+struct Items<T>(Option<Vec<Result<Option<T>, String>>>);
+
+impl<'de, T: Item> serde::Deserialize<'de> for Items<T> {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V<T>(std::marker::PhantomData<T>);
+        impl<'de, T: Item> Visitor<'de> for V<T> {
+            type Value = Items<T>;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                write!(f, "a list of {}s", T::WHAT.trim_start_matches("a "))
+            }
+            fn visit_unit<E>(self) -> Result<Items<T>, E> {
+                Ok(Items(None))
+            }
+            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Items<T>, A::Error> {
+                let mut out = Vec::new();
+                while let Some(v) = a.next_element::<serde_json::Value>()? {
+                    out.push(
+                        <MaybeItem<T> as serde::Deserialize>::deserialize(v).map(|h| h.0).map_err(|e| e.to_string()),
+                    );
+                }
+                Ok(Items(Some(out)))
+            }
+        }
+        d.deserialize_any(V(std::marker::PhantomData))
+    }
+}
+
+/// An item, or null; anything else fails.
+struct MaybeItem<T>(Option<T>);
+
+impl<'de, T: Item> serde::Deserialize<'de> for MaybeItem<T> {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V<T>(std::marker::PhantomData<T>);
+        impl<'de, T: Item> Visitor<'de> for V<T> {
+            type Value = MaybeItem<T>;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str(T::WHAT)
+            }
+            fn visit_unit<E>(self) -> Result<MaybeItem<T>, E> {
+                Ok(MaybeItem(None))
+            }
+            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<MaybeItem<T>, A::Error> {
+                let mut item = T::default();
+                while let Some(k) = key(&mut a)? {
+                    item.field(&k, &mut a)?;
+                }
+                Ok(MaybeItem(Some(item)))
+            }
+        }
+        d.deserialize_any(V(std::marker::PhantomData))
+    }
+}
+
 /// A value read as System.Text.Json reads it with Prowlarr's settings: trailing commas allowed
 /// (observed Nebulance and M-Team `trailing-comma`), comments and a BOM not (`comment`, `bom`).
 pub(crate) fn from_slice_trailing<T: serde::de::DeserializeOwned>(body: &[u8]) -> Result<T, serde_json::Error> {

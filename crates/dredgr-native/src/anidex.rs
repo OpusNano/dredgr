@@ -24,9 +24,10 @@ use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 
-use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use crate::single::{self, OneRequest};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 /// The languages a search can be held to: the site's id and the language, in Prowlarr's order.
 const LANGUAGES: &[(&str, &str)] = &[
@@ -111,9 +112,6 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
     ("16", 8000, "Other"),
 ];
 
-/// Redirects followed for one request, as the other trackers' clients allow.
-const MAX_REDIRECTS: u32 = 5;
-
 static UTC: FixedZone = FixedZone(0);
 
 #[derive(Debug)]
@@ -143,11 +141,21 @@ impl Anidex {
             caps,
         }
     }
+}
 
-    /// The search's address; none when the site is not asked (a mode or parameter the caps
+// Files at the `/dl/` link, no session (observed `rows`); a magnet as it is.
+impl Tracker for Anidex {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        single::search(self, SPEC.name, session, query, clock)
+    }
+}
+
+impl OneRequest for Anidex {
+    /// The search's request; none when the site is not asked (a mode or parameter the caps
     /// lack: observed `modes-c`'s movie searches, `tv-imdb`, `music-artist`; a page past the
     /// first, `paging`).
-    pub fn search_url(&self, q: &Query) -> Option<String> {
+    fn request(&self, q: &Query) -> Option<Request> {
         // Movie searches are not asked: Prowlarr's caps have none (observed `modes-c`).
         if self.caps.answers_empty(q) || self.caps.mode(q.kind).params.is_empty() {
             return None;
@@ -172,85 +180,10 @@ impl Anidex {
             url.push_str("&lang_id=");
             url.push_str(&self.languages.join(","));
         }
-        Some(url)
+        Some(single::get(url, "text/html"))
     }
-}
-
-// Files at the `/dl/` link, no session (observed `rows`); a magnet as it is.
-impl Tracker for Anidex {
-    caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let state = if url.is_some() { State::Ask } else { State::Done };
-        let run = SearchRun {
-            t: self,
-            url: url.unwrap_or_default(),
-            hops: 0,
-            state,
-            result: None,
-            categories: query.categories.clone(),
-            clock,
-        };
-        TrackerRun::no_login(run, session)
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
-pub struct SearchRun<'a> {
-    t: &'a Anidex,
-    url: String,
-    hops: u32,
-    state: State,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    clock: Clock<'a>,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                Step::Request(Request {
-                    method: Method::Get,
-                    url: self.url.clone(),
-                    headers: vec![("Accept".into(), "text/html".into())],
-                    body: None,
-                })
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait => panic!("Anidex: stepped while an answer is owed"),
-        }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "Anidex: an answer nobody asked for");
-        self.state = State::Done;
-        // Redirects followed (observed `redirect-away`).
-        if let (300..=399, Some(location)) =
-            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
-            && self.hops < MAX_REDIRECTS
-        {
-            self.hops += 1;
-            self.url = dredgr_engine::release::resolve_url(&self.url, location);
-            self.state = State::Ask;
-            return;
-        }
-        // Any answer but 200 fails, 204 and 4xx too (observed `e204`, `e403-rows`).
-        self.result = Some(match resp.status {
-            200 => read(self.t, &String::from_utf8_lossy(&resp.body), &self.clock, &self.categories),
-            s => Err(SearchError::Status(s)),
-        });
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+    fn read(&self, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
+        read(self, &String::from_utf8_lossy(&resp.body), clock, requested)
     }
 }
 

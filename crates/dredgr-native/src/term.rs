@@ -3,7 +3,7 @@
 //! `terms-b`, `dates`, `rows`). Shared by every native tracker.
 
 use dredgr_engine::date::{Clock, Timestamp};
-use dredgr_engine::search::Query;
+use dredgr_engine::search::{Query, SearchType};
 
 /// The search term as Prowlarr sends it to a native tracker (observed, `terms-a`, `terms-c`,
 /// `modes-cats`; Anidub's `q-dashes`): its standard dashes and quotes first
@@ -32,6 +32,16 @@ pub fn sanitized(q: &str) -> String {
         .collect();
     let none = dredgr_engine::regex::Replacement::new("", drop);
     drop.replace_all(&mapped, &none).map_or(mapped.clone(), |c| c.into_owned())
+}
+
+/// The query's words cleaned, a TV search's episode added (`S01E02`, as
+/// [`crate::avistaz::episode_term`] writes it), trimmed.
+pub(crate) fn with_episode(q: &Query) -> String {
+    let words = sanitized(q.q.as_deref().unwrap_or(""));
+    match q.kind {
+        SearchType::Tv => format!("{words} {}", crate::avistaz::episode_term(q, false)).trim().to_string(),
+        _ => words.trim().to_string(),
+    }
 }
 
 /// A whole number as Prowlarr coerces an id (`12x` is 12): read as a site's numbers are

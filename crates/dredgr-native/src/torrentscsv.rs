@@ -14,7 +14,6 @@
 //!   release in Other: the magnet of its info hash the GUID and the link, the site's search for
 //!   its name the details page, the creation time its date; free. Newest first.
 
-use std::fmt;
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping};
@@ -22,11 +21,12 @@ use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
-use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
+use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError};
+use serde::de::{IgnoredAny, MapAccess};
 
-use crate::strict::{Strict, key};
-use crate::{Rows, Session, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use crate::single::{self, OneRequest};
+use crate::strict::{self, Strict};
+use crate::{Rows, Session, Spec, Tracker, TrackerRun, push_pair, term};
 
 pub const SPEC: Spec = Spec {
     id: "torrentscsv",
@@ -59,9 +59,6 @@ const PAGE: u32 = 100;
 /// The shortest term the API is asked for (Prowlarr's rule, in .NET's UTF-16 units).
 const SHORTEST: usize = 3;
 
-/// Redirects followed for one request, as the other trackers' clients allow.
-const MAX_REDIRECTS: u32 = 5;
-
 const OTHER: u32 = 8000;
 
 /// .NET's `DateTime` range in Unix seconds: 0001-01-01 to 9999-12-31 23:59:59.
@@ -92,24 +89,8 @@ impl TorrentsCsv {
     /// The term the API is asked for: cleaned, a TV search's episode added, trimmed; none when
     /// shorter than 3 (.NET's length).
     fn term(q: &Query) -> Option<String> {
-        let words = term::sanitized(q.q.as_deref().unwrap_or(""));
-        let t = match q.kind {
-            SearchType::Tv => format!("{words} {}", crate::avistaz::episode_term(q, false)).trim().to_string(),
-            _ => words.trim().to_string(),
-        };
+        let t = term::with_episode(q);
         (t.encode_utf16().count() >= SHORTEST).then_some(t)
-    }
-
-    /// The search's address; none when the site is not asked (a mode or parameter the caps
-    /// lack, a term too short).
-    pub fn search_url(&self, q: &Query) -> Option<String> {
-        if self.caps.answers_empty(q) || self.caps.mode(q.kind).params.is_empty() {
-            return None;
-        }
-        let term = Self::term(q)?;
-        let mut url = format!("{}/service/search?size={PAGE}", self.base.trim_end_matches('/'));
-        push_pair(&mut url, "q", &term);
-        Some(url)
     }
 }
 
@@ -117,11 +98,7 @@ impl TorrentsCsv {
 impl Tracker for TorrentsCsv {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let state = if url.is_some() { State::Ask } else { State::Done };
-        let categories = query.categories.clone();
-        let run = SearchRun { t: self, url: url.unwrap_or_default(), hops: 0, state, result: None, categories, clock };
-        TrackerRun::no_login(run, session)
+        single::search(self, SPEC.name, session, query, clock)
     }
     // Without RSS its empty search asks nothing: Prowlarr's `TestConnection` then searches `test`.
     fn test_term(&self) -> Option<&'static str> {
@@ -129,66 +106,26 @@ impl Tracker for TorrentsCsv {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
-pub struct SearchRun<'a> {
-    t: &'a TorrentsCsv,
-    url: String,
-    hops: u32,
-    state: State,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    clock: Clock<'a>,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                Step::Request(Request {
-                    method: Method::Get,
-                    url: self.url.clone(),
-                    headers: vec![("Accept".into(), "application/json".into())],
-                    body: None,
-                })
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait => panic!("TorrentsCSV: stepped while an answer is owed"),
+impl OneRequest for TorrentsCsv {
+    /// The search's request; none when the site is not asked (a mode or parameter the caps
+    /// lack, a term too short).
+    fn request(&self, q: &Query) -> Option<Request> {
+        if self.caps.answers_empty(q) || self.caps.mode(q.kind).params.is_empty() {
+            return None;
         }
+        let term = Self::term(q)?;
+        let mut url = format!("{}/service/search?size={PAGE}", self.base.trim_end_matches('/'));
+        push_pair(&mut url, "q", &term);
+        Some(single::get(url, "application/json"))
     }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "TorrentsCSV: an answer nobody asked for");
-        self.state = State::Done;
-        if let (300..=399, Some(location)) =
-            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
-            && self.hops < MAX_REDIRECTS
-        {
-            self.hops += 1;
-            self.url = dredgr_engine::release::resolve_url(&self.url, location);
-            self.state = State::Ask;
-            return;
-        }
-        self.result = Some(match resp.status {
-            200 => read(self.t, &resp.body, &self.clock, &self.categories),
-            s => Err(SearchError::Status(s)),
-        });
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+    fn read(&self, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
+        read(self, &resp.body, clock, requested)
     }
 }
 
 /// The answer's torrents, newest first (the API's order among equal dates).
 fn read(t: &TorrentsCsv, body: &[u8], _clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
-    let answer: Answer = crate::strict::from_slice_trailing(body)
+    let answer: strict::Answer<Torrent> = crate::strict::from_slice_trailing(body)
         .map_err(|e| SearchError::Response(format!("TorrentsCSV's answer is not JSON as expected: {e}")))?;
     let torrents = answer.0.ok_or_else(|| SearchError::Response("TorrentsCSV's answer has no torrents".into()))?;
     let mut tally = Rows::default();
@@ -254,9 +191,6 @@ fn release(t: &TorrentsCsv, h: Result<Option<Torrent>, String>) -> Result<Option
     Ok(Some((release, u64::try_from(seeders + leechers).unwrap_or(0))))
 }
 
-/// The answer: its torrents (each an object, or null), or none.
-struct Answer(Option<Vec<Result<Option<Torrent>, String>>>);
-
 /// A torrent's fields as Prowlarr's `TorrentsCSVTorrent` holds them.
 #[derive(Default)]
 struct Torrent {
@@ -269,101 +203,28 @@ struct Torrent {
     completed: Option<i32>,
 }
 
-impl<'de> serde::Deserialize<'de> for Answer {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Answer;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("the API's answer")
+impl strict::Item for Torrent {
+    const LIST: &'static str = "torrents";
+    const WHAT: &'static str = "a torrent";
+    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
+        let count = |s: Strict, k: &str| -> Result<Option<i32>, A::Error> {
+            match s {
+                Strict::Null => Ok(None),
+                s => s.int32(k).map(Some),
             }
-            fn visit_unit<E>(self) -> Result<Answer, E> {
-                Ok(Answer(None))
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Answer, A::Error> {
-                let mut torrents = None;
-                while let Some(k) = key(&mut a)? {
-                    if k == "torrents" {
-                        torrents = a.next_value::<Torrents>()?.0;
-                    } else {
-                        a.next_value::<IgnoredAny>()?;
-                    }
-                }
-                Ok(Answer(torrents))
-            }
-        }
-        d.deserialize_any(V)
-    }
-}
-
-/// The list of torrents, or null; anything else fails.
-struct Torrents(Option<Vec<Result<Option<Torrent>, String>>>);
-
-impl<'de> serde::Deserialize<'de> for Torrents {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Torrents;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a list of torrents")
-            }
-            fn visit_unit<E>(self) -> Result<Torrents, E> {
-                Ok(Torrents(None))
-            }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Torrents, A::Error> {
-                let mut out = Vec::new();
-                // Each torrent read on its own: one Prowlarr cannot read is left out, not the answer.
-                while let Some(v) = a.next_element::<serde_json::Value>()? {
-                    out.push(
-                        <MaybeTorrent as serde::Deserialize>::deserialize(v).map(|h| h.0).map_err(|e| e.to_string()),
-                    );
-                }
-                Ok(Torrents(Some(out)))
+        };
+        match k {
+            "infohash" => self.infohash = a.next_value::<Strict>()?.text(k)?,
+            "name" => self.name = a.next_value::<Strict>()?.text(k)?,
+            "size_bytes" => self.size = a.next_value::<Strict>()?.int64(k)?,
+            "created_unix" => self.created = a.next_value::<Strict>()?.int64(k)?,
+            "seeders" => self.seeders = count(a.next_value::<Strict>()?, k)?,
+            "leechers" => self.leechers = count(a.next_value::<Strict>()?, k)?,
+            "completed" => self.completed = count(a.next_value::<Strict>()?, k)?,
+            _ => {
+                a.next_value::<IgnoredAny>()?;
             }
         }
-        d.deserialize_any(V)
-    }
-}
-
-/// A torrent, or null; anything else fails.
-struct MaybeTorrent(Option<Torrent>);
-
-impl<'de> serde::Deserialize<'de> for MaybeTorrent {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = MaybeTorrent;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a torrent")
-            }
-            fn visit_unit<E>(self) -> Result<MaybeTorrent, E> {
-                Ok(MaybeTorrent(None))
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<MaybeTorrent, A::Error> {
-                let mut h = Torrent::default();
-                let count = |s: Strict, k: &str| -> Result<Option<i32>, A::Error> {
-                    match s {
-                        Strict::Null => Ok(None),
-                        s => s.int32(k).map(Some),
-                    }
-                };
-                while let Some(k) = key(&mut a)? {
-                    match k.as_str() {
-                        "infohash" => h.infohash = a.next_value::<Strict>()?.text(&k)?,
-                        "name" => h.name = a.next_value::<Strict>()?.text(&k)?,
-                        "size_bytes" => h.size = a.next_value::<Strict>()?.int64(&k)?,
-                        "created_unix" => h.created = a.next_value::<Strict>()?.int64(&k)?,
-                        "seeders" => h.seeders = count(a.next_value::<Strict>()?, &k)?,
-                        "leechers" => h.leechers = count(a.next_value::<Strict>()?, &k)?,
-                        "completed" => h.completed = count(a.next_value::<Strict>()?, &k)?,
-                        _ => {
-                            a.next_value::<IgnoredAny>()?;
-                        }
-                    }
-                }
-                Ok(MaybeTorrent(Some(h)))
-            }
-        }
-        d.deserialize_any(V)
+        Ok(())
     }
 }

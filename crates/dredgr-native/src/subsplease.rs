@@ -19,12 +19,13 @@ use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::Regex;
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 use serde::de::{Deserializer, MapAccess, Visitor};
 use serde_json::Value;
 
 use crate::lenient::Lenient;
-use crate::{Rows, Session, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use crate::single::{self, OneRequest};
+use crate::{Rows, Session, Spec, Tracker, TrackerRun, push_pair, term};
 
 pub const SPEC: Spec = Spec {
     id: "subsplease",
@@ -54,9 +55,6 @@ const PAGE: u32 = 100;
 /// The site's categories: its id and the standard category, in Prowlarr's order (no custom
 /// ones: Prowlarr maps them without names, observed `modes-a` caps, `cats` `custom-1`).
 const CATEGORIES: &[(&str, u32)] = &[("1", 5070), ("2", 2020)];
-
-/// Redirects followed for one request, as the other trackers' clients allow.
-const MAX_REDIRECTS: u32 = 5;
 
 /// A release's size when its magnet has none: Prowlarr's guess by resolution.
 fn size_guess(res: &str) -> i64 {
@@ -126,10 +124,19 @@ impl SubsPlease {
         }
         Some(term)
     }
+}
 
-    /// The search's address; none when the site is not asked (a mode or parameter the caps
+impl Tracker for SubsPlease {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        single::search(self, SPEC.name, session, query, clock)
+    }
+}
+
+impl OneRequest for SubsPlease {
+    /// The search's request; none when the site is not asked (a mode or parameter the caps
     /// lack).
-    pub fn search_url(&self, q: &Query) -> Option<String> {
+    fn request(&self, q: &Query) -> Option<Request> {
         if self.caps.answers_empty(q) || self.caps.mode(q.kind).params.is_empty() {
             return None;
         }
@@ -141,82 +148,10 @@ impl SubsPlease {
                 push_pair(&mut url, "s", &t);
             }
         }
-        Some(url)
+        Some(single::get(url, "application/json"))
     }
-}
-
-impl Tracker for SubsPlease {
-    caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let state = if url.is_some() { State::Ask } else { State::Done };
-        let run = SearchRun {
-            t: self,
-            url: url.unwrap_or_default(),
-            hops: 0,
-            state,
-            result: None,
-            categories: query.categories.clone(),
-            clock,
-        };
-        TrackerRun::no_login(run, session)
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
-pub struct SearchRun<'a> {
-    t: &'a SubsPlease,
-    url: String,
-    hops: u32,
-    state: State,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    clock: Clock<'a>,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                Step::Request(Request {
-                    method: Method::Get,
-                    url: self.url.clone(),
-                    headers: vec![("Accept".into(), "application/json".into())],
-                    body: None,
-                })
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait => panic!("SubsPlease: stepped while an answer is owed"),
-        }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "SubsPlease: an answer nobody asked for");
-        self.state = State::Done;
-        if let (300..=399, Some(location)) =
-            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
-            && self.hops < MAX_REDIRECTS
-        {
-            self.hops += 1;
-            self.url = dredgr_engine::release::resolve_url(&self.url, location);
-            self.state = State::Ask;
-            return;
-        }
-        self.result = Some(match resp.status {
-            200 => read(self.t, &resp.body, resp.header("content-type").unwrap_or(""), &self.clock, &self.categories),
-            s => Err(SearchError::Status(s)),
-        });
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+    fn read(&self, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
+        read(self, &resp.body, resp.header("content-type").unwrap_or(""), clock, requested)
     }
 }
 

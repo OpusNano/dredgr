@@ -22,12 +22,13 @@ use dredgr_engine::date::{Clock, FixedZone, Timestamp};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError};
 use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::btn::push_json_string;
-use crate::strict::{Strict, key};
-use crate::{Rows, Session, Spec, Steps, Tracker, TrackerRun, term};
+use crate::single::{self, OneRequest};
+use crate::strict::{self, Strict};
+use crate::{Rows, Session, Spec, Tracker, TrackerRun, term};
 
 pub const SPEC: Spec = Spec {
     id: "knaben",
@@ -55,12 +56,6 @@ pub const SPACING: Duration = Duration::from_secs(2);
 
 /// The API every search asks, whatever the indexer's address (Prowlarr's, fixed).
 pub const API: &str = "https://api.knaben.org/v1";
-
-/// Times a search's request is asked when it fails with a 5xx.
-const ASKS_5XX: u32 = 3;
-
-/// Redirects followed for one request, as the other trackers' clients allow.
-const MAX_REDIRECTS: u32 = 5;
 
 /// What one search asks for and the caps offer.
 const PAGE: u32 = 100;
@@ -164,22 +159,13 @@ impl Knaben {
         Knaben { base, caps }
     }
 
-    /// The term the API is asked for: cleaned, a TV search's episode added, trimmed.
-    fn term(q: &Query) -> String {
-        let words = term::sanitized(q.q.as_deref().unwrap_or(""));
-        match q.kind {
-            SearchType::Tv => format!("{words} {}", crate::avistaz::episode_term(q, false)).trim().to_string(),
-            _ => words.trim().to_string(),
-        }
-    }
-
     /// The search's body; none when the site is not asked (a mode or parameter the caps lack,
     /// a page past the first).
     pub fn search_body(&self, q: &Query) -> Option<String> {
         if self.caps.answers_empty(q) {
             return None;
         }
-        let term = Self::term(q);
+        let term = term::with_episode(q);
         let mut out = String::from(
             "{\n  \"order_by\": \"date\",\n  \"order_direction\": \"desc\",\n  \"from\": 0,\n  \"size\": 100,\n  \"hide_unsafe\": true",
         );
@@ -205,108 +191,41 @@ impl Knaben {
 impl Tracker for Knaben {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let body = self.search_body(query);
-        let state = if body.is_some() { State::Ask } else { State::Done };
-        let run = SearchRun {
-            t: self,
-            body: body.unwrap_or_default(),
-            url: API.to_string(),
+        single::search(self, SPEC.name, session, query, clock)
+    }
+}
+
+impl OneRequest for Knaben {
+    fn request(&self, q: &Query) -> Option<Request> {
+        let json = || "application/json".to_string();
+        Some(Request {
             method: Method::Post,
-            hops: 0,
-            asked: 0,
-            state,
-            result: None,
-            categories: query.categories.clone(),
-            clock,
-        };
-        TrackerRun::no_login(run, session)
+            url: API.to_string(),
+            headers: vec![("Accept".into(), json()), ("Content-Type".into(), json())],
+            body: Some(self.search_body(q)?),
+        })
     }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
-/// A Knaben search in progress.
-pub struct SearchRun<'a> {
-    t: &'a Knaben,
-    body: String,
-    /// Where the next request goes and how: the API, then a redirect's target.
-    url: String,
-    method: Method,
-    hops: u32,
-    /// Times the current request was asked.
-    asked: u32,
-    state: State,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    clock: Clock<'a>,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                self.asked += 1;
-                let mut headers = vec![("Accept".into(), "application/json".into())];
-                let body = (self.method == Method::Post).then(|| {
-                    headers.push(("Content-Type".into(), "application/json".into()));
-                    self.body.clone()
-                });
-                Step::Request(Request { method: self.method, url: self.url.clone(), headers, body })
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait => panic!("Knaben: stepped while an answer is owed"),
-        }
+    // Redirects followed as .NET's client follows them: 301, 302 and 303 with a GET and no
+    // body (observed `redirect-away`), 307 and 308 as asked.
+    fn follows(&self, status: u16) -> bool {
+        matches!(status, 301..=303 | 307 | 308)
     }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "Knaben: an answer nobody asked for");
-        self.state = State::Done;
-        // Redirects followed as .NET's client follows them: 301, 302 and 303 with a GET and no
-        // body (observed `redirect-away`), 307 and 308 as asked.
-        if let (301..=303 | 307 | 308, Some(location)) =
-            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
-            && self.hops < MAX_REDIRECTS
-        {
-            self.hops += 1;
-            self.asked = 0;
-            self.url = dredgr_engine::release::resolve_url(&self.url, location);
-            if resp.status <= 303 {
-                self.method = Method::Get;
-            }
-            self.state = State::Ask;
-            return;
-        }
-        // A 5xx asked three times in all, as Prowlarr's client asks it (observed `e500`, `e503`;
-        // the engine asks again only what is safe to repeat, and this is a POST).
-        if (500..=599).contains(&resp.status) && self.asked < ASKS_5XX {
-            self.state = State::Ask;
-            return;
-        }
-        self.result = Some(match resp.status {
-            200 => match resp.header("content-type") {
-                Some(ct) if crate::names_json(ct) => read(self.t, &resp.body, &self.clock, &self.categories),
-                ct => {
-                    Err(SearchError::Response(format!("Knaben answered {}, not JSON", ct.unwrap_or("no content type"))))
-                }
-            },
-            s => Err(SearchError::Status(s)),
-        });
+    // A 5xx asked three times in all, as Prowlarr's client asks it (observed `e500`, `e503`;
+    // the engine asks again only what is safe to repeat, and this is a POST).
+    fn asks_5xx(&self) -> u32 {
+        3
     }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+    fn answers_json(&self, content_type: Option<&str>) -> bool {
+        content_type.is_some_and(crate::names_json)
+    }
+    fn read(&self, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
+        read(self, &resp.body, clock, requested)
     }
 }
 
 /// The answer's hits, in the API's order.
 fn read(t: &Knaben, body: &[u8], clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
-    let answer: Answer = crate::strict::from_slice_trailing(body)
+    let answer: strict::Answer<Hit> = crate::strict::from_slice_trailing(body)
         .map_err(|e| SearchError::Response(format!("Knaben's answer is not JSON as expected: {e}")))?;
     let hits = answer.0.unwrap_or_default();
     let mut releases = Releases::default();
@@ -404,9 +323,6 @@ fn date(text: &str, clock: &Clock<'_>) -> Option<Timestamp> {
     }
 }
 
-/// The answer: its hits (each an object, or null), or none.
-struct Answer(Option<Vec<Result<Option<Hit>, String>>>);
-
 /// A hit's fields as Prowlarr's `KnabenRelease` holds them.
 #[derive(Default)]
 struct Hit {
@@ -422,104 +338,30 @@ struct Hit {
     date: Option<String>,
 }
 
-impl<'de> serde::Deserialize<'de> for Answer {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Answer;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("the API's answer")
+impl strict::Item for Hit {
+    const LIST: &'static str = "hits";
+    const WHAT: &'static str = "a hit";
+    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
+        match k {
+            "title" => self.title = a.next_value::<Strict>()?.text(k)?,
+            "hash" => self.hash = a.next_value::<Strict>()?.text(k)?,
+            "details" => self.details = a.next_value::<Strict>()?.text(k)?,
+            "link" => self.link = a.next_value::<Strict>()?.text(k)?,
+            "magneturl" => self.magnet = a.next_value::<Strict>()?.text(k)?,
+            "date" => self.date = a.next_value::<Strict>()?.text(k)?,
+            "bytes" => self.bytes = a.next_value::<Strict>()?.int64(k)?,
+            "seeders" => self.seeders = i64::from(a.next_value::<Strict>()?.int32(k)?),
+            "peers" => self.peers = a.next_value::<Strict>()?.int32(k)?,
+            // Null is no list Prowlarr can read (observed `cats-null`); missing is none.
+            "categoryid" => {
+                self.categories =
+                    Some(a.next_value::<Ints>()?.0.ok_or_else(|| serde::de::Error::custom("`categoryId` is null"))?)
             }
-            fn visit_unit<E>(self) -> Result<Answer, E> {
-                Ok(Answer(None))
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Answer, A::Error> {
-                let mut hits = None;
-                while let Some(k) = key(&mut a)? {
-                    if k == "hits" {
-                        hits = a.next_value::<Hits>()?.0;
-                    } else {
-                        a.next_value::<IgnoredAny>()?;
-                    }
-                }
-                Ok(Answer(hits))
-            }
-        }
-        d.deserialize_any(V)
-    }
-}
-
-/// The list of hits, or null; anything else fails. Each hit is read on its own: one Prowlarr
-/// cannot read is an `Err` in the list, not a failed answer.
-struct Hits(Option<Vec<Result<Option<Hit>, String>>>);
-
-impl<'de> serde::Deserialize<'de> for Hits {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Hits;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a list of hits")
-            }
-            fn visit_unit<E>(self) -> Result<Hits, E> {
-                Ok(Hits(None))
-            }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Hits, A::Error> {
-                let mut out = Vec::new();
-                while let Some(v) = a.next_element::<serde_json::Value>()? {
-                    out.push(<MaybeHit as serde::Deserialize>::deserialize(v).map(|h| h.0).map_err(|e| e.to_string()));
-                }
-                Ok(Hits(Some(out)))
+            _ => {
+                a.next_value::<IgnoredAny>()?;
             }
         }
-        d.deserialize_any(V)
-    }
-}
-
-/// A hit, or null; anything else fails.
-struct MaybeHit(Option<Hit>);
-
-impl<'de> serde::Deserialize<'de> for MaybeHit {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = MaybeHit;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a hit")
-            }
-            fn visit_unit<E>(self) -> Result<MaybeHit, E> {
-                Ok(MaybeHit(None))
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<MaybeHit, A::Error> {
-                let mut h = Hit::default();
-                while let Some(k) = key(&mut a)? {
-                    match k.as_str() {
-                        "title" => h.title = a.next_value::<Strict>()?.text(&k)?,
-                        "hash" => h.hash = a.next_value::<Strict>()?.text(&k)?,
-                        "details" => h.details = a.next_value::<Strict>()?.text(&k)?,
-                        "link" => h.link = a.next_value::<Strict>()?.text(&k)?,
-                        "magneturl" => h.magnet = a.next_value::<Strict>()?.text(&k)?,
-                        "date" => h.date = a.next_value::<Strict>()?.text(&k)?,
-                        "bytes" => h.bytes = a.next_value::<Strict>()?.int64(&k)?,
-                        "seeders" => h.seeders = i64::from(a.next_value::<Strict>()?.int32(&k)?),
-                        "peers" => h.peers = a.next_value::<Strict>()?.int32(&k)?,
-                        // Null is no list Prowlarr can read (observed `cats-null`); missing is none.
-                        "categoryid" => {
-                            h.categories = Some(
-                                a.next_value::<Ints>()?
-                                    .0
-                                    .ok_or_else(|| serde::de::Error::custom("`categoryId` is null"))?,
-                            )
-                        }
-                        _ => {
-                            a.next_value::<IgnoredAny>()?;
-                        }
-                    }
-                }
-                Ok(MaybeHit(Some(h)))
-            }
-        }
-        d.deserialize_any(V)
+        Ok(())
     }
 }
 

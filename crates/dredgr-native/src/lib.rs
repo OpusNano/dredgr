@@ -110,6 +110,7 @@ mod shape;
 mod shared;
 pub mod shazbat;
 pub mod simurg;
+mod single;
 pub mod speedapp;
 pub mod speedcd;
 mod strict;
@@ -799,7 +800,6 @@ one_of! { $ each_login
 one_of! { $ each_steps
     /// The runs of a [`Tracker`] that never log in.
     enum StepsRun<'a> {
-        AnidexSearch(anidex::SearchRun<'a>),
         AnidubGrab(anidub::GrabRun),
         AnilibriaSearch(anilibria::SearchRun<'a>),
         AudioBookBaySearch(audiobookbay::SearchRun<'a>),
@@ -814,20 +814,17 @@ one_of! { $ each_steps
         HdBitsSearch(hdbits::SearchRun<'a>),
         HeadphonesSearch(headphones::SearchRun<'a>),
         IpTorrentsGrab(iptorrents::GrabRun<'a>),
-        KnabenSearch(knaben::SearchRun<'a>),
+        OneRequestSearch(single::SearchRun<'a>),
         MejorTorrentSearch(mejortorrent::SearchRun<'a>),
         MejorTorrentGrab(mejortorrent::GrabRun),
         MyAnonamouseSearch(myanonamouse::SearchRun<'a>),
-        NzbIndexSearch(nzbindex::SearchRun<'a>),
         PtpSearch(ptp::SearchRun<'a>),
         PtpGrab(ptp::GrabRun<'a>),
         RuTrackerGrab(rutracker::GrabRun),
         ShazbatGrab(shazbat::GrabRun),
-        SubsPleaseSearch(subsplease::SearchRun<'a>),
         TamilMvSearch(tamilmv::SearchRun<'a>),
         TolokaGrab(toloka::GrabRun),
         TorrentPotatoSearch(torrentpotato::SearchRun<'a>),
-        TorrentsCsvSearch(torrentscsv::SearchRun<'a>),
         FileListSearch(filelist::SearchRun<'a>),
         IpTorrentsSearch(iptorrents::SearchRun<'a>),
         TorrentDaySearch(torrentday::SearchRun<'a>),

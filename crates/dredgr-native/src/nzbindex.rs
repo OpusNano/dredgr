@@ -26,10 +26,11 @@ use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError};
 use serde_json::Value;
 
-use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use crate::single::{self, OneRequest};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 pub const SPEC: Spec = Spec {
     id: "nzbindex",
@@ -68,9 +69,6 @@ pub const SPACING: Duration = Duration::from_secs(2);
 /// What the caps offer and what the API is asked for when the app names no limit.
 const PAGE: u32 = 100;
 
-/// Redirects followed for one request, as the other trackers' clients allow.
-const MAX_REDIRECTS: u32 = 5;
-
 /// The one category: Other.
 const OTHER: u32 = 8000;
 
@@ -105,18 +103,23 @@ impl NzbIndex {
     /// The term the API is asked for: cleaned, a TV search's episode added, trimmed; none when
     /// blank.
     fn term(q: &Query) -> Option<String> {
-        let words = term::sanitized(q.q.as_deref().unwrap_or(""));
-        let t = match q.kind {
-            SearchType::Tv => format!("{words} {}", crate::avistaz::episode_term(q, false)),
-            _ => words,
-        };
-        let t = t.trim();
-        (!t.is_empty()).then(|| t.to_string())
+        let t = term::with_episode(q);
+        (!t.is_empty()).then_some(t)
     }
+}
 
-    /// The search's address; none when the site is not asked (a mode, parameter or category the
+// The app is sent to the nzb's link (the server's redirect, observed `rows`).
+impl Tracker for NzbIndex {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        single::search(self, SPEC.name, session, query, clock)
+    }
+}
+
+impl OneRequest for NzbIndex {
+    /// The search's request; none when the site is not asked (a mode, parameter or category the
     /// caps lack).
-    pub fn search_url(&self, q: &Query) -> Option<String> {
+    fn request(&self, q: &Query) -> Option<Request> {
         if self.caps.answers_empty(q) {
             return None;
         }
@@ -134,84 +137,15 @@ impl NzbIndex {
         if page > 0 {
             push_pair(&mut url, "p", &page.to_string());
         }
-        Some(url)
+        Some(single::get(url, "application/json"))
     }
-}
-
-// The app is sent to the nzb's link (the server's redirect, observed `rows`).
-impl Tracker for NzbIndex {
-    caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let state = if url.is_some() { State::Ask } else { State::Done };
-        let run = SearchRun { t: self, url: url.unwrap_or_default(), hops: 0, state, result: None, clock };
-        TrackerRun::no_login(run, session)
+    // Prowlarr's check of the content type: `application/json` in it, as written (observed
+    // `json-charset` read; `json-upper`, `json-problem`, `text-plain`, `no-type` fail).
+    fn answers_json(&self, content_type: Option<&str>) -> bool {
+        content_type.is_some_and(|t| t.contains("application/json"))
     }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
-/// An NZBIndex search in progress.
-pub struct SearchRun<'a> {
-    t: &'a NzbIndex,
-    url: String,
-    hops: u32,
-    state: State,
-    result: Option<Result<Outcome, SearchError>>,
-    clock: Clock<'a>,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                Step::Request(Request {
-                    method: Method::Get,
-                    url: self.url.clone(),
-                    headers: vec![("Accept".into(), "application/json".into())],
-                    body: None,
-                })
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait => panic!("NZBIndex: stepped while an answer is owed"),
-        }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "NZBIndex: an answer nobody asked for");
-        self.state = State::Done;
-        if let (300..=399, Some(location)) =
-            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
-            && self.hops < MAX_REDIRECTS
-        {
-            self.hops += 1;
-            self.url = dredgr_engine::release::resolve_url(&self.url, location);
-            self.state = State::Ask;
-            return;
-        }
-        self.result = Some(match resp.status {
-            // Prowlarr's check of the content type: `application/json` in it, as written
-            // (observed `json-charset` read; `json-upper`, `json-problem`, `text-plain`,
-            // `no-type` fail).
-            200 if !resp.header("content-type").is_some_and(|t| t.contains("application/json")) => {
-                Err(SearchError::Response(format!(
-                    "NZBIndex answered {}, not JSON",
-                    resp.header("content-type").unwrap_or("no content type")
-                )))
-            }
-            200 => read(self.t, &resp.body, resp.header("content-type").unwrap_or(""), &self.clock),
-            s => Err(SearchError::Status(s)),
-        });
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+    fn read(&self, resp: &Response, clock: &Clock<'_>, _requested: &[u32]) -> Result<Outcome, SearchError> {
+        read(self, &resp.body, resp.header("content-type").unwrap_or(""), clock)
     }
 }
 
