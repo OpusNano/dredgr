@@ -1158,6 +1158,19 @@ pub fn storage_read_bytes(pid: u32) -> u64 {
         .unwrap_or(0)
 }
 
+/// The `verify/EXPLAINED.toml` entries named by `ids` (comma separated), as `id: what` lines.
+pub fn explained_text(ids: &str) -> String {
+    let explained = std::fs::read_to_string(root().join("verify/EXPLAINED.toml")).expect("EXPLAINED.toml");
+    let what = |id: &str| {
+        let start = format!("what = \"{id}: ");
+        explained
+            .lines()
+            .find_map(|l| l.strip_prefix(start.as_str()))
+            .map(|w| format!("{id}: {}", w.trim_end_matches('"')))
+    };
+    ids.split(", ").map(|id| what(id).unwrap_or_else(|| id.to_string())).collect::<Vec<_>>().join("; ")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

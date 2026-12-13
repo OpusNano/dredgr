@@ -53,20 +53,8 @@ const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
     ("torrentscsv", "paging", "limit", BOTH, LIMIT),
     ("torrentscsv", "add-failing", "add", BOTH, UNTESTED),
     ("torrentscsv", "add-failing", "keyword", BOTH, UNTESTED),
-    (
-        "torrentscsv",
-        "add-empty",
-        "add",
-        PROWLARR,
-        "EXPLAINED jackett-add-untested, native-add-empty: the site has no releases; Jackett saves without asking it, dredgr saves after its test, Prowlarr refuses",
-    ),
-    (
-        "torrentscsv",
-        "add-empty",
-        "keyword",
-        PROWLARR,
-        "EXPLAINED native-add-empty: Prowlarr refused the add, so it has no indexer to search",
-    ),
+    ("torrentscsv", "add-empty", "add", PROWLARR, "jackett-add-untested, native-add-empty"),
+    ("torrentscsv", "add-empty", "keyword", PROWLARR, "native-add-empty"),
     ("torrentscsv", "redirect-away", "keyword", BOTH, REDIRECT),
     ("torrentscsv", "redirect-301", "keyword", BOTH, REDIRECT),
     ("torrentscsv", "torrent-null", "keyword", BOTH, NULL_TORRENT),
@@ -77,20 +65,8 @@ const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
     ("torrentscsv", "cats", "tv-other", BOTH, FUTURE),
     ("torrentscsv", "rows", "keyword", BOTH, FUTURE),
     ("torrentscsv", "created-last", "created-last", BOTH, FUTURE),
-    (
-        "torrentscsv",
-        "shapes",
-        "shapes",
-        BOTH,
-        "EXPLAINED jackett-padded-name, torrentscsv-negative-count, torrentscsv-peers: Jackett trims a name's white space in its details link and escapes an info hash's in the magnet; dredgr writes negative counts as 0 and a sum past 32 bits as it is, Jackett and Prowlarr negative",
-    ),
-    (
-        "torrentscsv",
-        "modes-a",
-        "q-accent",
-        DREDGR,
-        "EXPLAINED torrentscsv-combining-term: dredgr asks the site for a term of two letters once composed, Prowlarr and Jackett nothing",
-    ),
+    ("torrentscsv", "shapes", "shapes", BOTH, "jackett-padded-name, torrentscsv-negative-count, torrentscsv-peers"),
+    ("torrentscsv", "modes-a", "q-accent", DREDGR, "torrentscsv-combining-term"),
     ("torrentscsv", "torrent-number", "keyword", DREDGR, ROWS),
     ("torrentscsv", "seeders-text", "seeders-text", BOTH, NUMBER_TEXT),
     ("torrentscsv", "seeders-text-plus", "seeders-text-plus", BOTH, NUMBER_TEXT),
@@ -128,64 +104,16 @@ const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
     ("simurg", "modes-b", "music-q", BOTH, UNSUPPORTED),
     ("simurg", "modes-b", "movie-q", BOTH, UNSUPPORTED),
     ("simurg", "modes-b", "tv-q", BOTH, UNSUPPORTED),
-    (
-        "simurg",
-        "cats",
-        "custom",
-        DREDGR,
-        "EXPLAINED simurg-format-category: a torrent whose category its format tells is in the site's custom category too in dredgr, not in Jackett",
-    ),
-    (
-        "simurg",
-        "tokens",
-        "grab",
-        DREDGR,
-        "EXPLAINED simurg-token-free: dredgr asks no token for a torrent that cannot use one or is free already; Jackett asks one for every torrent",
-    ),
-    (
-        "simurg",
-        "unknown-kind",
-        "keyword",
-        DREDGR,
-        "EXPLAINED simurg-unknown-category: dredgr gives a torrent of no known category or format as Books; Jackett leaves it out",
-    ),
+    ("simurg", "cats", "custom", DREDGR, "simurg-format-category"),
+    ("simurg", "tokens", "grab", DREDGR, "simurg-token-free"),
+    ("simurg", "unknown-kind", "keyword", DREDGR, "simurg-unknown-category"),
     ("simurg", "row-bad", "keyword", DREDGR, ROWS),
-    (
-        "simurg",
-        "add-short-key",
-        "add",
-        DREDGR,
-        "EXPLAINED simurg-key-length: dredgr saves a key of another length that the site takes; Jackett refuses any key not 116 characters long",
-    ),
-    (
-        "simurg",
-        "add-empty",
-        "add",
-        DREDGR,
-        "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses",
-    ),
-    (
-        "torrentnetwork",
-        "genres",
-        "search-genre asked",
-        DREDGR,
-        "EXPLAINED torrentnetwork-search-genre: a basic search takes no genre in dredgr; Jackett sends it to the site",
-    ),
-    (
-        "torrentnetwork",
-        "expired",
-        "keyword",
-        DREDGR,
-        "EXPLAINED torrentnetwork-relogin: dredgr logs in again when the site no longer takes the token; Jackett fails",
-    ),
+    ("simurg", "add-short-key", "add", DREDGR, "simurg-key-length"),
+    ("simurg", "add-empty", "add", DREDGR, "native-add-empty"),
+    ("torrentnetwork", "genres", "search-genre asked", DREDGR, "torrentnetwork-search-genre"),
+    ("torrentnetwork", "expired", "keyword", DREDGR, "torrentnetwork-relogin"),
     ("torrentnetwork", "row-bad", "keyword", DREDGR, ROWS),
-    (
-        "torrentnetwork",
-        "add-empty",
-        "add",
-        DREDGR,
-        "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses",
-    ),
+    ("torrentnetwork", "add-empty", "add", DREDGR, "native-add-empty"),
     ("anilibria", "*", "rss asked", DREDGR, AL_LATEST),
     ("anilibria", "modes-tv", "tv-rss asked", DREDGR, AL_LATEST),
     ("anilibria", "cats", "anime asked", DREDGR, AL_LATEST),
@@ -195,417 +123,75 @@ const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
     ("anilibria", "modes", "spaces asked", DREDGR, AL_TERM),
     ("anilibria", "modes-tv", "tv-season asked", DREDGR, AL_TERM),
     ("anilibria", "modes-tv", "tv-ep asked", DREDGR, AL_TERM),
-    (
-        "anilibria",
-        "season",
-        "rss",
-        DREDGR,
-        "EXPLAINED anilibria-season: dredgr writes the season the sequel's name states (S02); Jackett S01",
-    ),
-    (
-        "anilibria",
-        "no-episodes",
-        "rss",
-        DREDGR,
-        "EXPLAINED anilibria-episodes: dredgr writes no episodes for a label without them; Jackett the resolution (E1080)",
-    ),
-    (
-        "anilibria",
-        "no-english",
-        "rss",
-        DREDGR,
-        "EXPLAINED anilibria-title-spaces: dredgr names a release without an English name by its Russian one; Jackett by nothing",
-    ),
-    (
-        "anilibria",
-        "titles-russian",
-        "rss",
-        DREDGR,
-        "EXPLAINED anilibria-title-spaces: dredgr puts one space before RUS, Jackett two",
-    ),
-    (
-        "anilibria",
-        "unknown-type",
-        "rss",
-        DREDGR,
-        "EXPLAINED anilibria-unknown-type: dredgr files a release of a kind the site's list lacks as anime; Jackett gives it no category",
-    ),
-    (
-        "anilibria",
-        "row-bad",
-        "keyword",
-        DREDGR,
-        "EXPLAINED rows-left-out: dredgr leaves out the one torrent it cannot read and answers the others; Jackett leaves out the release's every torrent",
-    ),
-    (
-        "anilibria",
-        "latest-503",
-        "rss",
-        DREDGR,
-        "EXPLAINED anilibria-latest-failing: dredgr fails the search when the site fails, so the indexer backs off; Jackett answers it empty",
-    ),
-    (
-        "anilibria",
-        "add-empty",
-        "add",
-        DREDGR,
-        "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses",
-    ),
-    (
-        "audiobookbay",
-        "modes",
-        "q-special asked",
-        DREDGR,
-        "EXPLAINED audiobookbay-term: dredgr asks `Re:Zero` as `re zero`, Jackett as `rezero`",
-    ),
-    (
-        "audiobookbay",
-        "title-characters",
-        "rss",
-        DREDGR,
-        "EXPLAINED audiobookbay-title-characters: dredgr keeps a title's characters past U+00FF; Jackett drops them",
-    ),
-    (
-        "audiobookbay",
-        "row-bad",
-        "keyword",
-        DREDGR,
-        "EXPLAINED rows-left-out: dredgr leaves out the hidden post it cannot read and answers the others; Jackett fails the search",
-    ),
-    (
-        "audiobookbay",
-        "search-500",
-        "keyword",
-        DREDGR,
-        "EXPLAINED audiobookbay-failing-page: dredgr fails the search when the site fails, so the indexer backs off; Jackett answers it empty",
-    ),
-    (
-        "audiobookbay",
-        "add-empty",
-        "add",
-        DREDGR,
-        "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses",
-    ),
-    (
-        "mejortorrent",
-        "modes",
-        "tv-season asked",
-        DREDGR,
-        "EXPLAINED mejortorrent-season: dredgr asks the site the term alone; Jackett the term and `S01`",
-    ),
-    (
-        "mejortorrent",
-        "modes",
-        "tv-season",
-        DREDGR,
-        "EXPLAINED mejortorrent-season: dredgr answers the season's episodes; Jackett none (no title holds `S01`)",
-    ),
-    (
-        "mejortorrent",
-        "modes",
-        "tv-ep-range",
-        DREDGR,
-        "EXPLAINED mejortorrent-episode-range: dredgr finds episode 4 in `S01E03-E04`; Jackett does not",
-    ),
-    (
-        "mejortorrent",
-        "cats",
-        "tv",
-        DREDGR,
-        "EXPLAINED mejortorrent-tv-parent: dredgr answers TV with the series (TV/SD, TV/HD); Jackett none",
-    ),
-    (
-        "mejortorrent",
-        "music-grab",
-        "grab",
-        DREDGR,
-        "EXPLAINED mejortorrent-music-grab: dredgr reads the music's page for its torrent; Jackett answers the page and fails",
-    ),
-    (
-        "mejortorrent",
-        "details-404",
-        "rss",
-        DREDGR,
-        "EXPLAINED rows-left-out: dredgr leaves out the row whose page is gone and answers the others; Jackett fails the search",
-    ),
-    (
-        "mejortorrent",
-        "episode-text",
-        "rss",
-        DREDGR,
-        "EXPLAINED mejortorrent-title-spaces: dredgr writes one space where an episode ends in a dash; Jackett two",
-    ),
-    (
-        "mejortorrent",
-        "add-empty",
-        "add",
-        DREDGR,
-        "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses",
-    ),
-    (
-        "tamilmv",
-        "episodes",
-        "rss",
-        DREDGR,
-        "EXPLAINED tamilmv-tv: dredgr files `S01E03` and `S01E04` under TV; Jackett under movies",
-    ),
-    (
-        "tamilmv",
-        "episodes",
-        "tv",
-        DREDGR,
-        "EXPLAINED tamilmv-tv: dredgr answers TV (5000) with the episodes; Jackett none",
-    ),
-    (
-        "tamilmv",
-        "episodes",
-        "tv-ep",
-        DREDGR,
-        "EXPLAINED tamilmv-tv: dredgr files `S01E03` under TV; Jackett under movies",
-    ),
-    (
-        "tamilmv",
-        "magnets",
-        "rss",
-        DREDGR,
-        "EXPLAINED tamilmv-magnets: dredgr gives the attachment past the page's one magnet none; Jackett that magnet",
-    ),
-    (
-        "tamilmv",
-        "settings-off",
-        "rss",
-        DREDGR,
-        "EXPLAINED tamilmv-magnets: dredgr gives the trailer, past the topic's three magnets, none; Jackett the first",
-    ),
-    (
-        "tamilmv",
-        "settings-off",
-        "keyword",
-        DREDGR,
-        "EXPLAINED tamilmv-magnets: dredgr gives the trailer, past the topic's three magnets, none; Jackett the first",
-    ),
-    (
-        "tamilmv",
-        "many",
-        "keyword",
-        DREDGR,
-        "EXPLAINED tamilmv-topics: dredgr reads the search's first 20 topics; Jackett all 24",
-    ),
-    (
-        "tamilmv",
-        "search-500",
-        "keyword",
-        DREDGR,
-        "EXPLAINED tamilmv-search-failing: dredgr fails the search when the search API answers 500; Jackett answers it empty",
-    ),
-    (
-        "tamilmv",
-        "add-empty",
-        "add",
-        DREDGR,
-        "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses",
-    ),
-    (
-        "dontorrent",
-        "modes",
-        "tv-ep",
-        DREDGR,
-        "EXPLAINED dontorrent-season: dredgr answers the episode asked; Jackett none",
-    ),
-    (
-        "dontorrent",
-        "modes",
-        "tv-ep-range",
-        DREDGR,
-        "EXPLAINED dontorrent-season: dredgr finds episode 4 in `S01E03-E04`; Jackett none",
-    ),
-    (
-        "dontorrent",
-        "modes",
-        "tv-ep-pair",
-        DREDGR,
-        "EXPLAINED dontorrent-season: dredgr finds episode 6 in `S01E05-E06`; Jackett none",
-    ),
-    (
-        "dontorrent",
-        "modes",
-        "tv-ep-only",
-        DREDGR,
-        "EXPLAINED dontorrent-season: dredgr answers season 2's episode 1 of the newest; Jackett every episode",
-    ),
-    (
-        "dontorrent",
-        "cats",
-        "tv",
-        DREDGR,
-        "EXPLAINED dontorrent-tv-parent: dredgr answers TV with the documentaries (TV/Documentary) too; Jackett without",
-    ),
-    (
-        "dontorrent",
-        "titles",
-        "rss",
-        DREDGR,
-        "EXPLAINED dontorrent-tags, dontorrent-season: dredgr writes `4K.Directors.Cut` and `Cosmos.S01E01`; Jackett `4KDirectors.Cut` and `Cosmos.E01`",
-    ),
-    (
-        "dontorrent",
-        "grab-refused",
-        "grab",
-        DREDGR,
-        "EXPLAINED dontorrent-grab-refused: dredgr fails the grab when the API refuses; Jackett asks the details page too, and fails",
-    ),
-    (
-        "dontorrent",
-        "details-500",
-        "rss",
-        DREDGR,
-        "EXPLAINED rows-left-out: dredgr leaves out the row whose page fails and answers the others; Jackett fails the search",
-    ),
-    (
-        "dontorrent",
-        "details-404",
-        "rss",
-        DREDGR,
-        "EXPLAINED rows-left-out: dredgr leaves out the row whose page is gone and answers the others; Jackett fails the search",
-    ),
-    (
-        "dontorrent",
-        "newest-other",
-        "rss",
-        DREDGR,
-        "EXPLAINED dontorrent-newest-other: dredgr fails the search on a page without the list; Jackett answers it empty",
-    ),
-    (
-        "dontorrent",
-        "add-empty",
-        "add",
-        DREDGR,
-        "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses",
-    ),
-    (
-        "lostfilm",
-        "modes-b",
-        "tv-season-ongoing",
-        DREDGR,
-        "EXPLAINED lostfilm-season-episodes: dredgr answers the episodes out of a season whose whole-season release is not; Jackett none",
-    ),
-    (
-        "lostfilm",
-        "modes-b",
-        "tv-ep-only asked",
-        DREDGR,
-        "EXPLAINED lostfilm-episode-no-season: dredgr asks the series' page of every season; Jackett an episode's page without its season, which does not exist",
-    ),
-    (
-        "lostfilm",
-        "modes-b",
-        "tv-ep-only",
-        DREDGR,
-        "EXPLAINED lostfilm-episode-no-season: dredgr answers the episode asked in every season; Jackett none",
-    ),
-    (
-        "lostfilm",
-        "new-500",
-        "rss",
-        DREDGR,
-        "EXPLAINED lostfilm-new-failing: dredgr fails the search when the newest page answers HTTP 500; Jackett answers it empty",
-    ),
-    (
-        "lostfilm",
-        "add-empty",
-        "add",
-        DREDGR,
-        "EXPLAINED native-add-empty: the site has no releases; dredgr saves after its test, Jackett refuses",
-    ),
+    ("anilibria", "season", "rss", DREDGR, "anilibria-season"),
+    ("anilibria", "no-episodes", "rss", DREDGR, "anilibria-episodes"),
+    ("anilibria", "no-english", "rss", DREDGR, "anilibria-title-spaces"),
+    ("anilibria", "titles-russian", "rss", DREDGR, "anilibria-title-spaces"),
+    ("anilibria", "unknown-type", "rss", DREDGR, "anilibria-unknown-type"),
+    ("anilibria", "row-bad", "keyword", DREDGR, "rows-left-out"),
+    ("anilibria", "latest-503", "rss", DREDGR, "anilibria-latest-failing"),
+    ("anilibria", "add-empty", "add", DREDGR, "native-add-empty"),
+    ("audiobookbay", "modes", "q-special asked", DREDGR, "audiobookbay-term"),
+    ("audiobookbay", "title-characters", "rss", DREDGR, "audiobookbay-title-characters"),
+    ("audiobookbay", "row-bad", "keyword", DREDGR, "rows-left-out"),
+    ("audiobookbay", "search-500", "keyword", DREDGR, "audiobookbay-failing-page"),
+    ("audiobookbay", "add-empty", "add", DREDGR, "native-add-empty"),
+    ("mejortorrent", "modes", "tv-season asked", DREDGR, "mejortorrent-season"),
+    ("mejortorrent", "modes", "tv-season", DREDGR, "mejortorrent-season"),
+    ("mejortorrent", "modes", "tv-ep-range", DREDGR, "mejortorrent-episode-range"),
+    ("mejortorrent", "cats", "tv", DREDGR, "mejortorrent-tv-parent"),
+    ("mejortorrent", "music-grab", "grab", DREDGR, "mejortorrent-music-grab"),
+    ("mejortorrent", "details-404", "rss", DREDGR, "rows-left-out"),
+    ("mejortorrent", "episode-text", "rss", DREDGR, "mejortorrent-title-spaces"),
+    ("mejortorrent", "add-empty", "add", DREDGR, "native-add-empty"),
+    ("tamilmv", "episodes", "rss", DREDGR, "tamilmv-tv"),
+    ("tamilmv", "episodes", "tv", DREDGR, "tamilmv-tv"),
+    ("tamilmv", "episodes", "tv-ep", DREDGR, "tamilmv-tv"),
+    ("tamilmv", "magnets", "rss", DREDGR, "tamilmv-magnets"),
+    ("tamilmv", "settings-off", "rss", DREDGR, "tamilmv-magnets"),
+    ("tamilmv", "settings-off", "keyword", DREDGR, "tamilmv-magnets"),
+    ("tamilmv", "many", "keyword", DREDGR, "tamilmv-topics"),
+    ("tamilmv", "search-500", "keyword", DREDGR, "tamilmv-search-failing"),
+    ("tamilmv", "add-empty", "add", DREDGR, "native-add-empty"),
+    ("dontorrent", "modes", "tv-ep", DREDGR, "dontorrent-season"),
+    ("dontorrent", "modes", "tv-ep-range", DREDGR, "dontorrent-season"),
+    ("dontorrent", "modes", "tv-ep-pair", DREDGR, "dontorrent-season"),
+    ("dontorrent", "modes", "tv-ep-only", DREDGR, "dontorrent-season"),
+    ("dontorrent", "cats", "tv", DREDGR, "dontorrent-tv-parent"),
+    ("dontorrent", "titles", "rss", DREDGR, "dontorrent-tags, dontorrent-season"),
+    ("dontorrent", "grab-refused", "grab", DREDGR, "dontorrent-grab-refused"),
+    ("dontorrent", "details-500", "rss", DREDGR, "rows-left-out"),
+    ("dontorrent", "details-404", "rss", DREDGR, "rows-left-out"),
+    ("dontorrent", "newest-other", "rss", DREDGR, "dontorrent-newest-other"),
+    ("dontorrent", "add-empty", "add", DREDGR, "native-add-empty"),
+    ("lostfilm", "modes-b", "tv-season-ongoing", DREDGR, "lostfilm-season-episodes"),
+    ("lostfilm", "modes-b", "tv-ep-only asked", DREDGR, "lostfilm-episode-no-season"),
+    ("lostfilm", "modes-b", "tv-ep-only", DREDGR, "lostfilm-episode-no-season"),
+    ("lostfilm", "new-500", "rss", DREDGR, "lostfilm-new-failing"),
+    ("lostfilm", "add-empty", "add", DREDGR, "native-add-empty"),
     ("mteamtp", "*", "after", BOTH, NO_BACKOFF),
     ("knaben", "*", "after", BOTH, NO_BACKOFF),
-    (
-        "mteamtp",
-        "modes-c",
-        "tv-imdb",
-        BOTH,
-        "EXPLAINED jackett-caps: Jackett offers no IMDb id on a TV search and refuses one",
-    ),
-    (
-        "mteamtp",
-        "modes-d",
-        "tv-imdb-bare",
-        BOTH,
-        "EXPLAINED jackett-caps: Jackett offers no IMDb id on a TV search and refuses one",
-    ),
+    ("mteamtp", "modes-c", "tv-imdb", BOTH, "jackett-caps"),
+    ("mteamtp", "modes-d", "tv-imdb-bare", BOTH, "jackett-caps"),
     ("mteamtp", "modes-d", "movie-tmdb", BOTH, UNSUPPORTED),
     ("mteamtp", "modes-d", "tv-tvdb", BOTH, UNSUPPORTED),
-    ("mteamtp", "modes-a", "caps", BOTH, "EXPLAINED jackett-caps: Jackett offers no IMDb id on a TV search"),
+    ("mteamtp", "modes-a", "caps", BOTH, "jackett-caps"),
     ("mteamtp", "paging", "limit-small", BOTH, LIMIT),
     ("mteamtp", "cats-a", "mixed", BOTH, ORDER),
     ("mteamtp", "cats-b", "movie-xxx", PROWLARR, ADULT_MOVIE),
-    (
-        "mteamtp",
-        "cats-b",
-        "movie-mixed",
-        BOTH,
-        "EXPLAINED jackett-release-order, mteamtp-adult-movie-search: Jackett orders the normal and adult releases newest first, dredgr each request's in turn; Prowlarr asks only the normal section",
-    ),
+    ("mteamtp", "cats-b", "movie-mixed", BOTH, "jackett-release-order, mteamtp-adult-movie-search"),
     ("mteamtp", "no-type", "keyword", BOTH, ANY_TYPE),
     ("mteamtp", "text-plain", "keyword", BOTH, ANY_TYPE),
     ("mteamtp", "type-problem", "keyword", BOTH, ANY_TYPE),
     ("mteamtp", "type-upper", "keyword", PROWLARR, JSON_CASE),
-    (
-        "mteamtp",
-        "file-500",
-        "grab",
-        BOTH,
-        "EXPLAINED jackett-file-asked-again: Jackett asks a file that answered HTTP 500 three times; Prowlarr and dredgr once",
-    ),
-    (
-        "mteamtp",
-        "file-bad",
-        "grab",
-        BOTH,
-        "EXPLAINED jackett-bad-torrent: Jackett hands out a file that is no torrent; Prowlarr and dredgr fail the grab",
-    ),
-    (
-        "mteamtp",
-        "file-magnet",
-        "grab",
-        PROWLARR,
-        "EXPLAINED mteamtp-magnet: the file's link redirects to a magnet link; Jackett hands it out as dredgr, Prowlarr fails the grab",
-    ),
-    (
-        "mteamtp",
-        "seeders-neg",
-        "seeders-neg",
-        DREDGR,
-        "EXPLAINED mteamtp-out-of-range: dredgr writes a negative count as 0; Jackett as it is",
-    ),
-    (
-        "mteamtp",
-        "times-neg",
-        "times-neg",
-        DREDGR,
-        "EXPLAINED mteamtp-out-of-range: dredgr writes a negative count as 0; Jackett as it is",
-    ),
-    (
-        "mteamtp",
-        "leechers-sum",
-        "leechers-sum",
-        DREDGR,
-        "EXPLAINED mteamtp-out-of-range: dredgr writes the sum above 2^31; Jackett wraps it around",
-    ),
-    (
-        "mteamtp",
-        "add-empty",
-        "add",
-        DREDGR,
-        "EXPLAINED native-add-empty: the test finds no normal torrents; dredgr saves after its test, Jackett refuses",
-    ),
-    (
-        "mteamtp",
-        "add-adult-only",
-        "add",
-        DREDGR,
-        "EXPLAINED native-add-empty: the test finds no normal torrents; dredgr saves after its test, Jackett refuses",
-    ),
+    ("mteamtp", "file-500", "grab", BOTH, "jackett-file-asked-again"),
+    ("mteamtp", "file-bad", "grab", BOTH, "jackett-bad-torrent"),
+    ("mteamtp", "file-magnet", "grab", PROWLARR, "mteamtp-magnet"),
+    ("mteamtp", "seeders-neg", "seeders-neg", DREDGR, "mteamtp-out-of-range"),
+    ("mteamtp", "times-neg", "times-neg", DREDGR, "mteamtp-out-of-range"),
+    ("mteamtp", "leechers-sum", "leechers-sum", DREDGR, "mteamtp-out-of-range"),
+    ("mteamtp", "add-empty", "add", DREDGR, "native-add-empty"),
+    ("mteamtp", "add-adult-only", "add", DREDGR, "native-add-empty"),
     ("mteamtp", "cat-number", "cat-number", DREDGR, ROWS),
     ("mteamtp", "date-number", "date-number", DREDGR, ROWS),
     ("mteamtp", "descr-number", "descr-number", DREDGR, ROWS),
@@ -653,77 +239,17 @@ const DIFFERENT: &[(&str, &str, &str, &[&str], &str)] = &[
     ("knaben", "hash-number", "hash-number", BOTH, LOOSE),
     ("knaben", "link-number", "link-number", BOTH, LOOSE),
     ("knaben", "title-number", "title-number", BOTH, LOOSE),
-    (
-        "knaben",
-        "details-null",
-        "details-null",
-        BOTH,
-        "EXPLAINED jackett-no-details: Jackett fails the whole search for a hit without a details link; Prowlarr and dredgr answer it without one",
-    ),
-    (
-        "knaben",
-        "details-empty",
-        "details-empty",
-        BOTH,
-        "EXPLAINED jackett-no-details: Jackett fails the whole search for a hit without a details link; Prowlarr and dredgr answer it without one",
-    ),
-    (
-        "knaben",
-        "null-body",
-        "keyword",
-        BOTH,
-        "EXPLAINED jackett-null-answer: Jackett fails a search the API answers `null`; Prowlarr and dredgr answer it empty",
-    ),
+    ("knaben", "details-null", "details-null", BOTH, "jackett-no-details"),
+    ("knaben", "details-empty", "details-empty", BOTH, "jackett-no-details"),
+    ("knaben", "null-body", "keyword", BOTH, "jackett-null-answer"),
     ("knaben", "hash-null", "hash-null", BOTH, HASH),
-    (
-        "knaben",
-        "shapes",
-        "shapes",
-        BOTH,
-        "EXPLAINED jackett-hash-from-magnet, jackett-backslash-link, knaben-peers: Jackett takes an info hash from the magnet and keeps a magnet that disagrees with the hash, writes a details link's `\\` as `/`, and wraps peers past 32 bits around as Prowlarr",
-    ),
-    (
-        "knaben",
-        "link-relative",
-        "link-relative",
-        PROWLARR,
-        "EXPLAINED knaben-relative-link: a link not absolute read against the API's address, by Jackett as by dredgr; Prowlarr fails the whole search",
-    ),
-    (
-        "knaben",
-        "magnet-relative",
-        "magnet-relative",
-        PROWLARR,
-        "EXPLAINED knaben-relative-link: a link not absolute read against the API's address, by Jackett as by dredgr; Prowlarr fails the whole search",
-    ),
-    (
-        "knaben",
-        "date-z",
-        "date-z",
-        DREDGR,
-        "EXPLAINED knaben-dates: a date in a zone of its own (`Z`, `+0200`) read in it; Jackett fails the search, as Prowlarr",
-    ),
-    (
-        "knaben",
-        "date-short-offset",
-        "date-short-offset",
-        DREDGR,
-        "EXPLAINED knaben-dates: a date in a zone of its own (`Z`, `+0200`) read in it; Jackett fails the search, as Prowlarr",
-    ),
-    (
-        "knaben",
-        "add-empty",
-        "add",
-        DREDGR,
-        "EXPLAINED native-add-empty: the site has no releases with seeders; dredgr saves after its test, Jackett refuses",
-    ),
-    (
-        "knaben",
-        "add-dead",
-        "add",
-        DREDGR,
-        "EXPLAINED native-add-empty: the site has no releases with seeders; dredgr saves after its test, Jackett refuses",
-    ),
+    ("knaben", "shapes", "shapes", BOTH, "jackett-hash-from-magnet, jackett-backslash-link, knaben-peers"),
+    ("knaben", "link-relative", "link-relative", PROWLARR, "knaben-relative-link"),
+    ("knaben", "magnet-relative", "magnet-relative", PROWLARR, "knaben-relative-link"),
+    ("knaben", "date-z", "date-z", DREDGR, "knaben-dates"),
+    ("knaben", "date-short-offset", "date-short-offset", DREDGR, "knaben-dates"),
+    ("knaben", "add-empty", "add", DREDGR, "native-add-empty"),
+    ("knaben", "add-dead", "add", DREDGR, "native-add-empty"),
     ("knaben", "hit-null", "keyword", DREDGR, ROWS),
     ("knaben", "seeders-null", "seeders-null", DREDGR, ROWS),
     ("knaben", "seeders-float", "seeders-float", DREDGR, ROWS),
@@ -745,28 +271,26 @@ const BOTH: &[&str] = &["dredgr", "Prowlarr"];
 const DREDGR: &[&str] = &["dredgr"];
 const PROWLARR: &[&str] = &["Prowlarr"];
 
-const EMPTY: &str = "EXPLAINED jackett-empty-search: Jackett answers a search with no term a placeholder release";
-const UNSUPPORTED: &str = "EXPLAINED jackett-unsupported-search: Jackett answers a search the caps lack with a Torznab error, or searches without the parameter";
-const LIMIT: &str = "EXPLAINED jackett-limit: Jackett cuts an indexer's feed at `limit`";
-const UNTESTED: &str = "EXPLAINED jackett-add-untested: Jackett saves the indexer without asking the site";
-const REDIRECT: &str = "EXPLAINED jackett-redirect: Jackett fails a search the site answers with a redirect";
-const NULL_TORRENT: &str = "EXPLAINED jackett-null-torrent: Jackett fails the whole answer for one null torrent";
+const EMPTY: &str = "jackett-empty-search";
+const UNSUPPORTED: &str = "jackett-unsupported-search";
+const LIMIT: &str = "jackett-limit";
+const UNTESTED: &str = "jackett-add-untested";
+const REDIRECT: &str = "jackett-redirect";
+const NULL_TORRENT: &str = "jackett-null-torrent";
 
-const FUTURE: &str = "EXPLAINED jackett-future-date: Jackett dates a release from the future now";
-const ROWS: &str = "EXPLAINED rows-left-out: dredgr leaves out the one torrent it cannot read and answers the others; Prowlarr and Jackett fail the search";
-const AL_LATEST: &str = "EXPLAINED anilibria-latest-list: dredgr asks the API's list of the newest torrents once; Jackett the RSS feed, then each torrent";
-const AL_TERM: &str = "EXPLAINED anilibria-term: dredgr sends the term's words, punctuation as spaces and without the episode; Jackett the term as it sanitizes it, with the episode";
-const ORDER: &str = "EXPLAINED jackett-release-order: Jackett orders the releases of a search asked in two requests newest first; Prowlarr and dredgr each request's in turn";
-const ADULT_MOVIE: &str = "EXPLAINED mteamtp-adult-movie-search: Jackett and dredgr ask M-Team's adult section on a movie search for adult categories; Prowlarr does not";
-const ANY_TYPE: &str = "EXPLAINED jackett-any-content-type: Jackett reads JSON whatever its content type, and with comments; Prowlarr and dredgr fail the search";
-const JSON_CASE: &str =
-    "EXPLAINED json-type-case: `Application/JSON` read as JSON, as Jackett; Prowlarr fails the search";
-const LOOSE: &str = "EXPLAINED jackett-loose-values: Jackett reads a number written as text, or text as a number; Prowlarr fails the search, dredgr leaves the hit out";
-const NOT_UTF8: &str = "EXPLAINED jackett-not-utf8: Jackett reads a TorrentsCSV answer that is not UTF-8, each such byte as U+FFFD; Prowlarr and dredgr fail the search";
-const NUMBER_TEXT: &str = "EXPLAINED jackett-number-text: Jackett fails TorrentsCSV's search on a number written as text; Prowlarr and dredgr read the number";
-const HASH: &str =
-    "EXPLAINED jackett-hash-from-magnet: Jackett takes the info hash of a hit without one from its magnet";
-const NO_BACKOFF: &str = "EXPLAINED jackett-no-backoff: Jackett asks the site again right after a failed search";
+const FUTURE: &str = "jackett-future-date";
+const ROWS: &str = "rows-left-out";
+const AL_LATEST: &str = "anilibria-latest-list";
+const AL_TERM: &str = "anilibria-term";
+const ORDER: &str = "jackett-release-order";
+const ADULT_MOVIE: &str = "mteamtp-adult-movie-search";
+const ANY_TYPE: &str = "jackett-any-content-type";
+const JSON_CASE: &str = "json-type-case";
+const LOOSE: &str = "jackett-loose-values";
+const NOT_UTF8: &str = "jackett-not-utf8";
+const NUMBER_TEXT: &str = "jackett-number-text";
+const HASH: &str = "jackett-hash-from-magnet";
+const NO_BACKOFF: &str = "jackett-no-backoff";
 
 /// What a step gave the user.
 #[derive(Clone, Debug, PartialEq)]
@@ -1178,7 +702,15 @@ fn unmet(t: &str, met: &[(&str, &str, &str)], who: &str) -> Vec<String> {
     DIFFERENT
         .iter()
         .filter(|r| r.0 == t && r.3.contains(&who) && !met.iter().any(|m| (m.0, m.1, m.2) == (r.0, r.1, r.2)))
-        .map(|r| format!("{}/{} {}: declared different from {who} but the same ({})", r.0, r.1, r.2, r.4))
+        .map(|r| {
+            format!(
+                "{}/{} {}: declared different from {who} but the same ({})",
+                r.0,
+                r.1,
+                r.2,
+                rig::explained_text(r.4)
+            )
+        })
         .collect()
 }
 
@@ -1452,13 +984,7 @@ fn jackett_agrees_with_prowlarr_where_both_record() {
 fn every_declared_difference_is_explained() {
     let explained = std::fs::read_to_string(rig::root().join("verify/EXPLAINED.toml")).expect("EXPLAINED.toml");
     for row in DIFFERENT {
-        let names = row
-            .4
-            .strip_prefix("EXPLAINED ")
-            .and_then(|r| r.split_once(':'))
-            .map(|(n, _)| n)
-            .unwrap_or_else(|| panic!("{row:?}: no EXPLAINED name"));
-        for name in names.split(", ") {
+        for name in row.4.split(", ") {
             assert!(
                 explained.contains(&format!("what = \"{name}: ")),
                 "{row:?}: {name} is not in verify/EXPLAINED.toml"
