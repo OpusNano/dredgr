@@ -1647,12 +1647,7 @@ mod tests {
         Arc::new(State {
             api_key: "k/y+1".into(),
             url_base: url_base.into(),
-            deadline: Duration::from_secs(10).into(),
-            config: Current::new(Snapshot { indexers }),
-            hosts: HostQueue::default(),
-            zone: LocalZone::utc(),
-            links: LinkKey::from_bytes([7; crate::links::KEY_LEN]),
-            system,
+            ..State::test(Duration::from_secs(10), indexers, system)
         })
     }
 
@@ -2081,11 +2076,8 @@ mod tests {
             assert_eq!(loaded, all, "the store holds the fixture as the snapshot has it");
             let system = System {
                 catalogue: Arc::new(crate::catalogue::Catalogue::new(definition_dirs)),
-                store: Some(store.clone()),
-                saver: Some(crate::store::Saver::new(store.clone())),
-                data_dir: dir.clone(),
                 proxies: std::sync::Mutex::new(crate::proxy::Proxies::new(proxies)),
-                ..System::default()
+                ..System::stored(&store, &dir)
             };
             Stored { state: state_with(url_base, system, all), store, dir }
         }
@@ -2102,10 +2094,7 @@ mod tests {
             let store = Store::open(&dir).expect("store");
             let system = System {
                 catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![RIG_DEFS.into()])),
-                store: Some(store.clone()),
-                saver: Some(crate::store::Saver::new(store.clone())),
-                data_dir: dir.clone(),
-                ..System::default()
+                ..System::stored(&store, &dir)
             };
             let mut system = system;
             change(&mut system);

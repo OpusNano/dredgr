@@ -640,16 +640,7 @@ mod replay {
         let g = golden();
         let sites = Arc::new(Sites::default());
         let base = serve(Arc::clone(&sites)).await;
-        let s = Arc::new(State {
-            api_key: "k".into(),
-            url_base: String::new(),
-            deadline: std::time::Duration::from_secs(20).into(),
-            config: dredgr_server::store::Current::new(Snapshot { indexers: Default::default() }),
-            hosts: Default::default(),
-            zone: dredgr_server::tz::LocalZone::utc(),
-            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
-            system: Default::default(),
-        });
+        let s = Arc::new(State::test(std::time::Duration::from_secs(20), Default::default(), Default::default()));
         let mut cfgs: BTreeMap<u32, IndexerConfig> = BTreeMap::new();
         let put = |cfgs: &BTreeMap<u32, IndexerConfig>| {
             let indexers = cfgs

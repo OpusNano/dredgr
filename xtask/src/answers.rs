@@ -9,7 +9,7 @@
 mod replay {
     use std::sync::Arc;
 
-    use dredgr_server::api::{self, Snapshot, State, System};
+    use dredgr_server::api::{self, State, System};
     use http_body_util::{BodyExt as _, Full};
     use hyper::body::Bytes;
 
@@ -522,8 +522,7 @@ mod replay {
 
     #[tokio::test]
     async fn own_api_answers_match_the_lists() {
-        let dir = std::env::temp_dir().join(format!("dredgr-answers-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
+        let dir = dredgr_server::testkit::dir("answers");
         let store = dredgr_server::store::Store::open(&dir).expect("store");
         let logs = dredgr_server::log::dir(&dir);
         std::fs::create_dir_all(&logs).expect("logs folder");
@@ -534,23 +533,11 @@ mod replay {
             started: std::time::UNIX_EPOCH + std::time::Duration::from_secs(NOW as u64),
             app_status: std::sync::Mutex::new(dredgr_server::sync::status::Apps::new(NOW)),
             catalogue: Arc::new(dredgr_server::catalogue::Catalogue::new(vec![root.join("rig/defs")])),
-            store: Some(store.clone()),
-            saver: Some(dredgr_server::store::Saver::new(store.clone())),
-            data_dir: dir.clone(),
             limits: dredgr_server::transport::Limits { spacing: std::time::Duration::ZERO, ..Default::default() },
-            ..System::default()
+            ..System::stored(&store, &dir)
         };
         system.clock.set(NOW);
-        let state = Arc::new(State {
-            api_key: "k".into(),
-            url_base: String::new(),
-            deadline: std::time::Duration::from_secs(5).into(),
-            config: dredgr_server::store::Current::new(Snapshot { indexers: Default::default() }),
-            hosts: Default::default(),
-            zone: dredgr_server::tz::LocalZone::utc(),
-            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
-            system,
-        });
+        let state = Arc::new(State::test(std::time::Duration::from_secs(5), Default::default(), system));
         let site = format!("http://{}", crate::compare_api::replay::serve_sites().await);
         let mut lists: std::collections::BTreeMap<&str, Answers> = Default::default();
         let mut link = String::new();

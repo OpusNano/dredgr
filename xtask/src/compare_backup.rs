@@ -1422,7 +1422,7 @@ mod apply_replay {
 mod api_replay {
     use std::sync::Arc;
 
-    use dredgr_server::api::{self, Snapshot, State, System};
+    use dredgr_server::api::{self, State, System};
     use http_body_util::{BodyExt as _, Full};
     use hyper::body::Bytes;
     use serde_json::Value;
@@ -1449,27 +1449,14 @@ mod api_replay {
     async fn the_backup_imported_through_the_api() {
         let (b, _api, plan, _catalogue) = planned();
         let now = b.history.iter().map(|e| e.at).max().expect("history") + 60;
-        let dir = std::env::temp_dir().join(format!("dredgr-import-api-replay-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
+        let dir = dredgr_server::testkit::dir("import-api-replay");
         let store = dredgr_server::store::Store::open(&dir).expect("store");
         let system = System {
-            store: Some(store.clone()),
-            saver: Some(dredgr_server::store::Saver::new(store.clone())),
             catalogue: Arc::new(dredgr_server::catalogue::Catalogue::new(vec![upstream()])),
-            data_dir: dir.clone(),
-            ..System::default()
+            ..System::stored(&store, &dir)
         };
         system.clock.set(now);
-        let state = Arc::new(State {
-            api_key: "k".into(),
-            url_base: String::new(),
-            deadline: std::time::Duration::from_secs(5).into(),
-            config: dredgr_server::store::Current::new(Snapshot { indexers: Default::default() }),
-            hosts: Default::default(),
-            zone: dredgr_server::tz::LocalZone::utc(),
-            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
-            system,
-        });
+        let state = Arc::new(State::test(std::time::Duration::from_secs(5), Default::default(), system));
         let version = rig::pin("PROWLARR_VERSION");
         let zip = Bytes::from(
             std::fs::read(rig::root().join(format!("verify/golden/prowlarr-{version}/import/backup.zip")))

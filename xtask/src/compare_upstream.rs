@@ -642,7 +642,7 @@ mod replay {
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
 
-    use dredgr_server::api::{Snapshot, State};
+    use dredgr_server::api::State;
     use serde_json::{Value, json};
 
     use super::tests::{folder, golden, step};
@@ -713,16 +713,7 @@ mod replay {
             settings: Mutex::new(settings),
             ..Default::default()
         };
-        Arc::new(State {
-            api_key: "k".into(),
-            url_base: String::new(),
-            deadline: Duration::from_secs(30).into(),
-            config: dredgr_server::store::Current::new(Snapshot { indexers }),
-            hosts: Default::default(),
-            zone: dredgr_server::tz::LocalZone::utc(),
-            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
-            system,
-        })
+        Arc::new(State::test(Duration::from_secs(30), indexers, system))
     }
 
     async fn native(state: &Arc<State>, method: &str, path: &str, body: Option<Value>) -> (u16, Value) {

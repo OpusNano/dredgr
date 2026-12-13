@@ -191,7 +191,7 @@ pub fn run() -> bool {
 mod replay {
     use std::sync::Arc;
 
-    use dredgr_server::api::{self, Snapshot, State, System};
+    use dredgr_server::api::{self, State, System};
     use dredgr_server::auth::{Hash, Method, Required, User};
     use http_body_util::{BodyExt as _, Full};
     use hyper::body::Bytes;
@@ -208,14 +208,8 @@ mod replay {
         }
         system.auth.set(Some(User { username: "user".into(), hash: Arc::new(Hash::new("password").expect("hash")) }));
         Arc::new(State {
-            api_key: "k".into(),
             url_base: url_base.into(),
-            deadline: std::time::Duration::from_secs(5).into(),
-            config: dredgr_server::store::Current::new(Snapshot { indexers: Default::default() }),
-            hosts: Default::default(),
-            zone: dredgr_server::tz::LocalZone::utc(),
-            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
-            system,
+            ..State::test(std::time::Duration::from_secs(5), Default::default(), system)
         })
     }
 

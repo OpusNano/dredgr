@@ -74,7 +74,7 @@ pub fn run() -> bool {
 mod tests {
     use std::sync::Arc;
 
-    use dredgr_server::api::{self, Snapshot, State, System};
+    use dredgr_server::api::{self, State, System};
     use http_body_util::{BodyExt, Full};
     use hyper::body::Bytes;
     use serde_json::Value;
@@ -83,16 +83,7 @@ mod tests {
 
     async fn definitions(catalogue: dredgr_server::catalogue::Catalogue) -> Vec<Value> {
         let system = System { catalogue: Arc::new(catalogue), ..System::default() };
-        let state = Arc::new(State {
-            api_key: "k".into(),
-            url_base: String::new(),
-            deadline: std::time::Duration::from_secs(5).into(),
-            config: dredgr_server::store::Current::new(Snapshot { indexers: Default::default() }),
-            hosts: Default::default(),
-            zone: dredgr_server::tz::LocalZone::utc(),
-            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
-            system,
-        });
+        let state = Arc::new(State::test(std::time::Duration::from_secs(5), Default::default(), system));
         let req = hyper::Request::builder()
             .uri("/dredgr/v1/definitions")
             .header("host", "localhost:9696")

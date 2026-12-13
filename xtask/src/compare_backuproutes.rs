@@ -177,7 +177,7 @@ pub fn run() -> bool {
 mod replay {
     use std::sync::Arc;
 
-    use dredgr_server::api::{self, Snapshot, State, System};
+    use dredgr_server::api::{self, State, System};
     use http_body_util::{BodyExt as _, Full};
     use hyper::body::Bytes;
     use serde_json::{Value, json};
@@ -252,27 +252,12 @@ mod replay {
                 .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare backuproutes`", path.display())),
         )
         .expect("json");
-        let dir = std::env::temp_dir().join(format!("dredgr-backuproutes-replay-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
+        let dir = dredgr_server::testkit::dir("backuproutes-replay");
         let store = dredgr_server::store::Store::open(&dir).expect("store");
-        let system = System {
-            store: Some(store.clone()),
-            saver: Some(dredgr_server::store::Saver::new(store.clone())),
-            data_dir: dir.clone(),
-            ..System::default()
-        };
+        let system = System { ..System::stored(&store, &dir) };
         let t0 = 1_796_000_000;
         system.clock.set(t0);
-        let state = Arc::new(State {
-            api_key: "k".into(),
-            url_base: String::new(),
-            deadline: std::time::Duration::from_secs(5).into(),
-            config: dredgr_server::store::Current::new(Snapshot { indexers: Default::default() }),
-            hosts: Default::default(),
-            zone: dredgr_server::tz::LocalZone::utc(),
-            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
-            system,
-        });
+        let state = Arc::new(State::test(std::time::Duration::from_secs(5), Default::default(), system));
         // Prowlarr's names and ids as dredgr's: the backups in the order they were made.
         let mut names: Vec<(String, String)> = Vec::new();
         let mut ids: Vec<(String, String)> = Vec::new();

@@ -212,7 +212,7 @@ mod replay {
     use std::collections::BTreeSet;
     use std::sync::{Arc, Mutex};
 
-    use dredgr_server::api::{self, Snapshot, State};
+    use dredgr_server::api::{self, State};
     use dredgr_server::config::IndexerConfig;
     use dredgr_server::indexer::Indexer;
     use http_body_util::BodyExt as _;
@@ -233,18 +233,11 @@ mod replay {
     fn state(indexers: Vec<IndexerConfig>) -> Arc<State> {
         let limits =
             dredgr_server::transport::Limits { spacing: std::time::Duration::from_millis(20), ..Default::default() };
-        Arc::new(State {
-            api_key: "k".into(),
-            url_base: String::new(),
-            deadline: std::time::Duration::from_secs(20).into(),
-            config: dredgr_server::store::Current::new(Snapshot {
-                indexers: indexers.into_iter().map(|c| (c.id, Arc::new(Indexer::with_limits(c, limits)))).collect(),
-            }),
-            hosts: Default::default(),
-            zone: dredgr_server::tz::LocalZone::utc(),
-            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
-            system: Default::default(),
-        })
+        Arc::new(State::test(
+            std::time::Duration::from_secs(20),
+            indexers.into_iter().map(|c| (c.id, Arc::new(Indexer::with_limits(c, limits)))).collect(),
+            Default::default(),
+        ))
     }
 
     /// A dredgr with a store and no indexer, its requests 20 ms apart: indexers are added
@@ -254,14 +247,11 @@ mod replay {
         let _ = std::fs::remove_dir_all(&dir);
         let store = dredgr_server::store::Store::open(&dir).expect("store");
         let system = dredgr_server::api::System {
-            store: Some(store.clone()),
-            saver: Some(dredgr_server::store::Saver::new(store.clone())),
-            data_dir: dir.clone(),
             limits: dredgr_server::transport::Limits {
                 spacing: std::time::Duration::from_millis(20),
                 ..Default::default()
             },
-            ..Default::default()
+            ..dredgr_server::api::System::stored(&store, &dir)
         };
         let mut state = Arc::try_unwrap(state(Vec::new())).ok().expect("unshared");
         state.system = system;

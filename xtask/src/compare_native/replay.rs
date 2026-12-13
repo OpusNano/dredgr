@@ -2180,27 +2180,16 @@ impl Ours {
         // No syncs: nothing here must outlast a power cut, and every group's syncs queue on one disk.
         store.call(|c| c.pragma_update(None, "synchronous", "OFF")).await.expect("synchronous=OFF");
         let system = dredgr_server::api::System {
-            store: Some(store.clone()),
-            saver: Some(dredgr_server::store::Saver::new(store.clone())),
-            data_dir: dir.clone(),
             limits: dredgr_server::transport::Limits { spacing: SPACING, tracker_spacing: false, ..Default::default() },
-            ..Default::default()
+            ..dredgr_server::api::System::stored(&store, &dir)
         };
         let berlin = dredgr_server::tz::LocalZone::from_tzif(
             "Europe/Berlin",
             &std::fs::read("/usr/share/zoneinfo/Europe/Berlin").expect("Europe/Berlin zone file"),
         )
         .expect("zone");
-        let state = Arc::new(State {
-            api_key: "k".into(),
-            url_base: String::new(),
-            deadline: Duration::from_secs(20).into(),
-            config: dredgr_server::store::Current::new(dredgr_server::api::Snapshot { indexers: Default::default() }),
-            hosts: Default::default(),
-            zone: berlin,
-            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
-            system,
-        });
+        let state =
+            Arc::new(State { zone: berlin, ..State::test(Duration::from_secs(20), Default::default(), system) });
         if let Some(port) = proxy_port {
             // Names reach the site through the proxy, as Prowlarr's through the mock's; its
             // certificate is the replay's own, not checked.

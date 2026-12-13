@@ -522,8 +522,8 @@ mod replay {
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
 
-    use dredgr_server::api::{Snapshot, State};
-    use dredgr_server::config::{IndexerConfig, TorznabConfig};
+    use dredgr_server::api::State;
+    use dredgr_server::config::IndexerConfig;
     use dredgr_server::indexer::Indexer;
     use serde_json::Value;
 
@@ -676,28 +676,16 @@ mod replay {
             serve(Arc::new(Site { name, config, log: Arc::clone(&log) }), l).await;
         }
         let cfg = if kind == "torznab" {
-            let tz = TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
-            IndexerConfig {
-                name: site.clone(),
-                torznab: Some(tz),
-                ..IndexerConfig::test(1, url.trim_end_matches('/').to_string())
-            }
+            IndexerConfig::torznab_test(1, site.clone(), url.trim_end_matches('/'))
         } else {
             let def = rig::root().join(format!("rig/defs/{CARDIGANN}.yml"));
             IndexerConfig { name: site.clone(), definition: Some(def), ..IndexerConfig::test(1, url.clone()) }
         };
-        let state = Arc::new(State {
-            api_key: "k".into(),
-            url_base: String::new(),
-            deadline: Duration::from_secs(20).into(),
-            config: dredgr_server::store::Current::new(Snapshot {
-                indexers: [(1, Arc::new(Indexer::new(cfg)))].into_iter().collect(),
-            }),
-            hosts: Default::default(),
-            zone: dredgr_server::tz::LocalZone::utc(),
-            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
-            system: Default::default(),
-        });
+        let state = Arc::new(State::test(
+            Duration::from_secs(20),
+            [(1, Arc::new(Indexer::new(cfg)))].into_iter().collect(),
+            Default::default(),
+        ));
         let mut diffs = Vec::new();
         let feed = ask(&state, "/1/api?t=search&q=x&apikey=k").await;
         let links: Vec<String> = feed

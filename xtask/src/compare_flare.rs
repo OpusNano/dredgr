@@ -1302,8 +1302,8 @@ mod replay {
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
 
-    use dredgr_server::api::{Snapshot, State};
-    use dredgr_server::config::{IndexerConfig, TorznabConfig};
+    use dredgr_server::api::State;
+    use dredgr_server::config::IndexerConfig;
     use dredgr_server::indexer::Indexer;
     use serde_json::{Value, json};
 
@@ -1524,28 +1524,16 @@ mod replay {
         solver: Option<dredgr_server::solver::Solver>,
         shared: &dredgr_server::proxy::Shared,
     ) -> Arc<Indexer> {
-        let generic = TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
-        let cfg = IndexerConfig {
-            name: name.into(),
-            torznab: Some(generic),
-            ..IndexerConfig::test(id, base.trim_end_matches('/').to_string())
-        };
+        let cfg = IndexerConfig::torznab_test(id, name, base.trim_end_matches('/'));
         Arc::new(Indexer::with_limits(cfg, limits()).globally(shared.clone()).solving(solver))
     }
 
     fn state(indexers: Vec<Arc<Indexer>>) -> Arc<State> {
-        Arc::new(State {
-            api_key: "k".into(),
-            url_base: String::new(),
-            deadline: Duration::from_secs(30).into(),
-            config: dredgr_server::store::Current::new(Snapshot {
-                indexers: indexers.into_iter().map(|ix| (ix.id, ix)).collect(),
-            }),
-            hosts: Default::default(),
-            zone: dredgr_server::tz::LocalZone::utc(),
-            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
-            system: Default::default(),
-        })
+        Arc::new(State::test(
+            Duration::from_secs(30),
+            indexers.into_iter().map(|ix| (ix.id, ix)).collect(),
+            Default::default(),
+        ))
     }
 
     /// The path and query of a URL.
@@ -1793,21 +1781,9 @@ mod replay {
         let store = dredgr_server::store::Store::open(&data).expect("store");
         let system = dredgr_server::api::System {
             catalogue: Arc::new(dredgr_server::catalogue::Catalogue::new(vec![defs])),
-            store: Some(store.clone()),
-            saver: Some(dredgr_server::store::Saver::new(store.clone())),
-            data_dir: data,
-            ..Default::default()
+            ..dredgr_server::api::System::stored(&store, &data)
         };
-        let state = Arc::new(State {
-            api_key: "k".into(),
-            url_base: String::new(),
-            deadline: Duration::from_secs(30).into(),
-            config: dredgr_server::store::Current::new(Snapshot { indexers: Default::default() }),
-            hosts: Default::default(),
-            zone: dredgr_server::tz::LocalZone::utc(),
-            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
-            system,
-        });
+        let state = Arc::new(State::test(Duration::from_secs(30), Default::default(), system));
         (state, store)
     }
 

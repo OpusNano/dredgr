@@ -306,7 +306,7 @@ pub fn run() -> bool {
 pub(crate) mod replay {
     use std::sync::Arc;
 
-    use dredgr_server::api::{self, Snapshot, State, System};
+    use dredgr_server::api::{self, State, System};
     use http_body_util::{BodyExt as _, Full};
     use hyper::body::Bytes;
     use serde_json::Value;
@@ -495,18 +495,11 @@ pub(crate) mod replay {
                 .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare api`", path.display())),
         )
         .expect("json");
-        let dir = std::env::temp_dir().join(format!("dredgr-api-replay-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
+        let dir = dredgr_server::testkit::dir("api-replay");
         let store = dredgr_server::store::Store::open(&dir).expect("store");
         let limits =
             dredgr_server::transport::Limits { spacing: std::time::Duration::from_millis(20), ..Default::default() };
-        let system = System {
-            store: Some(store.clone()),
-            saver: Some(dredgr_server::store::Saver::new(store.clone())),
-            data_dir: dir.clone(),
-            limits,
-            ..System::default()
-        };
+        let system = System { limits, ..System::stored(&store, &dir) };
         let sites = serve_sites().await;
         let site = |n: usize| super::site_url(n).trim_end_matches('/').to_string();
         let local = |n: usize| format!("http://{sites}/site/{}", super::SITES[n].0);
@@ -514,16 +507,7 @@ pub(crate) mod replay {
             &(0..super::SITES.len()).fold(golden.to_string(), |t, n| t.replace(&site(n), &local(n))),
         )
         .expect("json");
-        let state = Arc::new(State {
-            api_key: "k".into(),
-            url_base: String::new(),
-            deadline: std::time::Duration::from_secs(5).into(),
-            config: dredgr_server::store::Current::new(Snapshot { indexers: Default::default() }),
-            hosts: Default::default(),
-            zone: dredgr_server::tz::LocalZone::utc(),
-            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
-            system,
-        });
+        let state = Arc::new(State::test(std::time::Duration::from_secs(5), Default::default(), system));
         let (mut compared, mut not_served) = (0, 0);
         for step in golden["steps"].as_array().expect("steps") {
             let (name, method, path, auth) = (

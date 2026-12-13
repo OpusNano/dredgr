@@ -1520,16 +1520,7 @@ mod tests {
             request_timeout_s: timeout_s,
             ..crate::config::IndexerConfig::test(1, base)
         };
-        Arc::new(State {
-            api_key: "k".into(),
-            url_base: String::new(),
-            deadline: deadline.into(),
-            config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(Indexer::new(cfg)))]) }),
-            hosts: HostQueue::default(),
-            zone: LocalZone::utc(),
-            links: LinkKey::from_bytes([7; crate::links::KEY_LEN]),
-            system: Default::default(),
-        })
+        Arc::new(State::test(deadline, HashMap::from([(1, Arc::new(Indexer::new(cfg)))]), Default::default()))
     }
 
     /// Secrets never reach a log line or an error answer: a definition's text and
@@ -1992,16 +1983,7 @@ mod tests {
     }
 
     fn login_state(ix: Indexer) -> Arc<State> {
-        Arc::new(State {
-            api_key: "k".into(),
-            url_base: String::new(),
-            deadline: Duration::from_secs(20).into(),
-            config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(ix))]) }),
-            hosts: HostQueue::default(),
-            zone: LocalZone::utc(),
-            links: LinkKey::from_bytes([7; crate::links::KEY_LEN]),
-            system: Default::default(),
-        })
+        Arc::new(State::test(Duration::from_secs(20), HashMap::from([(1, Arc::new(ix))]), Default::default()))
     }
 
     /// A session kept across a restart: the session a search logged in
@@ -2600,16 +2582,7 @@ mod tests {
 
     /// A state serving the one indexer `ix` (id 1).
     fn state_of(ix: Indexer) -> Arc<State> {
-        Arc::new(State {
-            api_key: "k".into(),
-            url_base: String::new(),
-            deadline: Duration::from_secs(20).into(),
-            config: Current::new(Snapshot { indexers: HashMap::from([(1, Arc::new(ix))]) }),
-            hosts: HostQueue::default(),
-            zone: LocalZone::utc(),
-            links: LinkKey::from_bytes([7; crate::links::KEY_LEN]),
-            system: Default::default(),
-        })
+        Arc::new(State::test(Duration::from_secs(20), HashMap::from([(1, Arc::new(ix))]), Default::default()))
     }
 
     async fn get(state: &Arc<State>, uri: &str) -> (StatusCode, String) {

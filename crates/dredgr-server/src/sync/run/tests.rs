@@ -13,9 +13,9 @@ use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 
 use super::*;
-use crate::api::{Snapshot, System};
+use crate::api::System;
 use crate::config::{IndexerConfig, TorznabConfig};
-use crate::store::{Current, Store};
+use crate::store::Store;
 
 const APP_KEY: &str = "app-k3y";
 
@@ -318,16 +318,7 @@ impl Fixture {
             [def, nzb, down].into_iter().map(|c| (c.id, Arc::new(crate::indexer::Indexer::new(c)))).collect();
         let catalogue = Arc::new(crate::catalogue::Catalogue::new(vec![RIG_DEFS.into()]));
         let system = System { store: Some(store.clone()), catalogue, ..System::default() };
-        let state = Arc::new(State {
-            api_key: key.into(),
-            url_base: String::new(),
-            deadline: Duration::from_secs(5).into(),
-            config: Current::new(Snapshot { indexers }),
-            hosts: crate::transport::HostQueue::default(),
-            zone: crate::tz::LocalZone::utc(),
-            links: crate::links::LinkKey::from_bytes([7; crate::links::KEY_LEN]),
-            system,
-        });
+        let state = Arc::new(State { api_key: key.into(), ..State::test(Duration::from_secs(5), indexers, system) });
         Fixture { state, store, dir, app, app_url, site }
     }
 
@@ -337,13 +328,11 @@ impl Fixture {
         let indexers = s.config.with(|c| c.indexers.clone());
         Arc::new(State {
             api_key: key.into(),
-            url_base: String::new(),
-            deadline: Duration::from_secs(5).into(),
-            config: Current::new(Snapshot { indexers }),
-            hosts: crate::transport::HostQueue::default(),
-            zone: crate::tz::LocalZone::utc(),
-            links: crate::links::LinkKey::from_bytes([7; crate::links::KEY_LEN]),
-            system: System { store: Some(self.store.clone()), ..System::default() },
+            ..State::test(
+                Duration::from_secs(5),
+                indexers,
+                System { store: Some(self.store.clone()), ..System::default() },
+            )
         })
     }
 

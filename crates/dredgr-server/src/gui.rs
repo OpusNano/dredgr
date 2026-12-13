@@ -243,20 +243,13 @@ fn matches(value: &str, tag: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::api::{Snapshot, State, handle};
-    use crate::store::Current;
+    use crate::api::{State, handle};
     use std::sync::Arc;
 
     fn state(url_base: &str) -> Arc<State> {
         Arc::new(State {
-            api_key: "k".into(),
             url_base: url_base.into(),
-            deadline: std::time::Duration::from_secs(10).into(),
-            config: Current::new(Snapshot { indexers: Default::default() }),
-            hosts: crate::transport::HostQueue::default(),
-            zone: crate::tz::LocalZone::utc(),
-            links: crate::links::LinkKey::from_bytes([7; crate::links::KEY_LEN]),
-            system: Default::default(),
+            ..State::test(std::time::Duration::from_secs(10), Default::default(), Default::default())
         })
     }
 

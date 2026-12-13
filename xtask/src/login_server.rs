@@ -10,7 +10,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use dredgr_server::api::{self, Snapshot, State};
+use dredgr_server::api::{self, State};
 use dredgr_server::config::IndexerConfig;
 use dredgr_server::indexer::Indexer;
 use http_body_util::BodyExt as _;
@@ -153,18 +153,11 @@ fn state_for(g: &Value, addr: std::net::SocketAddr) -> Arc<State> {
         settings,
         ..IndexerConfig::test(1, format!("http://{addr}/{path}"))
     };
-    Arc::new(State {
-        api_key: "k".into(),
-        url_base: String::new(),
-        deadline: std::time::Duration::from_secs(20).into(),
-        config: dredgr_server::store::Current::new(Snapshot {
-            indexers: [(1, Arc::new(Indexer::with_limits(cfg, limits())))].into_iter().collect(),
-        }),
-        hosts: Default::default(),
-        zone: dredgr_server::tz::LocalZone::utc(),
-        links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
-        system: Default::default(),
-    })
+    Arc::new(State::test(
+        std::time::Duration::from_secs(20),
+        [(1, Arc::new(Indexer::with_limits(cfg, limits())))].into_iter().collect(),
+        Default::default(),
+    ))
 }
 
 /// A call to dredgr's own API (`/dredgr/v1<path>`) with its key: the status and the JSON answer.

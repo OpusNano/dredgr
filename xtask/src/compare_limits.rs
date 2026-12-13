@@ -636,7 +636,7 @@ mod replay {
     use std::sync::{Arc, Mutex};
 
     use dredgr_server::api::{Snapshot, State, System};
-    use dredgr_server::config::{IndexerConfig, IndexerOptions, LimitsUnit, TorznabConfig};
+    use dredgr_server::config::{IndexerConfig, IndexerOptions, LimitsUnit};
     use dredgr_server::indexer::Indexer;
     use dredgr_server::limits::KEPT_S;
     use serde_json::Value;
@@ -704,19 +704,14 @@ mod replay {
         let addr = serve(Arc::clone(&site)).await;
         let base = format!("http://{addr}/site/tzlim/");
         *site.base.lock().unwrap() = base.clone();
-        let generic = TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
         let options = IndexerOptions {
             query_limit: Some(QUERY_LIMIT as u32),
             grab_limit: Some(GRAB_LIMIT as u32),
             limits_unit: LimitsUnit::Hour,
             ..IndexerOptions::default()
         };
-        let mut cfg = IndexerConfig {
-            name: "tzlim".into(),
-            torznab: Some(generic),
-            options,
-            ..IndexerConfig::test(1, format!("http://{addr}/site/tzlim"))
-        };
+        let mut cfg =
+            IndexerConfig { options, ..IndexerConfig::torznab_test(1, "tzlim", format!("http://{addr}/site/tzlim")) };
 
         let dir = dredgr_server::testkit::dir("xtask-limits");
         let store = dredgr_server::store::Store::open(&dir).expect("store");
@@ -732,18 +727,11 @@ mod replay {
         let built = |cfg: &IndexerConfig, uses| {
             Arc::new(Indexer::with_limits(cfg.clone(), limits()).saving(&saver, None, None, uses))
         };
-        let s = Arc::new(State {
-            api_key: "k".into(),
-            url_base: String::new(),
-            deadline: std::time::Duration::from_secs(20).into(),
-            config: dredgr_server::store::Current::new(Snapshot {
-                indexers: [(1, built(&cfg, None))].into_iter().collect(),
-            }),
-            hosts: Default::default(),
-            zone: dredgr_server::tz::LocalZone::utc(),
-            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
-            system: System { store: Some(store.clone()), saver: Some(Arc::clone(&saver)), ..System::default() },
-        });
+        let s = Arc::new(State::test(
+            std::time::Duration::from_secs(20),
+            [(1, built(&cfg, None))].into_iter().collect(),
+            System { store: Some(store.clone()), saver: Some(Arc::clone(&saver)), ..System::default() },
+        ));
         // The recording's T0 is now: the saver drops what is a day older than the real time.
         let t0 = dredgr_server::indexer::unix_now();
         let ended: Arc<Mutex<Option<i64>>> = Arc::default();

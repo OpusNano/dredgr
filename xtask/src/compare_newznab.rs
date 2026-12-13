@@ -999,19 +999,12 @@ pub(crate) mod replay {
                 ..Default::default()
             };
             let state = Arc::new(State {
-                api_key: "k".into(),
-                url_base: String::new(),
-                deadline: std::time::Duration::from_secs(20).into(),
-                config: dredgr_server::store::Current::new(dredgr_server::api::Snapshot {
-                    indexers: std::collections::HashMap::from([(
-                        indexer_id,
-                        Arc::new(ServerIndexer::with_limits(cfg, limits)),
-                    )]),
-                }),
-                hosts: Default::default(),
                 zone: berlin.clone(),
-                links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
-                system: Default::default(),
+                ..State::test(
+                    std::time::Duration::from_secs(20),
+                    std::collections::HashMap::from([(indexer_id, Arc::new(ServerIndexer::with_limits(cfg, limits)))]),
+                    Default::default(),
+                )
             });
 
             // The site's cases as Prowlarr met them: those that reached the site (RSS first),

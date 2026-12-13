@@ -316,16 +316,7 @@ fn state(data: &Path, url: &str) -> Arc<crate::api::State> {
     settings.set(crate::settings::Name::DefinitionsUrl, url, crate::settings::Source::File).expect("url");
     let system =
         crate::api::System { data_dir: data.to_path_buf(), settings: Mutex::new(settings), ..Default::default() };
-    Arc::new(crate::api::State {
-        api_key: "k".into(),
-        url_base: String::new(),
-        deadline: Duration::from_secs(10).into(),
-        config: crate::store::Current::new(crate::api::Snapshot { indexers: Default::default() }),
-        hosts: crate::transport::HostQueue::default(),
-        zone: crate::tz::LocalZone::utc(),
-        links: crate::links::LinkKey::from_bytes([7; crate::links::KEY_LEN]),
-        system,
-    })
+    Arc::new(crate::api::State::test(Duration::from_secs(10), Default::default(), system))
 }
 
 async fn until(state: &crate::api::State, url: &str, what: impl Fn(&Status) -> bool) -> Status {

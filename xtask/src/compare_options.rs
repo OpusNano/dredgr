@@ -260,7 +260,7 @@ pub(crate) mod replay {
     use std::sync::{Arc, Mutex};
 
     use dredgr_server::api::{self, Snapshot, State};
-    use dredgr_server::config::{IndexerConfig, TorznabConfig};
+    use dredgr_server::config::IndexerConfig;
     use dredgr_server::indexer::Indexer;
     use http_body_util::BodyExt as _;
     use serde_json::Value;
@@ -392,24 +392,12 @@ pub(crate) mod replay {
         let addr = serve(Arc::clone(&site)).await;
         let base = format!("http://{addr}/site/tzopt/");
         *site.base.lock().unwrap() = base.clone();
-        let generic = TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };
-        let mut cfg = IndexerConfig {
-            name: "tzopt".into(),
-            torznab: Some(generic),
-            ..IndexerConfig::test(1, format!("http://{addr}/site/tzopt"))
-        };
-        let s = Arc::new(State {
-            api_key: "k".into(),
-            url_base: String::new(),
-            deadline: std::time::Duration::from_secs(20).into(),
-            config: dredgr_server::store::Current::new(Snapshot {
-                indexers: [(1, Arc::new(Indexer::with_limits(cfg.clone(), limits())))].into_iter().collect(),
-            }),
-            hosts: Default::default(),
-            zone: dredgr_server::tz::LocalZone::utc(),
-            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
-            system: Default::default(),
-        });
+        let mut cfg = IndexerConfig::torznab_test(1, "tzopt", format!("http://{addr}/site/tzopt"));
+        let s = Arc::new(State::test(
+            std::time::Duration::from_secs(20),
+            [(1, Arc::new(Indexer::with_limits(cfg.clone(), limits())))].into_iter().collect(),
+            Default::default(),
+        ));
         // As the API's change does (`native::indexers::build`).
         let change = |cfg: &IndexerConfig| {
             let old = s.indexer(1).expect("indexer");

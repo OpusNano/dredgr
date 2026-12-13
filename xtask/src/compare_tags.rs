@@ -148,7 +148,7 @@ pub fn run() -> bool {
 mod replay {
     use std::sync::Arc;
 
-    use dredgr_server::api::{self, Snapshot, State, System};
+    use dredgr_server::api::{self, State, System};
     use http_body_util::{BodyExt as _, Full};
     use hyper::body::Bytes;
     use serde_json::{Value, json};
@@ -197,25 +197,10 @@ mod replay {
                 .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare tags`", path.display())),
         )
         .expect("json");
-        let dir = std::env::temp_dir().join(format!("dredgr-tags-replay-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
+        let dir = dredgr_server::testkit::dir("tags-replay");
         let store = dredgr_server::store::Store::open(&dir).expect("store");
-        let system = System {
-            store: Some(store.clone()),
-            saver: Some(dredgr_server::store::Saver::new(store.clone())),
-            data_dir: dir.clone(),
-            ..System::default()
-        };
-        let state = Arc::new(State {
-            api_key: "k".into(),
-            url_base: String::new(),
-            deadline: std::time::Duration::from_secs(5).into(),
-            config: dredgr_server::store::Current::new(Snapshot { indexers: Default::default() }),
-            hosts: Default::default(),
-            zone: dredgr_server::tz::LocalZone::utc(),
-            links: dredgr_server::links::LinkKey::from_bytes([7; dredgr_server::links::KEY_LEN]),
-            system,
-        });
+        let system = System { ..System::stored(&store, &dir) };
+        let state = Arc::new(State::test(std::time::Duration::from_secs(5), Default::default(), system));
         let mut prowlarr_to_dredgr_id: Vec<(u64, u64)> = Vec::new();
         let known = |v: &Value, tags: &[(u64, String, Value)]| -> Value {
             v.as_array().map_or(Value::Null, |a| {
