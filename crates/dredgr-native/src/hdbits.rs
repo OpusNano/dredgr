@@ -17,7 +17,7 @@
 
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases, tags};
+use dredgr_engine::release::{Release, tags};
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 use serde::de::{MapAccess, SeqAccess};
 
@@ -323,15 +323,8 @@ fn read(t: &HdBits, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> Re
     let Some(torrents) = answer.data.0 else {
         return Err(SearchError::Response("the API's answer has no list of torrents".into()));
     };
-    let mut out = Releases::default();
     let mut categories = Vec::new();
-    let mut rows = Rows::default();
-    for r in torrents {
-        if let Some(Some((release, peers))) = rows.count(torrent(t, r, clock, requested, &mut categories))? {
-            out.push_with_peers(&release, peers);
-        }
-    }
-    rows.end(out)
+    Rows::collect(torrents.into_iter(), |r| torrent(t, r, clock, requested, &mut categories))
 }
 
 /// A torrent's release and peers; none when a filter drops it.

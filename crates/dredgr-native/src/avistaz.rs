@@ -32,13 +32,13 @@ use dredgr_engine::date::Clock;
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases};
+use dredgr_engine::release::Release;
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType};
 use serde_json::Value;
 
 use crate::asker::Asker;
 use crate::shape::{self, Entries, Field, List, Obj, object_fields};
-use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
+use crate::{Listing, Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 /// The settings every member asks for (Prowlarr's `AvistazSettings`).
 const SETTINGS: &[Setting] = &[
@@ -856,20 +856,7 @@ fn read_rows(
         };
         Ok(Some((release, peers)))
     };
-    let mut out: Vec<(Release, Option<u64>)> = Vec::with_capacity(rows.len());
-    let mut tally = Rows::default();
-    for row in rows {
-        if let Some(Some(read)) = tally.count(torrent(row))? {
-            out.push(read);
-        }
-    }
-    out.sort_by_key(|(r, _)| std::cmp::Reverse(r.published));
-    let mut releases = Releases::default();
-    releases.reserve(out.len(), 256);
-    for (r, peers) in &out {
-        releases.push_with_peers(r, *peers);
-    }
-    tally.end(releases)
+    Rows::read_list(rows.iter(), Listing { newest_first: true, ..Listing::default() }, torrent)
 }
 
 /// A row's category from its type and video quality; a type the tracker is not known to have

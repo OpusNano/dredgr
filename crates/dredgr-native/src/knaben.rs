@@ -20,14 +20,14 @@ use std::fmt;
 use dredgr_engine::date::{Clock, FixedZone, Timestamp};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases};
+use dredgr_engine::release::Release;
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError};
 use serde::de::{Deserializer, MapAccess, SeqAccess, Visitor};
 
 use crate::btn::push_json_string;
 use crate::single::{self, OneRequest, Urls};
 use crate::strict::{self, Strict, strict_fields};
-use crate::{Rows, Session, Spec, Tracker, TrackerRun, term};
+use crate::{Listing, Rows, Session, Spec, Tracker, TrackerRun, term};
 
 pub const SPEC: Spec = Spec {
     id: "knaben",
@@ -224,20 +224,9 @@ fn read(t: &Knaben, body: &[u8], clock: &Clock<'_>, requested: &[u32]) -> Result
     let answer: strict::Answer<Hit> = crate::strict::from_slice_trailing(body)
         .map_err(|e| SearchError::Response(format!("Knaben's answer is not JSON as expected: {e}")))?;
     let hits = answer.0.unwrap_or_default();
-    let mut releases = Releases::default();
-    releases.reserve(hits.len(), 160);
-    let mut tally = Rows::default();
-    for h in hits {
-        let Some(release) = tally.count(release(t, h, clock))? else { continue };
-        if let Some((release, peers)) = release
-            && dredgr_engine::categories::wanted(&release.categories, requested)
-        {
-            releases.push_with_peers(&release, Some(peers));
-        }
-    }
     // A GUID twice: the first kept (observed `shapes`: two hits of one details page).
-    releases.dedup_by_guid();
-    tally.end(releases)
+    let listing = Listing { requested: Some(requested), unique: true, ..Listing::default() };
+    Rows::read_list(hits.into_iter(), listing, |h| release(t, h, clock))
 }
 
 /// A hit as a release with its peers; none for a hit without seeders (Prowlarr's filter), an

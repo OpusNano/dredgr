@@ -23,12 +23,12 @@ use dredgr_engine::categories::CategoryMap;
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases};
+use dredgr_engine::release::Release;
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError};
 use serde_json::Value;
 
 use crate::single::{self, OneRequest, Urls};
-use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
+use crate::{Listing, Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 pub const SPEC: Spec = Spec {
     id: "nzbindex",
@@ -171,18 +171,9 @@ fn read(t: &NzbIndex, body: &[u8], content_type: &str, _clock: &Clock<'_>) -> Re
         Some(Value::Object(data)) => data.get("content").and_then(Value::as_array),
         Some(_) => return Err(SearchError::Response("NZBIndex's answer: data is not an object".into())),
     };
-    let mut tally = Rows::default();
-    let mut releases = Releases::default();
-    let Some(content) = content else { return tally.end(releases) };
-    releases.reserve(content.len(), 160);
-    for row in content {
-        if let Some(Some(release)) = tally.count(release(t, row))? {
-            releases.push(&release);
-        }
-    }
+    let content = content.map_or(&[][..], Vec::as_slice);
     // A GUID twice (one id): the first kept (observed `shapes`).
-    releases.dedup_by_guid();
-    tally.end(releases)
+    Rows::read_list(content.iter(), Listing { unique: true, ..Listing::default() }, |row| release(t, row))
 }
 
 /// The title of a post's subject: its first quoted part that holds no `:` or `/`, less a file

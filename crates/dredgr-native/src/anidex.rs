@@ -22,11 +22,11 @@ use dredgr_engine::date::{Clock, DateFormat, FixedZone, Timestamp};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases};
+use dredgr_engine::release::Release;
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 
 use crate::single::{self, OneRequest, Urls};
-use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
+use crate::{Listing, Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 /// The languages a search can be held to: the site's id and the language, in Prowlarr's order.
 const LANGUAGES: &[(&str, &str)] = &[
@@ -204,18 +204,9 @@ fn read(t: &Anidex, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<
     let sel = selectors();
     let doc = Document::parse(text);
     let rows = sel.rows.select_all(&doc, DOCUMENT);
-    let mut releases = Releases::default();
-    releases.reserve(rows.len(), 256);
-    let mut tally = Rows::default();
-    for row in rows {
-        let Some((release, peers)) = tally.count(row_release(t, &doc, row, clock))?.flatten() else { continue };
-        if dredgr_engine::categories::wanted(&release.categories, requested) {
-            releases.push_with_peers(&release, Some(peers));
-        }
-    }
     // A row seen twice (a table inside the table) is one release (observed `table-in-table`).
-    releases.dedup_by_guid();
-    tally.end(releases)
+    let listing = Listing { requested: Some(requested), unique: true, ..Listing::default() };
+    Rows::read_list(rows.into_iter(), listing, |row| row_release(t, &doc, row, clock))
 }
 
 /// A row's release and its peers; none for a row Prowlarr leaves out (no name, a category it does

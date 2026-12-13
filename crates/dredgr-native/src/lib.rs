@@ -1086,17 +1086,45 @@ impl Rows {
     /// and peers (none: a filter dropped it), in order.
     pub(crate) fn collect<T>(
         rows: impl ExactSizeIterator<Item = T>,
-        mut torrent: impl FnMut(T) -> Result<Option<(Release, Option<u64>)>, SearchError>,
+        torrent: impl FnMut(T) -> Result<Option<(Release, Option<u64>)>, SearchError>,
     ) -> Result<Outcome, SearchError> {
-        let mut releases = Releases::default();
-        releases.reserve(rows.len(), 256);
+        Rows::read_list(rows, Listing::default(), torrent)
+    }
+
+    /// The outcome of a search whose torrents are `rows`, each read by `torrent` (none: a filter
+    /// dropped it), kept and ordered as `listing` says.
+    pub(crate) fn read_list<T, R: ReadRow>(
+        rows: impl ExactSizeIterator<Item = T>,
+        listing: Listing<'_>,
+        mut torrent: impl FnMut(T) -> Result<Option<R>, SearchError>,
+    ) -> Result<Outcome, SearchError> {
         let mut tally = Rows::default();
+        let mut read = Vec::with_capacity(rows.len());
         for row in rows {
-            if let Some(Some((release, peers))) = tally.count(torrent(row))? {
-                releases.push_with_peers(&release, peers);
+            if let Some(Some(r)) = tally.count(torrent(row))? {
+                read.push(r);
             }
         }
-        tally.end(releases)
+        tally.end_list(read, listing)
+    }
+
+    /// The search's outcome with the torrents read, `read` in the site's order, kept and ordered
+    /// as `listing` says, or the first torrent's error when none was read.
+    pub(crate) fn end_list<R: ReadRow>(self, read: Vec<R>, listing: Listing<'_>) -> Result<Outcome, SearchError> {
+        let mut read: Vec<_> = read.into_iter().map(ReadRow::split).filter(|(r, _)| listing.keeps(r)).collect();
+        if listing.newest_first {
+            // A stable sort, as .NET's `OrderByDescending`: equal dates keep the site's order.
+            read.sort_by_key(|(r, _)| std::cmp::Reverse(r.published));
+        }
+        let mut releases = Releases::default();
+        releases.reserve(read.len(), 256);
+        for (release, peers) in &read {
+            releases.push_with_peers(release, *peers);
+        }
+        if listing.unique {
+            releases.dedup_by_guid();
+        }
+        self.end(releases)
     }
 
     /// As [`collect`](Self::collect), a torrent listed twice one release (the first kept).
@@ -1120,6 +1148,49 @@ impl Rows {
             Some((_, why)) if self.read == 0 => return Err(SearchError::Row(why)),
             Some((i, why)) => Some(Unread { rows: self.unread, first: format!("row {i}: {why}") }),
         })
+    }
+}
+
+/// Which of a list's read torrents a search keeps, and in what order.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Listing<'a> {
+    /// Only releases in one of these categories ([`dredgr_engine::categories::wanted`]); none:
+    /// every release, also one without a category.
+    pub(crate) requested: Option<&'a [u32]>,
+    /// Newest first by published date; otherwise the site's order.
+    pub(crate) newest_first: bool,
+    /// Only the first release of each guid ([`Releases::dedup_by_guid`]), after the ordering.
+    pub(crate) unique: bool,
+}
+
+impl Listing<'_> {
+    fn keeps(&self, release: &Release) -> bool {
+        self.requested.is_none_or(|r| dredgr_engine::categories::wanted(&release.categories, r))
+    }
+}
+
+/// A torrent as a per-row reader gives it: its release and the Torznab peers the site gives.
+pub(crate) trait ReadRow {
+    /// The release and the Torznab peers to write with it (none: no peers value).
+    fn split(self) -> (Release, Option<u64>);
+}
+
+impl ReadRow for Release {
+    fn split(self) -> (Release, Option<u64>) {
+        let peers = self.peers();
+        (self, peers)
+    }
+}
+
+impl ReadRow for (Release, u64) {
+    fn split(self) -> (Release, Option<u64>) {
+        (self.0, Some(self.1))
+    }
+}
+
+impl ReadRow for (Release, Option<u64>) {
+    fn split(self) -> (Release, Option<u64>) {
+        self
     }
 }
 

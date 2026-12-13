@@ -37,7 +37,7 @@ use dredgr_engine::date::{Clock, FixedZone, Timestamp};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{Document, NodeId};
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases, UrlBase};
+use dredgr_engine::release::{Release, UrlBase};
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError};
 
 use crate::single::{self, OneRequest, Urls};
@@ -382,17 +382,8 @@ impl Feed {
         {
             return (Ok(Outcome::default()), refusal);
         }
-        let mut releases = Releases::default();
-        releases.reserve(self.items.len(), 256);
-        let mut rows = Rows::default();
-        for (item, r) in self.items.iter().zip(&read) {
-            match rows.count(shape.release(item, r, t, &base)) {
-                Ok(Some((release, peers))) => releases.push_with_peers(&release, peers),
-                Ok(_) => {}
-                Err(e) => return (Err(e), refusal),
-            }
-        }
-        (rows.end(releases), refusal)
+        let rows = self.items.iter().zip(&read);
+        (Rows::collect(rows, |(item, r)| shape.release(item, r, t, &base).map(Some)), refusal)
     }
 }
 

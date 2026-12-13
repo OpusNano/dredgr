@@ -6,12 +6,12 @@
 
 use dredgr_engine::date::Clock;
 use dredgr_engine::login::{LoginError, Session};
-use dredgr_engine::release::{Release, Releases};
+use dredgr_engine::release::Release;
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError};
 
 use crate::asker::Asker;
 use crate::single::GrabRun;
-use crate::{Rows, TrackerRun};
+use crate::{Listing, Rows, TrackerRun};
 
 /// Redirects followed for one request, as .NET's client allows.
 pub(crate) const MAX_REDIRECTS: u32 = 5;
@@ -251,18 +251,8 @@ pub(crate) fn search<'a>(
         // The rows of every request (newest first when the forum says so, a stable sort as
         // Prowlarr's), those of the categories asked, a topic listed twice given once
         // (observed RuTracker's `same-row-twice`).
-        if forum.newest_first {
-            rows.sort_by_key(|r| std::cmp::Reverse(r.0.published.0));
-        }
-        let mut releases = Releases::default();
-        releases.reserve(rows.len(), 256);
-        for (release, peers) in rows {
-            if dredgr_engine::categories::wanted(&release.categories, &query.categories) {
-                releases.push_with_peers(&release, Some(peers));
-            }
-        }
-        releases.dedup_by_guid();
-        tally.end(releases)
+        let listing = Listing { requested: Some(&query.categories), newest_first: forum.newest_first, unique: true };
+        tally.end_list(rows, listing)
     })
 }
 

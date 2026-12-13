@@ -18,12 +18,12 @@ use dredgr_engine::categories::{CategoryMap, Mapping};
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases};
+use dredgr_engine::release::Release;
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError};
 
 use crate::single::{self, OneRequest, Urls};
 use crate::strict::{self, Strict, strict_fields};
-use crate::{Rows, Session, Spec, Tracker, TrackerRun, push_pair, term};
+use crate::{Listing, Rows, Session, Spec, Tracker, TrackerRun, push_pair, term};
 
 pub const SPEC: Spec = Spec {
     id: "torrentscsv",
@@ -122,26 +122,9 @@ fn read(t: &TorrentsCsv, body: &[u8], _clock: &Clock<'_>, requested: &[u32]) -> 
     let answer: strict::Answer<Torrent> = crate::strict::from_slice_trailing(body)
         .map_err(|e| SearchError::Response(format!("TorrentsCSV's answer is not JSON as expected: {e}")))?;
     let torrents = answer.0.ok_or_else(|| SearchError::Response("TorrentsCSV's answer has no torrents".into()))?;
-    let mut tally = Rows::default();
-    let mut found: Vec<(Release, u64)> = Vec::with_capacity(torrents.len());
-    for h in torrents {
-        let Some(release) = tally.count(release(t, h))? else { continue };
-        if let Some(release) = release
-            && dredgr_engine::categories::wanted(&release.0.categories, requested)
-        {
-            found.push(release);
-        }
-    }
-    // Newest first, a stable sort as .NET's `OrderByDescending`.
-    found.sort_by_key(|r| std::cmp::Reverse(r.0.published));
-    let mut releases = Releases::default();
-    releases.reserve(found.len(), 160);
-    for (r, peers) in &found {
-        releases.push_with_peers(r, Some(*peers));
-    }
     // A GUID twice (one info hash): the first kept.
-    releases.dedup_by_guid();
-    tally.end(releases)
+    let listing = Listing { requested: Some(requested), newest_first: true, unique: true };
+    Rows::read_list(torrents.into_iter(), listing, |h| release(t, h))
 }
 
 /// A torrent as a release with its peers; none for a null torrent or one without a name, an

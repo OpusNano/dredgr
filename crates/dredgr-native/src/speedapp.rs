@@ -41,7 +41,7 @@ use crate::asker::Asker;
 use crate::lenient::parse_int64;
 use crate::shape::{self, Field, List, Obj, object_fields};
 use crate::single::MAX_REDIRECTS;
-use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
+use crate::{Listing, Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[Setting::text("email", "Email", "Site Email", true).redacted(), Setting::PASSWORD];
 
@@ -442,9 +442,9 @@ fn read(
     };
     // Dates without an offset are UTC (observed `rows` 106, 108: Newtonsoft's UTC handling).
     let utc = Clock { now: clock.now, zone: &UTC };
-    let mut outcome = Rows::collect(rows.iter(), |row| torrent(t, row, &utc, requested, words))?;
-    outcome.releases.dedup_by_guid();
-    Ok(outcome)
+    Rows::read_list(rows.iter(), Listing { unique: true, ..Listing::default() }, |row| {
+        torrent(t, row, &utc, requested, words)
+    })
 }
 
 /// The fields of a torrent Prowlarr uses, by key in any case (Newtonsoft's, observed

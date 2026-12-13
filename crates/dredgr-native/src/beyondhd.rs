@@ -17,13 +17,13 @@
 
 use dredgr_engine::date::{Clock, FixedZone, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases, tags};
+use dredgr_engine::release::{Release, tags};
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 
 use crate::btn::push_json_string;
 use crate::single::{self, OneRequest, Urls};
 use crate::strict::{Strict, strict_fields};
-use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, multi_values, term};
+use crate::{Listing, Rows, Session, Setting, Spec, Tracker, TrackerRun, multi_values, term};
 
 /// The release types the site filters by: Prowlarr's option values (its enum's numbers) and the
 /// labels sent.
@@ -309,21 +309,10 @@ fn read(t: &BeyondHd, resp: &Response, requested: &[u32], words: Option<&term::W
     // `DateTime.Parse` with `AssumeUniversal`: a date without an offset is UTC (observed
     // `rows`, `created-t`, `created-date`); the clock's day is never used (a date has its year).
     let clock = Clock { now: Timestamp(0), zone: &utc };
-    let mut out: Vec<(Release, Option<u64>)> = Vec::with_capacity(torrents.len());
     let mut categories = Vec::new();
-    let mut rows = Rows::default();
-    for r in torrents {
-        if let Some(Some(read)) = rows.count(torrent(t, r, requested, words, &clock, &mut categories))? {
-            out.push(read);
-        }
-    }
-    out.sort_by_key(|(r, _)| std::cmp::Reverse(r.published));
-    let mut releases = Releases::default();
-    releases.reserve(out.len(), 256);
-    for (r, peers) in &out {
-        releases.push_with_peers(r, *peers);
-    }
-    rows.end(releases)
+    Rows::read_list(torrents.into_iter(), Listing { newest_first: true, ..Listing::default() }, |r| {
+        torrent(t, r, requested, words, &clock, &mut categories)
+    })
 }
 
 /// A torrent's release and peers; none when a filter drops it. A torrent with a value of the wrong
