@@ -76,6 +76,7 @@ pub mod desigaane;
 pub mod dicmusic;
 pub mod dontorrent;
 pub mod filelist;
+mod formlogin;
 mod gazelle;
 pub mod gazellegames;
 pub mod greatposterwall;
@@ -324,6 +325,14 @@ pub(crate) fn category_map(table: &[(&str, u32, &str)]) -> dredgr_engine::catego
         })
         .collect();
     CategoryMap { mappings }
+}
+
+/// The standard and custom categories of the site category `id` (in any case) in `table`, one
+/// pair per row naming it, in the table's order (Prowlarr's: XSpeeds' TOTM is
+/// `5000,100139,2000,100139`, observed `cat-totm`).
+pub(crate) fn site_categories(table: &[(&str, u32, &str)], id: &str) -> Vec<u32> {
+    let pair = |&(tracker, standard, _): &(&str, u32, &str)| [standard, dredgr_engine::categories::custom_id(tracker)];
+    table.iter().filter(|(tracker, ..)| tracker.eq_ignore_ascii_case(id)).flat_map(pair).collect()
 }
 
 /// The category map of a table of (tracker id, standard category), without custom categories.
@@ -783,15 +792,13 @@ one_of! { $ each_login
         LibbleSearch(libble::SearchRun<'a>),
         HdTorrentsSearch(hdtorrents::SearchRun<'a>),
         SpeedCdSearch(speedcd::SearchRun<'a>),
-        XSpeedsSearch(xspeeds::SearchRun<'a>),
-        TorrentBytesSearch(torrentbytes::SearchRun<'a>),
+        FormLoginSearch(formlogin::SearchRun<'a>),
         RevolutionTtSearch(revolutiontt::SearchRun<'a>),
         SpeedAppSearch(speedapp::SearchRun<'a>),
         SpeedAppGrab(speedapp::GrabRun<'a>),
         TorrentNetworkSearch(torrentnetwork::SearchRun<'a>),
         TorrentNetworkGrab(torrentnetwork::GrabRun<'a>),
         NorBitsSearch(norbits::SearchRun<'a>),
-        ImmortalSeedSearch(immortalseed::SearchRun<'a>),
         PreToMeSearch(pretome::SearchRun<'a>),
         UniotakuSearch(uniotaku::SearchRun<'a>),
     }
@@ -827,7 +834,6 @@ one_of! { $ each_steps
         LibbleGrab(libble::GrabRun<'a>),
         HdTorrentsGrab(hdtorrents::GrabRun<'a>),
         SpeedCdGrab(speedcd::GrabRun<'a>),
-        XSpeedsGrab(xspeeds::GrabRun<'a>),
         UniotakuGrab(uniotaku::GrabRun<'a>),
     }
 }

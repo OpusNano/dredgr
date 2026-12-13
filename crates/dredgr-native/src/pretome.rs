@@ -20,7 +20,6 @@
 use crate::shared::{count_trimmed, decode, has, location, net_trim};
 use std::time::Duration;
 
-use dredgr_engine::categories::custom_id;
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::Clock;
 use dredgr_engine::html::{DOCUMENT, Document, Kind, NodeId};
@@ -29,7 +28,7 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::xspeeds::{GrabRun, session_get};
+use crate::formlogin::{self, session_get};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 use dredgr_engine::search::Run;
 
@@ -286,7 +285,7 @@ impl Tracker for PreToMe {
     }
 
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(GrabRun::new(&self.base, link), session))
+        Some(TrackerRun::no_login(formlogin::grab(&self.base, link), session))
     }
 }
 
@@ -592,7 +591,7 @@ fn torrent(
         .and_then(|a| doc.attr(a, "href"))
         .and_then(|h| h.rsplit_once('?'))
         .map_or("", |(_, q)| q);
-    let categories = categories(category);
+    let categories = crate::site_categories(CATEGORIES, category);
     if !dredgr_engine::categories::wanted(&categories, requested) {
         return Ok(None);
     }
@@ -624,15 +623,6 @@ fn torrent(
         ..Release::default()
     };
     Ok(Some((release, Some(seeders + leechers))))
-}
-
-/// A site category's standard and custom categories, its query matched in any case.
-fn categories(query: &str) -> Vec<u32> {
-    CATEGORIES
-        .iter()
-        .filter(|(tracker, ..)| tracker.eq_ignore_ascii_case(query))
-        .flat_map(|&(tracker, standard, _)| [standard, custom_id(tracker)])
-        .collect()
 }
 
 /// The login page's reason: the red text of `table.body_table`, trimmed, or Prowlarr's words for

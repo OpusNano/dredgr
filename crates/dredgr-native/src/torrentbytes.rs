@@ -11,7 +11,7 @@
 //!   `search=<tt..>&sc=2` instead; `&c<id>=1` for every site category asked (a parent's
 //!   children too). One page, no paging. A page without `my.php` is a session ended: log in, ask
 //!   once more.
-//! - Answer ([`read`]): ISO-8859-1 pages; the rows of `table > tbody:has(tr > td.colhead)`
+//! - Answer ([`torrent`]): ISO-8859-1 pages; the rows of `table > tbody:has(tr > td.colhead)`
 //!   without a `td.colhead`, cells by position; a green `F`..`L` mark is free leech.
 //! - Differences: a page neither logged in nor holding the results right after a login fails
 //!   (EXPLAINED `torrentbytes-not-a-results-page`; Prowlarr: no releases); a row without a title
@@ -19,21 +19,20 @@
 //!   site's address and the category from the link's `cat` (`torrentbytes-links`); other rows
 //!   Prowlarr fails on are left out (`rows-left-out`).
 
-use crate::shared::{count, decode, has, location, net_trim, query_value};
+use crate::formlogin::{self, FormLogin, Site, releases};
+use crate::shared::{count, decode, net_trim, query_value};
+use std::borrow::Cow;
 use std::time::Duration;
 
-use dredgr_engine::categories::custom_id;
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat};
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
-use dredgr_engine::login::{LoginError, Session};
+use dredgr_engine::login::Session;
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::release::Release;
+use dredgr_engine::search::{Method, Outcome, Query, Request, SearchError, SearchType};
 
-use crate::xspeeds::{GrabRun, session_get};
-use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
-use dredgr_engine::search::Run;
+use crate::{Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[Setting::USERNAME, Setting::PASSWORD];
 
@@ -58,9 +57,6 @@ pub const SPEC: Spec = Spec {
 
 /// Prowlarr's spacing between requests to the site.
 pub const SPACING: Duration = Duration::from_secs(2);
-
-/// Redirects a request may take (Prowlarr's: the fifth ends it).
-const MAX_REDIRECTS: u32 = 4;
 
 /// The site's categories: its id, the standard category, its name (Prowlarr's mapping, in its
 /// order: a parent asked sends its children's ids in this order).
@@ -101,12 +97,7 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
     ("29", 6000, "XXX/Web"),
 ];
 
-/// What every logged-in page holds (the menu's profile link).
-const LOGGED_IN: &[u8] = b"my.php";
-/// What the results table's header row is marked by.
-const RESULTS: &[u8] = b"colhead";
-/// What a search says of a page that is not its answer right after a login.
-const NOT_RESULTS: &str = "TorrentBytes answered the search right after logging in with a page that is neither logged in nor a list of torrents";
+const SITE: Site = Site { name: "TorrentBytes", logged_in: b"my.php", results: b"colhead" };
 /// What the login says when the page names no reason.
 const UNKNOWN: &str = "Unknown error message, please report.";
 
@@ -132,10 +123,10 @@ impl TorrentBytes {
         };
         TorrentBytes { base, username: get("username").to_string(), password: get("password").to_string(), caps }
     }
+}
 
-    /// The search's address; none when the site is not asked (a mode the caps lack, a category
-    /// it does not have).
-    pub fn search_url(&self, q: &Query) -> Option<String> {
+impl FormLogin for TorrentBytes {
+    fn search_url(&self, q: &Query) -> Option<String> {
         // A mode the site lacks (books) is no search (observed `book-*`: no request).
         if !self.caps.mode(q.kind).available() || self.caps.answers_empty(q) {
             return None;
@@ -168,7 +159,7 @@ impl TorrentBytes {
     }
 
     /// The login's form, its values in ISO-8859-1 (Prowlarr's encoding for the site).
-    fn login_request(&self) -> Request {
+    fn form(&self, _: &Session) -> Request {
         let latin1 = dredgr_engine::encoding::lookup("iso-8859-1").expect("ISO-8859-1 is known");
         let mut body = String::new();
         for (k, v) in [
@@ -190,208 +181,28 @@ impl TorrentBytes {
         ];
         Request { method: Method::Post, url: format!("{}takelogin.php", self.base), headers, body: Some(body) }
     }
+
+    fn text<'b>(&self, body: &'b [u8]) -> Cow<'b, str> {
+        decode(body)
+    }
+
+    fn rejected(&self, page: &str) -> String {
+        error_text(page)
+    }
+
+    fn read(&self, page: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
+        let doc = Document::parse(page);
+        releases(&doc, &selectors().rows, |row| torrent(self, &doc, row, clock, requested))
+    }
 }
 
 impl Tracker for TorrentBytes {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let state = match &url {
-            None => State::Finished,
-            Some(_) if session.is_empty() => State::LoginDue,
-            Some(_) => State::Search,
-        };
-        TrackerRun::login(SearchRun {
-            t: self,
-            session,
-            url,
-            state,
-            at: String::new(),
-            hops: 0,
-            logged_in: false,
-            result: None,
-            categories: query.categories.clone(),
-            clock,
-        })
+        formlogin::search(self, &SITE, session, query, clock)
     }
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(GrabRun::new(&self.base, link), session))
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    LoginDue,
-    Login,
-    LoginWait,
-    Search,
-    SearchWait,
-    Finished,
-}
-
-/// A TorrentBytes search in progress.
-pub struct SearchRun<'a> {
-    t: &'a TorrentBytes,
-    session: &'a mut Session,
-    url: Option<String>,
-    state: State,
-    /// Where a redirect leads (empty: the step's own address).
-    at: String,
-    hops: u32,
-    /// A login ran (or was adopted) in this search: the next page is read as it is.
-    logged_in: bool,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    clock: Clock<'a>,
-}
-
-impl Run for SearchRun<'_> {
-    fn step(&mut self) -> Step {
-        let follow = !self.at.is_empty();
-        match self.state {
-            State::LoginDue => {
-                self.state = State::LoginWait;
-                // Prowlarr drops the old session's cookies before the form.
-                self.session.clear();
-                self.hops = 0;
-                Step::Request(self.t.login_request())
-            }
-            State::Login => {
-                self.state = State::LoginWait;
-                Step::Request(session_get(&self.t.base, &self.at, self.session))
-            }
-            State::Search => {
-                self.state = State::SearchWait;
-                let url =
-                    if follow { self.at.as_str() } else { self.url.as_deref().expect("a search with an address") };
-                let mut req = session_get(&self.t.base, url, self.session);
-                req.headers.push(("Accept".into(), "text/html".into()));
-                Step::Request(req)
-            }
-            State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::LoginWait | State::SearchWait => panic!("TorrentBytes: stepped while an answer is owed"),
-        }
-    }
-
-    fn feed(&mut self, resp: Response) {
-        match self.state {
-            State::LoginWait => self.read_login(resp),
-            State::SearchWait => self.read_search(resp),
-            _ => panic!("TorrentBytes: an answer nobody asked for"),
-        }
-    }
-
-    fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::Login | State::LoginWait)
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "TorrentBytes: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.hops = 0;
-        self.state = State::Search;
-    }
-
-    fn session(&self) -> &Session {
-        self.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl SearchRun<'_> {
-    /// A redirect to follow from `from`: its target kept; a redirect without one, or one too
-    /// many, the error.
-    fn redirect(&mut self, from: String, resp: &Response, login: bool) -> Result<(), SearchError> {
-        let Some(to) = location(&from, resp) else {
-            return Err(if login {
-                SearchError::Login(LoginError::Status(resp.status))
-            } else {
-                SearchError::Status(resp.status)
-            });
-        };
-        if self.hops >= MAX_REDIRECTS {
-            let why = format!("TorrentBytes redirected more than {MAX_REDIRECTS} times");
-            return Err(if login {
-                SearchError::Login(LoginError::Redirects(why))
-            } else {
-                SearchError::Redirects(why)
-            });
-        }
-        self.hops += 1;
-        self.at = to;
-        Ok(())
-    }
-
-    /// The form's answer, its redirects followed: logged in when it holds `my.php`.
-    fn read_login(&mut self, resp: Response) {
-        self.session.absorb(&resp.headers);
-        if (300..400).contains(&resp.status) {
-            let from =
-                if self.at.is_empty() { format!("{}takelogin.php", self.t.base) } else { std::mem::take(&mut self.at) };
-            match self.redirect(from, &resp, true) {
-                Ok(()) => self.state = State::Login,
-                Err(e) => self.fail_login(e),
-            }
-            return;
-        }
-        self.at.clear();
-        if !(200..300).contains(&resp.status) {
-            return self.fail_login(SearchError::Login(LoginError::Status(resp.status)));
-        }
-        if has(&resp.body, LOGGED_IN) {
-            self.logged_in = true;
-            self.hops = 0;
-            self.state = State::Search;
-            return;
-        }
-        self.fail_login(SearchError::Login(LoginError::Rejected(error_text(&decode(&resp.body)))));
-    }
-
-    fn read_search(&mut self, resp: Response) {
-        let url = if self.at.is_empty() { self.url.clone().unwrap_or_default() } else { std::mem::take(&mut self.at) };
-        let read = match resp.status {
-            s @ (429 | 500..=599) => Err(SearchError::Status(s)),
-            // Prowlarr follows a search's redirect and reads where it leads.
-            s if (300..400).contains(&s) => match self.redirect(url, &resp, false) {
-                Ok(()) => {
-                    self.state = State::Search;
-                    return;
-                }
-                Err(e) => Err(e),
-            },
-            // The session ended: log in and ask once more (observed `login`, `renewed`).
-            _ if !has(&resp.body, LOGGED_IN) && !self.logged_in => {
-                self.state = State::LoginDue;
-                return;
-            }
-            // Right after a login, a page neither logged in nor holding the results fails
-            // (EXPLAINED `torrentbytes-not-a-results-page`; Prowlarr: no releases); the results
-            // without the menu are read (observed `rows-no-marker`).
-            _ if !has(&resp.body, LOGGED_IN) && !has(&resp.body, RESULTS) => {
-                Err(SearchError::Response(NOT_RESULTS.into()))
-            }
-            _ => read(self.t, &decode(&resp.body), &self.clock, &self.categories),
-        };
-        self.finish(read);
-    }
-
-    fn fail_login(&mut self, e: SearchError) {
-        self.session.clear();
-        self.at.clear();
-        self.finish(Err(e));
-    }
-
-    fn finish(&mut self, r: Result<Outcome, SearchError>) {
-        self.result = Some(r);
-        self.state = State::Finished;
+        Some(TrackerRun::no_login(formlogin::grab(&self.base, link), session))
     }
 }
 
@@ -415,24 +226,6 @@ selectors!("TorrentBytes'";
 fn date_format() -> &'static DateFormat {
     static F: std::sync::OnceLock<DateFormat> = std::sync::OnceLock::new();
     F.get_or_init(|| DateFormat::new("yyyy-MM-ddHH:mm:ss").expect("TorrentBytes' date format compiles"))
-}
-
-/// The page's releases, in the site's order.
-fn read(t: &TorrentBytes, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
-    let doc = Document::parse(text);
-    let rows = selectors().rows.select_all(&doc, DOCUMENT);
-    let mut releases = Releases::default();
-    releases.reserve(rows.len(), 256);
-    let mut tally = Rows::default();
-    let mut guids_seen = std::collections::HashSet::new();
-    for &row in &rows {
-        if let Some(Some((release, peers))) = tally.count(torrent(t, &doc, row, clock, requested))?
-            && guids_seen.insert(release.guid.clone())
-        {
-            releases.push_with_peers(&release, peers);
-        }
-    }
-    tally.end(releases)
 }
 
 fn torrent(
@@ -487,7 +280,7 @@ fn torrent(
         Some(a) => doc.attr(a, "href").and_then(|h| query_value(h, "cat")).ok_or_else(|| missing("category"))?,
         None => "",
     };
-    let categories = categories(category);
+    let categories = crate::site_categories(CATEGORIES, category);
     if !dredgr_engine::categories::wanted(&categories, requested) {
         return Ok(None);
     }
@@ -514,15 +307,6 @@ fn torrent(
         ..Release::default()
     };
     Ok(Some((release, Some(seeders + leechers))))
-}
-
-/// A site category's standard and custom categories.
-fn categories(id: &str) -> Vec<u32> {
-    CATEGORIES
-        .iter()
-        .filter(|(tracker, ..)| *tracker == id)
-        .flat_map(|&(tracker, standard, _)| [standard, custom_id(tracker)])
-        .collect()
 }
 
 /// The login page's reason: the red text of `table.body_table`, trimmed, or Prowlarr's words for

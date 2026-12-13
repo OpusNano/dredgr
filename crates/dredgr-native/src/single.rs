@@ -198,6 +198,8 @@ impl Steps for SearchRun<'_> {
 /// IPTorrents' `grab-magnet`).
 pub struct GrabRun {
     headers: Vec<(String, String)>,
+    /// The site whose session's cookies each hop on it is asked with, beside `headers`.
+    site: Option<String>,
     url: String,
     hops: u32,
     max_hops: u32,
@@ -208,22 +210,32 @@ pub struct GrabRun {
 impl GrabRun {
     /// The file at `link`, asked with `headers`; more than `max_hops` redirects fail it.
     pub(crate) fn new(link: &str, headers: Vec<(String, String)>, max_hops: u32) -> GrabRun {
-        GrabRun { headers, url: link.to_string(), hops: 0, max_hops, state: State::Ask, result: None }
+        GrabRun { headers, site: None, url: link.to_string(), hops: 0, max_hops, state: State::Ask, result: None }
     }
 
     /// The file at `link`, asked with `header` as the `Cookie` header.
     pub(crate) fn with_cookie(header: String, link: &str) -> GrabRun {
         GrabRun::new(link, vec![("Cookie".into(), header)], MAX_REDIRECTS)
     }
+
+    /// The file at `link`, each hop on the site at `base` asked with the session's cookies;
+    /// more than `max_hops` redirects fail it.
+    pub(crate) fn with_session(base: &str, link: &str, max_hops: u32) -> GrabRun {
+        GrabRun { site: Some(base.to_string()), ..GrabRun::new(link, Vec::new(), max_hops) }
+    }
 }
 
 impl Steps for GrabRun {
-    fn step(&mut self, _: &mut Session) -> Step {
+    fn step(&mut self, session: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
-                let headers = self.headers.clone();
-                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
+                let mut request = match &self.site {
+                    Some(base) => crate::formlogin::session_get(base, &self.url, session),
+                    None => Request { method: Method::Get, url: self.url.clone(), headers: Vec::new(), body: None },
+                };
+                request.headers.extend(self.headers.iter().cloned());
+                Step::Request(request)
             }
             State::Done => Step::Done(match self.result.take() {
                 Some(Ok(g)) => Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None }),

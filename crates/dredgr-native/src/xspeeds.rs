@@ -12,27 +12,26 @@
 //!   `&do=search&keywords=<term>&search_type=t_name` for a term (runs of ` ` to `.` and `_` one
 //!   space); `<c>` the one site category asked, `0` for none or several. One page, no paging. A
 //!   page without `logout.php` is a session ended: log in, ask once more.
-//! - Answer ([`read`]): the rows of `table#sortabletable > tbody > tr` with a details link; the
+//! - Answer ([`torrent`]): the rows of `table#sortabletable > tbody > tr` with a details link; the
 //!   icons' titles give the volume factors, the second cell's last `div` the date (`dd-MM-yyyy
 //!   HH:mm`, Prowlarr's local time), cells 5 to 8 the size and counts.
 //! - Differences: a page without `logout.php` right after a login fails (EXPLAINED
 //!   `xspeeds-not-a-results-page`; Prowlarr: no releases); other rows Prowlarr fails on are left
 //!   out (`rows-left-out`).
 
-use crate::shared::{count, has, location, net_trim, query_value};
+use crate::formlogin::{self, FormLogin, Site, browse_query, releases};
+use crate::shared::{count, net_trim, query_value};
 use std::time::Duration;
 
-use dredgr_engine::categories::custom_id;
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat};
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
-use dredgr_engine::login::{LoginError, Session};
+use dredgr_engine::login::Session;
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::release::Release;
+use dredgr_engine::search::{Method, Outcome, Query, Request, SearchError};
 
-use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
-use dredgr_engine::search::Run;
+use crate::{Setting, Spec, Tracker, TrackerRun, push_pair};
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -61,9 +60,6 @@ pub const SPEC: Spec = Spec {
 
 /// Prowlarr's spacing between requests to the site.
 pub const SPACING: Duration = Duration::from_secs(2);
-
-/// Redirects a request may take (Prowlarr's: the fifth ends it).
-const MAX_REDIRECTS: u32 = 4;
 
 /// The ratio Prowlarr writes for every torrent (no seed time).
 const MINIMUM_RATIO: f64 = 0.8;
@@ -142,13 +138,7 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
     ("147", 5030, "TV Boxset SD"),
 ];
 
-/// What every logged-in page holds (the menu's logout link).
-const LOGGED_IN: &[u8] = b"logout.php";
-/// What the results table is named by.
-const RESULTS: &[u8] = b"sortabletable";
-/// What a search says of a page that is not its answer right after a login.
-const NOT_RESULTS: &str =
-    "XSpeeds answered the search right after logging in with a page that is neither logged in nor a list of torrents";
+const SITE: Site = Site { name: "XSpeeds", logged_in: b"logout.php", results: b"sortabletable" };
 /// What the login says when the page names no reason.
 const UNKNOWN: &str = "Unknown error message, please report.";
 
@@ -182,45 +172,27 @@ impl XSpeeds {
             caps,
         }
     }
+}
 
-    /// The search's address; none when the site is not asked (a mode the caps lack, a category
-    /// it does not have).
-    pub fn search_url(&self, q: &Query) -> Option<String> {
+impl FormLogin for XSpeeds {
+    fn search_url(&self, q: &Query) -> Option<String> {
         if self.caps.answers_empty(q) {
             return None;
         }
-        let words = term::sanitized(q.q.as_deref().unwrap_or(""));
-        let term = match q.kind {
-            SearchType::Tv => format!("{} {}", words.trim(), crate::avistaz::episode_term(q, false)),
-            _ => words,
-        };
-        let term = spaced(&term);
         // One site category is asked as it is; none or several as `0` (the site takes one).
         let cats = self.caps.map.tracker_categories(&q.categories);
         let category = match cats.as_slice() {
             [one] => one.as_str(),
             _ => "0",
         };
-        let mut query = String::new();
-        push_pair(&mut query, "category", category);
-        push_pair(&mut query, "include_dead_torrents", "yes");
-        push_pair(&mut query, "sort", "added");
-        push_pair(&mut query, "order", "desc");
-        if !term.is_empty() {
-            push_pair(&mut query, "do", "search");
-            push_pair(&mut query, "keywords", &term);
-            push_pair(&mut query, "search_type", "t_name");
-        }
-        Some(format!("{}browse.php?{query}", self.base))
+        Some(format!("{}browse.php?{}", self.base, browse_query(q, category)))
     }
 
-    /// The login's first step: the login page, for its cookies.
-    fn landing_request(&self) -> Request {
-        Request { method: Method::Get, url: format!("{}login.php", self.base), headers: Vec::new(), body: None }
+    fn landing(&self) -> Option<String> {
+        Some(format!("{}login.php", self.base))
     }
 
-    /// The login's form, the landing page's cookies sent.
-    fn login_request(&self, session: &Session) -> Request {
+    fn form(&self, session: &Session) -> Request {
         let mut body = String::new();
         push_pair(&mut body, "username", &self.username);
         push_pair(&mut body, "password", &self.password);
@@ -234,282 +206,23 @@ impl XSpeeds {
         Request { method: Method::Post, url: format!("{}takelogin.php", self.base), headers, body: Some(body) }
     }
 
-    fn get(&self, url: &str, session: &Session) -> Request {
-        session_get(&self.base, url, session)
+    fn rejected(&self, page: &str) -> String {
+        error_text(page)
+    }
+
+    fn read(&self, page: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
+        let doc = Document::parse(page);
+        releases(&doc, &selectors().rows, |row| torrent(self, &doc, row, clock, requested))
     }
 }
 
 impl Tracker for XSpeeds {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let state = match &url {
-            None => State::Finished,
-            Some(_) if session.is_empty() => State::LoginDue,
-            Some(_) => State::Search,
-        };
-        TrackerRun::login(SearchRun {
-            t: self,
-            session,
-            url,
-            state,
-            at: String::new(),
-            hops: 0,
-            logged_in: false,
-            result: None,
-            categories: query.categories.clone(),
-            clock,
-        })
+        formlogin::search(self, &SITE, session, query, clock)
     }
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(GrabRun::new(&self.base, link), session))
-    }
-}
-
-/// A GET of `url` with the session's cookies when it is on the site at `base` (they go there
-/// only). Shared by the trackers whose session is a login's cookies (TorrentBytes).
-pub(crate) fn session_get(base: &str, url: &str, session: &Session) -> Request {
-    let origin = |u: &str| {
-        u.split_once("://").map(|(s, rest)| {
-            (s.to_ascii_lowercase(), rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase())
-        })
-    };
-    let mut headers = Vec::with_capacity(2);
-    if origin(url).is_some_and(|o| Some(o) == origin(base))
-        && let Some(c) = session.header()
-    {
-        headers.push(("Cookie".to_string(), c));
-    }
-    Request { method: Method::Get, url: url.to_string(), headers, body: None }
-}
-
-/// Prowlarr's `[ -._]+` made one space, both ends trimmed: the class is the range from ` ` to
-/// `.` (``!"#$%&'()*+,-.``) and `_`.
-fn spaced(term: &str) -> String {
-    let mut out = String::with_capacity(term.len());
-    let mut gap = false;
-    for c in term.chars() {
-        if matches!(c, ' '..='.' | '_') {
-            gap = true;
-        } else {
-            if gap && !out.is_empty() {
-                out.push(' ');
-            }
-            gap = false;
-            out.push(c);
-        }
-    }
-    out
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    LoginDue,
-    LandingFollow,
-    LandingWait,
-    Login,
-    LoginWait,
-    Search,
-    SearchWait,
-    Finished,
-}
-
-pub struct SearchRun<'a> {
-    t: &'a XSpeeds,
-    session: &'a mut Session,
-    url: Option<String>,
-    state: State,
-    /// Where a redirect leads (empty: the step's own address).
-    at: String,
-    hops: u32,
-    /// A login ran (or was adopted) in this search: the next page is read as it is.
-    logged_in: bool,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    clock: Clock<'a>,
-}
-
-impl Run for SearchRun<'_> {
-    fn step(&mut self) -> Step {
-        let follow = !self.at.is_empty();
-        match self.state {
-            State::LoginDue => {
-                self.state = State::LandingWait;
-                self.session.clear();
-                self.hops = 0;
-                Step::Request(self.t.landing_request())
-            }
-            State::LandingFollow => {
-                self.state = State::LandingWait;
-                Step::Request(self.t.get(&self.at, self.session))
-            }
-            State::Login => {
-                self.state = State::LoginWait;
-                Step::Request(if follow {
-                    self.t.get(&self.at, self.session)
-                } else {
-                    self.t.login_request(self.session)
-                })
-            }
-            State::Search => {
-                self.state = State::SearchWait;
-                let url =
-                    if follow { self.at.as_str() } else { self.url.as_deref().expect("a search with an address") };
-                let mut req = self.t.get(url, self.session);
-                req.headers.push(("Accept".into(), "text/html".into()));
-                Step::Request(req)
-            }
-            State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::LandingWait | State::LoginWait | State::SearchWait => {
-                panic!("XSpeeds: stepped while an answer is owed")
-            }
-        }
-    }
-
-    fn feed(&mut self, resp: Response) {
-        match self.state {
-            State::LandingWait => self.read_landing(resp),
-            State::LoginWait => self.read_login(resp),
-            State::SearchWait => self.read_search(resp),
-            _ => panic!("XSpeeds: an answer nobody asked for"),
-        }
-    }
-
-    fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    fn logging_in(&self) -> bool {
-        matches!(
-            self.state,
-            State::LoginDue | State::LandingFollow | State::LandingWait | State::Login | State::LoginWait
-        )
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "XSpeeds: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.hops = 0;
-        self.state = State::Search;
-    }
-
-    fn session(&self) -> &Session {
-        self.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl SearchRun<'_> {
-    /// A redirect to follow from `from`: its target kept; a redirect without one, or one too
-    /// many, the error.
-    fn redirect(&mut self, from: String, resp: &Response, login: bool) -> Result<(), SearchError> {
-        let Some(to) = location(&from, resp) else {
-            return Err(if login {
-                SearchError::Login(LoginError::Status(resp.status))
-            } else {
-                SearchError::Status(resp.status)
-            });
-        };
-        if self.hops >= MAX_REDIRECTS {
-            let why = format!("XSpeeds redirected more than {MAX_REDIRECTS} times");
-            return Err(if login {
-                SearchError::Login(LoginError::Redirects(why))
-            } else {
-                SearchError::Redirects(why)
-            });
-        }
-        self.hops += 1;
-        self.at = to;
-        Ok(())
-    }
-
-    /// The landing page's answer: its cookies kept for the form, its redirects followed (observed
-    /// `landing-redirect`), a 4xx or 5xx the login's failure (`landing-404`, `landing-500`).
-    fn read_landing(&mut self, resp: Response) {
-        self.session.absorb(&resp.headers);
-        if (300..400).contains(&resp.status) {
-            let from =
-                if self.at.is_empty() { format!("{}login.php", self.t.base) } else { std::mem::take(&mut self.at) };
-            match self.redirect(from, &resp, true) {
-                Ok(()) => self.state = State::LandingFollow,
-                Err(e) => self.fail_login(e),
-            }
-            return;
-        }
-        self.at.clear();
-        if !(200..300).contains(&resp.status) {
-            return self.fail_login(SearchError::Login(LoginError::Status(resp.status)));
-        }
-        self.hops = 0;
-        self.state = State::Login;
-    }
-
-    /// The form's answer, its redirects followed: logged in when it holds `logout.php`.
-    fn read_login(&mut self, resp: Response) {
-        self.session.absorb(&resp.headers);
-        if (300..400).contains(&resp.status) {
-            let from =
-                if self.at.is_empty() { format!("{}takelogin.php", self.t.base) } else { std::mem::take(&mut self.at) };
-            match self.redirect(from, &resp, true) {
-                Ok(()) => self.state = State::Login,
-                Err(e) => self.fail_login(e),
-            }
-            return;
-        }
-        self.at.clear();
-        if !(200..300).contains(&resp.status) {
-            return self.fail_login(SearchError::Login(LoginError::Status(resp.status)));
-        }
-        if has(&resp.body, LOGGED_IN) {
-            self.logged_in = true;
-            self.hops = 0;
-            self.state = State::Search;
-            return;
-        }
-        self.fail_login(SearchError::Login(LoginError::Rejected(error_text(&String::from_utf8_lossy(&resp.body)))));
-    }
-
-    fn read_search(&mut self, resp: Response) {
-        let url = if self.at.is_empty() { self.url.clone().unwrap_or_default() } else { std::mem::take(&mut self.at) };
-        let read = match resp.status {
-            s @ (429 | 500..=599) => Err(SearchError::Status(s)),
-            // Prowlarr follows a search's redirect and reads where it leads.
-            s if (300..400).contains(&s) => match self.redirect(url, &resp, false) {
-                Ok(()) => {
-                    self.state = State::Search;
-                    return;
-                }
-                Err(e) => Err(e),
-            },
-            // The session ended: log in and ask once more (observed `login`, `renewed`).
-            _ if !has(&resp.body, LOGGED_IN) && !self.logged_in => {
-                self.state = State::LoginDue;
-                return;
-            }
-            // Right after a login, a page neither logged in nor holding the results fails
-            // (EXPLAINED `xspeeds-not-a-results-page`; Prowlarr: no releases); the results without
-            // the menu are read (observed `rows-no-logout`). 4xx pages are read (`e400`, `e404`).
-            _ if !has(&resp.body, LOGGED_IN) && !has(&resp.body, RESULTS) => {
-                Err(SearchError::Response(NOT_RESULTS.into()))
-            }
-            _ => read(self.t, &String::from_utf8_lossy(&resp.body), &self.clock, &self.categories),
-        };
-        self.finish(read);
-    }
-
-    fn fail_login(&mut self, e: SearchError) {
-        self.session.clear();
-        self.at.clear();
-        self.finish(Err(e));
-    }
-
-    fn finish(&mut self, r: Result<Outcome, SearchError>) {
-        self.result = Some(r);
-        self.state = State::Finished;
+        Some(TrackerRun::no_login(formlogin::grab(&self.base, link), session))
     }
 }
 
@@ -563,25 +276,6 @@ fn date_text(text: &str) -> Option<&str> {
     })
 }
 
-/// The page's releases, in the site's order.
-fn read(t: &XSpeeds, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
-    let doc = Document::parse(text);
-    let rows = selectors().rows.select_all(&doc, DOCUMENT);
-    let mut releases = Releases::default();
-    releases.reserve(rows.len(), 256);
-    let mut tally = Rows::default();
-    // A torrent listed twice is one release (observed `row-twice`: the first kept).
-    let mut seen = std::collections::HashSet::new();
-    for &row in &rows {
-        if let Some(Some((release, peers))) = tally.count(torrent(t, &doc, row, clock, requested))?
-            && seen.insert(release.guid.clone())
-        {
-            releases.push_with_peers(&release, peers);
-        }
-    }
-    tally.end(releases)
-}
-
 fn torrent(
     t: &XSpeeds,
     doc: &Document,
@@ -633,7 +327,7 @@ fn torrent(
     if title.is_empty() {
         return Ok(None);
     }
-    let categories = categories(category);
+    let categories = crate::site_categories(CATEGORIES, category);
     if categories.is_empty() || !dredgr_engine::categories::wanted(&categories, requested) {
         return Ok(None);
     }
@@ -668,75 +362,4 @@ fn torrent(
         ..Release::default()
     };
     Ok(Some((release, Some(seeders + leechers))))
-}
-
-/// A site category's standard and custom categories, one pair per mapping (Prowlarr's: TOTM's
-/// `5000,100139,2000,100139`, observed `cat-totm`).
-fn categories(id: &str) -> Vec<u32> {
-    CATEGORIES
-        .iter()
-        .filter(|(tracker, ..)| tracker.eq_ignore_ascii_case(id))
-        .flat_map(|&(tracker, standard, _)| [standard, custom_id(tracker)])
-        .collect()
-}
-
-/// An XSpeeds (or TorrentBytes) grab: the file at its link with the session's cookies, redirects
-/// followed (a magnet given as it is).
-pub struct GrabRun<'a> {
-    base: &'a str,
-    url: String,
-    hops: u32,
-    waiting: bool,
-    result: Option<Result<Grabbed, SearchError>>,
-}
-
-impl<'a> GrabRun<'a> {
-    /// The file at `link` of the site at `base`, with the session's cookies.
-    pub(crate) fn new(base: &'a str, link: &str) -> GrabRun<'a> {
-        GrabRun { base, url: link.to_string(), hops: 0, waiting: false, result: None }
-    }
-}
-
-impl Steps for GrabRun<'_> {
-    fn step(&mut self, session: &mut Session) -> Step {
-        assert!(!self.waiting, "stepped while an answer is owed");
-        match self.result.take() {
-            None => {
-                self.waiting = true;
-                Step::Request(session_get(self.base, &self.url, session))
-            }
-            Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
-            Some(Err(e)) => Step::Done(Err(e)),
-        }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert!(self.waiting, "an answer nobody asked for");
-        self.waiting = false;
-        self.result = Some(match resp.status {
-            300..=399 => {
-                let Some(location) =
-                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
-                else {
-                    self.result = Some(Err(SearchError::Status(resp.status)));
-                    return;
-                };
-                if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
-                    Ok(Grabbed::Magnet(location))
-                } else if self.hops >= MAX_REDIRECTS {
-                    Err(SearchError::Redirects(format!("the site redirected the grab more than {MAX_REDIRECTS} times")))
-                } else {
-                    self.hops += 1;
-                    self.url = dredgr_engine::release::resolve_url(&self.url, &location);
-                    return;
-                }
-            }
-            200..=299 => Ok(Grabbed::File(resp)),
-            s => Err(SearchError::Status(s)),
-        });
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
 }

@@ -19,7 +19,6 @@ use crate::shared::{count, decode, net_trim, query_value};
 use crate::single::{self, OneRequest, Urls};
 use std::time::Duration;
 
-use dredgr_engine::categories::custom_id;
 use dredgr_engine::date::{Clock, DateFormat};
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::newznab::{Caps, Mode};
@@ -268,7 +267,7 @@ fn torrent(
     let Some(title) = doc.attr(link, "title").filter(|t| !t.trim().is_empty()) else {
         return Ok(None);
     };
-    let categories = categories(category);
+    let categories = crate::site_categories(CATEGORIES, category);
     if !dredgr_engine::categories::wanted(&categories, requested) {
         return Ok(None);
     }
@@ -291,13 +290,4 @@ fn torrent(
         ..Release::default()
     };
     Ok(Some((release, Some(seeders + leechers))))
-}
-
-/// A site category's standard and custom categories.
-fn categories(id: &str) -> Vec<u32> {
-    CATEGORIES
-        .iter()
-        .filter(|(tracker, ..)| tracker.eq_ignore_ascii_case(id))
-        .flat_map(|&(tracker, standard, _)| [standard, custom_id(tracker)])
-        .collect()
 }

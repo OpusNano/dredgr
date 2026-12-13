@@ -29,7 +29,7 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::xspeeds::{GrabRun, session_get};
+use crate::formlogin::{self, session_get};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 use dredgr_engine::search::Run;
 
@@ -246,7 +246,7 @@ impl Tracker for NorBits {
     }
 
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(GrabRun::new(&self.base, link), session))
+        Some(TrackerRun::no_login(formlogin::grab(&self.base, link), session))
     }
 }
 
