@@ -21,13 +21,14 @@ use std::time::Duration;
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::btn::push_json_string;
 use crate::lenient::{Lenient, parse_int32};
+use crate::single::{self, OneRequest};
 use crate::strict::{Each, Kind, Nested, Row, Wrong, key};
-use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, multi_values, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, multi_values, push_pair, term};
 
 const CODECS: &[(&str, &str)] = &[("1", "H.264"), ("2", "MPEG-2"), ("3", "VC-1"), ("4", "XviD"), ("5", "HEVC")];
 const MEDIUMS: &[(&str, &str)] =
@@ -230,18 +231,7 @@ impl HdBits {
 impl Tracker for HdBits {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let body = self.body(query);
-        let run = SearchRun {
-            t: self,
-            clock,
-            state: if body.is_some() { State::Ask } else { State::Done },
-            body,
-            result: None,
-            categories: query.categories.clone(),
-            asked: 0,
-            asked_401: false,
-        };
-        TrackerRun::no_login(run, session)
+        single::search(self, SPEC.name, session, query, clock)
     }
 }
 
@@ -289,70 +279,31 @@ impl Value {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
-/// An HDBits search in progress: one request, asked again on a 401 and a 5xx.
-pub struct SearchRun<'a> {
-    t: &'a HdBits,
-    clock: Clock<'a>,
-    body: Option<String>,
-    state: State,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    asked: u32,
-    asked_401: bool,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                self.asked += 1;
-                let headers = vec![
-                    ("Accept".into(), "application/json".into()),
-                    ("Content-Type".into(), "application/json".into()),
-                ];
-                Step::Request(Request {
-                    method: Method::Post,
-                    url: format!("{}api/torrents", self.t.base),
-                    headers,
-                    body: self.body.clone(),
-                })
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait => panic!("HDBits: stepped while an answer is owed"),
+/// One request, no redirect followed; asked again once on a 401, as Prowlarr does (observed
+/// `e401`), and on a 5xx.
+impl OneRequest for HdBits {
+    fn request(&self, q: &Query) -> Option<Request> {
+        Some(single::post_json(format!("{}api/torrents", self.base), self.body(q)?))
+    }
+    fn follows(&self, _: u16) -> bool {
+        false
+    }
+    fn asks(&self, status: u16) -> u32 {
+        match status {
+            401 => 2,
+            500..=599 => ASKS_5XX,
+            _ => 1,
         }
     }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "HDBits: an answer nobody asked for");
-        self.state = State::Done;
-        self.result = Some(match resp.status {
-            200 => read(self.t, &resp, &self.clock, &self.categories),
-            // Asked once more, as Prowlarr does (observed `e401`).
-            401 if !self.asked_401 => {
-                self.asked_401 = true;
-                self.state = State::Ask;
-                return;
-            }
-            500..=599 if self.asked < ASKS_5XX => {
-                self.state = State::Ask;
-                return;
-            }
+    fn reads(&self, resp: &Response) -> bool {
+        matches!(resp.status, 200 | 403)
+    }
+    fn read(&self, resp: Response, _: &str, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+        match resp.status {
             // The site's query limit: an hour, whatever `Retry-After` says (`c-403-after`).
             403 => Err(SearchError::RequestLimit(403)),
-            s => Err(SearchError::Status(s)),
-        });
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+            _ => read(self, &resp, clock, &q.categories),
+        }
     }
 }
 

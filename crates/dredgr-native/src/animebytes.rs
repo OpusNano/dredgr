@@ -33,7 +33,7 @@ use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step, Unread};
 use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
-use crate::iptorrents::MAX_REDIRECTS;
+use crate::single::MAX_REDIRECTS;
 use crate::strict::{Both, Kind, Nested, NestedList, Row, Strict, Texts, Wrong, key};
 use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
 

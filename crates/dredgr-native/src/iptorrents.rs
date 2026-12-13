@@ -21,7 +21,8 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use crate::single::{self, MAX_REDIRECTS, OneRequest};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 /// The sort orders a search may ask for (Prowlarr's `IPTorrentsSort`): its value and the
 /// site's `o`.
@@ -250,18 +251,7 @@ impl IpTorrents {
 impl Tracker for IpTorrents {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let run = SearchRun {
-            t: self,
-            clock,
-            state: if url.is_some() { State::Ask } else { State::Done },
-            url,
-            hops: 0,
-            result: None,
-            categories: query.categories.clone(),
-            words: term::Words::of(query),
-        };
-        TrackerRun::no_login(run, session)
+        single::search(self, SPEC.name, session, query, clock)
     }
 
     /// A torrent's file, fetched with the cookie (not the agent: observed `rows`).
@@ -307,66 +297,19 @@ const COOKIE_ATTRIBUTES: &[&str] = &[
     "samesite",
 ];
 
-/// Redirects followed for one request, as .NET's client allows.
-pub(crate) const MAX_REDIRECTS: u32 = 5;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
-/// An IPTorrents search in progress: one request, its redirects followed with the cookie
-/// (`redirect-page`, `redirect-login`); a 5xx asked three times by the transport, as any search's
-/// GET (`e500`).
-pub struct SearchRun<'a> {
-    t: &'a IpTorrents,
-    clock: Clock<'a>,
-    url: Option<String>,
-    hops: u32,
-    state: State,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    words: Option<term::Words>,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                let mut headers = vec![("Accept".into(), "text/html".into())];
-                headers.extend(self.t.headers());
-                Step::Request(Request {
-                    method: Method::Get,
-                    url: self.url.clone().unwrap_or_default(),
-                    headers,
-                    body: None,
-                })
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait => panic!("IPTorrents: stepped while an answer is owed"),
-        }
+/// One request, its redirects followed with the cookie (`redirect-page`, `redirect-login`); a 5xx
+/// asked three times by the transport, as any search's GET (`e500`); every answer read.
+impl OneRequest for IpTorrents {
+    fn request(&self, q: &Query) -> Option<Request> {
+        let mut r = single::get(self.search_url(q)?, "text/html");
+        r.headers.extend(self.headers());
+        Some(r)
     }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "IPTorrents: an answer nobody asked for");
-        self.state = State::Done;
-        if let (300..=399, Some(location)) =
-            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
-            && self.hops < MAX_REDIRECTS
-        {
-            self.hops += 1;
-            self.url = Some(dredgr_engine::release::resolve_url(self.url.as_deref().unwrap_or(""), location));
-            self.state = State::Ask;
-            return;
-        }
-        self.result = Some(answer(self.t, &resp, &self.clock, &self.categories, self.words.as_ref()));
+    fn reads(&self, _: &Response) -> bool {
+        true
     }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+    fn read(&self, resp: Response, _: &str, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+        answer(self, &resp, clock, &q.categories, term::Words::of(q).as_ref())
     }
 }
 
@@ -537,6 +480,13 @@ pub(crate) fn clean_title(title: &str) -> String {
 /// search: `ago-date`).
 pub(crate) fn time_ago(text: &str, clock: &Clock<'_>) -> Result<dredgr_engine::date::Timestamp, SearchError> {
     dredgr_engine::date::timeago(text, clock).map_err(|e| SearchError::Row(format!("time ago: {e}")))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum State {
+    Ask,
+    Wait,
+    Done,
 }
 
 /// An IPTorrents grab: the file at its link with the cookie, redirects followed (a magnet given

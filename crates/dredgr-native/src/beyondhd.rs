@@ -21,12 +21,13 @@ use std::time::Duration;
 use dredgr_engine::date::{Clock, FixedZone, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 
 use crate::btn::push_json_string;
+use crate::single::{self, OneRequest};
 use crate::strict::{List, Row, Strict, Wrong, key};
-use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, multi_values, term};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, multi_values, term};
 
 /// The release types the site filters by: Prowlarr's option values (its enum's numbers) and the
 /// labels sent.
@@ -254,80 +255,29 @@ impl BeyondHd {
 // Files at the torrent's `download_url`, the RSS key in it (observed `rows`: no header).
 impl Tracker for BeyondHd {
     caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, _: Clock<'a>) -> TrackerRun<'a> {
-        let body = self.body(query);
-        let run = SearchRun {
-            t: self,
-            state: if body.is_some() { State::Ask } else { State::Done },
-            body,
-            result: None,
-            categories: query.categories.clone(),
-            words: term::Words::of(query),
-            asked: 0,
-            retried_401: false,
-        };
-        TrackerRun::no_login(run, session)
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        single::search(self, SPEC.name, session, query, clock)
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
-/// A BeyondHD search in progress: one request, asked again on a 401 and a 5xx.
-pub struct SearchRun<'a> {
-    t: &'a BeyondHd,
-    body: Option<String>,
-    state: State,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    words: Option<term::Words>,
-    /// Times the request was asked.
-    asked: u32,
-    retried_401: bool,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                self.asked += 1;
-                let headers = vec![
-                    ("Accept".into(), "application/json".into()),
-                    ("Content-Type".into(), "application/json".into()),
-                ];
-                Step::Request(Request { method: Method::Post, url: self.t.url(), headers, body: self.body.clone() })
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait => panic!("BeyondHD: stepped while an answer is owed"),
+/// One request, no redirect followed; asked again once on a 401, as Prowlarr does (observed
+/// `e401`), and on a 5xx.
+impl OneRequest for BeyondHd {
+    fn request(&self, q: &Query) -> Option<Request> {
+        Some(single::post_json(self.url(), self.body(q)?))
+    }
+    fn follows(&self, _: u16) -> bool {
+        false
+    }
+    fn asks(&self, status: u16) -> u32 {
+        match status {
+            401 => 2,
+            500..=599 => ASKS_5XX,
+            _ => 1,
         }
     }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "BeyondHD: an answer nobody asked for");
-        self.state = State::Done;
-        self.result = Some(match resp.status {
-            200 => read(self.t, &resp, &self.categories, self.words.as_ref()),
-            // Asked once more, as Prowlarr does (observed `e401`).
-            401 if !self.retried_401 => {
-                self.retried_401 = true;
-                self.state = State::Ask;
-                return;
-            }
-            500..=599 if self.asked < ASKS_5XX => {
-                self.state = State::Ask;
-                return;
-            }
-            s => Err(SearchError::Status(s)),
-        });
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+    fn read(&self, resp: Response, _: &str, q: &Query, _: &Clock<'_>) -> Result<Outcome, SearchError> {
+        read(self, &resp, &q.categories, term::Words::of(q).as_ref())
     }
 }
 

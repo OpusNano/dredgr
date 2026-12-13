@@ -38,9 +38,9 @@ use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, 
 use serde::de::MapAccess;
 use serde_json::Value;
 
-use crate::iptorrents::MAX_REDIRECTS;
 use crate::lenient::parse_int64;
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
+use crate::single::MAX_REDIRECTS;
 use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 use dredgr_engine::search::Run;
 

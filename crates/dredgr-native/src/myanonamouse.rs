@@ -24,7 +24,8 @@ use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
 
-use crate::iptorrents::{GrabRun, MAX_REDIRECTS};
+use crate::iptorrents::GrabRun;
+use crate::single::MAX_REDIRECTS;
 use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, term};
 
 const TYPES: &[(&str, &str)] = &[

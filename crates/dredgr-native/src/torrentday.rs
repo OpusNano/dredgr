@@ -19,14 +19,15 @@ use std::time::Duration;
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 use serde::de::MapAccess;
 use serde_json::Value;
 
-use crate::iptorrents::{GrabRun, MAX_REDIRECTS, cookie_header};
+use crate::iptorrents::{GrabRun, cookie_header};
 use crate::lenient::parse_int64;
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
-use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, term};
+use crate::single::{self, OneRequest};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::password("cookie", "Cookie", "The site's cookie, as your browser sends it (uid=..; pass=..)", true),
@@ -199,18 +200,8 @@ impl TorrentDay {
 
 impl Tracker for TorrentDay {
     caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, _clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let run = SearchRun {
-            t: self,
-            state: if url.is_some() { State::Ask } else { State::Done },
-            url,
-            hops: 0,
-            asked_401: false,
-            result: None,
-            categories: query.categories.clone(),
-        };
-        TrackerRun::no_login(run, session)
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        single::search(self, SPEC.name, session, query, clock)
     }
 
     /// A torrent's file, fetched with the cookie (observed `rows`, `cookie-spaces`).
@@ -219,71 +210,25 @@ impl Tracker for TorrentDay {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
-/// A TorrentDay search in progress: one request, its redirects followed with the cookie
-/// (`redirect-page`, `redirect-301`; a stale cookie's `login.php` is then a page that is not
-/// JSON: `redirect-login`, `test-fails`); asked again once on a 401, whose second answer is read
-/// (`e401`); a 5xx asked three times by the transport, as any search's GET (`e500`, `e503`).
-pub struct SearchRun<'a> {
-    t: &'a TorrentDay,
-    url: Option<String>,
-    state: State,
-    hops: u32,
-    asked_401: bool,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                let headers = vec![("Accept".into(), ACCEPT.into()), ("Cookie".into(), cookie_header(&self.t.cookie))];
-                Step::Request(Request {
-                    method: Method::Get,
-                    url: self.url.clone().unwrap_or_default(),
-                    headers,
-                    body: None,
-                })
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait => panic!("TorrentDay: stepped while an answer is owed"),
-        }
+/// One request, its redirects followed with the cookie (`redirect-page`, `redirect-301`; a stale
+/// cookie's `login.php` is then a page that is not JSON: `redirect-login`, `test-fails`); asked
+/// again once on a 401, whose second answer is read (`e401`); a 5xx asked three times by the
+/// transport, as any search's GET (`e500`, `e503`).
+impl OneRequest for TorrentDay {
+    fn request(&self, q: &Query) -> Option<Request> {
+        let mut r = single::get(self.search_url(q)?, ACCEPT);
+        r.headers.push(("Cookie".into(), cookie_header(&self.cookie)));
+        Some(r)
     }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "TorrentDay: an answer nobody asked for");
-        self.state = State::Done;
-        if let (300..=399, Some(location)) =
-            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
-            && self.hops < MAX_REDIRECTS
-        {
-            self.hops += 1;
-            self.url = Some(dredgr_engine::release::resolve_url(self.url.as_deref().unwrap_or(""), location));
-            self.state = State::Ask;
-            return;
-        }
-        self.result = Some(match resp.status {
-            401 if !self.asked_401 => {
-                self.asked_401 = true;
-                self.state = State::Ask;
-                return;
-            }
-            // Any other answer is read, 4xx too (`e403-json`, `e404-json`; HTML fails).
-            429 | 500..=599 => Err(SearchError::Status(resp.status)),
-            _ => read(self.t, &resp, &self.categories),
-        });
+    fn asks(&self, status: u16) -> u32 {
+        if status == 401 { 2 } else { 1 }
     }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+    /// Any answer but a 429 or 5xx, 4xx too (`e403-json`, `e404-json`; HTML fails).
+    fn reads(&self, resp: &Response) -> bool {
+        !matches!(resp.status, 429 | 500..=599)
+    }
+    fn read(&self, resp: Response, _: &str, q: &Query, _: &Clock<'_>) -> Result<Outcome, SearchError> {
+        read(self, &resp, &q.categories)
     }
 }
 

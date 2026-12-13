@@ -20,11 +20,12 @@ use std::time::Duration;
 use dredgr_engine::date::{Clock, EuZone, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 
+use crate::single::{self, OneRequest};
 use crate::strict::{List, Row, Strict, Wrong, key};
-use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::text("username", "Username", "The user name of your FileList account", true).redacted(),
@@ -225,77 +226,27 @@ impl FileList {
 
 impl Tracker for FileList {
     caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, _clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let run = SearchRun {
-            t: self,
-            state: if url.is_some() { State::Ask } else { State::Done },
-            url,
-            result: None,
-            categories: query.categories.clone(),
-            words: term::Words::of(query),
-            asked_401: false,
-        };
-        TrackerRun::no_login(run, session)
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        single::search(self, SPEC.name, session, query, clock)
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
-/// A FileList search in progress: one request, asked again on a 401 (observed `e401`, `c-401`);
-/// a 5xx is asked three times by the transport, as any search's GET (`e500`, `e503`).
-pub struct SearchRun<'a> {
-    t: &'a FileList,
-    url: Option<String>,
-    state: State,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    words: Option<term::Words>,
-    asked_401: bool,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                let headers = vec![
-                    ("Accept".into(), "application/json".into()),
-                    ("Authorization".into(), self.t.authorization()),
-                ];
-                Step::Request(Request {
-                    method: Method::Get,
-                    url: self.url.clone().unwrap_or_default(),
-                    headers,
-                    body: None,
-                })
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait => panic!("FileList: stepped while an answer is owed"),
-        }
+/// One request, asked again on a 401 (observed `e401`, `c-401`), no redirect followed; a 5xx is
+/// asked three times by the transport, as any search's GET (`e500`, `e503`).
+impl OneRequest for FileList {
+    fn request(&self, q: &Query) -> Option<Request> {
+        let mut r = single::get(self.search_url(q)?, "application/json");
+        r.headers.push(("Authorization".into(), self.authorization()));
+        Some(r)
     }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "FileList: an answer nobody asked for");
-        self.state = State::Done;
-        self.result = Some(match resp.status {
-            200 => read(self.t, &resp, &self.categories, self.words.as_ref()),
-            401 if !self.asked_401 => {
-                self.asked_401 = true;
-                self.state = State::Ask;
-                return;
-            }
-            s => Err(SearchError::Status(s)),
-        });
+    fn follows(&self, _: u16) -> bool {
+        false
     }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+    fn asks(&self, status: u16) -> u32 {
+        if status == 401 { 2 } else { 1 }
+    }
+    fn read(&self, resp: Response, _: &str, q: &Query, _: &Clock<'_>) -> Result<Outcome, SearchError> {
+        read(self, &resp, &q.categories, term::Words::of(q).as_ref())
     }
 }
 

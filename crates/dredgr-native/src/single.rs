@@ -6,8 +6,8 @@ use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchErr
 
 use crate::{Session, Steps, TrackerRun};
 
-/// Redirects followed for one request, as the other trackers' clients allow.
-const MAX_REDIRECTS: u32 = 5;
+/// Redirects followed for one request, as .NET's client allows.
+pub(crate) const MAX_REDIRECTS: u32 = 5;
 
 /// A tracker whose search is one request.
 pub(crate) trait OneRequest: Sync {
@@ -62,6 +62,17 @@ pub(crate) fn search<'a>(
 /// A GET of `url` that accepts `accept`.
 pub(crate) fn get(url: String, accept: &str) -> Request {
     Request { method: Method::Get, url, headers: vec![("Accept".into(), accept.into())], body: None }
+}
+
+/// A POST of the JSON `body` to `url` that accepts JSON.
+pub(crate) fn post_json(url: String, body: String) -> Request {
+    let json = || "application/json".to_string();
+    Request {
+        method: Method::Post,
+        url,
+        headers: vec![("Accept".into(), json()), ("Content-Type".into(), json())],
+        body: Some(body),
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

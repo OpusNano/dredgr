@@ -26,12 +26,13 @@ use dredgr_engine::date::{Clock, FixedZone, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::Regex;
 use dredgr_engine::release::{Release, Releases, tags};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::lenient::parse_int32;
+use crate::single::{self, OneRequest};
 use crate::strict::{Each, Row, Strict, Texts, Wrong, key};
-use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 // Prowlarr adds an indexer without one (observed `add-none`, `add-blank`).
 const SETTINGS: &[Setting] = &[Setting::password(
@@ -159,65 +160,22 @@ impl Nebulance {
 
 impl Tracker for Nebulance {
     caps_and_base!();
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, _clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let run = SearchRun {
-            t: self,
-            state: if url.is_some() { State::Ask } else { State::Done },
-            url,
-            result: None,
-            categories: query.categories.clone(),
-        };
-        TrackerRun::no_login(run, session)
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        single::search(self, SPEC.name, session, query, clock)
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
-/// A Nebulance search in progress: one request (observed `e401`: a 401 is not asked again); a
-/// 5xx is asked three times by the transport, as any search's GET (`e500`, `e503`).
-pub struct SearchRun<'a> {
-    t: &'a Nebulance,
-    url: Option<String>,
-    state: State,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                let headers = vec![("Accept".into(), "application/json".into())];
-                Step::Request(Request {
-                    method: Method::Get,
-                    url: self.url.clone().unwrap_or_default(),
-                    headers,
-                    body: None,
-                })
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait => panic!("Nebulance: stepped while an answer is owed"),
-        }
+/// One request (observed `e401`: a 401 is not asked again), no redirect followed; a 5xx is asked
+/// three times by the transport, as any search's GET (`e500`, `e503`).
+impl OneRequest for Nebulance {
+    fn request(&self, q: &Query) -> Option<Request> {
+        Some(single::get(self.search_url(q)?, "application/json"))
     }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "Nebulance: an answer nobody asked for");
-        self.state = State::Done;
-        self.result = Some(match resp.status {
-            200 => read(self.t, &resp.body, &self.categories),
-            s => Err(SearchError::Status(s)),
-        });
+    fn follows(&self, _: u16) -> bool {
+        false
     }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+    fn read(&self, resp: Response, _: &str, q: &Query, _: &Clock<'_>) -> Result<Outcome, SearchError> {
+        read(self, &resp.body, &q.categories)
     }
 }
 
