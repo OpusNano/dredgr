@@ -24,7 +24,7 @@ use serde::de::{Deserializer, MapAccess, Visitor};
 use serde_json::Value;
 
 use crate::lenient::Lenient;
-use crate::single::{self, OneRequest};
+use crate::single::{self, OneRequest, Urls};
 use crate::{Rows, Session, Spec, Tracker, TrackerRun, push_pair, term};
 
 pub const SPEC: Spec = Spec {
@@ -150,7 +150,7 @@ impl OneRequest for SubsPlease {
         }
         Some(single::get(url, "application/json"))
     }
-    fn read(&self, resp: Response, _: &str, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+    fn read(&self, resp: Response, _: Urls<'_>, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
         read(self, &resp.body, resp.header("content-type").unwrap_or(""), clock, &q.categories)
     }
 }

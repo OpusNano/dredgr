@@ -24,7 +24,7 @@ use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError};
 use serde::de::{IgnoredAny, MapAccess};
 
-use crate::single::{self, OneRequest};
+use crate::single::{self, OneRequest, Urls};
 use crate::strict::{self, Strict};
 use crate::{Rows, Session, Spec, Tracker, TrackerRun, push_pair, term};
 
@@ -118,7 +118,7 @@ impl OneRequest for TorrentsCsv {
         push_pair(&mut url, "q", &term);
         Some(single::get(url, "application/json"))
     }
-    fn read(&self, resp: Response, _: &str, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+    fn read(&self, resp: Response, _: Urls<'_>, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
         read(self, &resp.body, clock, &q.categories)
     }
 }

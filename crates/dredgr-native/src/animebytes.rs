@@ -30,12 +30,12 @@ use dredgr_engine::filter::html_decode;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::{Regex, Replacement};
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step, Unread};
+use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType, Unread};
 use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
-use crate::single::MAX_REDIRECTS;
+use crate::single::{self, OneRequest, Urls};
 use crate::strict::{Both, Kind, Nested, NestedList, Row, Strict, Texts, Wrong, key};
-use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -262,16 +262,7 @@ impl AnimeBytes {
 impl Tracker for AnimeBytes {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let now = clock.now.0;
-        let key = url.as_deref().map(|u| self.keep_key(u));
-        let kept = key.as_deref().and_then(|k| kept(k, now));
-        let state = if url.is_none() || kept.is_some() { State::Done } else { State::Ask };
-        let rss = is_rss(query);
-        let result = kept.map(|r| Ok(r.outcome(rss, now, &query.categories)));
-        let run =
-            SearchRun { t: self, url, key, state, hops: 0, result, categories: query.categories.clone(), rss, now };
-        TrackerRun::no_login(run, session)
+        single::search(self, SPEC.name, session, query, clock)
     }
 }
 
@@ -393,72 +384,20 @@ fn finish(items: &[Item], rss: bool, now: i64, requested: &[u32]) -> Releases {
     releases
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
-/// An AnimeBytes search in progress: one request unless kept, its redirects followed (as the
-/// site's other trackers' through Prowlarr's client); a 5xx asked three times by the transport,
-/// as any search's GET (`e500`, `e503`); a 401 asked once (`e401`).
-pub struct SearchRun<'a> {
-    t: &'a AnimeBytes,
-    url: Option<String>,
-    key: Option<String>,
-    state: State,
-    hops: u32,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    rss: bool,
-    now: i64,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                let headers = vec![("Accept".into(), "application/json".into())];
-                Step::Request(Request {
-                    method: Method::Get,
-                    url: self.url.clone().unwrap_or_default(),
-                    headers,
-                    body: None,
-                })
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait => panic!("AnimeBytes: stepped while an answer is owed"),
-        }
+/// One request unless kept, its redirects followed (as the site's other trackers' through
+/// Prowlarr's client); a 5xx asked three times by the transport, as any search's GET (`e500`,
+/// `e503`); a 401 not asked again (`e401`).
+impl OneRequest for AnimeBytes {
+    fn request(&self, q: &Query) -> Option<Request> {
+        Some(single::get(self.search_url(q)?, "application/json"))
     }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "AnimeBytes: an answer nobody asked for");
-        self.state = State::Done;
-        if let (300..=399, Some(location)) =
-            (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
-            && self.hops < MAX_REDIRECTS
-        {
-            self.hops += 1;
-            self.url = Some(dredgr_engine::release::resolve_url(self.url.as_deref().unwrap_or(""), location));
-            self.state = State::Ask;
-            return;
-        }
-        self.result = Some(match resp.status {
-            200 => read(self.t, &resp).map(|read| {
-                let read = Arc::new(read);
-                if let Some(key) = self.key.take() {
-                    keep(key, self.now, Arc::clone(&read));
-                }
-                read.outcome(self.rss, self.now, &self.categories)
-            }),
-            s => Err(SearchError::Status(s)),
-        });
+    fn kept(&self, url: &str, q: &Query, clock: &Clock<'_>) -> Option<Outcome> {
+        kept(&self.keep_key(url), clock.now.0).map(|r| r.outcome(is_rss(q), clock.now.0, &q.categories))
     }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+    fn read(&self, resp: Response, urls: Urls<'_>, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+        let read = Arc::new(read(self, &resp)?);
+        keep(self.keep_key(urls.built), clock.now.0, Arc::clone(&read));
+        Ok(read.outcome(is_rss(q), clock.now.0, &q.categories))
     }
 }
 

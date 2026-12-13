@@ -26,7 +26,7 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 
-use crate::single::{self, OneRequest};
+use crate::single::{self, OneRequest, Urls};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 /// The languages a search can be held to: the site's id and the language, in Prowlarr's order.
@@ -182,7 +182,7 @@ impl OneRequest for Anidex {
         }
         Some(single::get(url, "text/html"))
     }
-    fn read(&self, resp: Response, _: &str, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+    fn read(&self, resp: Response, _: Urls<'_>, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
         read(self, &String::from_utf8_lossy(&resp.body), clock, &q.categories)
     }
 }

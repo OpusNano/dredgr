@@ -24,7 +24,7 @@ use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
 
-use crate::iptorrents::GrabRun;
+use crate::single::GrabRun;
 use crate::single::MAX_REDIRECTS;
 use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, term};
 
@@ -401,7 +401,7 @@ impl Tracker for MyAnonamouse {
     /// A torrent's file at `tor/download.php?tid=`, fetched with the `mam_id` (observed `rows`,
     /// `cookie-rotated`).
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(GrabRun::with_owned_header(self.cookie(session), link), session))
+        Some(TrackerRun::no_login(GrabRun::with_cookie(self.cookie(session), link), session))
     }
     fn before_test(&self, session: &mut Session) {
         forget_cookies(session);

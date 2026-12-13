@@ -26,7 +26,7 @@ use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, Sear
 use serde::de::{IgnoredAny, MapAccess};
 
 use crate::newton::{Fields, Item, ListOf, Newton, Unused, read_unused};
-use crate::single::{self, OneRequest};
+use crate::single::{self, OneRequest, Urls};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, term};
 
 const SETTINGS: &[Setting] = &[
@@ -132,7 +132,7 @@ impl OneRequest for TorrentPotato {
     fn follows(&self, _: u16) -> bool {
         false
     }
-    fn read(&self, resp: Response, _: &str, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+    fn read(&self, resp: Response, _: Urls<'_>, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
         read(&resp.body, resp.header("content-type").unwrap_or(""), clock, &q.categories)
     }
 }

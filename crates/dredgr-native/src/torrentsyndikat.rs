@@ -36,7 +36,7 @@ use serde_json::Value;
 use crate::scenehd::{number_text, push_uri_escaped, text, whole};
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
 use crate::shared::kind;
-use crate::single::{self, OneRequest};
+use crate::single::{self, OneRequest, Urls};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, multi_values, push_pair, term};
 
 /// The release types the site filters by: Prowlarr's values, as its schema lists them.
@@ -243,7 +243,7 @@ impl OneRequest for TorrentSyndikat {
     fn reads(&self, resp: &Response) -> bool {
         !matches!(resp.status, 429 | 500..=599)
     }
-    fn read(&self, resp: Response, _: &str, q: &Query, _: &Clock<'_>) -> Result<Outcome, SearchError> {
+    fn read(&self, resp: Response, _: Urls<'_>, q: &Query, _: &Clock<'_>) -> Result<Outcome, SearchError> {
         read(self, &resp.body, &q.categories)
     }
 }

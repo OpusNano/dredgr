@@ -20,7 +20,7 @@
 //!   (`rows-left-out`).
 
 use crate::shared::kind;
-use crate::single::{self, OneRequest};
+use crate::single::{self, OneRequest, Urls};
 use std::borrow::Cow;
 use std::fmt::Write as _;
 use std::time::Duration;
@@ -160,7 +160,7 @@ impl OneRequest for SceneHd {
     fn reads(&self, resp: &Response) -> bool {
         !matches!(resp.status, 429 | 500..=599)
     }
-    fn read(&self, resp: Response, _: &str, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+    fn read(&self, resp: Response, _: Urls<'_>, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
         read(self, &resp, clock, &q.categories)
     }
 }

@@ -26,7 +26,7 @@ use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchErr
 use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::btn::push_json_string;
-use crate::single::{self, OneRequest};
+use crate::single::{self, OneRequest, Urls};
 use crate::strict::{self, Strict};
 use crate::{Rows, Session, Spec, Tracker, TrackerRun, term};
 
@@ -218,7 +218,7 @@ impl OneRequest for Knaben {
     fn answers_json(&self, content_type: Option<&str>) -> bool {
         content_type.is_some_and(crate::names_json)
     }
-    fn read(&self, resp: Response, _: &str, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+    fn read(&self, resp: Response, _: Urls<'_>, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
         read(self, &resp.body, clock, &q.categories)
     }
 }

@@ -17,7 +17,7 @@
 //! - Every release is in Other (8000). An item whose date cannot be read is left out.
 //! - What Prowlarr refuses at the add (no items, no sizes, repeated guids, a title or a file
 //!   missing, an item without a date) is found from the same answer and given by
-//!   [`SearchRun::refusal`]: the add's test and the test action fail with it, backing nothing
+//!   [`OneRequest::read_refusal`]: the add's test and the test action fail with it, backing nothing
 //!   off; a search answers what it can read.
 //! - `maxage` drops older releases; a file on the feed's own host is fetched with the cookie
 //!   (Prowlarr sends it with every file; dredgr not to another host).
@@ -40,9 +40,10 @@ use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{Document, NodeId};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, UrlBase};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, Step};
+use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError};
 
-use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun};
+use crate::single::{self, OneRequest, Urls};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun};
 
 const SETTINGS: &[Setting] = &[
     Setting::password(
@@ -212,14 +213,7 @@ impl Tracker for TorrentRss {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         // `maxage` (observed `paging` `maxage`) is applied by dredgr's server, for every indexer.
-        let run = SearchRun {
-            t: self,
-            state: if self.asks(query) { State::Ask } else { State::Done },
-            result: None,
-            refusal: None,
-            now: clock.now,
-        };
-        TrackerRun::no_login(run, session)
+        single::search(self, SPEC.name, session, query, clock)
     }
 
     fn derived_secrets(&self) -> Vec<&str> {
@@ -233,7 +227,7 @@ impl Tracker for TorrentRss {
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
         let header = self.cookie.as_deref()?;
         (origin(link).is_some() && origin(link) == origin(&self.base))
-            .then(|| TrackerRun::no_login(crate::iptorrents::GrabRun::with_header(header, link), session))
+            .then(|| TrackerRun::no_login(single::GrabRun::with_cookie(header.to_string(), link), session))
     }
 }
 
@@ -265,77 +259,48 @@ fn cookie_header(text: &str) -> Result<Option<String>, String> {
     Ok((!out.is_empty()).then_some(out))
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
-/// A feed's search in progress: one request (a 5xx asked three times by the transport, as any
+/// One request, no redirect followed (a 5xx asked three times by the transport, as any
 /// search's GET).
-pub struct SearchRun<'a> {
-    t: &'a TorrentRss,
-    state: State,
-    result: Option<Result<Outcome, SearchError>>,
-    refusal: Option<String>,
-    now: Timestamp,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                let mut headers = vec![("Accept".to_string(), ACCEPT.to_string())];
-                if let Some(c) = &self.t.cookie {
-                    headers.push(("Cookie".into(), c.clone()));
-                }
-                Step::Request(Request { method: Method::Get, url: self.t.base.clone(), headers, body: None })
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait => panic!("Torrent RSS Feed: stepped while an answer is owed"),
+impl OneRequest for TorrentRss {
+    fn request(&self, q: &Query) -> Option<Request> {
+        let mut request = single::get(self.base.clone(), ACCEPT);
+        if let Some(c) = &self.cookie {
+            request.headers.push(("Cookie".into(), c.clone()));
         }
+        self.asks(q).then_some(request)
     }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "Torrent RSS Feed: an answer nobody asked for");
-        self.state = State::Done;
-        self.result = Some(match resp.status {
-            200 => self.read(&resp),
-            s => Err(SearchError::Status(s)),
-        });
+    fn follows(&self, _: u16) -> bool {
+        false
     }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+    fn read(&self, resp: Response, urls: Urls<'_>, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+        self.read_refusal(resp, urls, q, clock).0
     }
-
-    /// Why Prowlarr would refuse to add this feed, from the answer just read (its message, as
-    /// the add's error gives it); none when it would take it or nothing was asked.
-    fn refusal(&self) -> Option<&str> {
-        self.refusal.as_deref()
-    }
-}
-
-impl SearchRun<'_> {
-    fn read(&mut self, resp: &Response) -> Result<Outcome, SearchError> {
+    /// Why Prowlarr would refuse to add this feed (its message, as the add's error gives it).
+    fn read_refusal(
+        &self,
+        resp: Response,
+        _: Urls<'_>,
+        _: &Query,
+        clock: &Clock<'_>,
+    ) -> (Result<Outcome, SearchError>, Option<String>) {
         let content_type = resp.header("content-type");
         // Prowlarr's check: HTML asked without HTML in the `Accept`.
         if content_type.is_some_and(|c| c.contains("text/html")) {
-            return Err(SearchError::Response(
-                "Indexer responded with html content. Site is likely blocked or unavailable.".into(),
-            ));
+            let html = "Indexer responded with html content. Site is likely blocked or unavailable.";
+            return (Err(SearchError::Response(html.into())), None);
         }
         let encoding = content_type
             .and_then(charset)
             .and_then(dredgr_engine::encoding::lookup)
             .unwrap_or(&dredgr_engine::encoding::UTF8);
         let text = encoding.page(&resp.body, content_type);
-        let feed = Feed::read(&text, &self.t.base, self.now)?;
-        let (outcome, refusal) = feed.releases(self.t);
-        self.refusal = refusal.map(|r| format!("{NOT_SUPPORTED}{r}"));
-        outcome
+        match Feed::read(&text, &self.base, clock.now) {
+            Ok(feed) => {
+                let (outcome, refusal) = feed.releases(self);
+                (outcome, refusal.map(|r| format!("{NOT_SUPPORTED}{r}")))
+            }
+            Err(e) => (Err(e), None),
+        }
     }
 }
 

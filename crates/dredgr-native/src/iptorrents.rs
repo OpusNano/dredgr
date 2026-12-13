@@ -19,9 +19,9 @@ use dredgr_engine::date::Clock;
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 
-use crate::single::{self, MAX_REDIRECTS, OneRequest};
+use crate::single::{self, GrabRun, OneRequest, Urls};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 /// The sort orders a search may ask for (Prowlarr's `IPTorrentsSort`): its value and the
@@ -256,7 +256,7 @@ impl Tracker for IpTorrents {
 
     /// A torrent's file, fetched with the cookie (not the agent: observed `rows`).
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(GrabRun::with_cookie(&self.cookie, link), session))
+        Some(TrackerRun::no_login(GrabRun::with_cookie(cookie_header(&self.cookie), link), session))
     }
 }
 
@@ -308,7 +308,7 @@ impl OneRequest for IpTorrents {
     fn reads(&self, _: &Response) -> bool {
         true
     }
-    fn read(&self, resp: Response, _: &str, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+    fn read(&self, resp: Response, _: Urls<'_>, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
         answer(self, &resp, clock, &q.categories, term::Words::of(q).as_ref())
     }
 }
@@ -480,100 +480,4 @@ pub(crate) fn clean_title(title: &str) -> String {
 /// search: `ago-date`).
 pub(crate) fn time_ago(text: &str, clock: &Clock<'_>) -> Result<dredgr_engine::date::Timestamp, SearchError> {
     dredgr_engine::date::timeago(text, clock).map_err(|e| SearchError::Row(format!("time ago: {e}")))
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
-/// An IPTorrents grab: the file at its link with the cookie, redirects followed (a magnet given
-/// as it is: `grab-magnet`). TorrentDay's too (observed `rows`, `grab-*`: the same).
-pub struct GrabRun<'a> {
-    /// The `Cookie` header sent.
-    cookie: std::borrow::Cow<'a, str>,
-    url: String,
-    hops: u32,
-    state: State,
-    result: Option<Result<Grabbed, SearchError>>,
-}
-
-impl<'a> GrabRun<'a> {
-    /// The file at `link`, fetched with the user's `cookie` setting.
-    pub(crate) fn with_cookie(cookie: &'a str, link: &str) -> GrabRun<'a> {
-        GrabRun {
-            cookie: cookie_header(cookie).into(),
-            url: link.to_string(),
-            hops: 0,
-            state: State::Ask,
-            result: None,
-        }
-    }
-
-    /// The file at `link`, fetched with `header` as the `Cookie` header, owned (MyAnonamouse's
-    /// `mam_id`).
-    pub(crate) fn with_owned_header(header: String, link: &str) -> GrabRun<'a> {
-        GrabRun { cookie: header.into(), url: link.to_string(), hops: 0, state: State::Ask, result: None }
-    }
-
-    /// The file at `link`, fetched with `header` as the `Cookie` header (Torrent RSS Feed's).
-    pub(crate) fn with_header(header: &'a str, link: &str) -> GrabRun<'a> {
-        GrabRun { cookie: header.into(), url: link.to_string(), hops: 0, state: State::Ask, result: None }
-    }
-}
-
-impl crate::Steps for GrabRun<'_> {
-    fn step(&mut self, _: &mut crate::Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                Step::Request(Request {
-                    method: Method::Get,
-                    url: self.url.clone(),
-                    headers: vec![("Cookie".into(), self.cookie.to_string())],
-                    body: None,
-                })
-            }
-            State::Done => Step::Done(match self.result.take() {
-                Some(Ok(g)) => Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None }),
-                Some(Err(e)) => Err(e),
-                None => Err(SearchError::Response("the grab ended without a file".into())),
-            }),
-            State::Wait => panic!("IPTorrents: stepped while an answer is owed"),
-        }
-    }
-
-    fn feed(&mut self, _: &mut crate::Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "IPTorrents: an answer nobody asked for");
-        self.state = State::Done;
-        match resp.status {
-            300..=399 => {
-                let Some(location) =
-                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
-                else {
-                    self.result = Some(Err(SearchError::Status(resp.status)));
-                    return;
-                };
-                if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
-                    self.result = Some(Ok(Grabbed::Magnet(location)));
-                } else if self.hops >= MAX_REDIRECTS {
-                    self.result = Some(Err(SearchError::Redirects(format!(
-                        "the site redirected the grab more than {MAX_REDIRECTS} times"
-                    ))));
-                } else {
-                    self.hops += 1;
-                    self.url = dredgr_engine::release::resolve_url(&self.url, &location);
-                    self.state = State::Ask;
-                }
-            }
-            200..=299 => self.result = Some(Ok(Grabbed::File(resp))),
-            s => self.result = Some(Err(SearchError::Status(s))),
-        }
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
 }

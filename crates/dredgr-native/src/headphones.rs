@@ -25,7 +25,7 @@ use dredgr_engine::newznab::{self, Caps, FeedError, Mode, Protocol};
 use dredgr_engine::release::Releases;
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 
-use crate::single::{self, OneRequest};
+use crate::single::{self, OneRequest, Urls};
 use crate::{Session, Setting, Spec, Tracker, TrackerRun};
 
 pub const SPEC: Spec = Spec {
@@ -156,14 +156,14 @@ impl OneRequest for Headphones {
     fn reads(&self, _: &Response) -> bool {
         true
     }
-    fn read(&self, resp: Response, url: &str, query: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+    fn read(&self, resp: Response, urls: Urls<'_>, query: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
         // An HTTP error naming XML is read as a feed (observed `e403-xml-feed`: its items
         // answered; `e500-xml-error`: its `<error>` the failure); any other fails on its status.
         let xml = resp.header("content-type").is_some_and(|t| t.contains("xml"));
         let resp =
             if resp.status != 200 && xml && !resp.body.is_empty() { Response { status: 200, ..resp } } else { resp };
         self.feed
-            .read(query, &resp, url, clock)
+            .read(query, &resp, urls.answered, clock)
             .map(|mut releases: Releases| {
                 // A guid twice: the first kept; a blank title left out (observed `shapes`).
                 releases.retain_by_title(|t| !t.trim().is_empty());

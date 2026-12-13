@@ -23,12 +23,13 @@ use dredgr_engine::categories::CategoryMap;
 use dredgr_engine::date::Clock;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType};
 use serde::de::MapAccess;
 use serde_json::Value;
 
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
-use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use crate::single::{self, GrabRun, OneRequest, Urls};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::text("apiUser", "API User", "The API user of your PassThePopcorn account", true).redacted(),
@@ -167,71 +168,32 @@ impl Ptp {
 impl Tracker for Ptp {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let url = self.search_url(query);
-        let run = SearchRun {
-            t: self,
-            clock,
-            state: if url.is_some() { State::Ask } else { State::Done },
-            url,
-            result: None,
-            categories: query.categories.clone(),
-            asked_again: false,
-        };
-        TrackerRun::no_login(run, session)
+        single::search(self, SPEC.name, session, query, clock)
     }
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        let run = GrabRun { t: self, url: link.to_string(), hops: 0, state: State::Ask, result: None };
+        let run = GrabRun::new(link, self.headers(false), MAX_GRAB_REDIRECTS);
         Some(TrackerRun::no_login(run, session))
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    Ask,
-    Wait,
-    Done,
-}
-
-/// A PassThePopcorn search in progress: one request.
-pub struct SearchRun<'a> {
-    t: &'a Ptp,
-    clock: Clock<'a>,
-    url: Option<String>,
-    state: State,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    asked_again: bool,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                Step::Request(Request {
-                    method: Method::Get,
-                    url: self.url.clone().expect("a search with a URL"),
-                    headers: self.t.headers(true),
-                    body: None,
-                })
-            }
-            State::Done => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::Wait => panic!("PassThePopcorn: stepped while an answer is owed"),
-        }
+/// One request, no redirect followed.
+impl OneRequest for Ptp {
+    fn request(&self, q: &Query) -> Option<Request> {
+        Some(Request { method: Method::Get, url: self.search_url(q)?, headers: self.headers(true), body: None })
     }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "PassThePopcorn: an answer nobody asked for");
-        self.state = State::Done;
-        self.result = Some(match resp.status {
-            200 => read(&self.t.caps.map, &resp, &self.clock, &self.categories, self.t.freeleech, &self.t.base),
-            // The key turned away: asked once more, as Prowlarr does (it logs in again, which
-            // for this tracker is nothing; observed `e401`, `key-revoked`).
-            401 if !self.asked_again => {
-                self.asked_again = true;
-                self.state = State::Ask;
-                return;
-            }
+    fn follows(&self, _: u16) -> bool {
+        false
+    }
+    /// The key turned away is asked once more, as Prowlarr does (it logs in again, which for
+    /// this tracker is nothing; observed `e401`, `key-revoked`).
+    fn asks(&self, status: u16) -> u32 {
+        if status == 401 { 2 } else { 1 }
+    }
+    fn reads(&self, resp: &Response) -> bool {
+        matches!(resp.status, 200 | 403 | 429)
+    }
+    fn read(&self, resp: Response, _: Urls<'_>, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+        match resp.status {
             // The site's query limit and request limit (Prowlarr's `RequestLimitReachedException`:
             // an hour, observed `c-403`, `c-429-after`, `c-429-bare`).
             403 => Err(SearchError::RequestLimit(403)),
@@ -239,80 +201,13 @@ impl Steps for SearchRun<'_> {
                 Err(SearchError::Response("Invalid indexer request: We are not a TV indexer".into()))
             }
             429 => Err(SearchError::RequestLimit(429)),
-            s => Err(SearchError::Status(s)),
-        });
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+            _ => read(&self.caps.map, &resp, clock, &q.categories, self.freeleech, &self.base),
+        }
     }
 }
 
 /// Redirects a grab follows (Prowlarr's: the fifth ends it).
 const MAX_GRAB_REDIRECTS: u32 = 4;
-
-/// A grab of a file, which needs the key's headers.
-pub struct GrabRun<'a> {
-    t: &'a Ptp,
-    url: String,
-    hops: u32,
-    state: State,
-    result: Option<Result<Grabbed, SearchError>>,
-}
-
-impl Steps for GrabRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        match self.state {
-            State::Ask => {
-                self.state = State::Wait;
-                Step::Request(Request {
-                    method: Method::Get,
-                    url: self.url.clone(),
-                    headers: self.t.headers(false),
-                    body: None,
-                })
-            }
-            State::Done => Step::Done(match self.result.take() {
-                Some(Ok(g)) => Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None }),
-                Some(Err(e)) => Err(e),
-                None => Err(SearchError::Response("the grab ended without a file".into())),
-            }),
-            State::Wait => panic!("PassThePopcorn: stepped while an answer is owed"),
-        }
-    }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert_eq!(self.state, State::Wait, "PassThePopcorn: an answer nobody asked for");
-        self.state = State::Done;
-        match resp.status {
-            300..=399 => {
-                let Some(location) =
-                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
-                else {
-                    self.result = Some(Err(SearchError::Status(resp.status)));
-                    return;
-                };
-                if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
-                    self.result = Some(Ok(Grabbed::Magnet(location)));
-                } else if self.hops >= MAX_GRAB_REDIRECTS {
-                    self.result = Some(Err(SearchError::Redirects(format!(
-                        "the site redirected the grab more than {MAX_GRAB_REDIRECTS} times"
-                    ))));
-                } else {
-                    self.hops += 1;
-                    self.url = dredgr_engine::release::resolve_url(&self.url, &location);
-                    self.state = State::Ask;
-                }
-            }
-            200..=299 => self.result = Some(Ok(Grabbed::File(resp))),
-            s => self.result = Some(Err(SearchError::Status(s))),
-        }
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
 
 /// The JSON kind each field of the answer must have, as Prowlarr's reader holds it (a value of
 /// another kind anywhere fails the search, observed: `year-number`, `scene-null`,

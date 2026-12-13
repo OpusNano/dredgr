@@ -30,7 +30,7 @@ use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, Sear
 use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::lenient::parse_int32;
-use crate::single::{self, OneRequest};
+use crate::single::{self, OneRequest, Urls};
 use crate::strict::{Each, Row, Strict, Texts, Wrong, key};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
@@ -174,7 +174,7 @@ impl OneRequest for Nebulance {
     fn follows(&self, _: u16) -> bool {
         false
     }
-    fn read(&self, resp: Response, _: &str, q: &Query, _: &Clock<'_>) -> Result<Outcome, SearchError> {
+    fn read(&self, resp: Response, _: Urls<'_>, q: &Query, _: &Clock<'_>) -> Result<Outcome, SearchError> {
         read(self, &resp.body, &q.categories)
     }
 }

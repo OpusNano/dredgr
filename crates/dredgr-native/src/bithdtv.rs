@@ -16,7 +16,7 @@
 //!   (`rows-left-out`).
 
 use crate::shared::{count, decode, net_trim, query_value};
-use crate::single::{self, OneRequest};
+use crate::single::{self, OneRequest, Urls};
 use std::time::Duration;
 
 use dredgr_engine::categories::custom_id;
@@ -26,7 +26,8 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 
-use crate::iptorrents::{GrabRun, cookie_header};
+use crate::iptorrents::cookie_header;
+use crate::single::GrabRun;
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] =
@@ -147,7 +148,7 @@ impl Tracker for BitHdtv {
     }
 
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(GrabRun::with_cookie(&self.cookie, link), session))
+        Some(TrackerRun::no_login(GrabRun::with_cookie(cookie_header(&self.cookie), link), session))
     }
 }
 
@@ -160,7 +161,7 @@ impl OneRequest for BitHdtv {
     fn reads(&self, resp: &Response) -> bool {
         !matches!(resp.status, 429 | 500..=599)
     }
-    fn read(&self, resp: Response, _: &str, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+    fn read(&self, resp: Response, _: Urls<'_>, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
         read(self, &decode(&resp.body), clock, &q.categories)
     }
 }

@@ -39,6 +39,7 @@ use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, Step};
 use serde_json::{Map, Value};
 
+use crate::single::{self, OneRequest, Urls};
 use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
 
 pub const SPEC: Spec = Spec {
@@ -181,17 +182,7 @@ impl Simurg {
 impl Tracker for Simurg {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        let rss = query.q.as_deref().is_none_or(|q| q.trim().is_empty());
-        let run = SearchRun {
-            t: self,
-            url: self.search_url(query),
-            waiting: false,
-            result: None,
-            categories: query.categories.clone(),
-            rss,
-            clock,
-        };
-        TrackerRun::no_login(run, session)
+        single::search(self, SPEC.name, session, query, clock)
     }
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
         let run = GrabRun { t: self, url: link.to_string(), hops: 0, asked_again: false, waiting: false, result: None };
@@ -199,44 +190,17 @@ impl Tracker for Simurg {
     }
 }
 
-/// A search in progress: one request.
-pub struct SearchRun<'a> {
-    t: &'a Simurg,
-    /// The address to ask; none when the site is not asked.
-    url: Option<String>,
-    waiting: bool,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    rss: bool,
-    clock: Clock<'a>,
-}
-
-impl Steps for SearchRun<'_> {
-    fn step(&mut self, _: &mut Session) -> Step {
-        assert!(!self.waiting, "Simurg: stepped while an answer is owed");
-        if let Some(r) = self.result.take() {
-            return Step::Done(r);
-        }
-        match self.url.take() {
-            Some(url) => {
-                self.waiting = true;
-                Step::Request(self.t.request(&url, true))
-            }
-            None => Step::Done(Ok(Outcome::default())),
-        }
+/// One request, no redirect followed.
+impl OneRequest for Simurg {
+    fn request(&self, q: &Query) -> Option<Request> {
+        Some(Simurg::request(self, &self.search_url(q)?, true))
     }
-
-    fn feed(&mut self, _: &mut Session, resp: Response) {
-        assert!(self.waiting, "Simurg: an answer nobody asked for");
-        self.waiting = false;
-        self.result = Some(match resp.status {
-            200 => read(self.t, &resp.body, &self.categories, self.rss, &self.clock),
-            s => Err(SearchError::Status(s)),
-        });
+    fn follows(&self, _: u16) -> bool {
+        false
     }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+    fn read(&self, resp: Response, _: Urls<'_>, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+        let rss = q.q.as_deref().is_none_or(|q| q.trim().is_empty());
+        read(self, &resp.body, &q.categories, rss, clock)
     }
 }
 

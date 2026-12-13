@@ -23,7 +23,7 @@ use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
 use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 
-use crate::single::{self, OneRequest};
+use crate::single::{self, OneRequest, Urls};
 use crate::strict::{List, Row, Strict, Wrong, key};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
@@ -245,7 +245,7 @@ impl OneRequest for FileList {
     fn asks(&self, status: u16) -> u32 {
         if status == 401 { 2 } else { 1 }
     }
-    fn read(&self, resp: Response, _: &str, q: &Query, _: &Clock<'_>) -> Result<Outcome, SearchError> {
+    fn read(&self, resp: Response, _: Urls<'_>, q: &Query, _: &Clock<'_>) -> Result<Outcome, SearchError> {
         read(self, &resp, &q.categories, term::Words::of(q).as_ref())
     }
 }

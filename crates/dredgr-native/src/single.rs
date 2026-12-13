@@ -2,7 +2,8 @@
 //! where the tracker's client does, the answer to it read by the tracker.
 
 use dredgr_engine::date::Clock;
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, Step};
+use dredgr_engine::release::Releases;
+use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, Step};
 
 use crate::{Session, Steps, TrackerRun};
 
@@ -32,8 +33,33 @@ pub(crate) trait OneRequest: Sync {
     fn answers_json(&self, _content_type: Option<&str>) -> bool {
         true
     }
-    /// An answer's outcome; `url` the request's, after its redirects.
-    fn read(&self, resp: Response, url: &str, query: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError>;
+    /// The outcome kept from an earlier answer to a request for `url`, which is then not sent;
+    /// none unless the tracker keeps answers.
+    fn kept(&self, _url: &str, _query: &Query, _clock: &Clock<'_>) -> Option<Outcome> {
+        None
+    }
+    /// An answer's outcome.
+    fn read(&self, resp: Response, urls: Urls<'_>, query: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError>;
+    /// An answer's outcome and why the indexer would be refused at its add, from that answer
+    /// (the run's [`Steps::refusal`]); none unless the tracker says otherwise.
+    fn read_refusal(
+        &self,
+        resp: Response,
+        urls: Urls<'_>,
+        query: &Query,
+        clock: &Clock<'_>,
+    ) -> (Result<Outcome, SearchError>, Option<String>) {
+        (self.read(resp, urls, query, clock), None)
+    }
+}
+
+/// The URL of the request an answer is to.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Urls<'a> {
+    /// As the tracker built it.
+    pub built: &'a str,
+    /// After its redirects.
+    pub answered: &'a str,
 }
 
 /// The run of `t`'s search for `query`; `name` the tracker's, in messages (`Knaben`).
@@ -45,14 +71,17 @@ pub(crate) fn search<'a>(
     clock: Clock<'a>,
 ) -> TrackerRun<'a> {
     let request = t.request(query);
+    let result = request.as_ref().and_then(|r| t.kept(&r.url, query, &clock)).map(Ok);
     let run = SearchRun {
         t,
         name,
-        state: if request.is_some() { State::Ask } else { State::Done },
+        state: if request.is_some() && result.is_none() { State::Ask } else { State::Done },
         request: request.unwrap_or_else(|| get(String::new(), "")),
+        built: None,
         hops: 0,
         asked: 0,
-        result: None,
+        result,
+        refusal: None,
         query,
         clock,
     };
@@ -88,11 +117,14 @@ pub struct SearchRun<'a> {
     name: &'static str,
     /// The next request: the search's, then a redirect's; none sent by a run that starts done.
     request: Request,
+    /// The search's URL as built, once a redirect replaced it in `request`.
+    built: Option<String>,
     hops: u32,
     /// Times the current request was asked.
     asked: u32,
     state: State,
     result: Option<Result<Outcome, SearchError>>,
+    refusal: Option<String>,
     query: &'a Query,
     clock: Clock<'a>,
 }
@@ -119,7 +151,9 @@ impl Steps for SearchRun<'_> {
         {
             self.hops += 1;
             self.asked = 0;
-            self.request.url = dredgr_engine::release::resolve_url(&self.request.url, location);
+            let next = dredgr_engine::release::resolve_url(&self.request.url, location);
+            let built = std::mem::replace(&mut self.request.url, next);
+            self.built.get_or_insert(built);
             // .NET's client follows a 301, 302 or 303 with a GET and no body (observed Knaben's
             // `redirect-away`).
             if (301..=303).contains(&resp.status) && self.request.method == Method::Post {
@@ -143,8 +177,90 @@ impl Steps for SearchRun<'_> {
                 resp.header("content-type").unwrap_or("no content type")
             )))
         } else {
-            self.t.read(resp, &self.request.url, self.query, &self.clock)
+            let answered = &self.request.url;
+            let urls = Urls { built: self.built.as_deref().unwrap_or(answered), answered };
+            let (result, refusal) = self.t.read_refusal(resp, urls, self.query, &self.clock);
+            self.refusal = refusal;
+            result
         });
+    }
+
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+
+    fn refusal(&self) -> Option<&str> {
+        self.refusal.as_deref()
+    }
+}
+
+/// A grab of the file at a link: its redirects followed, a magnet given as it is (observed
+/// IPTorrents' `grab-magnet`).
+pub struct GrabRun {
+    headers: Vec<(String, String)>,
+    url: String,
+    hops: u32,
+    max_hops: u32,
+    state: State,
+    result: Option<Result<Grabbed, SearchError>>,
+}
+
+impl GrabRun {
+    /// The file at `link`, asked with `headers`; more than `max_hops` redirects fail it.
+    pub(crate) fn new(link: &str, headers: Vec<(String, String)>, max_hops: u32) -> GrabRun {
+        GrabRun { headers, url: link.to_string(), hops: 0, max_hops, state: State::Ask, result: None }
+    }
+
+    /// The file at `link`, asked with `header` as the `Cookie` header.
+    pub(crate) fn with_cookie(header: String, link: &str) -> GrabRun {
+        GrabRun::new(link, vec![("Cookie".into(), header)], MAX_REDIRECTS)
+    }
+}
+
+impl Steps for GrabRun {
+    fn step(&mut self, _: &mut Session) -> Step {
+        match self.state {
+            State::Ask => {
+                self.state = State::Wait;
+                let headers = self.headers.clone();
+                Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
+            }
+            State::Done => Step::Done(match self.result.take() {
+                Some(Ok(g)) => Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None }),
+                Some(Err(e)) => Err(e),
+                None => Err(SearchError::Response("the grab ended without a file".into())),
+            }),
+            State::Wait => panic!("a grab stepped while an answer is owed"),
+        }
+    }
+
+    fn feed(&mut self, _: &mut Session, resp: Response) {
+        assert_eq!(self.state, State::Wait, "a grab's answer nobody asked for");
+        self.state = State::Done;
+        match resp.status {
+            300..=399 => {
+                let Some(location) =
+                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
+                else {
+                    self.result = Some(Err(SearchError::Status(resp.status)));
+                    return;
+                };
+                if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
+                    self.result = Some(Ok(Grabbed::Magnet(location)));
+                } else if self.hops >= self.max_hops {
+                    self.result = Some(Err(SearchError::Redirects(format!(
+                        "the site redirected the grab more than {} times",
+                        self.max_hops
+                    ))));
+                } else {
+                    self.hops += 1;
+                    self.url = dredgr_engine::release::resolve_url(&self.url, &location);
+                    self.state = State::Ask;
+                }
+            }
+            200..=299 => self.result = Some(Ok(Grabbed::File(resp))),
+            s => self.result = Some(Err(SearchError::Status(s))),
+        }
     }
 
     fn failed(&self) -> bool {

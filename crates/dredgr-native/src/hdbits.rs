@@ -26,7 +26,7 @@ use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::btn::push_json_string;
 use crate::lenient::{Lenient, parse_int32};
-use crate::single::{self, OneRequest};
+use crate::single::{self, OneRequest, Urls};
 use crate::strict::{Each, Kind, Nested, Row, Wrong, key};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, multi_values, push_pair, term};
 
@@ -298,7 +298,7 @@ impl OneRequest for HdBits {
     fn reads(&self, resp: &Response) -> bool {
         matches!(resp.status, 200 | 403)
     }
-    fn read(&self, resp: Response, _: &str, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+    fn read(&self, resp: Response, _: Urls<'_>, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
         match resp.status {
             // The site's query limit: an hour, whatever `Retry-After` says (`c-403-after`).
             403 => Err(SearchError::RequestLimit(403)),

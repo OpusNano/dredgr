@@ -23,10 +23,11 @@ use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, Sear
 use serde::de::MapAccess;
 use serde_json::Value;
 
-use crate::iptorrents::{GrabRun, cookie_header};
+use crate::iptorrents::cookie_header;
 use crate::lenient::parse_int64;
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
-use crate::single::{self, OneRequest};
+use crate::single::GrabRun;
+use crate::single::{self, OneRequest, Urls};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, term};
 
 const SETTINGS: &[Setting] = &[
@@ -206,7 +207,7 @@ impl Tracker for TorrentDay {
 
     /// A torrent's file, fetched with the cookie (observed `rows`, `cookie-spaces`).
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        Some(TrackerRun::no_login(GrabRun::with_cookie(&self.cookie, link), session))
+        Some(TrackerRun::no_login(GrabRun::with_cookie(cookie_header(&self.cookie), link), session))
     }
 }
 
@@ -227,7 +228,7 @@ impl OneRequest for TorrentDay {
     fn reads(&self, resp: &Response) -> bool {
         !matches!(resp.status, 429 | 500..=599)
     }
-    fn read(&self, resp: Response, _: &str, q: &Query, _: &Clock<'_>) -> Result<Outcome, SearchError> {
+    fn read(&self, resp: Response, _: Urls<'_>, q: &Query, _: &Clock<'_>) -> Result<Outcome, SearchError> {
         read(self, &resp, &q.categories)
     }
 }

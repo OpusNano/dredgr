@@ -29,7 +29,7 @@ use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError};
 use serde_json::Value;
 
-use crate::single::{self, OneRequest};
+use crate::single::{self, OneRequest, Urls};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 pub const SPEC: Spec = Spec {
@@ -144,7 +144,7 @@ impl OneRequest for NzbIndex {
     fn answers_json(&self, content_type: Option<&str>) -> bool {
         content_type.is_some_and(|t| t.contains("application/json"))
     }
-    fn read(&self, resp: Response, _: &str, _: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
+    fn read(&self, resp: Response, _: Urls<'_>, _: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
         read(self, &resp.body, resp.header("content-type").unwrap_or(""), clock)
     }
 }

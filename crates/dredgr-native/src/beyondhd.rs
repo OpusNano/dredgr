@@ -25,7 +25,7 @@ use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, Sear
 use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 
 use crate::btn::push_json_string;
-use crate::single::{self, OneRequest};
+use crate::single::{self, OneRequest, Urls};
 use crate::strict::{List, Row, Strict, Wrong, key};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, multi_values, term};
 
@@ -276,7 +276,7 @@ impl OneRequest for BeyondHd {
             _ => 1,
         }
     }
-    fn read(&self, resp: Response, _: &str, q: &Query, _: &Clock<'_>) -> Result<Outcome, SearchError> {
+    fn read(&self, resp: Response, _: Urls<'_>, q: &Query, _: &Clock<'_>) -> Result<Outcome, SearchError> {
         read(self, &resp, &q.categories, term::Words::of(q).as_ref())
     }
 }
