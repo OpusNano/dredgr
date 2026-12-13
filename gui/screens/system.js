@@ -1,5 +1,5 @@
 import {api, watch} from "../api.js";
-import {h, icon, fill, when, count, plural, pending, path} from "../dom.js";
+import {h, icon, fill, when, count, plural, pending, path, bar} from "../dom.js";
 import {has} from "../openapi.js";
 import {read, issueList, APP_STATUS, appStatus} from "../health.js";
 
@@ -79,12 +79,12 @@ function facts(s) {
   return h("section", {class: "panel", "aria-labelledby": "system-status"},
     h("h2", {id: "system-status", class: "panel-title"}, "System"),
     h("dl", {class: "facts"}, ROWS.map((label, i) => h("div", {class: "fact"},
-      h("dt", null, label), h("dd", null, values ? values[i] : h("span", {class: "skeleton-bar"}))))));
+      h("dt", null, label), h("dd", null, values ? values[i] : bar())))));
 }
 
 function skeleton() {
   const bars = n => h("ul", {class: "tally"}, Array.from({length: n}, () => h("li", null,
-    h("span", {class: "tally-row zero"}, h("span", {class: "skeleton-bar"})))));
+    h("span", {class: "tally-row zero"}, bar()))));
   const panel = (name, n) => h("section", {class: "panel"}, h("h2", {class: "panel-title"}, name), bars(n));
   return h("div", {class: "overview", "aria-busy": "true"}, panel("Issues", 1),
     h("div", {class: "glance"}, panel("Indexers", 4), panel("Apps", 4)), facts(null));

@@ -1,7 +1,7 @@
 import {api} from "../api.js";
-import {h, icon, fill, plural} from "../dom.js";
+import {h, fill, plural} from "../dom.js";
 import {has} from "../openapi.js";
-import {field, say, input, wholeProblem, whole, focusBad} from "../form.js";
+import {field, say, input, wholeProblem, whole, choice, working, refused, explain} from "../form.js";
 import {toast} from "../toast.js";
 import {SEARCHES} from "./apps.js";
 
@@ -36,8 +36,7 @@ export function profileDialog({p, id, names, done}) {
   const name = field("profile-name", "Name", input("profile-name", {value: now.name, required: true, dir: "auto"}), null);
   const boxes = SEARCHES.map(([k, label]) => {
     const box = h("input", {type: "checkbox", class: "pick", id: `profile-${k}`, checked: now[k], "aria-describedby": `profile-${k}-hint`});
-    return [k, box, h("div", {class: "check-field"}, h("label", {class: "check", for: box.id}, box, h("span", null, label)),
-      h("p", {class: "field-hint muted", id: `profile-${k}-hint`}, HINT[k]))];
+    return [k, box, choice(box, label, HINT[k])];
   });
   const seeders = field("profile-seeders", "Minimum seeders", input("profile-seeders", {inputmode: "numeric", class: "input short", value: now.minimumSeeders}),
     "The apps skip torrents with fewer seeders, unless the indexer sets its own minimum.");
@@ -57,26 +56,17 @@ export function profileDialog({p, id, names, done}) {
 
   const checks = [[name, () => name.control.value.trim() ? null : "Give it a name."],
     [seeders, () => seeders.control.value.trim() ? wholeProblem(seeders.control.value, 0, 4294967295) : "Enter a number, 0 or more."]];
-  const fail = (head, text) => fill(problem, icon("error"), h("div", null, h("p", {class: "problem-head"}, head),
-    h("p", {class: "problem-detail", dir: "auto"}, text)));
   const why = e => e.kind === "unreachable" ? "dredgr is not answering; try again once it is back." : e.problem?.detail || e.message;
   for (const [f, w] of checks) f.control.addEventListener("input", () => { if (f.control.getAttribute("aria-invalid") === "true") say(f, w()); });
 
   form.addEventListener("submit", async e => {
     e.preventDefault();
     fill(problem);
-    let bad = null;
-    for (const [f, why] of checks) {
-      const w = why();
-      say(f, w);
-      bad ||= w && f;
-    }
-    if (bad) return focusBad(bad.control);
+    if (refused(checks)) return;
     const body = {name: name.control.value.trim(), minimumSeeders: whole(seeders.control.value),
       ...Object.fromEntries(boxes.map(([k, box]) => [k, box.checked]))};
     if (p && Object.entries(body).every(([k, v]) => p[k] === v)) return close();
-    save.setAttribute("aria-disabled", "true");
-    fill(save, "Saving…");
+    const after = working(save, null, "Saving…");
     try {
       const out = await api(fresh ? "syncprofiles" : `syncprofiles/${p.id}`, {method: fresh ? "POST" : "PUT", body});
       changed = true;
@@ -88,10 +78,9 @@ export function profileDialog({p, id, names, done}) {
       if (err.status === 409) {
         say(name, err.problem?.detail || "Another sync profile has this name.");
         name.control.focus();
-      } else fail("Not saved", why(err));
+      } else explain(problem, "Not saved", why(err));
     } finally {
-      save.removeAttribute("aria-disabled");
-      fill(save, "Save");
+      after();
     }
   });
 
@@ -112,7 +101,7 @@ export function profileDialog({p, id, names, done}) {
       } catch (err) {
         if (err.kind === "unauthorized") return close();
         ask.replaceWith(actions);
-        fail("Not deleted", why(err));
+        explain(problem, "Not deleted", why(err));
         del.focus();
       }
     });

@@ -3,7 +3,7 @@
 
 import {api, BASE, events} from "../api.js";
 import {headers} from "../auth.js";
-import {h, icon, fill, when, count, plural, pending} from "../dom.js";
+import {h, icon, fill, when, count, plural, pending, bar, focusSoon} from "../dom.js";
 import {has} from "../openapi.js";
 import {categories, categoryName} from "../categories.js";
 
@@ -422,10 +422,7 @@ function build(el, signal, tags) {
   };
   document.addEventListener("keydown", onKey);
   signal.addEventListener("abort", () => document.removeEventListener("keydown", onKey));
-  // A touch screen opens its own keyboard on focus: the field takes the focus only with a fine pointer.
-  if (!want.q && matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    setTimeout(() => { if (ui?.field === field && !signal.aborted) field.focus(); }, 0);
-  }
+  if (!want.q) focusSoon(signal, () => ui?.field === field ? field : null);
 }
 
 function begin(s) {
@@ -913,7 +910,6 @@ function releaseBody({rel, part}) {
 }
 
 function skeleton() {
-  const bar = () => h("span", {class: "skeleton-bar"});
   return h("div", {class: "search", "aria-busy": "true"},
     h("div", {class: "search-form"}, h("div", {class: "filter-box search-box skeleton-box"}), h("div", {class: "skeleton-box scope-skeleton"}), h("div", {class: "so-skeleton"})),
     h("div", {class: "search-status"}, h("div", {class: "ss-text"}, h("p", {class: "ss-line"}, bar()), h("p", {class: "ss-more"}))));

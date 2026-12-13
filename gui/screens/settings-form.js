@@ -1,9 +1,9 @@
 import {api} from "../api.js";
 import {h, fill, icon} from "../dom.js";
-import {say, input, wholeProblem, whole, checkAsLeft, focusBad} from "../form.js";
+import {say, input, wholeProblem, whole, checkAsLeft, choice, refused, said} from "../form.js";
 import {has} from "../openapi.js";
 import {toast} from "../toast.js";
-import {problemBox, said} from "./settings.js";
+import {problemBox} from "./settings.js";
 
 export const SOURCE = {file: "the config file", environment: "a DREDGR_* environment variable", flag: "a command-line flag"};
 const LATER = new Set(["listen", "urlBase"]); // dredgr applies these at its next start
@@ -51,10 +51,7 @@ export function saveBar(id, discard, words = "Save", primary = true) {
 function control(r, id, value, locked) {
   const attrs = {disabled: locked};
   if (r.kind === "choice") {
-    const boxes = Object.entries(r.choices).map(([k, [label, hint]]) => h("div", {class: "check-field"},
-      h("label", {class: "check", for: `${id}-${k}`}, h("input", {type: "radio", class: "pick", name: id, id: `${id}-${k}`, value: k,
-        checked: k === value, "aria-describedby": `${id}-${k}-hint`, ...attrs}), h("span", null, label)),
-      h("p", {class: "field-hint muted", id: `${id}-${k}-hint`}, hint)));
+    const boxes = Object.entries(r.choices).map(([k, [label, hint]]) => choice({type: "radio", name: id, id: `${id}-${k}`, value: k, checked: k === value, ...attrs}, label, hint));
     const el = h("div", {class: "set-choices"}, boxes);
     return {el, focus: el.querySelector("input"), get: () => el.querySelector("input:checked")?.value ?? value};
   }
@@ -160,19 +157,8 @@ export function settingsForm(start, sections, id, onSaved, save_) {
 
   async function save({submit, status, busy}, problem) {
     if (saving) return;
-    let bad = null, n = 0;
-    for (const x of rows) {
-      if (x.locked || !x.c.check) continue;
-      const w = x.c.check();
-      say(x.f, w);
-      if (w) n++;
-      if (w && !bad) bad = x;
-    }
     fill(problem);
-    if (bad) {
-      said(status, false, n === 1 ? "1 setting needs fixing." : `${n} settings need fixing.`);
-      return focusBad(bad.c.focus);
-    }
+    if (refused(rows.filter(x => !x.locked && x.c.check).map(x => [x.f, x.c.check]), status, () => false, "setting")) return;
     const todo = changed();
     if (!todo.length) return fill(status, "Nothing changed.");
     saving = true;

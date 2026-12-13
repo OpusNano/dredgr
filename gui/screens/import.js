@@ -4,6 +4,7 @@
 
 import {api, ApiError} from "../api.js";
 import {h, icon, fill, clock, when, count, plural} from "../dom.js";
+import {missing, explain} from "../form.js";
 import {toast} from "../toast.js";
 import {has} from "../openapi.js";
 
@@ -35,8 +36,7 @@ export async function render({el, params, signal}) {
   await styled();
   if (params[0] === "report") return report(el);
   if (params.length) {
-    fill(el, h("div", {class: "state"}, h("p", null, "There is no page at ", h("code", null, location.hash), "."),
-      h("a", {class: "btn primary", href: "#/import"}, "Import from Prowlarr")));
+    missing(el, ["There is no page at ", h("code", null, location.hash), "."], "#/import", "Import from Prowlarr");
     return;
   }
   // An indexer of dredgr's own (not the config file's) makes dredgr refuse an import: said before
@@ -142,10 +142,7 @@ function refuse(head, detail, ...ways) {
   if (!ui) return;
   idle();
   if (ui.notice) ui.notice.hidden = true;
-  fill(ui.problem, icon("error"), h("div", null,
-    h("p", {class: "problem-head"}, head),
-    detail ? h("p", {class: "problem-detail"}, detail) : null,
-    ways.length ? h("p", {class: "problem-ways"}, ways) : null));
+  explain(ui.problem, head, detail, {ways});
 }
 
 async function start(file) {

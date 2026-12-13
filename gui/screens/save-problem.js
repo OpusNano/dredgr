@@ -1,13 +1,11 @@
-import {h, icon, fill} from "../dom.js";
+import {h} from "../dom.js";
 import {has} from "../openapi.js";
 import {testReason} from "../toast.js";
-import {say} from "../form.js";
+import {say, explain} from "../form.js";
 
 export function show({e, problem, submit, name, ix, body, save}) {
   if (e.tag) {
-    fill(problem, icon("error"), h("div", null,
-      h("p", {class: "problem-head"}, `Not saved: the tag “${e.tag}” was not made`),
-      h("p", {class: "problem-detail", dir: "auto"}, e.problem?.detail || e.message)));
+    explain(problem, `Not saved: the tag “${e.tag}” was not made`, e.problem?.detail || e.message);
     submit.focus();
   } else if (e.status === 409 && (!ix || body.name.toLowerCase() !== ix.name.toLowerCase())) {
     say(name, e.problem?.detail || "Another indexer has this name.");
@@ -22,16 +20,15 @@ export function show({e, problem, submit, name, ix, body, save}) {
     anyway?.addEventListener("click", () => save(true, captcha));
     problem.classList.toggle("warn", captcha);
     submit.classList.toggle("primary", !captcha);
-    fill(problem, icon(captcha ? "warning" : "error"), h("div", null,
-      h("p", {class: "problem-head"}, e.status === 404 && ix ? "Not saved: the indexer is gone"
-        : captcha ? "Not saved: the site's login shows a captcha"
-        : failed ? "Not saved: the site's test failed" : "Not saved"),
-      // dredgr's words for a captcha tell an API client what to call: the button says it here.
-      captcha ? null : h("p", {class: "problem-detail", dir: "auto"}, e.status === 404 && ix ? "It was deleted after this page read it."
-        : failed || e.problem?.detail || e.message),
-      anyway ? h("p", {class: "muted"}, captcha ? "dredgr saves it untested, then shows the site's image; what you type there logs it in."
-        : "Saved without a test it goes to the apps as it is; its searches then show whether the site works.") : null,
-      anyway ? h("p", {class: "problem-ways"}, anyway) : null));
+    explain(problem, e.status === 404 && ix ? "Not saved: the indexer is gone"
+      : captcha ? "Not saved: the site's login shows a captcha"
+      : failed ? "Not saved: the site's test failed" : "Not saved",
+    // dredgr's words for a captcha tell an API client what to call: the button says it here.
+    captcha ? null : e.status === 404 && ix ? "It was deleted after this page read it." : failed || e.problem?.detail || e.message, {
+      mark: captcha ? "warning" : "error", ways: [anyway],
+      note: anyway && (captcha ? "dredgr saves it untested, then shows the site's image; what you type there logs it in."
+        : "Saved without a test it goes to the apps as it is; its searches then show whether the site works."),
+    });
     (anyway || submit).focus();
   }
 }

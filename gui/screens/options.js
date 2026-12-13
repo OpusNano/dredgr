@@ -1,5 +1,5 @@
 import {h, fill, count} from "../dom.js";
-import {field, input, optional, wholeProblem, whole, tagPicker} from "../form.js";
+import {field, input, optional, wholeProblem, whole, tagPicker, choice} from "../form.js";
 import {has} from "../openapi.js";
 
 const MAX = 2147483647;
@@ -13,11 +13,6 @@ function profileWords(p, usenet) {
   const what = on.length ? `Serves the apps' ${on.length > 1 ? on.slice(0, -1).join(", ") + " and " + on.at(-1) : on[0]}` : "Serves none of the apps' searches";
   return usenet ? `${what}.` : `${what}; a release needs ${count(p.minimumSeeders)} ${p.minimumSeeders === 1 ? "seeder" : "seeders"} unless set below.`;
 }
-
-const check = (id, label, attrs) => {
-  const box = h("input", {type: "checkbox", id, class: "pick", "aria-describedby": `${id}-hint`, ...attrs});
-  return {box, el: h("div", {class: "check-field"}, h("label", {class: "check", for: id}, box, h("span", null, label)))};
-};
 
 /**
  * The options' part of a form for an indexer of `kind`. `tags` and `profiles` are /tags and
@@ -78,9 +73,8 @@ export function options({kind, tags, profiles, ix = null, offer = null}) {
   const timeout = number("opt-timeout", optional("Request timeout, seconds"), now.requestTimeoutSeconds,
     "A fixed limit on each request to the site, 1 to 86,400. Empty: dredgr learns it from the site's answers.", 1, 86400);
 
-  const redirect = kind === "torznab" ? check("opt-redirect", "Send grabs straight to the site", {checked: now.redirect}) : null;
-  redirect?.el.append(h("p", {class: "field-hint muted", id: "opt-redirect-hint"},
-    "The app fetches the file from the site's own link instead of through dredgr."));
+  const redirect = kind === "torznab" ? choice({type: "checkbox", id: "opt-redirect", checked: now.redirect}, "Send grabs straight to the site",
+    "The app fetches the file from the site's own link instead of through dredgr.") : null;
 
   let seeders = null, ratio = null, seedTime = null, packTime = null, magnet = null, seeding = null;
   const seederWords = () => {
@@ -99,8 +93,7 @@ export function options({kind, tags, profiles, ix = null, offer = null}) {
     }]);
     seedTime = number("opt-seedtime", "Time, minutes", t.seedTimeMinutes, null, 1, MAX);
     packTime = number("opt-packtime", "Season packs, minutes", t.packSeedTimeMinutes, null, 1, MAX);
-    magnet = check("opt-magnet", "Prefer magnet links", {checked: t.preferMagnetUrl});
-    magnet.el.append(h("p", {class: "field-hint muted", id: "opt-magnet-hint"}, "A release's link is its magnet link when it has one."));
+    magnet = choice({type: "checkbox", id: "opt-magnet", checked: t.preferMagnetUrl}, "Prefer magnet links", "A release's link is its magnet link when it has one.");
     seeding = h("fieldset", {class: "field multi opt-group", "aria-describedby": "opt-seeding-hint"},
       h("legend", {class: "label"}, "Seeding"),
       h("p", {class: "field-hint muted", id: "opt-seeding-hint"},
@@ -116,7 +109,7 @@ export function options({kind, tags, profiles, ix = null, offer = null}) {
     h("summary", null, h("span", {class: "opt-more-title"}, "More options"),
       h("span", {class: "muted"}, " ", ["Limits", "timeout", redirect && "grabs", !usenet && "seeders, seeding, magnet links", "VIP"]
         .filter(Boolean).join(", "))),
-    h("div", {class: "opt-more-body"}, limits, timeout.box, redirect?.el, seeders?.box, seeding, magnet?.el, vip.box));
+    h("div", {class: "opt-more-body"}, limits, timeout.box, redirect, seeders?.box, seeding, magnet, vip.box));
 
   const box = h("section", {class: "add-settings add-options", "aria-labelledby": "opt-title"},
     h("h3", {id: "opt-title"}, "Options"), prio.box, tagPart?.box, profile?.box, more);
@@ -130,14 +123,14 @@ export function options({kind, tags, profiles, ix = null, offer = null}) {
       syncProfileId: profile ? Number(profile.control.value) : now.syncProfileId,
       requestTimeoutSeconds: whole(timeout.control.value),
       queryLimit: pq, grabLimit: pg, limitsUnit: unit.value,
-      redirect: redirect ? redirect.box.checked : now.redirect,
+      redirect: redirect ? redirect.querySelector("input").checked : now.redirect,
       vipExpiration: vip.control.value || null,
     };
     out.torrent = usenet ? null : {
       minimumSeeders: whole(seeders.control.value),
       seedRatio: ratioOf() ? Number(ratioOf()) : null,
       seedTimeMinutes: whole(seedTime.control.value), packSeedTimeMinutes: whole(packTime.control.value),
-      preferMagnetUrl: magnet.box.checked,
+      preferMagnetUrl: magnet.querySelector("input").checked,
     };
     return out;
   };

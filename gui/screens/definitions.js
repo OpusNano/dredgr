@@ -1,6 +1,7 @@
 import {api} from "../api.js";
 import {h, fill, icon, when, count, plural, path} from "../dom.js";
 import {has} from "../openapi.js";
+import {working} from "../form.js";
 import {toast} from "../toast.js";
 import {tabs, watch, urlProblem, loading} from "./settings.js";
 import {settingsForm} from "./settings-form.js";
@@ -119,8 +120,7 @@ async function run(button) {
   if (ui.busy) return;
   ui.busy = true;
   const signal = ui.signal;
-  fill(button, h("span", {class: "spinner", "aria-hidden": "true"}), h("span", null, "Refreshing…"));
-  button.setAttribute("aria-disabled", "true");
+  working(button, null, [h("span", {class: "spinner", "aria-hidden": "true"}), h("span", null, "Refreshing…")]);
   let r = null;
   try {
     r = await api("definition-refresh", {method: "POST"});

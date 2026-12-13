@@ -1,13 +1,15 @@
 import {api} from "../api.js";
-import {h, icon, fill, count, pending, plural} from "../dom.js";
+import {h, fill, count, pending, plural, focusSoon} from "../dom.js";
 import {has} from "../openapi.js";
 import {LEVELS, levelTitle} from "../levels.js";
-import {field, say, input, optional, secretInput, ask, checkAsLeft, focusBad} from "../form.js";
+import {field, say, input, optional, secretInput, checkAsLeft, choice, working, missing, track, refused, explain} from "../form.js";
 import {inputOf, patchOf, same} from "../input.js";
 import {options} from "./options.js";
 import {GENERIC, PRIVACY, collate, langName, readPresets, readDefinition, nav} from "./add.js";
+import {skeleton, soft, failure, addressProblem} from "./record-form.js";
 
-let shown = null; // the form on show: {dirty(), name()}
+export {leave} from "../form.js";
+
 // Screen readers announce a live region's notes only once the region is in the page: the notes'
 // region is mounted at the form's first change, before any note.
 let notes = null;
@@ -17,7 +19,6 @@ const problems = () => import("./save-problem.js");
 
 export async function addForm({el, params, signal}) {
   const [kind, id, more] = params;
-  shown = null;
   if ((kind === "torznab" || kind === "newznab") && id === undefined) {
     const [names, , shared] = await readNames(el, signal);
     return genericForm(el, names, shared, {kind}, signal);
@@ -31,12 +32,10 @@ export async function addForm({el, params, signal}) {
     const [names, it, shared] = await readNames(el, signal, readDefinition(kind, id));
     if (it) return definitionForm(el, names, shared, it, signal);
   }
-  fill(el, h("div", {class: "state"}, h("p", null, "There is nothing of that name to add an indexer from."),
-    h("a", {class: "btn primary", href: nav.back}, "Choose what to add")));
+  missing(el, "There is nothing of that name to add an indexer from.", nav.back, "Choose what to add");
 }
 
 export async function editForm({el, id, signal}) {
-  shown = null;
   const n = /^\d{1,10}$/.test(id ?? "") ? Number(id) : NaN;
   const pair = Number.isNaN(n) ? Promise.resolve([null, null])
     : api(`indexers/${n}`, {signal}).then(ix => ix.kind === "definition" || ix.kind === "native"
@@ -44,8 +43,7 @@ export async function editForm({el, id, signal}) {
     e => { if (e.status === 404) return [null, null]; throw e; });
   const [names, [ix, it], shared] = await readNames(el, signal, pair);
   if (!ix) {
-    fill(el, h("div", {class: "state"}, h("p", null, `No indexer has the id ${Number.isNaN(n) ? "given" : n}; it may have been deleted.`),
-      h("a", {class: "btn primary", href: "#/indexers"}, "Go to Indexers")));
+    missing(el, `No indexer has the id ${Number.isNaN(n) ? "given" : n}; it may have been deleted.`, "#/indexers", "Go to Indexers");
     return;
   }
   names.delete(ix.name.toLowerCase());
@@ -55,16 +53,7 @@ export async function editForm({el, id, signal}) {
   return definitionForm(el, names, shared, it || {def: gone, protocol: "torrent", privacy: null, language: null, missing: true}, signal, ix);
 }
 
-/** Leaving with changes not saved: a promise of whether to leave (asked), or null (nothing to lose). */
-export function leave() {
-  return shown?.dirty() ? ask(shown.name()) : null;
-}
-
-function formSkeleton() {
-  const bar = () => h("span", {class: "skeleton-bar"});
-  return h("div", {class: "add-form", "aria-busy": "true"}, h("p", {class: "muted", role: "status"}, "Reading the definitions…"),
-    Array.from({length: 4}, () => h("div", {class: "field"}, bar(), h("div", {class: "input skeleton-box"}))));
-}
+const formSkeleton = () => skeleton(h("p", {class: "muted", role: "status"}, "Reading the definitions…"));
 
 function facts(it) {
   return [it.protocol === "usenet" ? "Usenet" : "Torrent", it.privacy && PRIVACY[it.privacy], it.language && langName(it.language)]
@@ -79,17 +68,8 @@ function head(name, description, line, lineTitle) {
 }
 
 /** Why a site's address will be refused, or null (IndexerInput's baseUrl: http(s), no user, query or fragment). */
-export function urlProblem(text, {query = false, user = "the API key goes below"} = {}) {
-  if (!text) return "Enter the site's address.";
-  let u;
-  try { u = new URL(text); } catch (e) { return "Enter a whole address, starting with http:// or https://."; }
-  if (u.protocol !== "http:" && u.protocol !== "https:") return "The address must start with http:// or https://.";
-  if (/\s/.test(text)) return "Leave spaces out of the address.";
-  if (u.username || u.password) return `Leave the user name out of the address; ${user}.`;
-  if (!query && (u.search || text.includes("?"))) return "Leave the query (from ?) out; parameters go under Additional parameters.";
-  if (u.hash || text.includes("#")) return "Leave the part from # out.";
-  return null;
-}
+const urlProblem = (text, {query = false, user = "the API key goes below"} = {}) => addressProblem(text, "Enter the site's address.", {user: `Leave the user name out of the address; ${user}.`,
+  query: !query && "Leave the query (from ?) out; parameters go under Additional parameters.", hash: "Leave the part from # out."});
 
 // A definition's `info` text may hold HTML: it is never parsed, only reduced to its words.
 const ENTITIES = {amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " "};
@@ -122,8 +102,7 @@ const INFO = {
 };
 
 async function readNames(el, signal, also) {
-  const quiet = (op, path, f) => has(op) ? api(path, {signal}).then(f,
-    e => { if (e.name === "AbortError" || e.kind === "unauthorized") throw e; return null; }) : Promise.resolve(null);
+  const quiet = (op, path, f) => soft(signal, op, path).then(list => list && f(list));
   const names = quiet("GET /indexers", "indexers", list => new Set(list.map(ix => ix.name.toLowerCase())));
   const tags = quiet("GET /tags", "tags", list => list.toSorted((a, b) => collate(a.label, b.label)));
   const profiles = quiet("GET /syncprofiles", "syncprofiles", list => list.toSorted((a, b) => a.id - b.id));
@@ -408,36 +387,23 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
   const f = h("form", {class: "add-fields", novalidate: true, "aria-labelledby": "add-title"},
     h("fieldset", {class: "add-all", disabled: file || null},
       fields,
-      h("div", {class: "check-field"}, h("label", {class: "check", for: "add-enable"}, enable, h("span", null, "Enabled")),
-        h("p", {class: "field-hint muted", id: "add-enable-hint"}, ix ? "The apps search it while it is enabled. dredgr tests the site when a change is saved."
-          : "The apps search it once saved. dredgr tests the site first."))),
+      choice(enable, "Enabled", ix ? "The apps search it while it is enabled. dredgr tests the site when a change is saved."
+        : "The apps search it once saved. dredgr tests the site first.")),
     h("div", {class: "form-actions"}, file ? null : submit, test, h("a", {class: "btn", href: away}, file ? "Back" : "Cancel"), status),
     problem);
   if (file) for (const d of f.querySelectorAll("details")) d.open = true;
   fill(el, h("div", {class: "add-form"},
-    ix ? h("a", {class: "back-link always", href: away}, h("span", null, "Back to the indexer"))
-      : h("a", {class: "back-link always", href: nav.back}, h("span", null, "Choose another")),
+    h("a", {class: "back-link always", href: ix ? away : nav.back}, h("span", null, ix ? "Back to the indexer" : "Choose another")),
     top, note, f));
 
-  const snap = () => JSON.stringify([...f.elements].map(c => c.type === "checkbox" ? c.checked : c.value ?? ""));
-  const start = snap();
-  let done = false;
-  let saving = false;
+  const state = track(f, signal, ix?.name, file);
   let testing = false;
-  const mine = {dirty: () => !file && !done && !saving && snap() !== start, name: () => ix?.name};
-  shown = mine;
-  const unload = e => { if (mine.dirty()) e.preventDefault(); };
-  addEventListener("beforeunload", unload);
-  signal.addEventListener("abort", () => {
-    removeEventListener("beforeunload", unload);
-    if (shown === mine) shown = null;
-  });
 
   for (const type of ["input", "change", "submit"]) f.addEventListener(type, () => { ready(); problems(); }, {once: true});
   checkAsLeft(el.querySelector(".add-form"), checks, ready);
 
   const finish = (saved, words, captcha = false) => {
-    done = true;
+    state.done = true;
     if (signal.aborted) {
       toast(words, {action: {label: "Show it", run: () => { location.hash = `#/indexers/${saved.id}`; }}});
       return;
@@ -446,28 +412,18 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
     location.hash = `#/indexers/${saved.id}`;
     if (captcha) history.replaceState({...history.state, captcha: saved.id}, "");
   };
-  const checked = () => {
-    let bad = null;
-    for (const [fld, check] of checks) {
-      const why = check();
-      say(fld, why);
-      if (why && !bad) bad = fld;
-    }
+  const refuse = () => {
     fill(problem);
     problem.classList.remove("warn", "ok");
     submit.classList.add("primary");
-    return bad;
+    return refused(checks);
   };
   const save = async (force, captcha = false) => {
-    if (saving || testing || file) return;
-    const bad = checked();
-    if (bad) return focusBad(bad.control);
+    if (state.busy || testing || file || refuse()) return;
     const on = enable.checked;
     let body = {name: name.control.value.trim()};
-    saving = true;
-    submit.setAttribute("aria-disabled", "true");
-    fill(submit, on && !force ? "Testing…" : "Saving…");
-    fill(status, on && !force ? "dredgr is testing the site; a slow site takes a while." : "");
+    state.busy = true;
+    const after = working(submit, status, on && !force ? "Testing…" : "Saving…", on && !force ? "dredgr is testing the site; a slow site takes a while." : "");
     try {
       await prepare?.(); // the new tags, made first: the indexer names them by id
       body = ix ? {...inputOf(ix), ...bodyOf(), enable: on} : {...bodyOf(), enable: on};
@@ -482,23 +438,17 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
     } catch (e) {
       if (e.name === "AbortError" || e.kind === "unauthorized") return;
       if (signal.aborted) {
-        toast(ix ? `The changes to ${ix.name} were not saved` : `${body.name} was not added`, {tone: "danger",
-          detail: e.kind === "unreachable" ? "dredgr is not answering. Nothing was saved; try again once it is back." : e.problem?.detail || e.message});
+        toast(ix ? `The changes to ${ix.name} were not saved` : `${body.name} was not added`, {tone: "danger", detail: failure(e)});
         return;
       }
       if (e.kind === "unreachable") {
-        fill(problem, icon("error"), h("div", null,
-          h("p", {class: "problem-head"}, e.tag ? `Not saved: the tag “${e.tag}” was not made` : "dredgr is not answering"),
-          h("p", {class: "problem-detail"}, `${e.tag ? "dredgr is not answering. " : ""}Nothing was saved; try again once it is back.`)));
+        explain(problem, e.tag ? `Not saved: the tag “${e.tag}” was not made` : "dredgr is not answering",
+          `${e.tag ? "dredgr is not answering. " : ""}Nothing was saved; try again once it is back.`);
         submit.focus();
       } else (await problems()).show({e, problem, submit, name, ix, body, save});
     } finally {
-      saving = false;
-      if (submit.isConnected) {
-        submit.removeAttribute("aria-disabled");
-        fill(submit, "Save");
-        fill(status);
-      }
+      state.busy = false;
+      after("");
     }
   };
   f.addEventListener("submit", e => {
@@ -506,17 +456,13 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
     save(false);
   });
   test?.addEventListener("click", async () => {
-    if (saving || testing) return;
-    const bad = checked();
-    if (bad) return focusBad(bad.control);
+    if (state.busy || testing || refuse()) return;
     testing = true;
-    for (const b of [test, submit]) b.setAttribute("aria-disabled", "true");
-    fill(test, "Testing…");
-    fill(status, "dredgr is testing the site; a slow site takes a while.");
+    submit.setAttribute("aria-disabled", "true");
+    const after = working(test, status, "Testing…", "dredgr is testing the site; a slow site takes a while.");
     const said = (tone, head, detail) => {
       problem.classList.toggle("ok", tone === "ok");
-      fill(problem, icon(tone === "ok" ? "ok" : "error"), h("div", null,
-        h("p", {class: "problem-head"}, head), detail ? h("p", {class: "problem-detail", dir: "auto"}, detail) : null));
+      explain(problem, head, detail, {mark: tone === "ok" ? "ok" : "error"});
     };
     try {
       const t = await api("indexer-test", {method: "POST", body: {...bodyOf(), enable: enable.checked}, signal});
@@ -528,14 +474,9 @@ function page(el, signal, {ix, head: top, fields, checks, focus, body: bodyOf, p
         e.kind === "unreachable" ? "Try again once it is back." : e.problem?.detail || e.message);
     } finally {
       testing = false;
-      if (test.isConnected) {
-        for (const b of [test, submit]) b.removeAttribute("aria-disabled");
-        fill(test, "Test");
-        fill(status);
-      }
+      if (test.isConnected) submit.removeAttribute("aria-disabled");
+      after();
     }
   });
-  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    if (!file) setTimeout(() => { if (!signal.aborted) (typeof focus === "function" ? focus(el) : focus).focus(); }, 0);
-  }
+  if (!file) focusSoon(signal, () => typeof focus === "function" ? focus(el) : focus);
 }

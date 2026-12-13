@@ -1,8 +1,8 @@
 import {api} from "../api.js";
 import * as auth from "../auth.js";
 import {h, fill, icon} from "../dom.js";
-import {field, say, input, secretInput, checkAsLeft, focusBad} from "../form.js";
-import {tabs, watch, problemBox, loading, said} from "./settings.js";
+import {field, say, input, secretInput, checkAsLeft, focusBad, choice, refused, said} from "../form.js";
+import {tabs, watch, problemBox, loading} from "./settings.js";
 import {SOURCE, describe, saveBar} from "./settings-form.js";
 
 const METHODS = {forms: ["Username and password", "dredgr asks for them in this browser."],
@@ -27,9 +27,7 @@ export async function render({el, signal, route}) {
     const fixed = n => SOURCE[s.sources?.[n]];
     const lockNote = n => fixed(n) ? h("p", {class: "set-source"}, icon("off"), h("span", null, `Set by ${fixed(n)}: change it there, then restart dredgr.`)) : null;
     const radios = (name, choices, value, locked) => h("div", {class: "set-choices"}, Object.entries(choices).map(([k, [label, hint]]) =>
-      h("div", {class: "check-field"}, h("label", {class: "check", for: `${name}-${k}`}, h("input", {type: "radio", class: "pick", name, id: `${name}-${k}`,
-        value: k, checked: k === value, disabled: locked, "aria-describedby": `${name}-${k}-hint`}), h("span", null, label)),
-      h("p", {class: "field-hint muted", id: `${name}-${k}-hint`}, hint))));
+      choice({type: "radio", name, id: `${name}-${k}`, value: k, checked: k === value, disabled: locked}, label, hint)));
     const picked = (box, was) => box.querySelector("input:checked")?.value ?? was;
     const group = (label, hint, control, note) => h("fieldset", {class: "set-row wide"},
       h("div", {class: "set-what"}, h("legend", {class: "label"}, label), hint ? h("p", {class: "field-hint muted"}, hint) : null, note), h("div", {class: "set-control"}, control));
@@ -45,9 +43,8 @@ export async function render({el, signal, route}) {
     const required = radios("au-required", REQUIRED, a.required, !!fixed("authenticationRequired"));
     const hosts = field("au-hosts", "Allowed hosts", input("au-hosts", {class: "input mono", dir: "ltr", value: (s.allowedHosts || []).join(", "),
       placeholder: "e.g. dredgr.lan", disabled: !!fixed("allowedHosts")}), null);
-    const cgnat = h("div", {class: "check-field"}, h("label", {class: "check", for: "au-cgnat"}, h("input", {type: "checkbox", class: "pick", id: "au-cgnat",
-      checked: !!s.trustCgnatIpAddresses, disabled: !!fixed("trustCgnatIpAddresses"), "aria-describedby": "au-cgnat-hint"}), h("span", null, "Count 100.64.0.0/10 as local")),
-    h("p", {class: "field-hint muted", id: "au-cgnat-hint"}, "Carrier-grade NAT addresses, as Tailscale gives."));
+    const cgnat = choice({type: "checkbox", id: "au-cgnat", checked: !!s.trustCgnatIpAddresses, disabled: !!fixed("trustCgnatIpAddresses")},
+      "Count 100.64.0.0/10 as local", "Carrier-grade NAT addresses, as Tailscale gives.");
     const user = field("au-user", "Username", input("au-user", {class: "input", value: a.username || "", autocomplete: "username", autocapitalize: "off"}), null);
     const pw = (id, label, auto) => {
       const sec = secretInput(id, label.toLowerCase(), {autocomplete: auto});
@@ -125,18 +122,7 @@ export async function render({el, signal, route}) {
       fill(problem);
       const todo = body();
       if (!Object.keys(todo).length) return fill(status, "Nothing changed.");
-      let bad = null, n = 0;
-      for (const [fld, why] of checks) {
-        if (fld.box.closest("[hidden]") && fld !== current) continue;
-        const t = why();
-        say(fld, t);
-        if (t) n++;
-        if (t && !bad) bad = fld;
-      }
-      if (bad) {
-        said(status, false, n === 1 ? "1 field needs fixing." : `${n} fields need fixing.`);
-        return focusBad(bad.control);
-      }
+      if (refused(checks, status, fld => fld.box.closest("[hidden]") && fld !== current)) return;
       if (current) todo.currentPassword = current.control.value;
       saving = true;
       bar.busy();

@@ -1,5 +1,5 @@
 import {api} from "../api.js";
-import {h, icon, fill, path, pending} from "../dom.js";
+import {h, icon, fill, path, pending, bar} from "../dom.js";
 import {has} from "../openapi.js";
 import {follow} from "../live.js";
 
@@ -39,7 +39,6 @@ export const commands = () => [[".log-refresh", "Read the log again", "refresh n
 // `set` null: dredgr has no settings to read (no Level row), undefined: not read yet; `page`
 // null: not read yet, or no route reads the log.
 function draw(s, set, level, page, signal) {
-  const bar = () => h("span", {class: "skeleton-bar"});
   const sep = s?.os === "windows" ? "\\" : "/";
   // A dredgr from before logFile: the folder its setting's words name.
   const file = s && (s.logFile !== undefined ? s.logFile : s.dataDirectory.replace(/[\\/]+$/, "") + sep + "logs" + sep + "dredgr.txt");

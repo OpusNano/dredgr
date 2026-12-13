@@ -1,7 +1,7 @@
 // GET /stats answers every indexer at once (no paging): the table pages and sorts here.
 
 import {api, watch} from "../api.js";
-import {h, icon, fill, clock, count, plural, pending} from "../dom.js";
+import {h, icon, fill, clock, count, plural, pending, bar} from "../dom.js";
 import {has} from "../openapi.js";
 
 export const title = "Stats";
@@ -287,7 +287,6 @@ function line(name, s, of, sources) {
 }
 
 function skeleton() {
-  const bar = () => h("span", {class: "skeleton-bar"});
   return h("div", {class: "stats", "aria-busy": "true"},
     views(),
     h("div", {class: "toolbar"}, h("div", {class: "segmented skeleton-box stats-skel-period"}), h("div", {class: "segmented skeleton-box stats-skel-event"}),

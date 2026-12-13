@@ -1,4 +1,4 @@
-import {h, icon, fill} from "./dom.js";
+import {h, icon, fill, plural} from "./dom.js";
 import {api} from "./api.js";
 import {has} from "./openapi.js";
 
@@ -26,6 +26,33 @@ export function field(id, label, control, hint, extra) {
   const box = h("div", {class: "field"}, h("label", {class: "label", for: id}, label), extra || control, err,
     hint ? h("p", {class: "field-hint muted", id: `${id}-hint`, dir: "auto"}, hint) : null);
   return {box, control, err};
+}
+
+/**
+ * A checkbox or radio with its label and, when there is one, its `hint` below: `input` is the
+ * element or its attributes (type and id at least).
+ */
+export function choice(input, label, hint, cls = "check-field") {
+  const box = input instanceof Element ? input : h("input", {class: "pick", "aria-describedby": hint ? `${input.id}-hint` : null, ...input});
+  return h("div", {class: cls}, h("label", {class: "check", for: box.id}, box, h("span", null, label)),
+    hint ? h("p", {class: "field-hint muted", id: `${box.id}-hint`}, hint) : null);
+}
+
+/**
+ * Shows `button` busy as `label` and `status`, when given, as `text`: the function returned (a
+ * no-op once `button` left the page) puts `button` back as it was and `status` to its argument.
+ */
+export function working(button, status, label, text) {
+  const was = [...button.childNodes];
+  button.setAttribute("aria-disabled", "true");
+  fill(button, label);
+  if (status) fill(status, text);
+  return idle => {
+    if (!button.isConnected) return;
+    button.removeAttribute("aria-disabled");
+    fill(button, ...was);
+    if (status) fill(status, idle);
+  };
 }
 
 export function say(f, text) {
@@ -167,3 +194,65 @@ export function tagPicker(p, tags, held, hint) {
     },
   };
 }
+
+let shown = null; // the form on show, from track()
+
+/** Leaving with changes not saved: a promise of whether to leave (asked), or null. */
+export const leave = () => shown?.dirty() ? ask(shown.name) : null;
+
+/**
+ * Makes `form` ({dirty(), name}) the one leave() and closing the tab ask about while it is dirty,
+ * until `signal` aborts. Returns `form`.
+ */
+export function guard(form, signal) {
+  shown = form;
+  const unload = e => { if (form.dirty()) e.preventDefault(); };
+  addEventListener("beforeunload", unload);
+  signal.addEventListener("abort", () => {
+    removeEventListener("beforeunload", unload);
+    if (shown === form) shown = null;
+  });
+  return form;
+}
+
+/**
+ * Guards `form` (an element) while its fields differ from what they hold now. The state returned
+ * stops asking once `done` (saved) or while `busy` (saving); `off` never asks.
+ */
+export function track(form, signal, name, off = false) {
+  const snap = () => JSON.stringify([...form.elements].map(c => c.type === "checkbox" || c.type === "radio" ? c.checked : c.value ?? ""));
+  const start = snap();
+  const mine = {done: false, busy: false, name, dirty: () => !off && !mine.done && !mine.busy && snap() !== start};
+  return guard(mine, signal);
+}
+
+/**
+ * Says each check's problem ([field, why]), skipping the fields `skip` names (by default those in
+ * a hidden box), and focuses the first wrong field; `status`, when given, says how many are wrong
+ * (each a `noun`). Whether any is.
+ */
+export function refused(checks, status = null, skip = fld => fld.box?.hidden, noun = "field") {
+  let bad = null, n = 0;
+  for (const [fld, why] of checks) {
+    if (skip(fld)) continue;
+    const t = why();
+    say(fld, t);
+    if (t) n++;
+    if (t && !bad) bad = fld;
+  }
+  if (bad && status) said(status, false, `${plural(n, noun)} ${n === 1 ? "needs" : "need"} fixing.`);
+  if (bad) focusBad(bad.control);
+  return !!bad;
+}
+
+export const said = (status, ok, ...words) => fill(status, icon(ok ? "ok" : "error"), h("span", {class: ok ? null : "said-bad"}, words));
+
+/** Fills `box` with a problem, or with a result (`mark` "ok" or "warning"): its head, detail, a note and the ways on (buttons). */
+export function explain(box, head, detail, {note = null, ways = [], mark = "error"} = {}) {
+  ways = ways.filter(Boolean);
+  return fill(box, icon(mark), h("div", null, h("p", {class: "problem-head"}, head), detail ? h("p", {class: "problem-detail", dir: "auto"}, detail) : null,
+    note ? h("p", {class: "muted"}, note) : null, ways.length ? h("p", {class: "problem-ways"}, ways) : null));
+}
+
+/** The page in `el` when there is nothing to show at this address: `text`, and a way to `href`. */
+export const missing = (el, text, href, label) => fill(el, h("div", {class: "state"}, h("p", null, text), h("a", {class: "btn primary", href}, label)));

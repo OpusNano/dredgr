@@ -1,4 +1,5 @@
-import {h, fill, icon, pending} from "../dom.js";
+import {h, pending, bar} from "../dom.js";
+import {guard, leave as formLeave, missing, explain} from "../form.js";
 import {has} from "../openapi.js";
 import {mount} from "../toast.js";
 
@@ -21,30 +22,15 @@ export const styled = () => sheet ||= new Promise(done => document.head.append(h
   href: new URL("../settings.css", import.meta.url).href, onload: done, onerror: done})));
 
 let sub = null;
-let shownForm = null;
+export const watch = guard;
 
-/** The tab's form with changes not saved: tells leave() (one form at a time per tab). */
-export const watch = (form, signal) => {
-  shownForm = form;
-  const unload = e => { if (form.dirty()) e.preventDefault(); };
-  addEventListener("beforeunload", unload);
-  signal.addEventListener("abort", () => {
-    removeEventListener("beforeunload", unload);
-    if (shownForm === form) shownForm = null;
-  });
-};
-
-export function leave() {
-  const own = sub?.mod?.leave?.();
-  if (own) return own;
-  return shownForm?.dirty() ? import("../discard.js").then(m => m.discard(shownForm.name), () => false) : null;
-}
+export const leave = () => sub?.mod?.leave?.() || formLeave();
 
 const tabOf = params => TABS.find(t => t.route === (params[0] ?? "") && tabOn(t));
 
 export const loading = (el, promise, route) => pending(el, promise, () => h("div", {class: "set-page", "aria-busy": "true"}, tabs(route),
   h("div", {class: "set"}, h("div", {class: "set-rows"}, Array.from({length: 4}, () =>
-    h("div", {class: "set-row"}, h("span", {class: "skeleton-bar"}), h("div", {class: "input skeleton-box"})))))));
+    h("div", {class: "set-row"}, bar(), h("div", {class: "input skeleton-box"})))))));
 
 export function tabs(route) {
   const nav = h("nav", {class: "set-tabs", "aria-label": "Settings"},
@@ -58,17 +44,13 @@ export function tabs(route) {
   return nav;
 }
 
-export const said = (status, ok, ...words) => fill(status, icon(ok ? "ok" : "error"), h("span", {class: ok ? null : "said-bad"}, words));
-
 export async function render(ctx) {
   const {el, params, signal} = ctx;
   sub = null;
-  shownForm = null;
   mount();
   const tab = tabOf(params);
   if (!tab) {
-    fill(el, h("div", {class: "state"}, h("p", null, "There is no page at ", h("code", null, location.hash), "."),
-      h("a", {class: "btn primary", href: "#/settings"}, "Go to Settings")));
+    missing(el, ["There is no page at ", h("code", null, location.hash), "."], "#/settings", "Go to Settings");
     return;
   }
   const [mod] = await Promise.all([tab.load(params.slice(1)), styled()]);
@@ -99,8 +81,6 @@ export function urlProblem(v) {
 }
 
 export function problemBox(box, head, detail, ...ways) {
-  ways = ways.filter(Boolean);
   requestAnimationFrame(() => box.scrollIntoView({block: "nearest"}));
-  return fill(box, icon("error"), h("div", null, h("p", {class: "problem-head"}, head),
-    detail ? h("p", {class: "problem-detail", dir: "auto"}, detail) : null, ways.length ? h("p", {class: "problem-ways"}, ways) : null));
+  return explain(box, head, detail, {ways});
 }

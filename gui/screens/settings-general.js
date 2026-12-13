@@ -1,10 +1,11 @@
 import {api} from "../api.js";
 import {h, fill, icon, clock, theme, setTheme} from "../dom.js";
-import {field, say, input, optional, secretInput, wholeProblem, whole, checkAsLeft, focusBad} from "../form.js";
+import {field, input, optional, whole, checkAsLeft, choice, refused, said} from "../form.js";
 import {has} from "../openapi.js";
 import {toast} from "../toast.js";
-import {tabs, watch, problemBox, loading, said} from "./settings.js";
+import {tabs, watch, problemBox, loading} from "./settings.js";
 import {settingsForm, saveBar, SOURCE, describe} from "./settings-form.js";
+import {endpoint} from "./proxy-fields.js";
 
 const sentence = t => t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "No reason given.";
 
@@ -69,17 +70,6 @@ function baseProblem(v) {
   return !v || /^\/?[A-Za-z0-9._~-]+(\/[A-Za-z0-9._~-]+)*\/?$/.test(v) ? null : "Use letters, digits, “-”, “.”, “_” and “~” between the slashes, as /dredgr.";
 }
 
-const KINDS = {http: ["HTTP", "Plain sites' requests go to it whole; HTTPS sites through a tunnel (CONNECT)."],
-  socks5: ["SOCKS5", "The proxy looks up the sites' addresses."], socks4: ["SOCKS4", "dredgr looks up the sites' addresses (IPv4 only)."]};
-
-function hostProblem(v) {
-  if (!v) return "Enter the proxy's host: a name or an IP address.";
-  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(v)) return "Leave the scheme (http://) out: the protocol says it.";
-  if (/[\s/?#@]/.test(v)) return "Only the name or address: no spaces, path or user name.";
-  if (/^[^:[\]]+:\d*$/.test(v)) return "Put the port in Port, not after the host.";
-  return null;
-}
-
 // The API saves the global proxy untested. `done`: what the save before said, beside Save.
 function proxyPage(el, s, outer, done) {
   const life = new AbortController();
@@ -89,25 +79,11 @@ function proxyPage(el, s, outer, done) {
   const src = s.sources?.globalProxy || "default";
   const locked = !!SOURCE[src] || !has("PATCH /settings");
   const on = h("input", {type: "checkbox", class: "pick", id: "gp-on", checked: !!g, disabled: locked, "aria-describedby": "gp-on-hint"});
-  const kinds = h("fieldset", {class: "field multi"}, h("legend", {class: "label"}, "Protocol"),
-    Object.entries(KINDS).map(([k, [label, means]]) => h("div", {class: "check-field"},
-      h("label", {class: "check", for: `gp-kind-${k}`}, h("input", {type: "radio", class: "pick", name: "gp-kind", id: `gp-kind-${k}`, value: k,
-        checked: k === (g?.kind || "http"), "aria-describedby": `gp-kind-${k}-hint`}), h("span", null, label)),
-      h("p", {class: "field-hint muted", id: `gp-kind-${k}-hint`}, means))));
-  const kind = () => kinds.querySelector("input:checked").value;
-  const host = field("gp-host", "Host", input("gp-host", {class: "input mono", value: g?.host ?? "", placeholder: "e.g. proxy.example.org"}),
-    "A name or an IP address, without a scheme or port.");
-  const port = field("gp-port", "Port", input("gp-port", {class: "input mono", inputmode: "numeric", value: g?.port ?? ""}), null);
-  const user = field("gp-user", optional("User name"), input("gp-user", {class: "input mono", value: g?.username ?? ""}), null);
-  const sec = secretInput("gp-pass", "password", g?.passwordSet ? {placeholder: "Saved: type to replace it"} : {});
-  const pass = field("gp-pass", g?.passwordSet ? [optional("Password"), " ", h("span", {class: "tag secret-state"}, "Set")] : optional("Password"),
-    sec.control, g?.passwordSet ? "Leave it empty to keep the saved one; a new user name needs its password typed again." : "It goes with the user name; SOCKS5 takes both or neither.", sec.row);
+  const ep = endpoint("gp", g, false);
   const bypass = field("gp-bypass", optional("Bypass"), input("gp-bypass", {class: "input mono", value: (g?.bypass || []).join(", "),
     placeholder: "e.g. *.example.org, 192.168.1.*"}), "Hosts reached straight, not through it, separated by commas; * stands for any run of characters.");
-  const local = h("div", {class: "check-field"}, h("label", {class: "check", for: "gp-local"},
-    h("input", {type: "checkbox", class: "pick", id: "gp-local", checked: g ? g.bypassLocal : true, "aria-describedby": "gp-local-hint"}),
-    h("span", null, "Reach local addresses straight")), h("p", {class: "field-hint muted", id: "gp-local-hint"}, "This machine and names without a dot (localhost, tracker)."));
-  const parts = h("fieldset", {class: "add-all", disabled: locked}, kinds, h("div", {class: "set-where"}, host.box, port.box), user.box, pass.box, bypass.box, local);
+  const local = choice({type: "checkbox", id: "gp-local", checked: g ? g.bypassLocal : true}, "Reach local addresses straight", "This machine and names without a dot (localhost, tracker).");
+  const parts = h("fieldset", {class: "add-all", disabled: locked}, ep.kinds, ep.where, ep.user.box, ep.pass.box, bypass.box, local);
   const bar = saveBar("gp", () => {
     if (saving) return;
     life.abort();
@@ -120,8 +96,7 @@ function proxyPage(el, s, outer, done) {
   if (done) said(status, true, done);
   const failing = h("div", {class: "set-failing", "aria-live": "polite"});
   const f = h("form", {class: "add-fields", novalidate: true, "aria-label": "Global proxy"},
-    h("div", {class: "check-field"}, h("label", {class: "check", for: "gp-on"}, on, h("span", null, "Use a global proxy")),
-      h("p", {class: "field-hint muted", id: "gp-on-hint"}, "Off: those requests go straight to the sites.")),
+    choice(on, "Use a global proxy", "Off: those requests go straight to the sites."),
     parts, bar.el, problem);
   fill(el, h("div", {class: "set-page"}, tabs("proxy"), h("div", {class: "set add-form"},
     h("p", {class: "muted"}, "Used by every indexer without a proxy of its own (", has("GET /proxies") ? h("a", {href: "#/proxies"}, "Indexer proxies") : "Indexer proxies",
@@ -129,28 +104,15 @@ function proxyPage(el, s, outer, done) {
     SOURCE[src] ? h("p", {class: "set-source"}, icon("off"), h("span", null, `Set by ${SOURCE[src]}: change it there, then restart dredgr.`)) : null,
     failing, f)));
 
-  const shown = () => {
-    parts.hidden = !on.checked;
-    pass.box.hidden = kind() === "socks4";
-  };
+  const shown = () => { parts.hidden = !on.checked; };
   shown();
   on.addEventListener("change", shown);
-  kinds.addEventListener("change", shown);
-  const checks = [[host, () => hostProblem(host.control.value.trim())],
-    [port, () => !port.control.value.trim() ? "Enter the proxy's port." : wholeProblem(port.control.value, 1, 65535)],
-    [user, () => kind() === "http" && user.control.value.includes(":") ? "An HTTP proxy's user name cannot hold “:”." : null],
-    [pass, () => {
-      const k = kind(), u = user.control.value.trim(), w = sec.control.value;
-      const kept = g?.passwordSet && u === g.username;
-      if (k === "socks4" || !w && !(k === "socks5" && u && !kept)) return null;
-      return w && !u ? "Enter the user name this password goes with." : !w ? "SOCKS5 needs the password with the user name." : null;
-    }]];
-  checkAsLeft(f, checks);
+  checkAsLeft(f, ep.checks);
   const fields = [...f.elements].filter(c => c.matches("input:not([type=radio])"));
   const value = c => c.type === "checkbox" ? c.checked : c.value;
   const start = fields.map(value);
-  const firstKind = kind();
-  const changes = () => fields.filter((c, i) => value(c) !== start[i]).length + (kind() !== firstKind ? 1 : 0);
+  const firstKind = ep.kind();
+  const changes = () => fields.filter((c, i) => value(c) !== start[i]).length + (ep.kind() !== firstKind ? 1 : 0);
   let saving = false;
   const mark = () => bar.mark(changes());
   mark();
@@ -169,27 +131,9 @@ function proxyPage(el, s, outer, done) {
     e.preventDefault();
     if (saving || locked) return;
     fill(problem);
-    if (on.checked) {
-      let bad = null, n = 0;
-      for (const [fld, w] of checks) {
-        if (fld.box.hidden) continue;
-        const t = w();
-        say(fld, t);
-        if (t) n++;
-        if (t && !bad) bad = fld;
-      }
-      if (bad) {
-        said(status, false, n === 1 ? "1 field needs fixing." : `${n} fields need fixing.`);
-        return focusBad(bad.control);
-      }
-    }
+    if (on.checked && refused(ep.checks, status)) return;
     if (!changes()) return fill(status, "Nothing changed.");
-    const k = kind();
-    const v = {kind: k, host: host.control.value.trim().replace(/^\[(.*)\]$/, "$1"), port: whole(port.control.value),
-      username: user.control.value.trim(), bypass: bypass.control.value.split(",").map(x => x.trim()).filter(Boolean),
-      bypassLocal: f.querySelector("#gp-local").checked};
-    if (k !== "socks4" && sec.control.value) v.password = sec.control.value;
-    if (k === "socks4" && g?.passwordSet) v.password = "";
+    const v = {...ep.input(), bypass: bypass.control.value.split(",").map(x => x.trim()).filter(Boolean), bypassLocal: f.querySelector("#gp-local").checked};
     saving = true;
     bar.busy();
     try {

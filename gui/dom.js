@@ -118,6 +118,14 @@ export function span(ms) {
 
 export const plural = (n, one, many) => `${count(n)} ${n === 1 ? one : many || one + "s"}`;
 
+/** Focuses `target()` (null: nothing) once the page is drawn, unless `signal` aborted; only with a fine pointer (a touch screen's keyboard would cover the page). */
+export function focusSoon(signal, target) {
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches) setTimeout(() => { if (!signal.aborted) target()?.focus(); }, 0);
+}
+
+/** A grey bar standing for text still being read. */
+export const bar = () => h("span", {class: "skeleton-bar"});
+
 export async function pending(el, promise, skeleton) {
   const t = setTimeout(() => fill(el, skeleton()), 300);
   try {

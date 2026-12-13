@@ -4,15 +4,9 @@ import {has} from "../openapi.js";
 import {mount} from "../toast.js";
 import {styled, masterDetail, tagChips} from "./listing.js";
 import {fact, quiet} from "./detail.js";
+import {KIND, KIND_MEANS} from "./proxy-fields.js";
 
 export const title = "Indexer proxies";
-export const KIND = {http: "HTTP", socks4: "SOCKS4", socks5: "SOCKS5", flaresolverr: "FlareSolverr"};
-export const KIND_MEANS = {
-  http: "Plain sites' requests go to it whole; HTTPS sites through a tunnel (CONNECT).",
-  socks4: "dredgr looks up the sites' addresses (IPv4 only).",
-  socks5: "The proxy looks up the sites' addresses.",
-  flaresolverr: "Solves the bot checks (Cloudflare's, DDoS-Guard's) that stop an indexer's request; the indexer reaches its site as it would without it.",
-};
 
 const solver = p => p.kind === "flaresolverr";
 const carried = p => [...new Set([...p.indexerIds, ...p.namedIndexerIds])];

@@ -1,8 +1,8 @@
 import {api} from "../api.js";
-import {h, icon, fill, count, plural, pending} from "../dom.js";
+import {h, icon, fill, count, plural, pending, bar} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast, mount} from "../toast.js";
-import {field, say, input} from "../form.js";
+import {field, say, input, working} from "../form.js";
 import {poll, rows, describe, styled} from "./listing.js";
 import {ask} from "./detail.js";
 
@@ -80,8 +80,8 @@ function table(body, columns) {
 function skeleton() {
   const four = HOLDERS.slice(0, 3);
   return h("div", {class: "ix tg", "aria-busy": "true"}, h("div", {class: "ix-list"},
-    h("div", {class: "toolbar"}, h("p", {class: "muted px-lead"}, h("span", {class: "skeleton-bar"}))),
-    table(Array.from({length: 4}, () => h("tr", null, [0, ...four].map(() => h("td", null, h("span", {class: "skeleton-bar"}))))), four)));
+    h("div", {class: "toolbar"}, h("p", {class: "muted px-lead"}, bar())),
+    table(Array.from({length: 4}, () => h("tr", null, [0, ...four].map(() => h("td", null, bar())))), four)));
 }
 
 function build(el, signal) {
@@ -117,8 +117,7 @@ function addForm() {
     if (why) return fld.control.focus();
     const had = data.tags.find(t => t.label === v);
     adding = true;
-    button.setAttribute("aria-disabled", "true");
-    fill(button, "Adding…");
+    const after = working(button, null, "Adding…");
     try {
       const t = had || await api("tags", {method: "POST", body: {label: v}});
       const there = !!had || data.byId.has(t.id);
@@ -132,8 +131,7 @@ function addForm() {
       fld.control.focus();
     } finally {
       adding = false;
-      button.removeAttribute("aria-disabled");
-      fill(button, "Add tag");
+      after();
     }
   });
   fld.control.addEventListener("input", () => { if (fld.control.getAttribute("aria-invalid") === "true") say(fld, labelProblem(fld.control.value.trim().toLowerCase())); });
@@ -229,8 +227,7 @@ function renameForm(id) {
     say(fld, why);
     if (why) return fld.control.focus();
     busy = id;
-    button.setAttribute("aria-disabled", "true");
-    fill(button, "Renaming…");
+    const after = working(button, null, "Renaming…");
     let saved = null;
     try {
       saved = await api(`tags/${id}`, {method: "PUT", body: {label: v}});
@@ -244,8 +241,7 @@ function renameForm(id) {
       } else if (e2.kind !== "unauthorized") say(fld, e2.status === 409 ? `Another tag is called ${v}.` : describe(e2));
     } finally {
       busy = null;
-      button.removeAttribute("aria-disabled");
-      fill(button, "Rename");
+      after();
     }
     if (saved && ui) {
       draw();

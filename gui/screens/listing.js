@@ -1,4 +1,4 @@
-import {h, icon, fill, clock, when, pending} from "../dom.js";
+import {h, icon, fill, clock, when, pending, bar} from "../dom.js";
 import {api, watch} from "../api.js";
 import {has} from "../openapi.js";
 import {toast} from "../toast.js";
@@ -163,9 +163,9 @@ export function masterDetail(s) {
   }
 
   function skeleton() {
-    const bars = Array.from({length: s.skeleton}, () => h("tr", null, s.columns.map(c => h("td", {class: c[1]}, h("span", {class: "skeleton-bar"})))));
+    const bars = Array.from({length: s.skeleton}, () => h("tr", null, s.columns.map(c => h("td", {class: c[1]}, bar()))));
     return frame(h("div", {class: `ix ${look}`}, h("div", {class: "ix-list"},
-      h("div", {class: "toolbar"}, h("p", {class: `muted ${look}-lead`}, h("span", {class: "skeleton-bar"}))), table(bars))), true);
+      h("div", {class: "toolbar"}, h("p", {class: `muted ${look}-lead`}, bar())), table(bars))), true);
   }
 
   function build(el, signal) {

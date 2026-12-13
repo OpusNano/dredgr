@@ -4,8 +4,9 @@ import {api, ApiError, watch as listen} from "../api.js";
 import {h, fill, icon, clock, when, count, plural} from "../dom.js";
 import {read, issueList} from "../health.js";
 import {has} from "../openapi.js";
+import {working, said} from "../form.js";
 import {toast} from "../toast.js";
-import {tabs, watch, problemBox, loading, said} from "./settings.js";
+import {tabs, watch, problemBox, loading} from "./settings.js";
 import {settingsForm} from "./settings-form.js";
 
 const ask = (...a) => import("./detail.js").then(m => m.ask(...a));
@@ -39,7 +40,7 @@ export async function render({el, signal}) {
   fill(el, h("div", {class: "set-page"}, tabs("backup"), h("div", {class: "set"}, now, schedule?.el, made, restore)));
   ui = {el, restore, made, signal, schedule: schedule?.el};
   if (schedule) watch(schedule, signal);
-  now?.querySelector("#bk-download").addEventListener("click", e => download(e.currentTarget, "backup", "Download backup"));
+  now?.querySelector("#bk-download").addEventListener("click", e => download(e.currentTarget, "backup"));
   if (made) {
     drawMade(folder);
     listen(signal, ["backups", "settings"], () => drawMade(), {least: 1000, from});
@@ -121,7 +122,7 @@ async function drawMade(got) {
     };
     return h("tr", null, h("td", null, clock(b.made)), h("td", {class: "mono", title: b.name}, b.name), h("td", {class: "num"}, size(b.size)),
       h("td", null, h("div", {class: "bk-acts"},
-        get ? btn("get", "Download", x => download(x, `backups/${encodeURIComponent(b.name)}`, "Download")) : null,
+        get ? btn("get", "Download", x => download(x, `backups/${encodeURIComponent(b.name)}`)) : null,
         back ? btn("restore", "Restore…", () => start({name: b.name, size: b.size, listed: true}, document.getElementById("bk-problem"))) : null,
         del ? btn("delete", "Delete…", async x => {
           if (!await ask("bk-delete", ["Delete ", ...named, "?"], "The file is removed from the backups' folder. This cannot be undone.")) return x.focus();
@@ -139,9 +140,7 @@ async function drawMade(got) {
 async function act(button, doing, call, done, fail) {
   if (acting) return;
   acting = true;
-  const label = button.textContent;
-  button.setAttribute("aria-disabled", "true");
-  fill(button, h("span", {class: "spinner", "aria-hidden": "true"}), h("span", null, doing));
+  const after = working(button, null, [h("span", {class: "spinner", "aria-hidden": "true"}), h("span", null, doing)]);
   try {
     const [said_, detail] = done(await call());
     toast(said_, {detail});
@@ -150,24 +149,20 @@ async function act(button, doing, call, done, fail) {
     if (e.status !== 404) toast(fail, {tone: "danger", detail: describe(e)});
   } finally {
     acting = false;
-    if (button.isConnected) {
-      button.removeAttribute("aria-disabled");
-      fill(button, h("span", null, label));
-    }
+    after();
     if (ui?.made) drawMade();
   }
 }
 
 let saving = false;
 
-async function download(button, path, label) {
+async function download(button, path) {
   if (saving) return;
   saving = true;
   const now = path === "backup";
   const status = now ? document.getElementById("bk-status") : null;
-  button.setAttribute("aria-disabled", "true");
-  fill(button, h("span", {class: "spinner", "aria-hidden": "true"}), h("span", null, now ? "Making the backup…" : "Downloading…"));
-  fill(status);
+  const after = working(button, null, [h("span", {class: "spinner", "aria-hidden": "true"}), h("span", null, now ? "Making the backup…" : "Downloading…")]);
+  if (status) fill(status);
   try {
     const res = await api(path, {raw: true});
     const blob = await res.blob();
@@ -187,10 +182,7 @@ async function download(button, path, label) {
     toast(now ? "The backup was not made" : "The backup was not downloaded", {tone: "danger", detail: describe(e)});
   } finally {
     saving = false;
-    if (button.isConnected) {
-      button.removeAttribute("aria-disabled");
-      fill(button, h("span", null, label));
-    }
+    after();
   }
 }
 

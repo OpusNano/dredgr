@@ -1,5 +1,5 @@
 import {api} from "../api.js";
-import {h, fill, count, plural, pending} from "../dom.js";
+import {h, fill, count, plural, pending, bar, focusSoon} from "../dom.js";
 import {LEVELS, levelTitle} from "../levels.js";
 import {PRIVACY, collate, langName, fold, read, nav} from "./add.js";
 
@@ -81,10 +81,7 @@ export async function picker(el, query, signal) {
   }
   build(el, cat, uses, signal);
   draw();
-  // A touch screen would open its keyboard over the list.
-  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    setTimeout(() => { if (ui?.el === el && !signal.aborted) ui.filter.focus(); }, 0);
-  }
+  focusSoon(signal, () => ui?.el === el ? ui.filter : null);
 }
 
 const sameSite = (a, b) => {
@@ -104,7 +101,6 @@ function table(body) {
 }
 
 function pickerSkeleton() {
-  const bar = () => h("span", {class: "skeleton-bar"});
   return h("div", {class: "add-pick", "aria-busy": "true"},
     h("div", {class: "toolbar"}, h("div", {class: "filter-box skeleton-box"}), h("div", {class: "segmented skeleton-box seg-skeleton"}),
       h("p", {class: "ix-count muted", role: "status"}, "Reading the definitions…")),

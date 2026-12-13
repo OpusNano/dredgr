@@ -1,5 +1,5 @@
 import {api, watch} from "../api.js";
-import {h, icon, fill, when, clock, count, plural, pending, path} from "../dom.js";
+import {h, icon, fill, when, clock, count, plural, pending, path, bar} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast, mount, testReason} from "../toast.js";
 import {showDetail, testLine, fact, quiet as none, ask, statusMore, statusBox} from "./detail.js";
@@ -203,7 +203,6 @@ function poll(signal, from) {
 }
 
 function skeleton() {
-  const bar = () => h("span", {class: "skeleton-bar"});
   return h("div", {class: "ix", "aria-busy": "true"},
     h("div", {class: "ix-list"},
       h("div", {class: "toolbar"}, h("div", {class: "filter-box skeleton-box"}), h("div", {class: "segmented skeleton-box seg-skeleton"})),

@@ -2,7 +2,7 @@
 // the page after) and says how many match (`total`).
 
 import {api, watch} from "../api.js";
-import {h, icon, fill, when, clock, count, plural, pending} from "../dom.js";
+import {h, icon, fill, when, clock, count, plural, pending, bar} from "../dom.js";
 import {has} from "../openapi.js";
 import {categoryName} from "../categories.js";
 
@@ -370,7 +370,6 @@ function body(e) {
 }
 
 function skeleton() {
-  const bar = () => h("span", {class: "skeleton-bar"});
   return h("div", {class: "ix hist", "aria-busy": "true"},
     h("div", {class: "hist-list"}, views(),
       h("div", {class: "toolbar"}, h("div", {class: "skeleton-box hist-skel-select"}), h("div", {class: "segmented skeleton-box hist-skel-seg"})),
