@@ -1,5 +1,5 @@
 //! Runs written as straight-line code: a future that awaits the answer to each request it asks
-//! through an [`Asker`], driven by the [`Run`] steps of an [`AsyncRun`] with no executor.
+//! through an [`Asker`], driven by the [`Run`] steps of an [`TrackerRun`] with no executor.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -8,7 +8,7 @@ use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 
 use dredgr_engine::login::Session;
-use dredgr_engine::search::{Outcome, Request, Response, SearchError, Step};
+use dredgr_engine::search::{Outcome, Request, Response, Run, SearchError, Step};
 
 /// What a run's code asked and was answered, between the code and the run's driver.
 #[derive(Default)]
@@ -105,9 +105,9 @@ impl Asker {
 
 type Code<'a> = Pin<Box<dyn Future<Output = Result<Outcome, SearchError>> + Send + 'a>>;
 
-/// A run whose code is a future over an [`Asker`]: each [`AsyncRun::step`] gives the request it
-/// awaits, each [`AsyncRun::feed`] answers one, and its output ends the run.
-pub(crate) struct AsyncRun<'a> {
+/// A search or grab of a [`crate::Tracker`]: a future over an [`Asker`], each [`Run::step`]
+/// giving the request it awaits, each [`Run::feed`] answering one, and its output ending the run.
+pub(crate) struct TrackerRun<'a> {
     code: Code<'a>,
     asker: Asker,
     failed: bool,
@@ -116,14 +116,14 @@ pub(crate) struct AsyncRun<'a> {
     session: Session,
 }
 
-impl<'a> AsyncRun<'a> {
+impl<'a> TrackerRun<'a> {
     /// The run of the future `code` makes of its asker.
-    pub(crate) fn new<F>(code: impl FnOnce(Asker) -> F) -> AsyncRun<'a>
+    pub(crate) fn code<F>(code: impl FnOnce(Asker) -> F) -> TrackerRun<'a>
     where
         F: Future<Output = Result<Outcome, SearchError>> + Send + 'a,
     {
         let asker = Asker::default();
-        let mut run = AsyncRun {
+        let mut run = TrackerRun {
             code: Box::pin(code(asker.clone())),
             asker,
             failed: false,
@@ -148,12 +148,18 @@ impl<'a> AsyncRun<'a> {
         }
     }
 
+    pub(crate) fn refusal(&self) -> Option<&str> {
+        self.refusal.as_deref()
+    }
+}
+
+impl Run for TrackerRun<'_> {
     /// The next request, or the output once the code returned. A login that is due is the
     /// run's own.
     ///
     /// # Panics
     /// While answers are owed, or after the step that gave the output.
-    pub(crate) fn step(&mut self) -> Step {
+    fn step(&mut self) -> Step {
         if std::mem::take(&mut self.asker.exchange().login_due) {
             self.resume();
         }
@@ -166,11 +172,11 @@ impl<'a> AsyncRun<'a> {
     }
 
     /// The requests asked together with the one the last step gave.
-    pub(crate) fn alongside(&mut self) -> Vec<Request> {
+    fn alongside(&mut self) -> Vec<Request> {
         std::mem::take(&mut self.asker.exchange().asked)
     }
 
-    pub(crate) fn alongside_spacing(&self) -> Duration {
+    fn alongside_spacing(&self) -> Duration {
         self.asker.exchange().spacing
     }
 
@@ -179,7 +185,7 @@ impl<'a> AsyncRun<'a> {
     ///
     /// # Panics
     /// When no answer is owed.
-    pub(crate) fn feed(&mut self, response: Response) {
+    fn feed(&mut self, response: Response) {
         let answered = {
             let mut x = self.asker.exchange();
             assert!(x.owed > 0, "an answer nobody asked for");
@@ -193,12 +199,12 @@ impl<'a> AsyncRun<'a> {
     }
 
     /// Whether the next step starts a login that another run may have done meanwhile.
-    pub(crate) fn login_due(&self) -> bool {
+    fn login_due(&self) -> bool {
         self.asker.exchange().login_due
     }
 
     /// Whether a login is due or under way.
-    pub(crate) fn logging_in(&self) -> bool {
+    fn logging_in(&self) -> bool {
         let x = self.asker.exchange();
         x.login_due || x.logging_in
     }
@@ -207,7 +213,7 @@ impl<'a> AsyncRun<'a> {
     ///
     /// # Panics
     /// When no login is due.
-    pub(crate) fn adopt_session(&mut self, session: Session) {
+    fn adopt_session(&mut self, session: Session) {
         {
             let mut x = self.asker.exchange();
             assert!(x.login_due, "adopt_session without a login due");
@@ -218,17 +224,13 @@ impl<'a> AsyncRun<'a> {
     }
 
     /// The session of the run's last login (empty before one).
-    pub(crate) fn session(&self) -> &Session {
+    fn session(&self) -> &Session {
         &self.session
     }
 
     /// Whether the code returned an error.
-    pub(crate) fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         self.failed
-    }
-
-    pub(crate) fn refusal(&self) -> Option<&str> {
-        self.refusal.as_deref()
     }
 }
 
@@ -254,7 +256,7 @@ mod tests {
 
     #[test]
     fn steps_give_requests_in_order_and_end_with_the_output() {
-        let mut run = AsyncRun::new(|asker| async move {
+        let mut run = TrackerRun::code(|asker| async move {
             let first = asker.ask(get("a")).await;
             let pair = asker.ask_together(vec![get("b"), get("c")], Duration::from_millis(5)).await;
             let none = asker.ask_together(Vec::new(), Duration::ZERO).await;
@@ -280,14 +282,14 @@ mod tests {
 
     #[test]
     fn a_run_that_asks_nothing_is_done_at_its_first_step() {
-        let mut run = AsyncRun::new(|_| async { Ok(Outcome::default()) });
+        let mut run = TrackerRun::code(|_| async { Ok(Outcome::default()) });
         assert!(matches!(run.step(), Step::Done(Ok(_))));
         assert!(!run.failed());
     }
 
     /// A run that logs in, then searches: it fails without a session.
-    fn login_run() -> AsyncRun<'static> {
-        AsyncRun::new(|asker| async move {
+    fn login_run() -> TrackerRun<'static> {
+        TrackerRun::code(|asker| async move {
             let mut session = Session::new();
             let login = async {
                 let mut got = Session::new();
@@ -333,13 +335,13 @@ mod tests {
     #[test]
     #[should_panic(expected = "adopt_session without a login due")]
     fn adopting_without_a_login_due_panics() {
-        AsyncRun::new(|_| async { Ok(Outcome::default()) }).adopt_session(Session::new());
+        TrackerRun::code(|_| async { Ok(Outcome::default()) }).adopt_session(Session::new());
     }
 
     #[test]
     #[should_panic(expected = "an answer nobody asked for")]
     fn an_answer_nobody_asked_for_panics() {
-        let mut run = AsyncRun::new(|asker| async move {
+        let mut run = TrackerRun::code(|asker| async move {
             asker.ask(get("a")).await;
             Ok(Outcome::default())
         });
@@ -351,7 +353,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "stepped while its answers are owed")]
     fn a_step_while_an_answer_is_owed_panics() {
-        let mut run = AsyncRun::new(|asker| async move {
+        let mut run = TrackerRun::code(|asker| async move {
             asker.ask(get("a")).await;
             Ok(Outcome::default())
         });

@@ -2165,7 +2165,7 @@ mod tests {
     }
 
     /// One tracker per login kind: a token (AvistaZ), a login form (TorrentBytes), a forum's
-    /// login form (Toloka).
+    /// login form (Toloka), a Gazelle API's login form (DICMusic).
     const NATIVE_LOGINS: &[NativeLogin] = &[
         NativeLogin {
             native: "avistaz",
@@ -2218,6 +2218,19 @@ mod tests {
             turned_away: (200, "<form action=\"login.php\"></form>"),
             feed: &["<title>Row One 1080p</title>"],
             caps: "<tv-search available=\"yes\"",
+        },
+        NativeLogin {
+            native: "dicmusic",
+            settings: &[("username", "u"), ("password", "p")],
+            login: "POST /login.php",
+            search: "GET /ajax.php?action=browse",
+            logs_in: |n| (format!("set-cookie: session=t{n}; path=/\r\n"), String::new()),
+            carries: |head, n| has_cookie(head, "session", n),
+            content_type: "application/json",
+            rows: r#"{"status":"success","response":{"currentPage":1,"pages":1,"results":[{"groupId":1,"groupName":"Row One","artist":"Some Artist","cover":"","tags":["rock"],"groupYear":2024,"releaseType":"Album","groupTime":"1731240000","maxSize":1,"torrents":[{"torrentId":1,"editionId":1,"artists":[],"remastered":false,"remasterYear":"","remasterTitle":"","releaseName":"","media":"CD","encoding":"Lossless","format":"FLAC","hasLog":true,"logScore":100,"hasCue":false,"scene":false,"vanityHouse":false,"fileCount":12,"time":"2026-11-01 00:00:00","size":412345678,"snatches":140,"seeders":25,"leechers":4,"category":"Music","isFreeleech":false,"isNeutralLeech":false,"isFreeload":false,"isPersonalFreeleech":false,"canUseToken":true}]}]}}"#,
+            turned_away: (200, r#"{"status":"failure","error":"bad credentials"}"#),
+            feed: &["Row One", "<torznab:attr name=\"seeders\" value=\"25\" />"],
+            caps: "<music-search available=\"yes\"",
         },
     ];
 

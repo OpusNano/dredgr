@@ -19,7 +19,7 @@
 //!   categories of a row ([`Member`]).
 //! - AnimeZ has its own query (`limit`, `format[]` per category, `freeleech=1`, the term; no
 //!   `in`, `type` or filters), reads a row's categories from its `format` and its title from
-//!   `release_title` before `file_name`, and fetches files with the token ([`GrabRun`]: a 401
+//!   `release_title` before `file_name`, and fetches files with the token ([`AvistaZ::files_need_token`]: a 401
 //!   logs in again once; the token follows a redirect, as Prowlarr's).
 //!
 //! Where dredgr differs from Prowlarr (`verify/EXPLAINED.toml`): a search with no token logs in
@@ -33,10 +33,11 @@ use dredgr_engine::definition::Privacy;
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, Run, SearchError, SearchType, Step};
+use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType};
 use serde::de::MapAccess;
 use serde_json::Value;
 
+use crate::asker::Asker;
 use crate::shape::{self, Entries, Field, List, Obj, Object, next, skip};
 use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
@@ -413,133 +414,50 @@ fn token(session: &Session) -> Option<&str> {
     session.cookies().iter().find(|(k, _)| k == TOKEN).map(|(_, v)| v.as_str()).filter(|t| !t.is_empty())
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    LoginDue,
-    LoginWait,
-    Search,
-    SearchWait,
-    Finished,
-}
-
-pub struct SearchRun<'a> {
-    t: &'a AvistaZ,
-    session: &'a mut Session,
-    clock: Clock<'a>,
-    url: Option<String>,
-    state: State,
-    /// A login ran (or was adopted) in this search: a second refusal fails it.
-    logged_in: bool,
-    result: Option<Result<Outcome, SearchError>>,
-    /// The categories asked for: releases in none of them are left out (Prowlarr's).
-    categories: Vec<u32>,
-}
-
-impl Run for SearchRun<'_> {
-    fn step(&mut self) -> Step {
-        match self.state {
-            State::LoginDue => {
-                self.state = State::LoginWait;
-                Step::Request(self.t.login_request())
-            }
-            State::Search => {
-                self.state = State::SearchWait;
-                let auth = format!("Bearer {}", token(self.session).unwrap_or(""));
-                let url = self.url.clone().expect("a search with a URL");
-                Step::Request(Request {
-                    method: Method::Get,
-                    url,
-                    headers: vec![("Accept".into(), "application/json".into()), ("Authorization".into(), auth)],
-                    body: None,
-                })
-            }
-            State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::LoginWait | State::SearchWait => panic!("AvistaZ: stepped while an answer is owed"),
+/// The request for `url` with the session's token: the login first without one, and once more
+/// when the site turns the request away with one of the statuses `relogin` (searches: 401 and
+/// 412; a grab: 401, observed `grab-412`); a refusal after a login ran in this search or grab
+/// (`logged_in`, or adopted) is the answer.
+async fn ask_with_token(
+    t: &AvistaZ,
+    asker: &Asker,
+    session: &mut Session,
+    url: &str,
+    relogin: &[u16],
+    logged_in: &mut bool,
+) -> Result<Response, SearchError> {
+    if token(session).is_none() {
+        asker.log_in(session, log_in(t, asker)).await?;
+        *logged_in = true;
+    }
+    loop {
+        let auth = format!("Bearer {}", token(session).unwrap_or(""));
+        let resp = asker
+            .ask(Request {
+                method: Method::Get,
+                url: url.to_string(),
+                headers: vec![("Accept".into(), "application/json".into()), ("Authorization".into(), auth)],
+                body: None,
+            })
+            .await;
+        if *logged_in || !relogin.contains(&resp.status) {
+            return Ok(resp);
         }
-    }
-
-    fn feed(&mut self, resp: Response) {
-        match self.state {
-            State::LoginWait => self.read_login(&resp),
-            State::SearchWait => self.read_search(&resp),
-            _ => panic!("AvistaZ: an answer nobody asked for"),
-        }
-    }
-
-    /// The login is the next request (no token, or the site turned the search away).
-    fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LoginWait)
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "AvistaZ: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.state = State::Search;
-    }
-
-    fn session(&self) -> &Session {
-        self.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
+        asker.log_in(session, log_in(t, asker)).await?;
+        *logged_in = true;
     }
 }
 
-impl SearchRun<'_> {
-    fn fail(&mut self, e: SearchError) {
-        self.result = Some(Err(e));
-        self.state = State::Finished;
-    }
-
-    fn read_login(&mut self, resp: &Response) {
-        match read_login(self.session, resp) {
-            Ok(()) => {
-                self.logged_in = true;
-                self.state = State::Search;
-            }
-            Err(e) => self.fail(e),
-        }
-    }
-
-    fn read_search(&mut self, resp: &Response) {
-        match resp.status {
-            401 | 412 if !self.logged_in => {
-                self.session.clear();
-                self.state = State::LoginDue;
-            }
-            401 | 412 => self.fail(SearchError::LoggedOut(resp.status)),
-            404 => {
-                self.result = Some(Ok(Outcome::default()));
-                self.state = State::Finished;
-            }
-            200 => {
-                let ct = resp.header("content-type").unwrap_or("");
-                if !crate::names_json(ct) {
-                    return self.fail(SearchError::Response(format!("the site answered {ct:?}, not JSON")));
-                }
-                let read = read_rows(self.t.member, &self.t.caps.map, &resp.body, &self.clock, &self.categories);
-                self.result = Some(read);
-                self.state = State::Finished;
-            }
-            s => self.fail(SearchError::Status(s)),
-        }
-    }
-}
-
-/// A login's answer: its token kept in `session`, or why it failed (401 or 422: refused, with
-/// the site's message).
-fn read_login(session: &mut Session, resp: &Response) -> Result<(), SearchError> {
+/// The login: the session holding its answer's token, or why it failed (401 or 422: refused,
+/// with the site's message).
+async fn log_in(t: &AvistaZ, asker: &Asker) -> Result<Session, SearchError> {
+    let resp = asker.ask(t.login_request()).await;
     match resp.status {
         200 => match auth_token(&resp.body) {
             Ok(Some(t)) if !t.is_empty() => {
+                let mut session = Session::new();
                 session.set(TOKEN, &t);
-                Ok(())
+                Ok(session)
             }
             Ok(_) => Err(SearchError::Login(LoginError::Rejected("the site's login answer holds no token".into()))),
             Err(_) => Err(SearchError::Login(LoginError::Rejected(
@@ -558,8 +476,10 @@ const MAX_GRAB_REDIRECTS: u32 = 4;
 
 impl AvistaZ {
     /// Whether the member's files need the token (AnimeZ: `Authorization: Bearer`, JSON
-    /// accepted, observed): its grabs run through [`GrabRun`]; the others' files are fetched as
-    /// linked, without the session (observed, AvistaZ's `rows`).
+    /// accepted, observed): its grabs log in first without a token, and once more when the site
+    /// turns the file away with 401 (`AnimeZ.Download`; a second 401 fails it); redirects are
+    /// followed, a magnet one the grab's answer. The others' files are fetched as linked,
+    /// without the session (observed, AvistaZ's `rows`).
     pub fn files_need_token(&self) -> bool {
         self.member.animez
     }
@@ -569,135 +489,54 @@ impl Tracker for AvistaZ {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
-        let state = match &url {
-            None => State::Finished,
-            Some(_) if token(session).is_none() => State::LoginDue,
-            Some(_) => State::Search,
-        };
-        let categories = query.categories.clone();
-        TrackerRun::login(SearchRun { t: self, session, clock, url, state, logged_in: false, result: None, categories })
+        TrackerRun::code(move |asker| async move {
+            let Some(url) = url else { return Ok(Outcome::default()) };
+            let resp = ask_with_token(self, &asker, session, &url, &[401, 412], &mut false).await?;
+            match resp.status {
+                401 | 412 => Err(SearchError::LoggedOut(resp.status)),
+                404 => Ok(Outcome::default()),
+                200 => {
+                    let ct = resp.header("content-type").unwrap_or("");
+                    if !crate::names_json(ct) {
+                        return Err(SearchError::Response(format!("the site answered {ct:?}, not JSON")));
+                    }
+                    read_rows(self.member, &self.caps.map, &resp.body, &clock, &query.categories)
+                }
+                s => Err(SearchError::Status(s)),
+            }
+        })
     }
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
         if !self.files_need_token() {
             return None;
         }
-        let state = if token(session).is_none() { State::LoginDue } else { State::Search };
-        let run = GrabRun { t: self, session, url: link.to_string(), hops: 0, state, logged_in: false, result: None };
-        Some(TrackerRun::login(run))
-    }
-}
-
-/// A grab of a file that needs the token, in progress (AnimeZ): logs in first without a token,
-/// and once more when the site turns the file away with 401 (`AnimeZ.Download`; a second 401
-/// fails it; 412 is not a login's cause here, observed `grab-412`); redirects followed, a magnet
-/// one the grab's answer.
-pub struct GrabRun<'a> {
-    t: &'a AvistaZ,
-    session: &'a mut Session,
-    url: String,
-    hops: u32,
-    state: State,
-    logged_in: bool,
-    result: Option<Result<Grabbed, SearchError>>,
-}
-
-impl Run for GrabRun<'_> {
-    fn step(&mut self) -> Step {
-        match self.state {
-            State::LoginDue => {
-                self.state = State::LoginWait;
-                Step::Request(self.t.login_request())
-            }
-            State::Search => {
-                self.state = State::SearchWait;
-                let auth = format!("Bearer {}", token(self.session).unwrap_or(""));
-                Step::Request(Request {
-                    method: Method::Get,
-                    url: self.url.clone(),
-                    headers: vec![("Accept".into(), "application/json".into()), ("Authorization".into(), auth)],
-                    body: None,
-                })
-            }
-            State::Finished => Step::Done(match self.result.take() {
-                Some(Ok(g)) => Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None }),
-                Some(Err(e)) => Err(e),
-                None => Err(SearchError::Response("the grab ended without a file".into())),
-            }),
-            State::LoginWait | State::SearchWait => panic!("AvistaZ: stepped while an answer is owed"),
-        }
-    }
-
-    fn feed(&mut self, resp: Response) {
-        match self.state {
-            State::LoginWait => match read_login(self.session, &resp) {
-                Ok(()) => {
-                    self.logged_in = true;
-                    self.state = State::Search;
+        let mut url = link.to_string();
+        Some(TrackerRun::code(move |asker| async move {
+            let mut logged_in = false;
+            let mut hops = 0;
+            loop {
+                let resp = ask_with_token(self, &asker, session, &url, &[401], &mut logged_in).await?;
+                if !(300..=399).contains(&resp.status) {
+                    return match resp.status {
+                        200..=299 => Ok(crate::grabbed(Grabbed::File(resp))),
+                        s => Err(SearchError::Status(s)),
+                    };
                 }
-                Err(e) => self.finish(Err(e)),
-            },
-            State::SearchWait => self.read_file(resp),
-            _ => panic!("AvistaZ: an answer nobody asked for"),
-        }
-    }
-
-    fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LoginWait)
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "AvistaZ: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.state = State::Search;
-    }
-
-    fn session(&self) -> &Session {
-        self.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl GrabRun<'_> {
-    fn finish(&mut self, r: Result<Grabbed, SearchError>) {
-        self.result = Some(r);
-        self.state = State::Finished;
-    }
-
-    fn read_file(&mut self, resp: Response) {
-        match resp.status {
-            401 if !self.logged_in => {
-                self.session.clear();
-                self.state = State::LoginDue;
-            }
-            300..=399 => {
-                let Some(location) =
-                    resp.header("location").map(str::trim).filter(|l| !l.is_empty()).map(str::to_string)
-                else {
-                    return self.finish(Err(SearchError::Status(resp.status)));
+                let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()) else {
+                    return Err(SearchError::Status(resp.status));
                 };
                 if location.len() > 7 && location[..7].eq_ignore_ascii_case("magnet:") {
-                    return self.finish(Ok(Grabbed::Magnet(location)));
+                    return Ok(crate::grabbed(Grabbed::Magnet(location.to_string())));
                 }
-                if self.hops >= MAX_GRAB_REDIRECTS {
-                    return self.finish(Err(SearchError::Redirects(format!(
+                if hops >= MAX_GRAB_REDIRECTS {
+                    return Err(SearchError::Redirects(format!(
                         "the site redirected the grab more than {MAX_GRAB_REDIRECTS} times"
-                    ))));
+                    )));
                 }
-                self.hops += 1;
-                self.url = dredgr_engine::release::resolve_url(&self.url, &location);
-                self.state = State::Search;
+                hops += 1;
+                url = dredgr_engine::release::resolve_url(&url, location);
             }
-            200..=299 => self.finish(Ok(Grabbed::File(resp))),
-            s => self.finish(Err(SearchError::Status(s))),
-        }
+        }))
     }
 }
 

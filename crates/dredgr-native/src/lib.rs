@@ -29,6 +29,8 @@ use dredgr_engine::newznab::Caps;
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Outcome, Query, Request, Response, Run, SearchError, Step, Unread};
 
+pub(crate) use asker::TrackerRun;
+
 /// Declares a tracker's `Selectors` struct and the `selectors()` accessor that compiles them
 /// once. `$site` is the tracker's possessive name, for the panic message of a bad selector.
 macro_rules! selectors {
@@ -787,134 +789,6 @@ const BUILT: &[(&Spec, Duration, Build)] = &[
         Ok(Built::SpeedApp(speedapp::SpeedApp::new(&speedapp::RETROFLIX, b, g)))
     }),
 ];
-
-one_of! { $ each_login
-    /// The runs of a [`Tracker`] that log in when their login is due.
-    enum LoginRun<'a> {
-        AvistaZSearch(avistaz::SearchRun<'a>),
-        AvistaZGrab(avistaz::GrabRun<'a>),
-        GreatPosterWallSearch(greatposterwall::SearchRun<'a>),
-        GreatPosterWallGrab(greatposterwall::GrabRun<'a>),
-    }
-}
-
-impl Run for LoginRun<'_> {
-    fn step(&mut self) -> Step {
-        each_login!(self, r => r.step())
-    }
-    fn feed(&mut self, response: Response) {
-        each_login!(self, r => r.feed(response))
-    }
-    fn alongside(&mut self) -> Vec<Request> {
-        each_login!(self, r => r.alongside())
-    }
-    fn alongside_spacing(&self) -> Duration {
-        each_login!(self, r => r.alongside_spacing())
-    }
-    fn login_due(&self) -> bool {
-        each_login!(self, r => r.login_due())
-    }
-    fn logging_in(&self) -> bool {
-        each_login!(self, r => r.logging_in())
-    }
-    fn adopt_session(&mut self, session: Session) {
-        each_login!(self, r => r.adopt_session(session))
-    }
-    fn session(&self) -> &Session {
-        each_login!(self, r => r.session())
-    }
-    fn failed(&self) -> bool {
-        each_login!(self, r => r.failed())
-    }
-    fn login_429_is_limit(&self) -> bool {
-        each_login!(self, r => r.login_429_is_limit())
-    }
-}
-
-/// A search or grab of a [`Tracker`]. One type for all trackers' runs, so that what a run
-/// without a login answers is written once rather than per run type.
-pub(crate) enum TrackerRun<'a> {
-    /// A run that logs in when its login is due.
-    Login(Box<LoginRun<'a>>),
-    /// A run written as straight-line code.
-    Async(asker::AsyncRun<'a>),
-}
-
-impl<'a> TrackerRun<'a> {
-    pub(crate) fn login(run: impl Into<LoginRun<'a>>) -> TrackerRun<'a> {
-        TrackerRun::Login(Box::new(run.into()))
-    }
-    /// The run of the future `code` makes of its asker.
-    pub(crate) fn code<F>(code: impl FnOnce(asker::Asker) -> F) -> TrackerRun<'a>
-    where
-        F: std::future::Future<Output = Result<Outcome, SearchError>> + Send + 'a,
-    {
-        TrackerRun::Async(asker::AsyncRun::new(code))
-    }
-    fn refusal(&self) -> Option<&str> {
-        match self {
-            TrackerRun::Login(_) => None,
-            TrackerRun::Async(r) => r.refusal(),
-        }
-    }
-}
-
-impl Run for TrackerRun<'_> {
-    fn step(&mut self) -> Step {
-        match self {
-            TrackerRun::Login(r) => r.step(),
-            TrackerRun::Async(r) => r.step(),
-        }
-    }
-    fn feed(&mut self, response: Response) {
-        match self {
-            TrackerRun::Login(r) => r.feed(response),
-            TrackerRun::Async(r) => r.feed(response),
-        }
-    }
-    fn alongside(&mut self) -> Vec<Request> {
-        match self {
-            TrackerRun::Login(r) => r.alongside(),
-            TrackerRun::Async(r) => r.alongside(),
-        }
-    }
-    fn alongside_spacing(&self) -> Duration {
-        match self {
-            TrackerRun::Login(r) => r.alongside_spacing(),
-            TrackerRun::Async(r) => r.alongside_spacing(),
-        }
-    }
-    fn login_due(&self) -> bool {
-        match self {
-            TrackerRun::Login(r) => r.login_due(),
-            TrackerRun::Async(r) => r.login_due(),
-        }
-    }
-    fn logging_in(&self) -> bool {
-        match self {
-            TrackerRun::Login(r) => r.logging_in(),
-            TrackerRun::Async(r) => r.logging_in(),
-        }
-    }
-    fn adopt_session(&mut self, session: Session) {
-        match self {
-            TrackerRun::Login(r) => r.adopt_session(session),
-            TrackerRun::Async(r) => r.adopt_session(session),
-        }
-    }
-    fn session(&self) -> &Session {
-        match self {
-            TrackerRun::Login(r) => r.session(),
-            TrackerRun::Async(r) => r.session(),
-        }
-    }
-    fn failed(&self) -> bool {
-        match self {
-            TrackerRun::Login(r) => r.failed(),
-            TrackerRun::Async(r) => r.failed(),
-        }
-    }
-}
 
 impl Native {
     /// The tracker `id` at `base_url` with `settings` (by name, as text; checkboxes `true` or

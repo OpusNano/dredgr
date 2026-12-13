@@ -37,14 +37,14 @@ use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
 use dredgr_engine::date::{Clock, FixedZone, Timestamp};
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
-use dredgr_engine::release::{Release, Releases, tags};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::release::{Release, tags};
+use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType};
 use serde::de::{IgnoredAny, MapAccess};
 
+use crate::asker::Asker;
 use crate::gazelle::{Body, Fed, FileGrab, Reading, TokenUse, read_answer};
 use crate::newton::{Fields, Item, ListOf, Newton, Unused, read_unused};
 use crate::{Setting, Spec, Tracker, TrackerRun, push_pair, term};
-use dredgr_engine::search::Run;
 
 /// When a freeleech token is spent (Prowlarr's `GazelleFreeleechTokenAction`).
 pub(crate) const TOKENS: &[(&str, &str)] = &[("0", "Never"), ("1", "Preferred"), ("2", "Required")];
@@ -282,35 +282,93 @@ impl Tracker for GreatPosterWall {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
-        let state = match &url {
-            None => State::Finished,
-            Some(_) if self.cookie.is_none() && session.is_empty() => State::LoginDue,
-            Some(_) => State::Search,
-        };
-        TrackerRun::login(SearchRun {
-            t: self,
-            session,
-            url,
-            state,
-            logged_in: false,
-            result: None,
-            categories: query.categories.clone(),
-            rss: is_rss(query),
-            clock,
+        TrackerRun::code(move |asker| async move {
+            let Some(url) = url else { return Ok(Outcome::default()) };
+            // A login ran (or was adopted) in this search: the next refusal fails it.
+            let mut logged_in = false;
+            if self.cookie.is_none() && session.is_empty() {
+                asker.log_in(session, log_in(self, &asker)).await?;
+                logged_in = true;
+            }
+            loop {
+                let mut headers = Vec::with_capacity(2);
+                if let Some(c) = self.cookie_header(session) {
+                    headers.push(("Cookie".to_string(), c));
+                }
+                headers.push(("Accept".into(), "application/json".into()));
+                let resp = asker.ask(Request { method: Method::Get, url: url.clone(), headers, body: None }).await;
+                // Turned away: log in and ask once more (observed `login` `renewed`, `c-401`).
+                if self.cookie.is_none()
+                    && !logged_in
+                    && (is_redirect(resp.status) || names_bad_credentials(&resp.body))
+                {
+                    asker.log_in(session, log_in(self, &asker)).await?;
+                    logged_in = true;
+                    continue;
+                }
+                let categories = &query.categories;
+                let (read, ends) = match self.kind {
+                    Kind::GreatPosterWall => {
+                        let read = read(self, &url, &resp, categories, is_rss(query));
+                        // Redirected to the login page even so: the session is dropped
+                        // (Prowlarr's).
+                        let ends = matches!(&read, Err(SearchError::Response(m)) if m == LOGIN_PAGE);
+                        (read, ends)
+                    }
+                    Kind::SecretCinema => {
+                        (crate::secretcinema::read(self, &url, &resp, categories), crate::gazelle::ends_session(&resp))
+                    }
+                    Kind::DicMusic | Kind::BrokenStones | Kind::DesiGaane | Kind::AlphaRatio => (
+                        crate::gazelle::read(self, &url, &resp, categories, &clock),
+                        crate::gazelle::ends_session(&resp),
+                    ),
+                };
+                if ends {
+                    session.clear();
+                }
+                return read;
+            }
         })
     }
 
+    /// A grab: the file with the session's cookies, redirects followed (observed
+    /// `grab-redirect`), a magnet one the answer (`grab-magnet`). Without a session it logs in
+    /// first; a redirect to the login page (the session ended: observed `login-200`,
+    /// `grab-session-ended`) logs in once and asks for the link again (EXPLAINED
+    /// `gazelle-grab-login`; Prowlarr follows it to the login page and fails). Turned away
+    /// again after a login, the login page is followed and is no torrent (observed
+    /// `grab-login`). A `cookie` setting never logs in for a grab. The other Gazelle kinds
+    /// alike (their `login-200` and `grab-login`).
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        let login = if self.logs_in_for_grabs() && session.is_empty() { GrabLogin::Due } else { GrabLogin::None };
-        Some(TrackerRun::login(GrabRun {
-            t: self,
-            session,
-            link: link.to_string(),
-            file: FileGrab::new(link.to_string(), self.tokens == TokenUse::Preferred),
-            login,
-            logged_in: false,
-            waiting: false,
-            result: None,
+        let link = link.to_string();
+        Some(TrackerRun::code(move |asker| async move {
+            let mut file = FileGrab::new(link.clone(), self.tokens == TokenUse::Preferred);
+            // A login ran (or was adopted) in this grab: the next turn-away is followed and fails.
+            let mut logged_in = false;
+            if self.logs_in_for_grabs() && session.is_empty() {
+                asker.log_in(session, log_in(self, &asker)).await?;
+                logged_in = true;
+            }
+            loop {
+                let mut headers = Vec::new();
+                if on_site(&self.base, &file.url)
+                    && let Some(c) = self.cookie_header(session)
+                {
+                    headers.push(("Cookie".to_string(), c));
+                }
+                let resp = asker.ask(Request { method: Method::Get, url: file.url.clone(), headers, body: None }).await;
+                let logs_in = !logged_in && self.logs_in_for_grabs();
+                match file.feed(resp, |to| logs_in && on_site(&self.base, to) && is_login_page(to)) {
+                    Fed::Ask => {}
+                    Fed::Done(r) => return r.map(crate::grabbed),
+                    Fed::SessionEnded => {
+                        // The token page's retry kept.
+                        asker.log_in(session, log_in(self, &asker)).await?;
+                        logged_in = true;
+                        file.restart(&link);
+                    }
+                }
+            }
         }))
     }
     fn derived_secrets(&self) -> Vec<&str> {
@@ -334,142 +392,16 @@ fn names_bad_credentials(body: &[u8]) -> bool {
     has(b"\"bad credentials\"") || has(b"\"groupName\":\"wrong-creds\"")
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum State {
-    LoginDue,
-    LoginWait,
-    Search,
-    SearchWait,
-    Finished,
-}
-
-/// A GreatPosterWall search in progress.
-pub struct SearchRun<'a> {
-    t: &'a GreatPosterWall,
-    session: &'a mut Session,
-    url: Option<String>,
-    state: State,
-    /// A login ran (or was adopted) in this search: the next refusal fails it.
-    logged_in: bool,
-    result: Option<Result<Outcome, SearchError>>,
-    categories: Vec<u32>,
-    rss: bool,
-    /// Now and the local zone (DICMusic's rows without a time, its group dates).
-    clock: Clock<'a>,
-}
-
-impl Run for SearchRun<'_> {
-    fn step(&mut self) -> Step {
-        match self.state {
-            State::LoginDue => {
-                self.state = State::LoginWait;
-                Step::Request(self.t.login_request())
-            }
-            State::Search => {
-                self.state = State::SearchWait;
-                let mut headers = Vec::with_capacity(2);
-                if let Some(c) = self.t.cookie_header(self.session) {
-                    headers.push(("Cookie".to_string(), c));
-                }
-                headers.push(("Accept".into(), "application/json".into()));
-                Step::Request(Request {
-                    method: Method::Get,
-                    url: self.url.clone().expect("a search with an address"),
-                    headers,
-                    body: None,
-                })
-            }
-            State::Finished => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
-            State::LoginWait | State::SearchWait => panic!("{}: stepped while an answer is owed", self.t.spec().name),
-        }
-    }
-
-    fn feed(&mut self, resp: Response) {
-        match self.state {
-            State::LoginWait => match read_login(self.session, &resp) {
-                Ok(()) => {
-                    self.logged_in = true;
-                    self.state = State::Search;
-                }
-                Err(e) => self.finish(Err(e)),
-            },
-            State::SearchWait => {
-                // Turned away: log in and ask once more (observed `login` `renewed`, `c-401`).
-                if self.t.cookie.is_none()
-                    && !self.logged_in
-                    && (is_redirect(resp.status) || names_bad_credentials(&resp.body))
-                {
-                    self.session.clear();
-                    self.state = State::LoginDue;
-                    return;
-                }
-                let url = self.url.as_deref().unwrap_or("");
-                let (read, ends) = match self.t.kind {
-                    Kind::GreatPosterWall => {
-                        let read = read(self.t, url, &resp, &self.categories, self.rss);
-                        // Redirected to the login page even so: the session is dropped
-                        // (Prowlarr's).
-                        let ends = matches!(&read, Err(SearchError::Response(m)) if m == LOGIN_PAGE);
-                        (read, ends)
-                    }
-                    Kind::SecretCinema => (
-                        crate::secretcinema::read(self.t, url, &resp, &self.categories),
-                        crate::gazelle::ends_session(&resp),
-                    ),
-                    Kind::DicMusic | Kind::BrokenStones | Kind::DesiGaane | Kind::AlphaRatio => (
-                        crate::gazelle::read(self.t, url, &resp, &self.categories, &self.clock),
-                        crate::gazelle::ends_session(&resp),
-                    ),
-                };
-                if ends {
-                    self.session.clear();
-                }
-                self.finish(read);
-            }
-            _ => panic!("{}: an answer nobody asked for", self.t.spec().name),
-        }
-    }
-
-    fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LoginWait)
-    }
-
-    fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "GreatPosterWall: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.state = State::Search;
-    }
-
-    fn session(&self) -> &Session {
-        self.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
-impl SearchRun<'_> {
-    fn finish(&mut self, r: Result<Outcome, SearchError>) {
-        self.result = Some(r);
-        self.state = State::Finished;
-    }
-}
-
-/// A login's answer: any 2xx or 3xx is taken, its cookies the new session (none set: the next
-/// search is turned away, observed `login-wrong`, `login-json`); any other status fails it
-/// (observed `login-500`, `login-403`, `login-429`).
-fn read_login(session: &mut Session, resp: &Response) -> Result<(), SearchError> {
+/// The login: any 2xx or 3xx is taken, its cookies the new session (none set: the next search
+/// is turned away, observed `login-wrong`, `login-json`); any other status fails it (observed
+/// `login-500`, `login-403`, `login-429`).
+async fn log_in(t: &GreatPosterWall, asker: &Asker) -> Result<Session, SearchError> {
+    let resp = asker.ask(t.login_request()).await;
     match resp.status {
         200..=399 => {
-            session.clear();
+            let mut session = Session::new();
             session.absorb(&resp.headers);
-            Ok(())
+            Ok(session)
         }
         s => Err(SearchError::Login(LoginError::Status(s))),
     }
@@ -658,110 +590,6 @@ fn china_time(time: &Newton) -> Option<Timestamp> {
     term::date(text, &Clock { now: Timestamp(0), zone: &CHINA })
 }
 
-/// Where a grab's login stands (GreatPosterWall's).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum GrabLogin {
-    None,
-    Due,
-    Wait,
-}
-
-/// A GreatPosterWall grab in progress: the file with the session's cookies, redirects followed
-/// (observed `grab-redirect`), a magnet one the answer (`grab-magnet`). Without a session it logs
-/// in first; a redirect to the login page (the session ended: observed `login-200`,
-/// `grab-session-ended`) logs in once and asks for the link again (EXPLAINED
-/// `gazelle-grab-login`; Prowlarr follows it to the login page and fails). Turned away
-/// again after a login, the login page is followed and is no torrent (observed `grab-login`).
-/// A `cookie` setting never logs in for a grab. The other Gazelle kinds alike (their `login-200`
-/// and `grab-login`).
-pub struct GrabRun<'a> {
-    t: &'a GreatPosterWall,
-    session: &'a mut Session,
-    /// The link as the release gave it: asked again after a login.
-    link: String,
-    file: FileGrab,
-    login: GrabLogin,
-    /// A login ran (or was adopted) in this grab: the next turn-away is followed and fails.
-    logged_in: bool,
-    waiting: bool,
-    result: Option<Result<Grabbed, SearchError>>,
-}
-
-impl Run for GrabRun<'_> {
-    fn step(&mut self) -> Step {
-        assert!(!self.waiting, "{}: stepped while an answer is owed", self.t.spec().name);
-        if self.login == GrabLogin::Due {
-            self.login = GrabLogin::Wait;
-            self.waiting = true;
-            return Step::Request(self.t.login_request());
-        }
-        match self.result.take() {
-            None => {
-                self.waiting = true;
-                let mut headers = Vec::new();
-                if on_site(&self.t.base, &self.file.url)
-                    && let Some(c) = self.t.cookie_header(self.session)
-                {
-                    headers.push(("Cookie".to_string(), c));
-                }
-                Step::Request(Request { method: Method::Get, url: self.file.url.clone(), headers, body: None })
-            }
-            Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
-            Some(Err(e)) => Step::Done(Err(e)),
-        }
-    }
-
-    fn feed(&mut self, resp: Response) {
-        assert!(self.waiting, "{}: an answer nobody asked for", self.t.spec().name);
-        self.waiting = false;
-        if self.login == GrabLogin::Wait {
-            self.login = GrabLogin::None;
-            match read_login(self.session, &resp) {
-                Ok(()) => self.logged_in = true,
-                Err(e) => self.result = Some(Err(e)),
-            }
-            return;
-        }
-        let t = self.t;
-        let logs_in = !self.logged_in && t.logs_in_for_grabs();
-        match self.file.feed(resp, |to| logs_in && on_site(&t.base, to) && is_login_page(to)) {
-            Fed::Ask => {}
-            Fed::Done(r) => self.result = Some(r),
-            Fed::SessionEnded => {
-                // The session ended: log in once and ask for the link again (the token page's
-                // retry kept).
-                self.session.clear();
-                self.login = GrabLogin::Due;
-                self.file.restart(&self.link);
-            }
-        }
-    }
-
-    fn login_due(&self) -> bool {
-        self.login == GrabLogin::Due
-    }
-
-    fn logging_in(&self) -> bool {
-        self.login != GrabLogin::None
-    }
-
-    /// The session another run's login made (logins shared): the link asked with it.
-    fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.login, GrabLogin::Due, "{}: adopt_session without a login due", self.t.spec().name);
-        *self.session = session;
-        self.login = GrabLogin::None;
-        self.logged_in = true;
-    }
-
-    fn session(&self) -> &Session {
-        self.session
-    }
-
-    fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-}
-
 /// Whether `url` is the site's login page (`login.php`, any case; a search's redirect there is
 /// [`LOGIN_PAGE`]).
 fn is_login_page(url: &str) -> bool {
@@ -909,6 +737,7 @@ impl Fields for Torrent {
 mod tests {
     use super::*;
     use crate::{NativeRun, run_blocking};
+    use dredgr_engine::search::Grabbed;
 
     fn site() -> GreatPosterWall {
         GreatPosterWall::new(Kind::GreatPosterWall, "https://greatposterwall.com/".into(), |n| match n {
