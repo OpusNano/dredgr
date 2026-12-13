@@ -653,41 +653,11 @@ mod replay {
     type Answer = Arc<dyn Fn(&str) -> (u16, Vec<(String, String)>, Vec<u8>) + Send + Sync>;
 
     async fn serve(answer: Answer) -> String {
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let addr = listener.local_addr().expect("addr");
-        tokio::spawn(async move {
-            while let Ok((mut s, _)) = listener.accept().await {
-                let answer = Arc::clone(&answer);
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    loop {
-                        let end = loop {
-                            if let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                                break i + 4;
-                            }
-                            match s.read(&mut chunk).await {
-                                Ok(0) | Err(_) => return,
-                                Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                            }
-                        };
-                        let head = String::from_utf8_lossy(&buf[..end]).into_owned();
-                        buf.drain(..end);
-                        let (status, headers, body) = answer(&head);
-                        let mut out = format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\n", body.len()).into_bytes();
-                        for (k, v) in headers {
-                            out.extend_from_slice(format!("{k}: {v}\r\n").as_bytes());
-                        }
-                        out.extend_from_slice(b"\r\n");
-                        out.extend_from_slice(&body);
-                        if s.write_all(&out).await.is_err() {
-                            return;
-                        }
-                    }
-                });
-            }
-        });
+        let addr = crate::site::serve(false, move |r| {
+            let (status, headers, body) = answer(&r.head);
+            Some(crate::site::reply(status, headers, body))
+        })
+        .await;
         format!("http://{addr}")
     }
 

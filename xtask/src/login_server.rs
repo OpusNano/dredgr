@@ -97,68 +97,18 @@ impl Site {
 }
 
 async fn serve(site: Arc<Site>) -> std::net::SocketAddr {
-    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-    let addr = listener.local_addr().expect("addr");
-    tokio::spawn(async move {
-        loop {
-            let (mut s, _) = listener.accept().await.expect("accept");
-            let site = Arc::clone(&site);
-            tokio::spawn(async move {
-                let mut buf = Vec::new();
-                let mut chunk = [0u8; 4096];
-                loop {
-                    while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                        let head = String::from_utf8_lossy(&buf[..end]).to_string();
-                        let length: usize = head
-                            .lines()
-                            .find_map(|l| {
-                                l.to_ascii_lowercase()
-                                    .strip_prefix("content-length:")
-                                    .map(|v| v.trim().parse().unwrap_or(0))
-                            })
-                            .unwrap_or(0);
-                        if buf.len() < end + 4 + length {
-                            break;
-                        }
-                        let sent = String::from_utf8_lossy(&buf[end + 4..end + 4 + length]).to_string();
-                        buf.drain(..end + 4 + length);
-                        let cookie = head
-                            .lines()
-                            .find_map(|l| {
-                                l.get(..7)
-                                    .filter(|h| h.eq_ignore_ascii_case("cookie:"))
-                                    .map(|_| l[7..].trim().to_string())
-                            })
-                            .unwrap_or_default();
-                        let mut first = head.split(' ');
-                        let (method, uri) =
-                            (first.next().unwrap_or("").to_string(), first.next().unwrap_or("").to_string());
-                        let (status, headers, body) = site.answer_with(&method, &uri, &cookie, &sent);
-                        let mut out = format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\n", body.len());
-                        for (k, v) in headers.iter().filter(|(k, _)| {
-                            !k.eq_ignore_ascii_case("content-length")
-                                && !k.eq_ignore_ascii_case("transfer-encoding")
-                                && !k.eq_ignore_ascii_case("content-encoding")
-                        }) {
-                            out.push_str(&format!("{k}: {v}\r\n"));
-                        }
-                        out.push_str("\r\n");
-                        let mut bytes = out.into_bytes();
-                        bytes.extend_from_slice(&body);
-                        if s.write_all(&bytes).await.is_err() {
-                            return;
-                        }
-                    }
-                    match s.read(&mut chunk).await {
-                        Ok(0) | Err(_) => return,
-                        Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                    }
-                }
-            });
-        }
-    });
-    addr
+    crate::site::serve(false, move |r| {
+        let method = r.head.split(' ').next().unwrap_or("");
+        let sent = String::from_utf8_lossy(&r.body);
+        let (status, headers, body) = site.answer_with(method, r.target(), r.header("cookie").unwrap_or(""), &sent);
+        let kept = headers.iter().filter(|(k, _)| {
+            !k.eq_ignore_ascii_case("content-length")
+                && !k.eq_ignore_ascii_case("transfer-encoding")
+                && !k.eq_ignore_ascii_case("content-encoding")
+        });
+        Some(crate::site::reply(status, kept.map(|(k, v)| (k, v)), body))
+    })
+    .await
 }
 
 struct Got {

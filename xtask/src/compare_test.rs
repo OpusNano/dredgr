@@ -358,43 +358,19 @@ mod replay {
     }
 
     async fn serve(site: Arc<Site>) -> std::net::SocketAddr {
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let addr = listener.local_addr().expect("addr");
-        tokio::spawn(async move {
-            loop {
-                let (mut s, _) = listener.accept().await.expect("accept");
-                let site = Arc::clone(&site);
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    loop {
-                        while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                            let target =
-                                String::from_utf8_lossy(&buf[..end]).split(' ').nth(1).unwrap_or("").to_string();
-                            buf.drain(..end + 4);
-                            let mode = *site.mode.lock().unwrap();
-                            site.asked.lock().unwrap().push(target.clone());
-                            let (status, body) = match (target.contains("t=caps"), mode) {
-                                (true, _) => (200, site.caps.clone()),
-                                (false, "failing") => (500, "broken".to_string()),
-                                (false, "empty") => (200, crate::compare_newznab::page("tz-emptychannel.xml")),
-                                (false, _) => (200, crate::compare_newznab::page("tz-small.xml")),
-                            };
-                            let answer = format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\n\r\n{body}", body.len());
-                            if s.write_all(answer.as_bytes()).await.is_err() {
-                                return;
-                            }
-                        }
-                        match s.read(&mut chunk).await {
-                            Ok(0) | Err(_) => return,
-                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                        }
-                    }
-                });
-            }
-        });
-        addr
+        crate::site::serve(false, move |r| {
+            let target = r.target().to_string();
+            let mode = *site.mode.lock().unwrap();
+            site.asked.lock().unwrap().push(target.clone());
+            let (status, body) = match (target.contains("t=caps"), mode) {
+                (true, _) => (200, site.caps.clone()),
+                (false, "failing") => (500, "broken".to_string()),
+                (false, "empty") => (200, crate::compare_newznab::page("tz-emptychannel.xml")),
+                (false, _) => (200, crate::compare_newznab::page("tz-small.xml")),
+            };
+            Some(crate::site::plain(status, body))
+        })
+        .await
     }
 
     /// What dredgr does on purpose otherwise than Prowlarr in `torznab.json`, each in

@@ -910,46 +910,19 @@ pub(crate) mod replay {
     }
 
     pub(crate) async fn serve(site: std::sync::Arc<Site>) -> std::net::SocketAddr {
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let addr = listener.local_addr().expect("addr");
-        tokio::spawn(async move {
-            loop {
-                let (mut s, _) = listener.accept().await.expect("accept");
-                let site = std::sync::Arc::clone(&site);
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    loop {
-                        while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                            let head = String::from_utf8_lossy(&buf[..end]).into_owned();
-                            buf.drain(..end + 4);
-                            let target = head.split(' ').nth(1).unwrap_or("").to_string();
-                            let answer = if target.contains("t=caps") {
-                                site.caps_asked.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                                site.caps.clone()
-                            } else {
-                                let mut q = site.answers.lock().unwrap();
-                                if q.len() > 1 {
-                                    q.pop_front().unwrap()
-                                } else {
-                                    q.front().cloned().unwrap_or_default()
-                                }
-                            };
-                            site.asked.lock().unwrap().push(target);
-                            if s.write_all(&answer).await.is_err() {
-                                return;
-                            }
-                        }
-                        match s.read(&mut chunk).await {
-                            Ok(0) | Err(_) => return,
-                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                        }
-                    }
-                });
-            }
-        });
-        addr
+        crate::site::serve(false, move |r| {
+            let target = r.target().to_string();
+            let answer = if target.contains("t=caps") {
+                site.caps_asked.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                site.caps.clone()
+            } else {
+                let mut q = site.answers.lock().unwrap();
+                if q.len() > 1 { q.pop_front().unwrap() } else { q.front().cloned().unwrap_or_default() }
+            };
+            site.asked.lock().unwrap().push(target);
+            Some(answer)
+        })
+        .await
     }
 
     /// Differences of the server replay beyond [`DIFFERENT`]'s requests and items: how a whole

@@ -321,22 +321,10 @@ pub(crate) mod replay {
     /// Newznab feed that also states seeders; `aged` two releases, one published a day before the
     /// answer list's held clock and one a second earlier.
     pub(crate) async fn serve_sites() -> std::net::SocketAddr {
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let addr = listener.local_addr().expect("addr");
-        tokio::spawn(async move {
-            loop {
-                let (mut s, _) = listener.accept().await.expect("accept");
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    loop {
-                        while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                            let target =
-                                String::from_utf8_lossy(&buf[..end]).split(' ').nth(1).unwrap_or("").to_string();
-                            buf.drain(..end + 4);
+        crate::site::serve(false, |r| {
+                            let target = r.target();
                             let name = target.trim_start_matches("/site/").split('/').next().unwrap_or("").to_string();
-                            let base = format!("http://{addr}/site/{name}/");
+                            let base = format!("http://{}/site/{name}/", r.addr);
                             let (status, body) = if target.contains("t=caps") {
                                 (200, super::page(super::CAPS))
                             } else if target.ends_with("/dl/1.torrent") {
@@ -373,20 +361,9 @@ pub(crate) mod replay {
                             } else {
                                 (200, super::torznab_feed(&base, &format!("{base}dl/1.torrent")))
                             };
-                            let answer = format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\n\r\n{body}", body.len());
-                            if s.write_all(answer.as_bytes()).await.is_err() {
-                                return;
-                            }
-                        }
-                        match s.read(&mut chunk).await {
-                            Ok(0) | Err(_) => return,
-                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                        }
-                    }
-                });
-            }
-        });
-        addr
+                    Some(crate::site::plain(status, body))
+                })
+                .await
     }
 
     /// A request to dredgr's own API with the key and a JSON body: its status and body.

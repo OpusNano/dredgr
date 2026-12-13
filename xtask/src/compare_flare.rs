@@ -1472,54 +1472,10 @@ mod replay {
     /// Serve `answer` (head, body) on a port of its own; None closes the connection, or keeps
     /// it silent when `hang`.
     async fn serve(answer: Answering, hang: bool) -> std::net::SocketAddr {
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let addr = listener.local_addr().expect("addr");
-        tokio::spawn(async move {
-            while let Ok((mut s, _)) = listener.accept().await {
-                let answer = Arc::clone(&answer);
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    loop {
-                        let end = loop {
-                            if let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                                break i + 4;
-                            }
-                            match s.read(&mut chunk).await {
-                                Ok(0) | Err(_) => return,
-                                Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                            }
-                        };
-                        let head = String::from_utf8_lossy(&buf[..end]).into_owned();
-                        let len: usize = header(&head, "content-length").parse().unwrap_or(0);
-                        while buf.len() < end + len {
-                            match s.read(&mut chunk).await {
-                                Ok(0) | Err(_) => return,
-                                Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                            }
-                        }
-                        let body: Vec<u8> = buf.drain(..end + len).skip(end).collect();
-                        let Some((status, headers, text)) = answer(&head, &body) else {
-                            if hang {
-                                std::future::pending::<()>().await;
-                            }
-                            return;
-                        };
-                        let mut out = format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\n", text.len());
-                        for (k, v) in headers {
-                            out.push_str(&format!("{k}: {v}\r\n"));
-                        }
-                        out.push_str("\r\n");
-                        out.push_str(&text);
-                        if s.write_all(out.as_bytes()).await.is_err() {
-                            return;
-                        }
-                    }
-                });
-            }
-        });
-        addr
+        crate::site::serve(hang, move |r| {
+            answer(&r.head, &r.body).map(|(status, headers, text)| crate::site::reply(status, headers, text))
+        })
+        .await
     }
 
     async fn start_site(c: &Case) -> (Arc<Site>, String) {

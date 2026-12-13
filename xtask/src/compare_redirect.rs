@@ -593,52 +593,16 @@ mod replay {
     }
 
     async fn serve(sites: Arc<Sites>) -> String {
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let base = format!("http://{}", listener.local_addr().expect("addr"));
-        let served = base.clone();
-        tokio::spawn(async move {
-            loop {
-                let (mut s, _) = listener.accept().await.expect("accept");
-                let (sites, base) = (Arc::clone(&sites), served.clone());
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    loop {
-                        while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                            let head = String::from_utf8_lossy(&buf[..end]).to_string();
-                            buf.drain(..end + 4);
-                            let target = head.split(' ').nth(1).unwrap_or("").to_string();
-                            let cookie = head
-                                .lines()
-                                .any(|l| l.to_ascii_lowercase().starts_with("cookie:") && l.contains(COOKIE));
-                            let site = target
-                                .strip_prefix("/site/")
-                                .and_then(|r| r.split('/').next())
-                                .unwrap_or("")
-                                .to_string();
-                            let answer = sites.answer(&base, &site, &target, cookie);
-                            sites.asked.lock().unwrap().push((site, target, cookie));
-                            let mut out = format!("HTTP/1.1 {} X\r\ncontent-length: {}\r\n", answer.0, answer.2.len());
-                            for (k, v) in &answer.1 {
-                                out.push_str(&format!("{k}: {v}\r\n"));
-                            }
-                            out.push_str("\r\n");
-                            let mut bytes = out.into_bytes();
-                            bytes.extend_from_slice(&answer.2);
-                            if s.write_all(&bytes).await.is_err() {
-                                return;
-                            }
-                        }
-                        match s.read(&mut chunk).await {
-                            Ok(0) | Err(_) => return,
-                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                        }
-                    }
-                });
-            }
-        });
-        base
+        let addr = crate::site::serve(false, move |r| {
+            let target = r.target();
+            let cookie = r.header("cookie").is_some_and(|c| c.contains(COOKIE));
+            let site = target.strip_prefix("/site/").and_then(|r| r.split('/').next()).unwrap_or("").to_string();
+            let (status, headers, body) = sites.answer(&format!("http://{}", r.addr), &site, target, cookie);
+            sites.asked.lock().unwrap().push((site, target.to_string(), cookie));
+            Some(crate::site::reply(status, headers, body))
+        })
+        .await;
+        format!("http://{addr}")
     }
 
     /// The indexer a recorded `add` step made, on the local site.

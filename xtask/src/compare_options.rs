@@ -323,49 +323,25 @@ pub(crate) mod replay {
     }
 
     pub(crate) async fn serve(site: Arc<Site>) -> std::net::SocketAddr {
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let addr = listener.local_addr().expect("addr");
-        tokio::spawn(async move {
-            loop {
-                let (mut s, _) = listener.accept().await.expect("accept");
-                let site = Arc::clone(&site);
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    loop {
-                        while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                            let target =
-                                String::from_utf8_lossy(&buf[..end]).split(' ').nth(1).unwrap_or("").to_string();
-                            buf.drain(..end + 4);
-                            site.asked.lock().unwrap().push(target.clone());
-                            let failing = *site.failing.lock().unwrap();
-                            let (status, body) = if target.ends_with("api?t=caps") {
-                                (200, page(CAPS))
-                            } else if target.contains("/dl/") && target.ends_with(".torrent") {
-                                (200, TORRENT.to_string())
-                            } else if failing {
-                                (500, "broken".to_string())
-                            } else {
-                                (200, site_page(&site.base.lock().unwrap()))
-                            };
-                            if let Some(f) = site.answered.lock().unwrap().as_ref() {
-                                f();
-                            }
-                            let answer = format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\n\r\n{body}", body.len());
-                            if s.write_all(answer.as_bytes()).await.is_err() {
-                                return;
-                            }
-                        }
-                        match s.read(&mut chunk).await {
-                            Ok(0) | Err(_) => return,
-                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                        }
-                    }
-                });
+        crate::site::serve(false, move |r| {
+            let target = r.target().to_string();
+            site.asked.lock().unwrap().push(target.clone());
+            let failing = *site.failing.lock().unwrap();
+            let (status, body) = if target.ends_with("api?t=caps") {
+                (200, page(CAPS))
+            } else if target.contains("/dl/") && target.ends_with(".torrent") {
+                (200, TORRENT.to_string())
+            } else if failing {
+                (500, "broken".to_string())
+            } else {
+                (200, site_page(&site.base.lock().unwrap()))
+            };
+            if let Some(f) = site.answered.lock().unwrap().as_ref() {
+                f();
             }
-        });
-        addr
+            Some(crate::site::plain(status, body))
+        })
+        .await
     }
 
     /// The site's requests since the last look, without its caps (Prowlarr fetches them again on

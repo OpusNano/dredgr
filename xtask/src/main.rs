@@ -58,6 +58,8 @@ mod login_server;
 mod package;
 mod pgo;
 mod rig;
+#[cfg(test)]
+mod site;
 mod soak;
 mod stats;
 mod summary;
