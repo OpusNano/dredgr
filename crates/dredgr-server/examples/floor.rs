@@ -6,8 +6,7 @@
 //!
 //! Stages, each timed alone over the same page:
 //! - `scan`: one pass over the page's bytes (a lower bound for anything that reads the page);
-//! - `tokenize`: html5ever's tokenizer with a sink that does nothing (the parse floor of the
-//!   parser in use);
+//! - `tokenize`: dredgr's tokenizer with a sink that only counts;
 //! - `parse`: `html::Document::parse` (tokenizer, tree builder, dredgr's arena, child index);
 //!   for the JSON page, `parse (json)`: `json::parse`, the tree built and dropped;
 //! - `search`: a whole `SearchRun` over the page (request building, parse, rows, fields,
@@ -21,17 +20,9 @@
 //!
 //! `FLOOR_CORPUS=all|even|odd` also times the corpus definitions on their L3 pages;
 //! `FLOOR_PAGES=none` leaves the other pages out.
-//!
-//! `FLOOR_PAGES=bench FLOOR_PROFILE=<html|json>-touch floor 10` instead lists which lines of the
-//! heap, the anonymous mappings, the stack and the writable data one cold search touches, credits
-//! them to the blocks that hold them (the search's own, by allocation site, and older ones such
-//! as the compiled definition), and times each group cold on its own (needs
-//! `perf_event_paranoid` 2 for the last part). `TOUCH_CLASSES`, `TOUCH_PASSES`,
-//! `TOUCH_THRESHOLD`, `TOUCH_COST_N` and `TOUCH_NOSEARCH` (the probe alone, as a control) adjust it.
 
 mod counters;
 mod sampler;
-mod touch;
 
 #[path = "../../dredgr-mock/src/sites.rs"]
 #[allow(dead_code, reason = "a module of the mock, of which this example uses part")]
@@ -47,8 +38,6 @@ use dredgr_engine::search::{CompiledDefinition, Config, Query, Response, SearchT
 use dredgr_server::links::LinkKey;
 use dredgr_server::torznab::{self, FeedIndexer};
 use dredgr_server::tz::LocalZone;
-use html5ever::tendril::StrTendril;
-use html5ever::tokenizer::{BufferQueue, Token, TokenSink, TokenSinkResult, Tokenizer, TokenizerOpts};
 
 /// Counts allocations, so a stage's allocation count can be printed beside its time.
 struct Counting;
@@ -113,41 +102,6 @@ fn site_of(bt: &std::backtrace::Backtrace) -> String {
     }
 }
 
-/// While set, every live block is kept with an unresolved backtrace of where it was allocated
-/// (`FLOOR_PROFILE=<kind>-touch`, from the start until the measured searches), so the lines a
-/// search reads in older blocks (the definition, the arena kept between parses) can be named.
-static LIVE_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-type LiveMap = std::collections::HashMap<usize, (usize, std::backtrace::Backtrace)>;
-static LIVE: std::sync::Mutex<Option<LiveMap>> = std::sync::Mutex::new(None);
-
-fn live(remove: usize, add: Option<(usize, usize)>) {
-    IN_SAMPLER.with(|busy| {
-        if busy.get() {
-            return;
-        }
-        busy.set(true);
-        {
-            let mut m = LIVE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-            let m = m.get_or_insert_with(LiveMap::new);
-            if remove != 0 {
-                m.remove(&remove);
-            }
-            if let Some((p, size)) = add {
-                m.insert(p, (size, std::backtrace::Backtrace::force_capture()));
-            }
-        }
-        busy.set(false);
-    });
-}
-
-/// Inside `sample_site`: allocations made there are not the work's own.
-fn in_sampler() -> bool {
-    IN_SAMPLER.with(std::cell::Cell::get)
-}
-
-/// While set, every allocation and reallocation records its site (`FLOOR_PROFILE=<kind>-touch`).
-static SITE_ALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
 fn print_sites(label: &str, f: impl FnOnce()) {
     SITES.with(|s| s.borrow_mut().clear());
     SAMPLING.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -176,42 +130,16 @@ unsafe impl std::alloc::GlobalAlloc for Counting {
         if SAMPLING.load(std::sync::atomic::Ordering::Relaxed) && n.is_multiple_of(SAMPLE_EVERY) {
             sample_site();
         }
-        let p = unsafe { std::alloc::System.alloc(layout) };
-        if LIVE_ON.load(std::sync::atomic::Ordering::Relaxed) {
-            live(0, Some((p as usize, layout.size())));
-        }
-        if touch::TRACING.load(std::sync::atomic::Ordering::Relaxed) && !in_sampler() {
-            touch::record(touch::Op { kind: b'a', ptr: p as usize, size: layout.size() });
-            if SITE_ALL.load(std::sync::atomic::Ordering::Relaxed) {
-                sample_site();
-            }
-        }
-        p
+        unsafe { std::alloc::System.alloc(layout) }
     }
     #[inline(never)]
     unsafe fn dealloc(&self, ptr: *mut u8, layout: std::alloc::Layout) {
-        if LIVE_ON.load(std::sync::atomic::Ordering::Relaxed) {
-            live(ptr as usize, None);
-        }
-        if touch::TRACING.load(std::sync::atomic::Ordering::Relaxed) && !in_sampler() {
-            touch::record(touch::Op { kind: b'f', ptr: ptr as usize, size: layout.size() });
-        }
         unsafe { std::alloc::System.dealloc(ptr, layout) }
     }
     #[inline(never)]
     unsafe fn realloc(&self, ptr: *mut u8, layout: std::alloc::Layout, new_size: usize) -> *mut u8 {
         ALLOCS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let p = unsafe { std::alloc::System.realloc(ptr, layout, new_size) };
-        if LIVE_ON.load(std::sync::atomic::Ordering::Relaxed) {
-            live(ptr as usize, Some((p as usize, new_size)));
-        }
-        if touch::TRACING.load(std::sync::atomic::Ordering::Relaxed) && !in_sampler() {
-            touch::record(touch::Op { kind: b'r', ptr: p as usize, size: new_size });
-            if SITE_ALL.load(std::sync::atomic::Ordering::Relaxed) {
-                sample_site();
-            }
-        }
-        p
+        unsafe { std::alloc::System.realloc(ptr, layout, new_size) }
     }
 }
 
@@ -223,16 +151,6 @@ fn allocs(mut f: impl FnMut()) -> u64 {
     let before = ALLOCS.load(std::sync::atomic::Ordering::Relaxed);
     f();
     ALLOCS.load(std::sync::atomic::Ordering::Relaxed) - before
-}
-
-struct Nothing;
-
-impl TokenSink for Nothing {
-    type Handle = ();
-    fn process_token(&self, token: Token, _line: u64) -> TokenSinkResult<()> {
-        black_box(&token);
-        TokenSinkResult::Continue
-    }
 }
 
 /// A sink that only looks at what it is given, for timing dredgr's own tokenizer. It lends the
@@ -272,15 +190,6 @@ fn tokenize_dredgr(text: &str) -> usize {
     dredgr_engine::html::tokenizer::Tokenizer::new(text).run(&mut sink);
     sink.0
 }
-
-fn tokenize(text: &str) {
-    let tok = Tokenizer::new(Nothing, TokenizerOpts::default());
-    let queue = BufferQueue::default();
-    queue.push_back(StrTendril::from(text));
-    let _ = tok.feed(&queue);
-    tok.end();
-}
-
 /// `iters` timed runs of `f`, in microseconds, after a warm-up.
 fn time(iters: usize, mut f: impl FnMut()) -> Vec<f64> {
     for _ in 0..iters.div_ceil(10) {
@@ -496,9 +405,6 @@ fn measure_cold(label: &str, n: usize, evictor: &Evictor, mut f: impl FnMut()) {
 }
 
 fn main() {
-    if std::env::var("FLOOR_PROFILE").is_ok_and(|p| p.ends_with("-touch")) {
-        LIVE_ON.store(true, std::sync::atomic::Ordering::SeqCst);
-    }
     if std::env::var("FLOOR_HUGETEXT").as_deref() == Ok("1") {
         match huge_text() {
             Ok(bytes) => println!("code on huge pages: {} kB", bytes / 1024),
@@ -590,10 +496,6 @@ fn main() {
             };
             match stage.strip_prefix(kind).and_then(|s| s.strip_prefix('-')) {
                 Some("search") => sampler::profile(&stage, || run_for(&mut || drop(black_box(search())))),
-                // Which lines of memory one cold search touches, by mapping and, for the heap,
-                // by allocation site: flush everything, search, then time one load of
-                // every line (`touch`).
-                Some("touch") => touch_report(&evictor, &mut || drop(black_box(search()))),
                 Some("tokenize") => sampler::profile(&stage, || {
                     run_for(&mut || {
                         black_box(tokenize_dredgr(black_box(&page)));
@@ -643,7 +545,6 @@ fn main() {
             black_box(black_box(page.as_bytes()).iter().fold(0u8, |a, b| a ^ b));
         });
         if html {
-            measure("tokenize (html5ever)", iters, || tokenize(black_box(&page)));
             measure("tokenize (dredgr)", iters, || {
                 black_box(tokenize_dredgr(black_box(&page)));
             });
@@ -1148,331 +1049,6 @@ fn corpus_search(c: &CorpusCase, zone: &LocalZone) -> dredgr_engine::release::Re
     .releases
 }
 
-/// `FLOOR_PROFILE=<kind>-touch`: see the `touch` module.
-fn touch_report(evictor: &Evictor, search: &mut dyn FnMut()) {
-    {
-        use dredgr_engine::definition as d;
-        use std::mem::size_of;
-        println!(
-            "sizes: Field {}, Selector {}, Sel {}, Tpl {}, Template {}, json::Selector {}, css::Selector {}, Filter {}, ReleaseValues {}",
-            size_of::<d::Field>(),
-            size_of::<d::Selector>(),
-            size_of::<d::Sel>(),
-            size_of::<d::Tpl>(),
-            size_of::<dredgr_engine::template::Template>(),
-            size_of::<dredgr_engine::json::Selector>(),
-            size_of::<dredgr_engine::css::Selector>(),
-            size_of::<d::Filter>(),
-            size_of::<dredgr_engine::release::ReleaseValues>()
-        );
-    }
-    // The probe's own buffers would otherwise leave the heap's top free after each search, and
-    // glibc would hand those pages back and fault them in again in the next one (the timed rows
-    // see no page faults, the server none either).
-    // SAFETY: a malloc tunable, set before the measured runs.
-    #[cfg(target_env = "gnu")]
-    unsafe {
-        libc::mallopt(libc::M_TRIM_THRESHOLD, 1 << 30)
-    };
-    search();
-    search();
-    let maps = std::fs::read_to_string("/proc/self/maps").expect("maps");
-    let exe = evictor.exe.clone();
-    let mut mapped = touch::mappings(&maps, &exe);
-    // `TOUCH_CLASSES=heap,anon,...`: the classes to probe (default the search's writable
-    // memory: heap, anon, stack, data; code and read-only data are not probed).
-    let only = std::env::var("TOUCH_CLASSES").unwrap_or_else(|_| "heap,anon,stack,data".into());
-    mapped.retain(|m| only.split(',').any(|c| c == m.class));
-    let own = (evictor.buf.as_ptr() as usize, evictor.buf.as_ptr() as usize + evictor.buf.len() * 8);
-    let mut lines = touch::lines(&mapped, &[own, touch::log_range()]);
-    // Control lines: 4,096 lines of the evictor's buffer (none the TLB pass reads), flushed just
-    // before the search and probed among the others: how many read as touched though they were not.
-    let control: Vec<usize> = (0..4096).map(|i| own.0 + i * 4096 + 64 * (1 + i % 60)).collect();
-    let at = lines.len();
-    lines.extend_from_slice(&control);
-    {
-        let mut x = 0x2545_f491_4f6c_dd1du64;
-        for i in at..lines.len() {
-            x ^= x << 13;
-            x ^= x >> 7;
-            x ^= x << 17;
-            let j = (x % i as u64) as usize;
-            lines.swap(i, j);
-        }
-    }
-    // Prefetchers fetch a missed line's neighbours, which would then read as touched, and every
-    // line probed can push out one the search touched. So the lines are probed in passes, each
-    // after its own flush and search: pass `k` probes the lines whose index is `k` modulo
-    // `TOUCH_PASSES` (default 256: about 2,500 lines a pass, 16 KiB apart), so no line probed in a
-    // pass is a near neighbour of another and few are probed in all.
-    let passes: usize = std::env::var("TOUCH_PASSES").ok().and_then(|v| v.parse().ok()).unwrap_or(256);
-    // The lines and their times live in memory mapped here, not in the heap, so the search's
-    // heap is laid out as without the probe; nothing below allocates until the passes are done.
-    let slab = touch::map_slice::<usize>(lines.len());
-    let times = touch::map_slice::<u32>(lines.len());
-    let mut bounds = Vec::with_capacity(passes + 1);
-    let mut at = 0;
-    for k in 0..passes {
-        bounds.push(at);
-        for &l in lines.iter().filter(|&&l| (l >> 6) % passes == k) {
-            slab[at] = l;
-            at += 1;
-        }
-    }
-    bounds.push(at);
-    drop(lines);
-    let mut pass_n: Vec<usize> = Vec::with_capacity(passes);
-    // The probe's own memory, which it reads between flush and probe.
-    let range = |p: *const u8, bytes: usize| (p as usize, p as usize + bytes);
-    let skip = [
-        range(slab.as_ptr().cast(), slab.len() * 8),
-        range(times.as_ptr().cast(), times.len() * 4),
-        range(control.as_ptr().cast(), control.len() * 8),
-        range(bounds.as_ptr().cast(), bounds.capacity() * 8),
-        range(pass_n.as_ptr().cast(), passes * 8),
-    ];
-    let nosearch = std::env::var_os("TOUCH_NOSEARCH").is_some();
-    LIVE_ON.store(false, std::sync::atomic::Ordering::SeqCst);
-    // Settle the heap after the probe's set-up freed its temporaries.
-    search();
-    search();
-    // Each pass's own log: glibc does not always put a block where the last search had it, so
-    // lines are credited with the blocks of the search they were probed after.
-    const OPS: usize = 4096;
-    let pass_ops = touch::map_slice::<touch::Op>(passes * OPS);
-    let mut faults = 0;
-    for (k, w) in bounds.windows(2).enumerate() {
-        evictor.flush(&maps);
-        for &c in &control {
-            // SAFETY: inside the evictor's buffer.
-            unsafe { std::arch::x86_64::_mm_clflush(c as *const u8) };
-        }
-        // SAFETY: a fence.
-        unsafe { std::arch::x86_64::_mm_mfence() };
-        let mut n = 0;
-        if !nosearch {
-            let before = minor_faults();
-            n = touch::trace(&mut *search).min(OPS);
-            faults += minor_faults() - before;
-        }
-        touch::probe(&slab[w[0]..w[1]], &mut times[w[0]..w[1]]);
-        touch::copy_ops_into(n, &mut pass_ops[k * OPS..k * OPS + n]);
-        pass_n.push(n);
-    }
-    let lines: &[usize] = slab;
-    let out: &[u32] = times;
-    // Last, every allocation's site: the backtraces grow the heap to megabytes and leave it
-    // scattered, so this run comes after the measured ones and is matched to them by order.
-    SITES.with(|s| s.borrow_mut().clear());
-    SITE_ALL.store(true, std::sync::atomic::Ordering::SeqCst);
-    let n1 = touch::trace(&mut *search);
-    SITE_ALL.store(false, std::sync::atomic::Ordering::SeqCst);
-    let ops1 = touch::ops(n1);
-    let sites = SITES.with(|s| std::mem::take(&mut *s.borrow_mut()));
-    // The allocations (not frees) of each pass, in order; all passes must match the sites run.
-    let allocs1: Vec<(u8, usize)> = ops1.iter().filter(|o| o.kind != b'f').map(|o| (o.kind, o.size)).collect();
-    let pass_allocs: Vec<Vec<touch::Op>> = (0..passes)
-        .map(|k| pass_ops[k * OPS..k * OPS + pass_n[k]].iter().copied().filter(|o| o.kind != b'f').collect())
-        .collect();
-    let differ = pass_allocs
-        .iter()
-        .filter(|a| a.len() != allocs1.len() || a.iter().zip(&allocs1).any(|(x, y)| x.kind != y.0 || x.size != y.1))
-        .count();
-    let moved = pass_allocs.windows(2).filter(|w| w[0].iter().zip(&w[1]).any(|(x, y)| x.ptr != y.ptr)).count();
-    println!(
-        "{passes} passes; during the searches: {faults} minor page faults; {moved} passes placed some block elsewhere than the pass before; {differ} allocated differently from the sites run"
-    );
-
-    // Calibration: one line in L1, timed 1,000 times; the control lines are known misses.
-    let hot = {
-        let x = 0u64;
-        let p = &raw const x as usize;
-        let mut v: Vec<u32> = (0..1000).map(|_| touch::load_time(p)).collect();
-        v.sort_unstable();
-        v[500]
-    };
-    let is_control: std::collections::HashSet<usize> = control.iter().copied().collect();
-    let mut ctl: Vec<u32> = lines.iter().zip(out).filter(|(l, _)| is_control.contains(l)).map(|(_, t)| *t).collect();
-    ctl.sort_unstable();
-    let miss = ctl[ctl.len() / 2];
-    let threshold: u32 = std::env::var("TOUCH_THRESHOLD").ok().and_then(|v| v.parse().ok()).unwrap_or((hot + miss) / 2);
-    let false_hits = ctl.iter().filter(|&&t| t < threshold).count();
-    println!(
-        "load time (TSC ticks): L1 {hot}, flushed {miss} (p10 {}, p90 {}); threshold {threshold}; control lines read as touched: {false_hits} of {}",
-        ctl[ctl.len() / 10],
-        ctl[ctl.len() * 9 / 10],
-        ctl.len()
-    );
-
-    let pass_of = |i: usize| bounds.partition_point(|&b| b <= i) - 1;
-    // (line, pass) of every line read as touched.
-    let touched: Vec<(usize, usize)> = (0..lines.len())
-        .filter(|&i| {
-            out[i] < threshold
-                && !is_control.contains(&lines[i])
-                && !skip.iter().any(|&(a, b)| lines[i] + 64 > a && lines[i] < b)
-        })
-        .map(|i| (lines[i], pass_of(i)))
-        .collect();
-    let class_of = |l: usize| mapped.iter().find(|m| l >= m.start && l < m.end).map_or("?", |m| m.class);
-    let mut by_class: std::collections::BTreeMap<&str, (usize, usize)> = std::collections::BTreeMap::new();
-    for m in &mapped {
-        by_class.entry(m.class).or_default().0 += (m.end - m.start) / 64;
-    }
-    for &(l, _) in &touched {
-        by_class.entry(class_of(l)).or_default().1 += 1;
-    }
-    println!("\nlines touched by one cold search, by mapping (of lines mapped):");
-    for (c, (all, t)) in &by_class {
-        println!("  {c:<8} {t:>7} of {all:>8}");
-    }
-    println!("  total    {:>7}", touched.len());
-    if let Some(st) = mapped.iter().find(|m| m.class == "stack") {
-        let s: Vec<usize> = touched.iter().map(|t| t.0).filter(|&l| l >= st.start && l < st.end).collect();
-        if let (Some(lo), Some(hi)) = (s.iter().min(), s.iter().max()) {
-            println!("  stack: {} lines over {} KiB below the highest touched", s.len(), (hi - lo + 64) / 1024);
-        }
-    }
-
-    // Heap and anonymous lines, credited to the first block of that pass's search that covered
-    // them (with its chunk header), by the block's site; the rest by mapping.
-    let label = |i: usize, o: &touch::Op| {
-        format!("{}{}", if o.kind == b'r' { "(grown) " } else { "" }, sites.get(i).map_or("?", String::as_str))
-    };
-    let mut per_site: std::collections::HashMap<String, (usize, usize, usize, usize)> =
-        std::collections::HashMap::new();
-    // Blocks that were live before the measured searches, with their sites resolved (only those
-    // holding a touched line).
-    let live_blocks: Vec<(usize, usize, String)> = {
-        let m = LIVE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        m.as_ref().map_or_else(Vec::new, |m| {
-            m.iter()
-                .filter(|&(&p, &(size, _))| touched.iter().any(|&(l, _)| l + 64 > p - 16 && l < p + size))
-                .map(|(&p, (size, bt))| (p, *size, site_of(bt)))
-                .collect()
-        })
-    };
-    // The touched lines by group, to time each group cold on its own below.
-    let mut site_lines: std::collections::HashMap<String, Vec<usize>> = std::collections::HashMap::new();
-    let mut other_lines: std::collections::BTreeMap<String, Vec<usize>> = std::collections::BTreeMap::new();
-    let mut elsewhere: std::collections::BTreeMap<(usize, usize, &str), usize> = std::collections::BTreeMap::new();
-    let mut probed_in: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
-    for (i, &l) in lines.iter().enumerate() {
-        // Lines probed inside each site's blocks, so a site's count can be read as a share.
-        let k = pass_of(i);
-        if let Some(j) = pass_allocs[k].iter().position(|o| l + 64 > o.ptr - 16 && l < o.ptr + o.size) {
-            *probed_in.entry(label(j, &pass_allocs[k][j])).or_default() += 1;
-        }
-    }
-    for &(l, k) in &touched {
-        let c = class_of(l);
-        if c != "heap" && c != "anon" {
-            continue;
-        }
-        match pass_allocs[k].iter().position(|o| l + 64 > o.ptr - 16 && l < o.ptr + o.size) {
-            Some(j) => {
-                let name = label(j, &pass_allocs[k][j]);
-                site_lines.entry(name.clone()).or_default().push(l);
-                per_site.entry(name).or_default().2 += 1;
-            }
-            None => {
-                let m = mapped.iter().find(|m| l >= m.start && l < m.end).expect("mapped");
-                *elsewhere.entry((m.start, m.end, c)).or_default() += 1;
-                let older = live_blocks.iter().find(|&&(p, size, _)| l + 64 > p - 16 && l < p + size);
-                let name = match older {
-                    Some((_, size, site)) => format!("older block, {size} bytes: {site}"),
-                    None => format!("{c} {:x} ({} KiB), in no live block", m.start, (m.end - m.start) / 1024),
-                };
-                other_lines.entry(name).or_default().push(l);
-            }
-        }
-    }
-    if let Some(last) = pass_allocs.last() {
-        for (i, o) in last.iter().enumerate() {
-            let e = per_site.entry(label(i, o)).or_default();
-            e.0 += 1;
-            e.1 += o.size;
-        }
-    }
-    for (s, e) in per_site.iter_mut() {
-        e.3 = probed_in.get(s).copied().unwrap_or(0);
-    }
-    let mut list: Vec<_> = per_site.into_iter().collect();
-    list.sort_by_key(|(_, v)| std::cmp::Reverse((v.2, v.1)));
-    let top: usize = std::env::var("FLOOR_TOP").ok().and_then(|v| v.parse().ok()).unwrap_or(30);
-    let nallocs = pass_allocs.last().map_or(0, Vec::len);
-    println!(
-        "\nheap and anonymous lines touched, by the search's allocation site ({nallocs} allocations and reallocations):"
-    );
-    println!("  {:>6} {:>7} {:>5} {:>9}  site", "lines", "probed", "count", "bytes");
-    for (s, (n, bytes, l, p)) in list.iter().take(top) {
-        println!("  {l:>6} {p:>7} {n:>5} {bytes:>9}  {s}");
-    }
-    println!("\nheap and anonymous lines touched outside the search's own blocks, by mapping:");
-    for ((a, b, c), n) in &elsewhere {
-        println!("  {n:>6}  {c} {a:x} ({} KiB)", (b - a) / 1024);
-    }
-
-    // What each group costs cold on its own: the search runs warm, then only that group's lines
-    // are flushed, and the search's user-space cycles are counted (medians of `TOUCH_COST_N`,
-    // default 41, groups taken in turn). The TLBs and the code stay warm.
-    let mut groups: Vec<(String, Vec<usize>)> = vec![("nothing flushed".into(), Vec::new())];
-    groups.push(("all touched lines of these classes".into(), touched.iter().map(|t| t.0).collect()));
-    groups.push(("the search's own blocks".into(), site_lines.values().flatten().copied().collect()));
-    if let Some(st) = mapped.iter().find(|m| m.class == "stack") {
-        groups.push(("stack".into(), touched.iter().map(|t| t.0).filter(|&l| l >= st.start && l < st.end).collect()));
-    }
-    let mut others: Vec<_> = other_lines.iter().collect();
-    others.sort_by_key(|(_, v)| std::cmp::Reverse(v.len()));
-    println!("\nheap and anonymous lines touched in older blocks:");
-    for (name, v) in &others {
-        println!("  {:>6}  {name}", v.len());
-    }
-    for (name, v) in others.iter().take(12) {
-        if v.len() >= 8 {
-            groups.push(((*name).clone(), (*v).clone()));
-        }
-    }
-    let mut by_size: Vec<_> = site_lines.iter().filter(|(_, v)| v.len() >= 16).collect();
-    by_size.sort_by_key(|(_, v)| std::cmp::Reverse(v.len()));
-    for (name, v) in by_size.into_iter().take(6) {
-        groups.push((format!("block: {name}"), v.clone()));
-    }
-    let n: usize = std::env::var("TOUCH_COST_N").ok().and_then(|v| v.parse().ok()).unwrap_or(41);
-    let Ok(group) = counters::Group::open(&[("cycles", counters::amd(0x76, 0))]) else {
-        println!("counters unavailable (perf_event_paranoid 2 needed)");
-        return;
-    };
-    let mut samples: Vec<Vec<u64>> = vec![Vec::with_capacity(n); groups.len()];
-    for _ in 0..n {
-        for (g, (_, flush)) in groups.iter().enumerate() {
-            search();
-            for &l in flush {
-                // SAFETY: a line of this process's own mappings that the search touched.
-                unsafe { std::arch::x86_64::_mm_clflush(l as *const u8) };
-            }
-            // SAFETY: a fence.
-            unsafe { std::arch::x86_64::_mm_mfence() };
-            group.start();
-            search();
-            if let Some(c) = group.stop() {
-                samples[g].push(c[0]);
-            }
-        }
-    }
-    let med = |v: &mut Vec<u64>| {
-        v.sort_unstable();
-        v.get(v.len() / 2).copied().unwrap_or(0)
-    };
-    let base = med(&mut samples[0]);
-    println!("\ncycles of one search with only this group's lines flushed (median of {n}; nothing flushed: {base}):");
-    println!("  {:>6} {:>9} {:>7}  group", "lines", "+cycles", "/line");
-    for ((name, flush), v) in groups.iter().zip(samples.iter_mut()).skip(1) {
-        let d = med(v) as i64 - base as i64;
-        println!("  {:>6} {d:>9} {:>7.1}  {name}", flush.len(), d as f64 / flush.len().max(1) as f64);
-    }
-}
-
 /// 64-byte stack lines `f` writes, and how deep (KiB): the 96 KiB below this frame are painted
 /// with a pattern first, and lines no longer holding it are counted (FLOOR_STACK).
 #[inline(never)]
@@ -1502,13 +1078,4 @@ fn stack_lines(f: &mut dyn FnMut()) -> (usize, usize) {
         line -= 64;
     }
     (lines, deepest.div_ceil(1024))
-}
-
-fn minor_faults() -> i64 {
-    // SAFETY: getrusage fills the struct it is given.
-    unsafe {
-        let mut u: libc::rusage = std::mem::zeroed();
-        libc::getrusage(libc::RUSAGE_THREAD, &mut u);
-        u.ru_minflt
-    }
 }

@@ -28,8 +28,6 @@ const ALLOWED: &[(&str, &str)] = &[
     ("examples/floor.rs", "cost-floor measurements: counting allocator, cache flushes, stack probing"),
     ("examples/inflate.rs", "counting allocator for the decoder's allocation measurements"),
     ("examples/sampler/mod.rs", "signal-based stack sampler for profiling"),
-    ("examples/serve_profile.rs", "counting allocator, stack probing, rusage for profiling"),
-    ("examples/touch/mod.rs", "page-touch tracing with signal handlers and static buffers"),
 ];
 
 fn code_has_unsafe(source: &str) -> bool {

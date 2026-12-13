@@ -13,7 +13,7 @@ path = "src/main.rs"
 
 [dependencies]
 # Deflates the backups and the API's gzip answers (`src/deflate.rs`); inflating is `src/decode.rs`.
-miniz_oxide = { version = "0.9", default-features = false }
+miniz_oxide = { version = "0.9", default-features = false, features = ["with-alloc"] }
 dredgr-engine = { path = "../dredgr-engine" }
 dredgr-native = { path = "../dredgr-native" }
 bytes.workspace = true
@@ -63,7 +63,6 @@ aes-siv = "0.8.0"
 # hyper's client, only to compare `h1` against it (`h1::tests::reads_as_hypers_client_did`).
 hyper = { workspace = true, features = ["client"] }
 libc = "0.2"
-html5ever = "0.40"
 tokio = { workspace = true, features = ["rt", "macros", "time", "test-util", "io-util"] }
 rcgen = "0.14.10"
 # Encoders for the decoding tests and the decoders' speed comparison (`examples/inflate.rs`).

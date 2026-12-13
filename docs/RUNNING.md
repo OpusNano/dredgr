@@ -106,7 +106,7 @@ when the gap between the medians is within the larger range; its rounds are kept
 `ab/` in the bench directory, not in the log. `bench --ab --pgo` compares the profile-guided
 builds instead, built from each revision's worktree through `pgo`'s cache; `--pgo-b` only B's,
 so one commit's release and profile-guided builds can be compared. Hardware counters need `sudo sysctl kernel.perf_event_paranoid=2`.
-Profiling: the `floor` and `serve_profile` examples; usage in each file's head.
+Profiling: the `floor` example; usage in its head.
 arm64 hardware: `gh workflow run arm64-bench.yml` runs every scenario, `decode` and `floor` on
 GitHub's arm64 runner (`-f mode=ab -f rev_a=<rev> -f rev_b=<rev> [-f scenario=<s>]`: `bench --ab`
 there; `-f mode=pgo-ab [-f rev_a=<rev>]`: `bench --ab --pgo-b`, trained on the runner); the log
