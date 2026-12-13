@@ -1251,7 +1251,6 @@ pub(crate) fn api(key: &str, method: &str, path: &str, body: Option<&str>) -> Re
 
 /// A golden recording of `verify/golden/prowlarr-<pin>/`, read by its path under that folder;
 /// `command` names the `cargo xt compare` run that writes it.
-#[cfg(test)]
 pub(crate) fn golden_json(file: &str, command: &str) -> Value {
     let version = rig::pin("PROWLARR_VERSION");
     let path = rig::root().join(format!("verify/golden/prowlarr-{version}/{file}"));

@@ -58,6 +58,7 @@ mod login_server;
 mod package;
 mod pgo;
 mod rig;
+mod scenario;
 #[cfg(test)]
 mod site;
 mod soak;

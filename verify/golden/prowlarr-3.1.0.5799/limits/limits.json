@@ -5,14 +5,568 @@
   "page": "tz-magnets.xml",
   "prowlarr": "3.1.0.5799",
   "query_limit": 3,
+  "scenario": {
+    "doc": {
+      "caps_page": "tzcaps-all.xml",
+      "grab_limit": 2,
+      "page": "tz-magnets.xml",
+      "query_limit": 3,
+      "site": "tzlim",
+      "t0_local": "12:30",
+      "url": "{mock}/site/tzlim"
+    },
+    "run": [
+      {
+        "at": "12:30",
+        "do": "t0"
+      },
+      {
+        "config": "up",
+        "do": "site",
+        "label": "site up",
+        "site": "tzlim"
+      },
+      {
+        "do": "clock",
+        "to": 0
+      },
+      {
+        "do": "add",
+        "fields": {
+          "baseSettings.grabLimit": 2,
+          "baseSettings.limitsUnit": 1,
+          "baseSettings.queryLimit": 3
+        },
+        "force": true,
+        "implementation": "Torznab",
+        "label": "add",
+        "site": "tzlim"
+      },
+      {
+        "do": "feed",
+        "label": "caps",
+        "path": "/{id}/api?t=caps"
+      },
+      {
+        "do": "feed",
+        "keep": "page",
+        "label": "search one",
+        "path": "/{id}/api?t=search&q=one"
+      },
+      {
+        "do": "clock",
+        "label": "+20 min",
+        "to": 1200
+      },
+      {
+        "do": "feed",
+        "label": "search one again",
+        "path": "/{id}/api?t=search&q=one"
+      },
+      {
+        "do": "feed",
+        "label": "search two",
+        "path": "/{id}/api?t=search&q=two"
+      },
+      {
+        "do": "feed",
+        "label": "search three",
+        "path": "/{id}/api?t=search&q=three"
+      },
+      {
+        "do": "feed",
+        "label": "search four",
+        "path": "/{id}/api?t=search&q=four"
+      },
+      {
+        "do": "feed",
+        "label": "caps at the query limit",
+        "path": "/{id}/api?t=caps"
+      },
+      {
+        "do": "feed",
+        "label": "rss at the query limit",
+        "path": "/{id}/api?t=search"
+      },
+      {
+        "do": "feed",
+        "label": "tvsearch at the query limit",
+        "path": "/{id}/api?t=tvsearch&q=five"
+      },
+      {
+        "do": "feed",
+        "label": "paging at the query limit",
+        "path": "/{id}/api?t=search&q=one&offset=100"
+      },
+      {
+        "do": "feed",
+        "label": "newznab path at the query limit",
+        "path": "/api/v1/indexer/{id}/newznab?t=search&q=six"
+      },
+      {
+        "body": "item",
+        "do": "call",
+        "label": "indexer test at the query limit",
+        "method": "POST",
+        "path": "/api/v1/indexer/test?forceTest=true"
+      },
+      {
+        "do": "call",
+        "label": "aggregate search at the query limit",
+        "method": "GET",
+        "path": "/api/v1/search?query=seven&indexerIds={id}&type=search&limit=100&offset=0"
+      },
+      {
+        "do": "health",
+        "label": "health at the query limit"
+      },
+      {
+        "do": "history",
+        "label": "history at the query limit"
+      },
+      {
+        "do": "grab",
+        "label": "grab release 1 (file)",
+        "link": [
+          "page",
+          0
+        ]
+      },
+      {
+        "do": "grab",
+        "label": "grab release 2 (magnet)",
+        "link": [
+          "page",
+          1
+        ]
+      },
+      {
+        "do": "grab",
+        "label": "grab release 3 (file)",
+        "link": [
+          "page",
+          2
+        ]
+      },
+      {
+        "do": "grab",
+        "label": "grab release 5 (file)",
+        "link": [
+          "page",
+          3
+        ]
+      },
+      {
+        "do": "grab",
+        "label": "grab release 1 again",
+        "link": [
+          "page",
+          0
+        ]
+      },
+      {
+        "do": "feed",
+        "label": "search at both limits",
+        "path": "/{id}/api?t=search&q=eight"
+      },
+      {
+        "do": "health",
+        "label": "health at both limits"
+      },
+      {
+        "do": "history",
+        "label": "history at both limits"
+      },
+      {
+        "do": "restart",
+        "label": "restarted"
+      },
+      {
+        "do": "feed",
+        "label": "search after the restart",
+        "path": "/{id}/api?t=search&q=nine"
+      },
+      {
+        "do": "grab",
+        "label": "grab after the restart",
+        "link": [
+          "page",
+          4
+        ]
+      },
+      {
+        "do": "clock",
+        "label": "+35 min (past the hour boundary)",
+        "to": 2100
+      },
+      {
+        "do": "feed",
+        "label": "search past the hour boundary",
+        "path": "/{id}/api?t=search&q=ten"
+      },
+      {
+        "do": "grab",
+        "label": "grab past the hour boundary",
+        "link": [
+          "page",
+          4
+        ]
+      },
+      {
+        "do": "clock",
+        "label": "+61 min (the first query an hour old)",
+        "to": 3660
+      },
+      {
+        "do": "feed",
+        "label": "search with the first query an hour old",
+        "path": "/{id}/api?t=search&q=eleven"
+      },
+      {
+        "do": "feed",
+        "label": "search after it",
+        "path": "/{id}/api?t=search&q=twelve"
+      },
+      {
+        "do": "grab",
+        "label": "grab with the first query an hour old",
+        "link": [
+          "page",
+          4
+        ]
+      },
+      {
+        "do": "clock",
+        "label": "+85 min (every request an hour old)",
+        "to": 5100
+      },
+      {
+        "do": "feed",
+        "label": "search with every request an hour old",
+        "path": "/{id}/api?t=search&q=thirteen"
+      },
+      {
+        "do": "grab",
+        "label": "grab with every request an hour old",
+        "link": [
+          "page",
+          4
+        ]
+      },
+      {
+        "do": "history",
+        "label": "history after the hour"
+      },
+      {
+        "do": "put",
+        "fields": {
+          "baseSettings.limitsUnit": 0
+        },
+        "label": "unit a day"
+      },
+      {
+        "do": "feed",
+        "label": "search, unit a day",
+        "path": "/{id}/api?t=search&q=fourteen"
+      },
+      {
+        "do": "grab",
+        "label": "grab, unit a day",
+        "link": [
+          "page",
+          5
+        ]
+      },
+      {
+        "do": "clock",
+        "label": "+12 h (past local midnight)",
+        "to": 43200
+      },
+      {
+        "do": "feed",
+        "label": "search past local midnight",
+        "path": "/{id}/api?t=search&q=fifteen"
+      },
+      {
+        "do": "grab",
+        "label": "grab past local midnight",
+        "link": [
+          "page",
+          5
+        ]
+      },
+      {
+        "do": "clock",
+        "label": "+24 h 30 min (the first hour's queries a day old)",
+        "to": 88200
+      },
+      {
+        "do": "feed",
+        "label": "search with the first hour a day old",
+        "path": "/{id}/api?t=search&q=sixteen"
+      },
+      {
+        "do": "clock",
+        "label": "+26 h (every request before midnight a day old)",
+        "to": 93600
+      },
+      {
+        "do": "feed",
+        "label": "search with every request before midnight a day old",
+        "path": "/{id}/api?t=search&q=seventeen"
+      },
+      {
+        "do": "grab",
+        "label": "grab with every request before midnight a day old",
+        "link": [
+          "page",
+          5
+        ]
+      },
+      {
+        "do": "history",
+        "label": "history after the day"
+      },
+      {
+        "do": "put",
+        "fields": {
+          "baseSettings.grabLimit": 20,
+          "baseSettings.queryLimit": 20
+        },
+        "label": "query limit 20, grab limit 20"
+      },
+      {
+        "do": "put",
+        "fields": {
+          "baseSettings.grabLimit": 1,
+          "baseSettings.queryLimit": 1
+        },
+        "label": "query limit 1, grab limit 1"
+      },
+      {
+        "do": "feed",
+        "label": "search at limit 1",
+        "path": "/{id}/api?t=search&q=eighteen"
+      },
+      {
+        "do": "grab",
+        "label": "grab at limit 1",
+        "link": [
+          "page",
+          0
+        ]
+      },
+      {
+        "do": "put",
+        "fields": {
+          "baseSettings.grabLimit": null,
+          "baseSettings.queryLimit": null
+        },
+        "label": "limits empty"
+      },
+      {
+        "do": "feed",
+        "label": "search, limits empty",
+        "path": "/{id}/api?t=search&q=nineteen"
+      },
+      {
+        "do": "grab",
+        "label": "grab, limits empty",
+        "link": [
+          "page",
+          0
+        ]
+      },
+      {
+        "do": "refused",
+        "fields": {
+          "baseSettings.grabLimit": 0,
+          "baseSettings.queryLimit": 0
+        },
+        "label": "limits 0 (refused)"
+      },
+      {
+        "do": "refused",
+        "fields": {
+          "baseSettings.grabLimit": -1,
+          "baseSettings.queryLimit": -1
+        },
+        "label": "limits -1 (refused)"
+      },
+      {
+        "do": "clock",
+        "label": "+52 h",
+        "to": 187200
+      },
+      {
+        "do": "put",
+        "fields": {
+          "baseSettings.limitsUnit": 1,
+          "baseSettings.queryLimit": 1
+        },
+        "label": "query limit 1 an hour"
+      },
+      {
+        "config": "failing",
+        "do": "site",
+        "label": "site failing"
+      },
+      {
+        "do": "feed",
+        "label": "search, site failing",
+        "path": "/{id}/api?t=search&q=fails"
+      },
+      {
+        "config": "up",
+        "do": "site",
+        "label": "site up again"
+      },
+      {
+        "do": "clock",
+        "label": "+52 h 20 min",
+        "to": 188400
+      },
+      {
+        "do": "feed",
+        "label": "search after the failed one",
+        "path": "/{id}/api?t=search&q=after"
+      },
+      {
+        "do": "clock",
+        "label": "+54 h",
+        "to": 194400
+      },
+      {
+        "do": "feed",
+        "label": "rss",
+        "path": "/{id}/api?t=search"
+      },
+      {
+        "do": "feed",
+        "label": "search after rss",
+        "path": "/{id}/api?t=search&q=after0"
+      },
+      {
+        "do": "clock",
+        "label": "+56 h",
+        "to": 201600
+      },
+      {
+        "do": "feed",
+        "label": "tvsearch",
+        "path": "/{id}/api?t=tvsearch&q=tv"
+      },
+      {
+        "do": "feed",
+        "label": "search after tvsearch",
+        "path": "/{id}/api?t=search&q=after1"
+      },
+      {
+        "do": "clock",
+        "label": "+58 h",
+        "to": 208800
+      },
+      {
+        "do": "feed",
+        "label": "paging",
+        "path": "/{id}/api?t=search&q=page&offset=100"
+      },
+      {
+        "do": "feed",
+        "label": "search after paging",
+        "path": "/{id}/api?t=search&q=after2"
+      },
+      {
+        "do": "clock",
+        "label": "+60 h",
+        "to": 216000
+      },
+      {
+        "do": "feed",
+        "label": "newznab path",
+        "path": "/api/v1/indexer/{id}/newznab?t=search&q=nz"
+      },
+      {
+        "do": "feed",
+        "label": "search after newznab path",
+        "path": "/{id}/api?t=search&q=after3"
+      },
+      {
+        "do": "health",
+        "label": "health at the end"
+      },
+      {
+        "do": "history",
+        "label": "history at the end"
+      }
+    ],
+    "sites": {
+      "failing": {
+        "extends": "up",
+        "fallback": {
+          "body": "broken",
+          "content_type": "text/plain",
+          "status": 500
+        }
+      },
+      "up": {
+        "fallback": {
+          "body": {
+            "$base": "http://tracker.invalid/",
+            "$page": "tz-magnets.xml"
+          },
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": {
+              "$page": "tzcaps-all.xml"
+            },
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          },
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/1.torrent"
+          },
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/3.torrent"
+          },
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/5.torrent"
+          },
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/6.torrent"
+          },
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/7.torrent"
+          }
+        ],
+        "total": 0
+      }
+    }
+  },
   "site": "tzlim",
   "steps": [
     {
-      "at": -10009,
+      "at": -63590,
       "step": "site up"
     },
     {
-      "at": 2,
+      "at": 4,
       "step": "add",
       "upstream": [
         {
@@ -41,7 +595,7 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 19:21:53 GMT"
+            "Tue, 24 Nov 2026 10:14:54 GMT"
           ],
           [
             "server",
@@ -58,8 +612,8 @@
           }
         ]
       },
-      "at": 2,
-      "done": 2,
+      "at": 4,
+      "done": 4,
       "path": "/1/api?t=caps",
       "step": "caps"
     },
@@ -76,7 +630,7 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 19:21:53 GMT"
+            "Tue, 24 Nov 2026 10:14:54 GMT"
           ],
           [
             "server",
@@ -93,8 +647,8 @@
           }
         ]
       },
-      "at": 5,
-      "done": 5,
+      "at": 6,
+      "done": 6,
       "path": "/1/api?t=search&q=one",
       "step": "search one"
     },
@@ -116,7 +670,7 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 19:41:43 GMT"
+            "Tue, 24 Nov 2026 10:34:42 GMT"
           ],
           [
             "server",
@@ -151,7 +705,7 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 19:41:43 GMT"
+            "Tue, 24 Nov 2026 10:34:42 GMT"
           ],
           [
             "server",
@@ -168,8 +722,8 @@
           }
         ]
       },
-      "at": 1203,
-      "done": 1203,
+      "at": 1202,
+      "done": 1202,
       "path": "/1/api?t=search&q=two",
       "step": "search two"
     },
@@ -187,11 +741,11 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 19:41:43 GMT"
+            "Tue, 24 Nov 2026 10:34:42 GMT"
           ],
           [
             "retry-after",
-            "2400"
+            "2402"
           ],
           [
             "server",
@@ -221,11 +775,11 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 19:41:43 GMT"
+            "Tue, 24 Nov 2026 10:34:42 GMT"
           ],
           [
             "retry-after",
-            "2397"
+            "2400"
           ],
           [
             "server",
@@ -255,11 +809,11 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 19:41:43 GMT"
+            "Tue, 24 Nov 2026 10:34:42 GMT"
           ],
           [
             "retry-after",
-            "2395"
+            "2397"
           ],
           [
             "server",
@@ -270,8 +824,8 @@
         "status": 429,
         "upstream": []
       },
-      "at": 1210,
-      "done": 1210,
+      "at": 1209,
+      "done": 1209,
       "path": "/1/api?t=caps",
       "step": "caps at the query limit"
     },
@@ -289,11 +843,11 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 19:41:43 GMT"
+            "Tue, 24 Nov 2026 10:34:42 GMT"
           ],
           [
             "retry-after",
-            "2393"
+            "2395"
           ],
           [
             "server",
@@ -304,8 +858,8 @@
         "status": 429,
         "upstream": []
       },
-      "at": 1212,
-      "done": 1212,
+      "at": 1211,
+      "done": 1211,
       "path": "/1/api?t=search",
       "step": "rss at the query limit"
     },
@@ -323,11 +877,11 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 19:41:43 GMT"
+            "Tue, 24 Nov 2026 10:34:42 GMT"
           ],
           [
             "retry-after",
-            "2391"
+            "2393"
           ],
           [
             "server",
@@ -357,11 +911,11 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 19:41:43 GMT"
+            "Tue, 24 Nov 2026 10:34:42 GMT"
           ],
           [
             "retry-after",
-            "2388"
+            "2390"
           ],
           [
             "server",
@@ -372,8 +926,8 @@
         "status": 429,
         "upstream": []
       },
-      "at": 1217,
-      "done": 1217,
+      "at": 1216,
+      "done": 1216,
       "path": "/1/api?t=search&q=one&offset=100",
       "step": "paging at the query limit"
     },
@@ -399,7 +953,7 @@
           ],
           [
             "retry-after",
-            "2386"
+            "2388"
           ],
           [
             "server",
@@ -414,8 +968,8 @@
         "status": 429,
         "upstream": []
       },
-      "at": 1219,
-      "done": 1219,
+      "at": 1218,
+      "done": 1218,
       "path": "/api/v1/indexer/1/newznab?t=search&q=six",
       "step": "newznab path at the query limit"
     },
@@ -441,7 +995,7 @@
         "status": 200,
         "upstream": []
       },
-      "at": 1224,
+      "at": 1223,
       "path": "/api/v1/search?query=seven&indexerIds=1&type=search&limit=100&offset=0",
       "step": "aggregate search at the query limit"
     },
@@ -455,7 +1009,7 @@
       "at": 1228,
       "history": [
         {
-          "at": 5,
+          "at": 6,
           "elapsedTime": true,
           "event": "indexerQuery",
           "grabTitle": null,
@@ -477,7 +1031,7 @@
           "url": "{SITE}/api?t=search&extended=1&q=one"
         },
         {
-          "at": 1203,
+          "at": 1202,
           "elapsedTime": true,
           "event": "indexerQuery",
           "grabTitle": null,
@@ -510,7 +1064,7 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 19:41:43 GMT"
+            "Tue, 24 Nov 2026 10:34:42 GMT"
           ],
           [
             "server",
@@ -527,12 +1081,12 @@
           }
         ]
       },
-      "link": "/1/download?apikey={APIKEY}&link=Yk51d01CZzhFaUJpV3o4U3ZodjEvMDJvZy9OVElFUGkxNXFMdkoxc3lyclRZOURobExoMDRkYjBYdHRWZ2F3SmdUTzkrYmhUSHBYTWE5ZEVVTlZJdHc9PQ&file=01+Both%2C+magnet+as+attribute",
+      "link": "/1/download?apikey={APIKEY}&link=THFNdVF6UUdsSjFyMlJrT1RzTHlHWjlteTlMMHV5RkJVK2F0Y2VNSTh3b0YvQ1ovQktXSWYySWlsK0JpYThrMS9VcGQrZWViZTJCWklDc3VOWGh0MVE9PQ&file=01+Both%2C+magnet+as+attribute",
       "step": "grab release 1 (file)"
     },
     {
-      "at": 1231,
-      "done": 1231,
+      "at": 1230,
+      "done": 1230,
       "grab": {
         "body": "",
         "headers": [
@@ -542,7 +1096,7 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 19:41:43 GMT"
+            "Tue, 24 Nov 2026 10:34:42 GMT"
           ],
           [
             "location",
@@ -557,12 +1111,12 @@
         "status": 301,
         "upstream": []
       },
-      "link": "/1/download?apikey={APIKEY}&link=Tm5lZUJlYWVqcmZLWDVKNnFYc1RFRVQrb2FYZWJidGNWUlpYNmljSjRKYzZHWDJZWXphTURYZ3NGay9UcmFVNWVrU0JaeTlHemY4eVZmZ0xQT0kzMGFwckdVWDJrREhuZXdLOEhVOE40ZlBqSTR2elVKbUZJSGtTdW9KeGQrS08&file=02+Magnet+only%2C+in+the+enclosure",
+      "link": "/1/download?apikey={APIKEY}&link=Zi9BQkFJdnFyTjg3eWMrWDFZTnBXN2hjMnVsS01TOTdDeGdkdFJHMVBVYitnR0R3NjlNWVlaS1dSZG1sdnVZRFdyVFhrb0o1VkpvaFpoTjlHVnNtMWV3QUxhY0tSZk9zRGhJZjd4Q21sMWhaK1BGTE1iR2xEc0hMRUVjd2VORTc&file=02+Magnet+only%2C+in+the+enclosure",
       "step": "grab release 2 (magnet)"
     },
     {
-      "at": 1233,
-      "done": 1233,
+      "at": 1232,
+      "done": 1232,
       "grab": {
         "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Grab Limit of 2 in last 1 hour(s) reached.\" />",
         "headers": [
@@ -576,7 +1130,7 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 19:41:43 GMT"
+            "Tue, 24 Nov 2026 10:34:42 GMT"
           ],
           [
             "retry-after",
@@ -591,7 +1145,7 @@
         "status": 429,
         "upstream": []
       },
-      "link": "/1/download?apikey={APIKEY}&link=WWVhQnBwQjVvSHNENlM5ZHZDSU9YL0FwUFNhRTZjMGoyWmt3YW1Sc2JNRFpTSmZnY0hJZUQzY011TGJPMmJtS1J1VFlHZmx6OE5Za1o5TUxxSGRpbWc9PQ&file=03+Download+only",
+      "link": "/1/download?apikey={APIKEY}&link=Ky9JbjZwTVhrWHRHSmFIUkVjaGVvUGJjY1J2aHMzT1ZEcVFBTFl6My9kWE8vUUszZmQwZkZRMll6RlZnelFaby9LcDRHd0Faa3dGTVVXZTQ1UzNYN2c9PQ&file=03+Download+only",
       "step": "grab release 3 (file)"
     },
     {
@@ -610,7 +1164,7 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 19:41:43 GMT"
+            "Tue, 24 Nov 2026 10:34:42 GMT"
           ],
           [
             "retry-after",
@@ -625,12 +1179,12 @@
         "status": 429,
         "upstream": []
       },
-      "link": "/1/download?apikey={APIKEY}&link=a2dLV1BhTmxMS0JhZVUwT2djN3hNUWNuYVpKVFNiYnZablhKQXhXdFZJdHNjaUovSzlGRm5XSm1wZ01ybFRxK2dzSlN0TENTVk5tMUpGeFlKRHRaRHc9PQ&file=05+Download+in+the+enclosure%2C+magnet+in+the+link",
+      "link": "/1/download?apikey={APIKEY}&link=Mmx2QnNQY0NvVWpLckxNK0FGajh1R3ZSbnMxRkZPaE1qWUg2TzNqODFKbDdvQ29wc3ZvVHBraUU4U2dDT3RUZ3d5aHVRMXFrZmFsR2F2NkZhUHJDR0E9PQ&file=05+Download+in+the+enclosure%2C+magnet+in+the+link",
       "step": "grab release 5 (file)"
     },
     {
-      "at": 1238,
-      "done": 1238,
+      "at": 1237,
+      "done": 1237,
       "grab": {
         "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Grab Limit of 2 in last 1 hour(s) reached.\" />",
         "headers": [
@@ -644,7 +1198,7 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 19:41:43 GMT"
+            "Tue, 24 Nov 2026 10:34:42 GMT"
           ],
           [
             "retry-after",
@@ -659,7 +1213,7 @@
         "status": 429,
         "upstream": []
       },
-      "link": "/1/download?apikey={APIKEY}&link=Yk51d01CZzhFaUJpV3o4U3ZodjEvMDJvZy9OVElFUGkxNXFMdkoxc3lyclRZOURobExoMDRkYjBYdHRWZ2F3SmdUTzkrYmhUSHBYTWE5ZEVVTlZJdHc9PQ&file=01+Both%2C+magnet+as+attribute",
+      "link": "/1/download?apikey={APIKEY}&link=THFNdVF6UUdsSjFyMlJrT1RzTHlHWjlteTlMMHV5RkJVK2F0Y2VNSTh3b0YvQ1ovQktXSWYySWlsK0JpYThrMS9VcGQrZWViZTJCWklDc3VOWGh0MVE9PQ&file=01+Both%2C+magnet+as+attribute",
       "step": "grab release 1 again"
     },
     {
@@ -676,11 +1230,11 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 19:41:43 GMT"
+            "Tue, 24 Nov 2026 10:34:42 GMT"
           ],
           [
             "retry-after",
-            "2365"
+            "2367"
           ],
           [
             "server",
@@ -691,22 +1245,22 @@
         "status": 429,
         "upstream": []
       },
-      "at": 1240,
-      "done": 1240,
+      "at": 1239,
+      "done": 1239,
       "path": "/1/api?t=search&q=eight",
       "step": "search at both limits"
     },
     {
-      "at": 1245,
+      "at": 1244,
       "health": [],
       "indexer_status": [],
       "step": "health at both limits"
     },
     {
-      "at": 1245,
+      "at": 1244,
       "history": [
         {
-          "at": 5,
+          "at": 6,
           "elapsedTime": true,
           "event": "indexerQuery",
           "grabTitle": null,
@@ -728,7 +1282,7 @@
           "url": "{SITE}/api?t=search&extended=1&q=one"
         },
         {
-          "at": 1203,
+          "at": 1202,
           "elapsedTime": true,
           "event": "indexerQuery",
           "grabTitle": null,
@@ -740,7 +1294,7 @@
         },
         {
           "at": 1228,
-          "elapsedTime": true,
+          "elapsedTime": false,
           "event": "releaseGrabbed",
           "grabTitle": "01 Both, magnet as attribute",
           "query": null,
@@ -750,7 +1304,7 @@
           "url": "{SITE}/dl/1.torrent"
         },
         {
-          "at": 1231,
+          "at": 1230,
           "elapsedTime": false,
           "event": "releaseGrabbed",
           "grabTitle": "02 Magnet only, in the enclosure",
@@ -764,7 +1318,7 @@
       "step": "history at both limits"
     },
     {
-      "at": 1248,
+      "at": 1247,
       "step": "restarted"
     },
     {
@@ -781,11 +1335,11 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 19:41:43 GMT"
+            "Tue, 24 Nov 2026 10:34:42 GMT"
           ],
           [
             "retry-after",
-            "2357"
+            "2359"
           ],
           [
             "server",
@@ -796,8 +1350,8 @@
         "status": 429,
         "upstream": []
       },
-      "at": 1248,
-      "done": 1248,
+      "at": 1247,
+      "done": 1247,
       "path": "/1/api?t=search&q=nine",
       "step": "search after the restart"
     },
@@ -817,7 +1371,7 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 19:41:43 GMT"
+            "Tue, 24 Nov 2026 10:34:42 GMT"
           ],
           [
             "retry-after",
@@ -832,7 +1386,7 @@
         "status": 429,
         "upstream": []
       },
-      "link": "/1/download?apikey={APIKEY}&link=eW9YV2xLa3F4YnpoeERSdHA0NVptNUt0Zi81U3Fhc1d2NEExMkxVTEZhanVtSzdHb0Nuamo5RmFlWG5qL2V3eC9hR2Z5alFXS2tNcFU2Rkt1eWZXOGc9PQ&file=06+Both%2C+no+guid",
+      "link": "/1/download?apikey={APIKEY}&link=TW5yTFdacXB2aWJCRjR6cGMrbW5uUDNPcnFPN2Faek85c2xjY080MElzUDVnMWRYU0lSNU5sYllscFBpWUNGVjhicDk3RzBxcGlmM21OUFZ3RU5WNkE9PQ&file=06+Both%2C+no+guid",
       "step": "grab after the restart"
     },
     {
@@ -854,11 +1408,11 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 19:55:47 GMT"
+            "Tue, 24 Nov 2026 10:48:47 GMT"
           ],
           [
             "retry-after",
-            "1505"
+            "1506"
           ],
           [
             "server",
@@ -890,11 +1444,11 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 19:55:47 GMT"
+            "Tue, 24 Nov 2026 10:48:47 GMT"
           ],
           [
             "retry-after",
-            "2726"
+            "2725"
           ],
           [
             "server",
@@ -905,7 +1459,7 @@
         "status": 429,
         "upstream": []
       },
-      "link": "/1/download?apikey={APIKEY}&link=eW9YV2xLa3F4YnpoeERSdHA0NVptNUt0Zi81U3Fhc1d2NEExMkxVTEZhanVtSzdHb0Nuamo5RmFlWG5qL2V3eC9hR2Z5alFXS2tNcFU2Rkt1eWZXOGc9PQ&file=06+Both%2C+no+guid",
+      "link": "/1/download?apikey={APIKEY}&link=TW5yTFdacXB2aWJCRjR6cGMrbW5uUDNPcnFPN2Faek85c2xjY080MElzUDVnMWRYU0lSNU5sYllscFBpWUNGVjhicDk3RzBxcGlmM21OUFZ3RU5WNkE9PQ&file=06+Both%2C+no+guid",
       "step": "grab past the hour boundary"
     },
     {
@@ -926,7 +1480,7 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 20:21:39 GMT"
+            "Tue, 24 Nov 2026 11:14:39 GMT"
           ],
           [
             "server",
@@ -967,11 +1521,11 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 20:21:39 GMT"
+            "Tue, 24 Nov 2026 11:14:39 GMT"
           ],
           [
             "retry-after",
-            "1138"
+            "1137"
           ],
           [
             "server",
@@ -982,8 +1536,8 @@
         "status": 429,
         "upstream": []
       },
-      "at": 3662,
-      "done": 3662,
+      "at": 3663,
+      "done": 3663,
       "path": "/1/api?t=search&q=twelve",
       "step": "search after it"
     },
@@ -1003,11 +1557,11 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 20:21:39 GMT"
+            "Tue, 24 Nov 2026 11:14:39 GMT"
           ],
           [
             "retry-after",
-            "1164"
+            "1163"
           ],
           [
             "server",
@@ -1018,7 +1572,7 @@
         "status": 429,
         "upstream": []
       },
-      "link": "/1/download?apikey={APIKEY}&link=eW9YV2xLa3F4YnpoeERSdHA0NVptNUt0Zi81U3Fhc1d2NEExMkxVTEZhanVtSzdHb0Nuamo5RmFlWG5qL2V3eC9hR2Z5alFXS2tNcFU2Rkt1eWZXOGc9PQ&file=06+Both%2C+no+guid",
+      "link": "/1/download?apikey={APIKEY}&link=TW5yTFdacXB2aWJCRjR6cGMrbW5uUDNPcnFPN2Faek85c2xjY080MElzUDVnMWRYU0lSNU5sYllscFBpWUNGVjhicDk3RzBxcGlmM21OUFZ3RU5WNkE9PQ&file=06+Both%2C+no+guid",
       "step": "grab with the first query an hour old"
     },
     {
@@ -1039,7 +1593,7 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 20:45:29 GMT"
+            "Tue, 24 Nov 2026 11:38:29 GMT"
           ],
           [
             "server",
@@ -1062,8 +1616,8 @@
       "step": "search with every request an hour old"
     },
     {
-      "at": 5102,
-      "done": 5102,
+      "at": 5103,
+      "done": 5103,
       "grab": {
         "body": "the torrent file",
         "headers": [
@@ -1081,7 +1635,7 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 20:45:29 GMT"
+            "Tue, 24 Nov 2026 11:38:29 GMT"
           ],
           [
             "server",
@@ -1098,14 +1652,14 @@
           }
         ]
       },
-      "link": "/1/download?apikey={APIKEY}&link=eW9YV2xLa3F4YnpoeERSdHA0NVptNUt0Zi81U3Fhc1d2NEExMkxVTEZhanVtSzdHb0Nuamo5RmFlWG5qL2V3eC9hR2Z5alFXS2tNcFU2Rkt1eWZXOGc9PQ&file=06+Both%2C+no+guid",
+      "link": "/1/download?apikey={APIKEY}&link=TW5yTFdacXB2aWJCRjR6cGMrbW5uUDNPcnFPN2Faek85c2xjY080MElzUDVnMWRYU0lSNU5sYllscFBpWUNGVjhicDk3RzBxcGlmM21OUFZ3RU5WNkE9PQ&file=06+Both%2C+no+guid",
       "step": "grab with every request an hour old"
     },
     {
       "at": 5105,
       "history": [
         {
-          "at": 5,
+          "at": 6,
           "elapsedTime": true,
           "event": "indexerQuery",
           "grabTitle": null,
@@ -1127,7 +1681,7 @@
           "url": "{SITE}/api?t=search&extended=1&q=one"
         },
         {
-          "at": 1203,
+          "at": 1202,
           "elapsedTime": true,
           "event": "indexerQuery",
           "grabTitle": null,
@@ -1139,7 +1693,7 @@
         },
         {
           "at": 1228,
-          "elapsedTime": true,
+          "elapsedTime": false,
           "event": "releaseGrabbed",
           "grabTitle": "01 Both, magnet as attribute",
           "query": null,
@@ -1149,7 +1703,7 @@
           "url": "{SITE}/dl/1.torrent"
         },
         {
-          "at": 1231,
+          "at": 1230,
           "elapsedTime": false,
           "event": "releaseGrabbed",
           "grabTitle": "02 Magnet only, in the enclosure",
@@ -1182,7 +1736,7 @@
           "url": "{SITE}/api?t=search&extended=1&q=thirteen"
         },
         {
-          "at": 5102,
+          "at": 5103,
           "elapsedTime": false,
           "event": "releaseGrabbed",
           "grabTitle": "06 Both, no guid",
@@ -1225,7 +1779,7 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 20:45:29 GMT"
+            "Tue, 24 Nov 2026 11:38:29 GMT"
           ],
           [
             "retry-after",
@@ -1261,11 +1815,11 @@
           ],
           [
             "last-modified",
-            "Mon, 23 Nov 2026 20:45:29 GMT"
+            "Tue, 24 Nov 2026 11:38:29 GMT"
           ],
           [
             "retry-after",
-            "82521"
+            "82520"
           ],
           [
             "server",
@@ -1276,7 +1830,7 @@
         "status": 429,
         "upstream": []
       },
-      "link": "/1/download?apikey={APIKEY}&link=L3Y0Z0gwN1JFZUJ4dHVwMGRLNktMaGdpMjY4NHVDSHY1TjlzcFp2NXRycWYrWGk1OXhiVWFaWVFMTWw4TnNnZm45R2dnZzhLNFJOUHQvam93dXBsMnc9PQ&file=07+Download+and+infohash%2C+no+magnet",
+      "link": "/1/download?apikey={APIKEY}&link=SFAwSHFNUUNQTEFGQzdqVDFpajlBaEx6dFh3dWZXQzJjU3ZYbXMwa1V2NGR5ZWNwcnRyT08xcmJmNTRoSjRtd01uL055MUhsTjN1enNZVnNsdWs2M3c9PQ&file=07+Download+and+infohash%2C+no+magnet",
       "step": "grab, unit a day"
     },
     {
@@ -1298,11 +1852,11 @@
           ],
           [
             "last-modified",
-            "Tue, 24 Nov 2026 07:20:14 GMT"
+            "Tue, 24 Nov 2026 22:13:14 GMT"
           ],
           [
             "retry-after",
-            "44403"
+            "44402"
           ],
           [
             "server",
@@ -1319,8 +1873,8 @@
       "step": "search past local midnight"
     },
     {
-      "at": 43202,
-      "done": 43202,
+      "at": 43203,
+      "done": 43203,
       "grab": {
         "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Grab Limit of 2 in last 24 hour(s) reached.\" />",
         "headers": [
@@ -1334,11 +1888,11 @@
           ],
           [
             "last-modified",
-            "Tue, 24 Nov 2026 07:20:14 GMT"
+            "Tue, 24 Nov 2026 22:13:14 GMT"
           ],
           [
             "retry-after",
-            "44428"
+            "44427"
           ],
           [
             "server",
@@ -1349,7 +1903,7 @@
         "status": 429,
         "upstream": []
       },
-      "link": "/1/download?apikey={APIKEY}&link=L3Y0Z0gwN1JFZUJ4dHVwMGRLNktMaGdpMjY4NHVDSHY1TjlzcFp2NXRycWYrWGk1OXhiVWFaWVFMTWw4TnNnZm45R2dnZzhLNFJOUHQvam93dXBsMnc9PQ&file=07+Download+and+infohash%2C+no+magnet",
+      "link": "/1/download?apikey={APIKEY}&link=SFAwSHFNUUNQTEFGQzdqVDFpajlBaEx6dFh3dWZXQzJjU3ZYbXMwa1V2NGR5ZWNwcnRyT08xcmJmNTRoSjRtd01uL055MUhsTjN1enNZVnNsdWs2M3c9PQ&file=07+Download+and+infohash%2C+no+magnet",
       "step": "grab past local midnight"
     },
     {
@@ -1370,7 +1924,7 @@
           ],
           [
             "last-modified",
-            "Tue, 24 Nov 2026 19:50:06 GMT"
+            "Wed, 25 Nov 2026 10:43:06 GMT"
           ],
           [
             "server",
@@ -1415,7 +1969,7 @@
           ],
           [
             "last-modified",
-            "Tue, 24 Nov 2026 21:20:01 GMT"
+            "Wed, 25 Nov 2026 12:13:01 GMT"
           ],
           [
             "server",
@@ -1438,8 +1992,8 @@
       "step": "search with every request before midnight a day old"
     },
     {
-      "at": 93603,
-      "done": 93603,
+      "at": 93602,
+      "done": 93602,
       "grab": {
         "body": "the torrent file",
         "headers": [
@@ -1457,7 +2011,7 @@
           ],
           [
             "last-modified",
-            "Tue, 24 Nov 2026 21:20:01 GMT"
+            "Wed, 25 Nov 2026 12:13:01 GMT"
           ],
           [
             "server",
@@ -1474,14 +2028,14 @@
           }
         ]
       },
-      "link": "/1/download?apikey={APIKEY}&link=L3Y0Z0gwN1JFZUJ4dHVwMGRLNktMaGdpMjY4NHVDSHY1TjlzcFp2NXRycWYrWGk1OXhiVWFaWVFMTWw4TnNnZm45R2dnZzhLNFJOUHQvam93dXBsMnc9PQ&file=07+Download+and+infohash%2C+no+magnet",
+      "link": "/1/download?apikey={APIKEY}&link=SFAwSHFNUUNQTEFGQzdqVDFpajlBaEx6dFh3dWZXQzJjU3ZYbXMwa1V2NGR5ZWNwcnRyT08xcmJmNTRoSjRtd01uL055MUhsTjN1enNZVnNsdWs2M3c9PQ&file=07+Download+and+infohash%2C+no+magnet",
       "step": "grab with every request before midnight a day old"
     },
     {
-      "at": 93605,
+      "at": 93604,
       "history": [
         {
-          "at": 5,
+          "at": 6,
           "elapsedTime": true,
           "event": "indexerQuery",
           "grabTitle": null,
@@ -1503,7 +2057,7 @@
           "url": "{SITE}/api?t=search&extended=1&q=one"
         },
         {
-          "at": 1203,
+          "at": 1202,
           "elapsedTime": true,
           "event": "indexerQuery",
           "grabTitle": null,
@@ -1515,7 +2069,7 @@
         },
         {
           "at": 1228,
-          "elapsedTime": true,
+          "elapsedTime": false,
           "event": "releaseGrabbed",
           "grabTitle": "01 Both, magnet as attribute",
           "query": null,
@@ -1525,7 +2079,7 @@
           "url": "{SITE}/dl/1.torrent"
         },
         {
-          "at": 1231,
+          "at": 1230,
           "elapsedTime": false,
           "event": "releaseGrabbed",
           "grabTitle": "02 Magnet only, in the enclosure",
@@ -1558,7 +2112,7 @@
           "url": "{SITE}/api?t=search&extended=1&q=thirteen"
         },
         {
-          "at": 5102,
+          "at": 5103,
           "elapsedTime": false,
           "event": "releaseGrabbed",
           "grabTitle": "06 Both, no guid",
@@ -1591,8 +2145,8 @@
           "url": "{SITE}/api?t=search&extended=1&q=seventeen"
         },
         {
-          "at": 93603,
-          "elapsedTime": true,
+          "at": 93602,
+          "elapsedTime": false,
           "event": "releaseGrabbed",
           "grabTitle": "07 Download and infohash, no magnet",
           "query": null,
@@ -1621,7 +2175,7 @@
       ]
     },
     {
-      "at": 93610,
+      "at": 93609,
       "limits": {
         "grabLimit": 1,
         "limitsUnit": 0,
@@ -1650,7 +2204,7 @@
           ],
           [
             "last-modified",
-            "Tue, 24 Nov 2026 21:20:01 GMT"
+            "Wed, 25 Nov 2026 12:13:01 GMT"
           ],
           [
             "retry-after",
@@ -1665,14 +2219,14 @@
         "status": 429,
         "upstream": []
       },
-      "at": 93610,
-      "done": 93610,
+      "at": 93609,
+      "done": 93609,
       "path": "/1/api?t=search&q=eighteen",
       "step": "search at limit 1"
     },
     {
-      "at": 93612,
-      "done": 93612,
+      "at": 93611,
+      "done": 93611,
       "grab": {
         "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"User configurable Indexer Grab Limit of 1 in last 24 hour(s) reached.\" />",
         "headers": [
@@ -1686,7 +2240,7 @@
           ],
           [
             "last-modified",
-            "Tue, 24 Nov 2026 21:20:01 GMT"
+            "Wed, 25 Nov 2026 12:13:01 GMT"
           ],
           [
             "retry-after",
@@ -1701,11 +2255,11 @@
         "status": 429,
         "upstream": []
       },
-      "link": "/1/download?apikey={APIKEY}&link=Yk51d01CZzhFaUJpV3o4U3ZodjEvMDJvZy9OVElFUGkxNXFMdkoxc3lyclRZOURobExoMDRkYjBYdHRWZ2F3SmdUTzkrYmhUSHBYTWE5ZEVVTlZJdHc9PQ&file=01+Both%2C+magnet+as+attribute",
+      "link": "/1/download?apikey={APIKEY}&link=THFNdVF6UUdsSjFyMlJrT1RzTHlHWjlteTlMMHV5RkJVK2F0Y2VNSTh3b0YvQ1ovQktXSWYySWlsK0JpYThrMS9VcGQrZWViZTJCWklDc3VOWGh0MVE9PQ&file=01+Both%2C+magnet+as+attribute",
       "step": "grab at limit 1"
     },
     {
-      "at": 93617,
+      "at": 93616,
       "limits": {
         "grabLimit": null,
         "limitsUnit": 0,
@@ -1733,7 +2287,7 @@
           ],
           [
             "last-modified",
-            "Tue, 24 Nov 2026 21:20:01 GMT"
+            "Wed, 25 Nov 2026 12:13:01 GMT"
           ],
           [
             "server",
@@ -1755,14 +2309,14 @@
           }
         ]
       },
-      "at": 93617,
-      "done": 93617,
+      "at": 93616,
+      "done": 93616,
       "path": "/1/api?t=search&q=nineteen",
       "step": "search, limits empty"
     },
     {
-      "at": 93619,
-      "done": 93619,
+      "at": 93618,
+      "done": 93618,
       "grab": {
         "body": "the torrent file",
         "headers": [
@@ -1780,7 +2334,7 @@
           ],
           [
             "last-modified",
-            "Tue, 24 Nov 2026 21:20:01 GMT"
+            "Wed, 25 Nov 2026 12:13:01 GMT"
           ],
           [
             "server",
@@ -1797,7 +2351,7 @@
           }
         ]
       },
-      "link": "/1/download?apikey={APIKEY}&link=Yk51d01CZzhFaUJpV3o4U3ZodjEvMDJvZy9OVElFUGkxNXFMdkoxc3lyclRZOURobExoMDRkYjBYdHRWZ2F3SmdUTzkrYmhUSHBYTWE5ZEVVTlZJdHc9PQ&file=01+Both%2C+magnet+as+attribute",
+      "link": "/1/download?apikey={APIKEY}&link=THFNdVF6UUdsSjFyMlJrT1RzTHlHWjlteTlMMHV5RkJVK2F0Y2VNSTh3b0YvQ1ovQktXSWYySWlsK0JpYThrMS9VcGQrZWViZTJCWklDc3VOWGh0MVE9PQ&file=01+Both%2C+magnet+as+attribute",
       "step": "grab, limits empty"
     },
     {
@@ -1836,7 +2390,7 @@
       "to": 187200
     },
     {
-      "at": 187203,
+      "at": 187202,
       "limits": {
         "grabLimit": null,
         "limitsUnit": 1,
@@ -1852,12 +2406,12 @@
       ]
     },
     {
-      "at": 187203,
+      "at": 187202,
       "step": "site failing"
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 16:31:08 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/16/2026 16:31:07 due to recent failures.\" />",
         "headers": [
           [
             "cache-control",
@@ -1869,7 +2423,7 @@
           ],
           [
             "last-modified",
-            "Wed, 25 Nov 2026 23:19:37 GMT"
+            "Thu, 26 Nov 2026 14:12:37 GMT"
           ],
           [
             "retry-after",
@@ -1905,13 +2459,13 @@
           }
         ]
       },
-      "at": 187203,
-      "done": 187208,
+      "at": 187202,
+      "done": 187207,
       "path": "/1/api?t=search&q=fails",
       "step": "search, site failing"
     },
     {
-      "at": 187210,
+      "at": 187209,
       "step": "site up again"
     },
     {
@@ -1933,11 +2487,11 @@
           ],
           [
             "last-modified",
-            "Wed, 25 Nov 2026 23:39:24 GMT"
+            "Thu, 26 Nov 2026 14:32:25 GMT"
           ],
           [
             "retry-after",
-            "2407"
+            "2406"
           ],
           [
             "server",
@@ -1971,7 +2525,7 @@
           ],
           [
             "last-modified",
-            "Thu, 26 Nov 2026 01:19:19 GMT"
+            "Thu, 26 Nov 2026 16:12:20 GMT"
           ],
           [
             "server",
@@ -2007,7 +2561,7 @@
           ],
           [
             "last-modified",
-            "Thu, 26 Nov 2026 01:19:19 GMT"
+            "Thu, 26 Nov 2026 16:12:20 GMT"
           ],
           [
             "retry-after",
@@ -2045,7 +2599,7 @@
           ],
           [
             "last-modified",
-            "Thu, 26 Nov 2026 03:19:12 GMT"
+            "Thu, 26 Nov 2026 18:12:13 GMT"
           ],
           [
             "server",
@@ -2063,7 +2617,7 @@
         ]
       },
       "at": 201600,
-      "done": 201600,
+      "done": 201601,
       "path": "/1/api?t=tvsearch&q=tv",
       "step": "tvsearch"
     },
@@ -2081,7 +2635,7 @@
           ],
           [
             "last-modified",
-            "Thu, 26 Nov 2026 03:19:12 GMT"
+            "Thu, 26 Nov 2026 18:12:13 GMT"
           ],
           [
             "retry-after",
@@ -2119,7 +2673,7 @@
           ],
           [
             "last-modified",
-            "Thu, 26 Nov 2026 05:19:04 GMT"
+            "Thu, 26 Nov 2026 20:12:05 GMT"
           ],
           [
             "server",
@@ -2155,7 +2709,7 @@
           ],
           [
             "last-modified",
-            "Thu, 26 Nov 2026 05:19:04 GMT"
+            "Thu, 26 Nov 2026 20:12:05 GMT"
           ],
           [
             "retry-after",
@@ -2170,7 +2724,7 @@
         "status": 429,
         "upstream": []
       },
-      "at": 208802,
+      "at": 208803,
       "done": 208803,
       "path": "/1/api?t=search&q=after2",
       "step": "search after paging"
@@ -2237,7 +2791,7 @@
           ],
           [
             "last-modified",
-            "Thu, 26 Nov 2026 07:18:56 GMT"
+            "Thu, 26 Nov 2026 22:11:57 GMT"
           ],
           [
             "retry-after",
@@ -2267,7 +2821,7 @@
       "at": 216007,
       "history": [
         {
-          "at": 5,
+          "at": 6,
           "elapsedTime": true,
           "event": "indexerQuery",
           "grabTitle": null,
@@ -2289,7 +2843,7 @@
           "url": "{SITE}/api?t=search&extended=1&q=one"
         },
         {
-          "at": 1203,
+          "at": 1202,
           "elapsedTime": true,
           "event": "indexerQuery",
           "grabTitle": null,
@@ -2301,7 +2855,7 @@
         },
         {
           "at": 1228,
-          "elapsedTime": true,
+          "elapsedTime": false,
           "event": "releaseGrabbed",
           "grabTitle": "01 Both, magnet as attribute",
           "query": null,
@@ -2311,7 +2865,7 @@
           "url": "{SITE}/dl/1.torrent"
         },
         {
-          "at": 1231,
+          "at": 1230,
           "elapsedTime": false,
           "event": "releaseGrabbed",
           "grabTitle": "02 Magnet only, in the enclosure",
@@ -2344,7 +2898,7 @@
           "url": "{SITE}/api?t=search&extended=1&q=thirteen"
         },
         {
-          "at": 5102,
+          "at": 5103,
           "elapsedTime": false,
           "event": "releaseGrabbed",
           "grabTitle": "06 Both, no guid",
@@ -2377,8 +2931,8 @@
           "url": "{SITE}/api?t=search&extended=1&q=seventeen"
         },
         {
-          "at": 93603,
-          "elapsedTime": true,
+          "at": 93602,
+          "elapsedTime": false,
           "event": "releaseGrabbed",
           "grabTitle": "07 Download and infohash, no magnet",
           "query": null,
@@ -2388,7 +2942,7 @@
           "url": "{SITE}/dl/7.torrent"
         },
         {
-          "at": 93617,
+          "at": 93616,
           "elapsedTime": true,
           "event": "indexerQuery",
           "grabTitle": null,
@@ -2399,7 +2953,7 @@
           "url": "{SITE}/api?t=search&extended=1&q=nineteen"
         },
         {
-          "at": 93619,
+          "at": 93618,
           "elapsedTime": false,
           "event": "releaseGrabbed",
           "grabTitle": "01 Both, magnet as attribute",
@@ -2410,7 +2964,7 @@
           "url": "{SITE}/dl/1.torrent"
         },
         {
-          "at": 187208,
+          "at": 187207,
           "elapsedTime": true,
           "event": "indexerQuery",
           "grabTitle": null,
@@ -2432,7 +2986,7 @@
           "url": "{SITE}/api?t=search&extended=1"
         },
         {
-          "at": 201600,
+          "at": 201601,
           "elapsedTime": true,
           "event": "indexerQuery",
           "grabTitle": null,
