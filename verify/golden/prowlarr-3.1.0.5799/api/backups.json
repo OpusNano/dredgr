@@ -3,16 +3,204 @@
     "afterTwoBackups": {
       "id": 9,
       "interval": 10080,
-      "lastDuration": "739956.09:11:55.0398038",
-      "lastExecution": "2026-12-07T09:11:55Z",
+      "lastDuration": "739962.19:10:05.5077152",
+      "lastExecution": "2026-12-13T19:10:05Z",
       "lastStartTime": "0001-01-01T00:00:00Z",
       "name": "Backup",
-      "nextExecution": "2026-12-14T09:11:55Z",
+      "nextExecution": "2026-12-20T19:10:05Z",
       "taskName": "Backup"
     },
     "before": null
   },
   "prowlarr": "3.1.0.5799",
+  "scenario": {
+    "about": "Backup names have seconds: the second backup is made a second after the first.",
+    "run": [
+      {
+        "auth": "none",
+        "label": "list, no key",
+        "method": "GET",
+        "path": "/api/v1/system/backup"
+      },
+      {
+        "auth": "header",
+        "label": "list, none yet",
+        "method": "GET",
+        "path": "/api/v1/system/backup"
+      },
+      {
+        "do": "settings"
+      },
+      {
+        "as": "before",
+        "do": "task"
+      },
+      {
+        "do": "command",
+        "name": "Backup"
+      },
+      {
+        "auth": "header",
+        "label": "list, after a backup",
+        "method": "GET",
+        "path": "/api/v1/system/backup"
+      },
+      {
+        "auth": "query",
+        "label": "list, key in the query",
+        "method": "GET",
+        "path": "/api/v1/system/backup"
+      },
+      {
+        "auth": "header",
+        "label": "its file",
+        "method": "GET",
+        "path": "{at:list, after a backup/0/path}"
+      },
+      {
+        "auth": "query",
+        "label": "its file, key in the query",
+        "method": "GET",
+        "path": "{at:list, after a backup/0/path}"
+      },
+      {
+        "auth": "none",
+        "label": "its file, no key",
+        "method": "GET",
+        "path": "{at:list, after a backup/0/path}"
+      },
+      {
+        "auth": "header",
+        "label": "its file, HEAD",
+        "method": "HEAD",
+        "path": "{at:list, after a backup/0/path}"
+      },
+      {
+        "auth": "header",
+        "label": "an unknown file",
+        "method": "GET",
+        "path": "/backup/manual/nothing.zip"
+      },
+      {
+        "auth": "header",
+        "label": "its name under the other type",
+        "method": "GET",
+        "path": "/backup/scheduled/{at:list, after a backup/0/name}"
+      },
+      {
+        "auth": "header",
+        "label": "out of the folder",
+        "method": "GET",
+        "path": "/backup/manual/..%2F..%2Fconfig.xml"
+      },
+      {
+        "auth": "header",
+        "label": "out of the folder, dots",
+        "method": "GET",
+        "path": "/backup/manual/../../config.xml"
+      },
+      {
+        "auth": "header",
+        "label": "the folder",
+        "method": "GET",
+        "path": "/backup/manual"
+      },
+      {
+        "do": "pause",
+        "ms": 1100
+      },
+      {
+        "do": "command",
+        "name": "Backup"
+      },
+      {
+        "auth": "header",
+        "label": "list, two backups",
+        "method": "GET",
+        "path": "/api/v1/system/backup"
+      },
+      {
+        "as": "afterTwoBackups",
+        "do": "task"
+      },
+      {
+        "auth": "none",
+        "label": "delete, no key",
+        "method": "DELETE",
+        "path": "/api/v1/system/backup/{at:list, after a backup/0/id}"
+      },
+      {
+        "auth": "header",
+        "label": "delete",
+        "method": "DELETE",
+        "path": "/api/v1/system/backup/{at:list, after a backup/0/id}"
+      },
+      {
+        "auth": "header",
+        "label": "list, after the delete",
+        "method": "GET",
+        "path": "/api/v1/system/backup"
+      },
+      {
+        "auth": "header",
+        "label": "its file, deleted",
+        "method": "GET",
+        "path": "{at:list, after a backup/0/path}"
+      },
+      {
+        "auth": "header",
+        "label": "delete, again",
+        "method": "DELETE",
+        "path": "/api/v1/system/backup/{at:list, after a backup/0/id}"
+      },
+      {
+        "auth": "header",
+        "label": "delete, an unknown id",
+        "method": "DELETE",
+        "path": "/api/v1/system/backup/12345"
+      },
+      {
+        "auth": "header",
+        "label": "delete, not a number",
+        "method": "DELETE",
+        "path": "/api/v1/system/backup/abc"
+      },
+      {
+        "auth": "header",
+        "label": "restore, an unknown id",
+        "method": "POST",
+        "path": "/api/v1/system/backup/restore/12345"
+      },
+      {
+        "auth": "header",
+        "body": {
+          "body": "--dredgrrigboundary\r\nContent-Disposition: form-data; name=\"restore\"; filename=\"notabackup.zip\"\r\nContent-Type: application/zip\r\n\r\nthis is not a zip\r\n--dredgrrigboundary--\r\n",
+          "contentType": "multipart/form-data; boundary=dredgrrigboundary"
+        },
+        "label": "restore, an upload that is not a backup",
+        "method": "POST",
+        "path": "/api/v1/system/backup/restore/upload"
+      },
+      {
+        "auth": "none",
+        "label": "restore, no key",
+        "method": "POST",
+        "path": "/api/v1/system/backup/restore/12345"
+      },
+      {
+        "auth": "header",
+        "label": "restore, the listed one",
+        "method": "POST",
+        "path": "/api/v1/system/backup/restore/{at:list, two backups/0/id}"
+      },
+      {
+        "auth": "header",
+        "label": "list, after the restore",
+        "method": "GET",
+        "path": "/api/v1/system/backup"
+      }
+    ]
+  },
   "settings": {
     "backupFolder": "Backups",
     "backupInterval": 7,
@@ -51,11 +239,11 @@
       "answer": {
         "body": [
           {
-            "id": 1549708434,
-            "name": "prowlarr_backup_v3.1.0.5799_2026.12.07_10.11.55.zip",
-            "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.07_10.11.55.zip",
-            "size": 8266,
-            "time": "2026-12-07T09:11:55Z",
+            "id": 1531827846,
+            "name": "prowlarr_backup_v3.1.0.5799_2026.12.13_20.10.05.zip",
+            "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.13_20.10.05.zip",
+            "size": 8299,
+            "time": "2026-12-13T19:10:05Z",
             "type": "manual"
           }
         ],
@@ -74,11 +262,11 @@
       "answer": {
         "body": [
           {
-            "id": 1549708434,
-            "name": "prowlarr_backup_v3.1.0.5799_2026.12.07_10.11.55.zip",
-            "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.07_10.11.55.zip",
-            "size": 8266,
-            "time": "2026-12-07T09:11:55Z",
+            "id": 1531827846,
+            "name": "prowlarr_backup_v3.1.0.5799_2026.12.13_20.10.05.zip",
+            "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.13_20.10.05.zip",
+            "size": 8299,
+            "time": "2026-12-13T19:10:05Z",
             "type": "manual"
           }
         ],
@@ -100,12 +288,12 @@
         },
         "contentDisposition": null,
         "contentType": "application/x-zip-compressed",
-        "length": 8266,
+        "length": 8299,
         "status": 200
       },
       "auth": "header",
       "method": "GET",
-      "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.07_10.11.55.zip",
+      "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.13_20.10.05.zip",
       "request": null,
       "step": "its file"
     },
@@ -116,12 +304,12 @@
         },
         "contentDisposition": null,
         "contentType": "application/x-zip-compressed",
-        "length": 8266,
+        "length": 8299,
         "status": 200
       },
       "auth": "query",
       "method": "GET",
-      "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.07_10.11.55.zip",
+      "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.13_20.10.05.zip",
       "request": null,
       "step": "its file, key in the query"
     },
@@ -132,12 +320,12 @@
         },
         "contentDisposition": null,
         "contentType": "application/x-zip-compressed",
-        "length": 8266,
+        "length": 8299,
         "status": 200
       },
       "auth": "none",
       "method": "GET",
-      "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.07_10.11.55.zip",
+      "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.13_20.10.05.zip",
       "request": null,
       "step": "its file, no key"
     },
@@ -151,7 +339,7 @@
       },
       "auth": "header",
       "method": "HEAD",
-      "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.07_10.11.55.zip",
+      "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.13_20.10.05.zip",
       "request": null,
       "step": "its file, HEAD"
     },
@@ -160,7 +348,7 @@
         "body": {
           "status": 404,
           "title": "Not Found",
-          "traceId": "00-e4bd238094535eec7188c836a2862098-3be7f20f664b894d-00",
+          "traceId": "00-55b140175b27803aeaf99dead715ead4-bea1e1c00a57f8bf-00",
           "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5"
         },
         "contentDisposition": null,
@@ -179,7 +367,7 @@
         "body": {
           "status": 404,
           "title": "Not Found",
-          "traceId": "00-8ab2c88da8cfd4b66c16448b52f5c80d-49e73c6a6ba7befd-00",
+          "traceId": "00-816856a1d7b81cb829743e3fba3ca9d9-b9b334cdfc6ac23d-00",
           "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5"
         },
         "contentDisposition": null,
@@ -189,7 +377,7 @@
       },
       "auth": "header",
       "method": "GET",
-      "path": "/backup/scheduled/prowlarr_backup_v3.1.0.5799_2026.12.07_10.11.55.zip",
+      "path": "/backup/scheduled/prowlarr_backup_v3.1.0.5799_2026.12.13_20.10.05.zip",
       "request": null,
       "step": "its name under the other type"
     },
@@ -198,7 +386,7 @@
         "body": {
           "status": 404,
           "title": "Not Found",
-          "traceId": "00-123f4899c2001603ec4ad4788f8ec9e4-f2276b8aafee1ada-00",
+          "traceId": "00-bb7780bf41aed2680e5851f27a427b6f-9f363549f519f028-00",
           "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5"
         },
         "contentDisposition": null,
@@ -217,7 +405,7 @@
         "body": {
           "status": 404,
           "title": "Not Found",
-          "traceId": "00-18133c1f62fd518faf4a667a723c3288-d586812afd798598-00",
+          "traceId": "00-a1f6dbf9f5af4c10c2a065b69e8c0a66-e22b00db3e54784d-00",
           "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5"
         },
         "contentDisposition": null,
@@ -249,19 +437,19 @@
       "answer": {
         "body": [
           {
-            "id": 1733946982,
-            "name": "prowlarr_backup_v3.1.0.5799_2026.12.07_10.11.56.zip",
-            "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.07_10.11.56.zip",
-            "size": 8327,
-            "time": "2026-12-07T09:11:56Z",
+            "id": 1137963402,
+            "name": "prowlarr_backup_v3.1.0.5799_2026.12.13_20.10.07.zip",
+            "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.13_20.10.07.zip",
+            "size": 8362,
+            "time": "2026-12-13T19:10:07Z",
             "type": "manual"
           },
           {
-            "id": 1549708434,
-            "name": "prowlarr_backup_v3.1.0.5799_2026.12.07_10.11.55.zip",
-            "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.07_10.11.55.zip",
-            "size": 8266,
-            "time": "2026-12-07T09:11:55Z",
+            "id": 1531827846,
+            "name": "prowlarr_backup_v3.1.0.5799_2026.12.13_20.10.05.zip",
+            "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.13_20.10.05.zip",
+            "size": 8299,
+            "time": "2026-12-13T19:10:05Z",
             "type": "manual"
           }
         ],
@@ -286,7 +474,7 @@
       },
       "auth": "none",
       "method": "DELETE",
-      "path": "/api/v1/system/backup/1549708434",
+      "path": "/api/v1/system/backup/1531827846",
       "request": null,
       "step": "delete, no key"
     },
@@ -300,7 +488,7 @@
       },
       "auth": "header",
       "method": "DELETE",
-      "path": "/api/v1/system/backup/1549708434",
+      "path": "/api/v1/system/backup/1531827846",
       "request": null,
       "step": "delete"
     },
@@ -308,11 +496,11 @@
       "answer": {
         "body": [
           {
-            "id": 1733946982,
-            "name": "prowlarr_backup_v3.1.0.5799_2026.12.07_10.11.56.zip",
-            "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.07_10.11.56.zip",
-            "size": 8327,
-            "time": "2026-12-07T09:11:56Z",
+            "id": 1137963402,
+            "name": "prowlarr_backup_v3.1.0.5799_2026.12.13_20.10.07.zip",
+            "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.13_20.10.07.zip",
+            "size": 8362,
+            "time": "2026-12-13T19:10:07Z",
             "type": "manual"
           }
         ],
@@ -332,7 +520,7 @@
         "body": {
           "status": 404,
           "title": "Not Found",
-          "traceId": "00-0554f7b229273b45400a3e172ba8a49a-55b785c915ddfaca-00",
+          "traceId": "00-2dc596760bef8f26ed56f69146c3ba18-a8bb4fbbdf797aa5-00",
           "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5"
         },
         "contentDisposition": null,
@@ -342,7 +530,7 @@
       },
       "auth": "header",
       "method": "GET",
-      "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.07_10.11.55.zip",
+      "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.13_20.10.05.zip",
       "request": null,
       "step": "its file, deleted"
     },
@@ -358,7 +546,7 @@
       },
       "auth": "header",
       "method": "DELETE",
-      "path": "/api/v1/system/backup/1549708434",
+      "path": "/api/v1/system/backup/1531827846",
       "request": null,
       "step": "delete, again"
     },
@@ -454,7 +642,7 @@
       },
       "auth": "header",
       "method": "POST",
-      "path": "/api/v1/system/backup/restore/1733946982",
+      "path": "/api/v1/system/backup/restore/1137963402",
       "request": null,
       "step": "restore, the listed one"
     },
@@ -462,11 +650,11 @@
       "answer": {
         "body": [
           {
-            "id": 1733946982,
-            "name": "prowlarr_backup_v3.1.0.5799_2026.12.07_10.11.56.zip",
-            "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.07_10.11.56.zip",
-            "size": 8327,
-            "time": "2026-12-07T09:11:56Z",
+            "id": 1137963402,
+            "name": "prowlarr_backup_v3.1.0.5799_2026.12.13_20.10.07.zip",
+            "path": "/backup/manual/prowlarr_backup_v3.1.0.5799_2026.12.13_20.10.07.zip",
+            "size": 8362,
+            "time": "2026-12-13T19:10:07Z",
             "type": "manual"
           }
         ],

@@ -14,46 +14,22 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use crate::compare::{api, local_offset, mock};
-use crate::compare_newznab::{RSS, answer, fixed_mock, page};
+use crate::compare::{api, local_offset};
 use crate::compare_sync::set_field;
 use crate::rig;
 
-const SITE: &str = "tzvip";
-const NZ_SITE: &str = "nzvip";
-const NZ_KEY: &str = "dredgrfakekey";
 const SETTLE: Duration = Duration::from_millis(2300);
 /// Longer than Prowlarr's wait before it runs the checks an event calls.
 const DEBOUNCE: Duration = Duration::from_secs(8);
 
-/// The values added, by name: `{D+n}` is the local date n days after the recording's first day,
-/// `{D+n}T...` a time on it. Each is a Generic Torznab indexer; those of [`NEWZNAB`] a Generic
-/// Newznab one too, whose settings Prowlarr validates (its Torznab ones it does not, observed).
-pub const VALUES: &[(&str, &str)] = &[
-    ("none", ""),
-    ("yesterday", "{D-1}"),
-    ("today", "{D+0}"),
-    ("tomorrow", "{D+1}"),
-    ("in 6 days", "{D+6}"),
-    ("in 7 days", "{D+7}"),
-    ("in 8 days", "{D+8}"),
-    ("in 30 days", "{D+30}"),
-    ("in 7 days, 22:30 UTC", "{D+7}T22:30:00Z"),
-    ("in 8 days, 01:00 local", "{D+8}T01:00:00"),
-    ("slashes", "{M/D/Y+3}"),
-    ("dots", "{D.M.Y+3}"),
-    ("padded", " {D+3} "),
-    ("words", "soon"),
-];
-
-/// The values also added to a Generic Newznab indexer.
-pub const NEWZNAB: &[(&str, &str)] = &[
-    ("yesterday", "{D-1}"),
-    ("in 3 days", "{D+3}"),
-    ("slashes", "{M/D/Y+3}"),
-    ("padded", " {D+3} "),
-    ("words", "soon"),
-];
+/// The golden, which also stores the scenario a recording reads back (`--scenario <file>`
+/// records from `<file>`): the mock `sites` (configurations as [`crate::scenario::put_site`]
+/// reads them); `kinds`, each indexer kind's `site` and optional `api_key`; `adds`, in order,
+/// `[kind, name, value]`, where `{D+n}` in a value is the local date n days after the
+/// recording's first day, `{D+n}T...` a time on it (Prowlarr validates its Generic Newznab
+/// settings, its Torznab ones not, observed); `deletes`, the indexers deleted one by one at the
+/// first check's time; `checks`, `[label, day, local seconds]` after those.
+const GOLDEN: &str = "vip/vip.json";
 
 /// Civil date (year, month, day) of a count of days since 1970-01-01 (Howard Hinnant's).
 pub fn civil(days: i64) -> (i64, i64, i64) {
@@ -68,7 +44,7 @@ pub fn civil(days: i64) -> (i64, i64, i64) {
     (yoe + era * 400 + i64::from(m <= 2), m, d)
 }
 
-/// A value of [`VALUES`] with its placeholders put on the day `day0` (days since 1970).
+/// A value with its placeholders (`{D+n}`, `{M/D/Y+n}`, `{D.M.Y+n}`) put on the day `day0` (days since 1970).
 pub fn expand(value: &str, day0: i64) -> String {
     let mut out = value.to_string();
     for n in -1..=30 {
@@ -82,7 +58,7 @@ pub fn expand(value: &str, day0: i64) -> String {
 
 /// Undoes [`expand`] in Prowlarr's answers: each date of the days around `day0` back to its
 /// placeholder.
-fn placeholders(text: &str, day0: i64) -> String {
+pub(crate) fn placeholders(text: &str, day0: i64) -> String {
     let mut out = text.to_string();
     for n in (-1..=30).rev() {
         let (y, m, d) = civil(day0 + n);
@@ -94,19 +70,15 @@ fn placeholders(text: &str, day0: i64) -> String {
 }
 
 pub fn run() -> bool {
+    let Some(scenario) = crate::scenario::stored("vip", GOLDEN) else { return false };
     rig::ensure_contained();
     let _mock = rig::start_mock();
     let version = rig::pin("PROWLARR_VERSION");
     let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/vip"));
     std::fs::create_dir_all(&dir).expect("golden dir");
-    let site = fixed_mock("tzcaps-all.xml", None, &answer(200, RSS, &page("tz-small.xml")));
-    let r = mock("PUT", &format!("/__mock/sites/{SITE}"), Some(&site.to_string()));
-    assert_eq!(r.status, 200, "mock rejected the site: {}", r.body);
-    let url = format!("http://127.0.7.1:{}/site/{SITE}", rig::MOCK_PORT);
-    let nz = fixed_mock("nzcaps-main.xml", Some(NZ_KEY), &answer(200, RSS, &page("nz-items.xml")));
-    let r = mock("PUT", &format!("/__mock/sites/{NZ_SITE}"), Some(&nz.to_string()));
-    assert_eq!(r.status, 200, "mock rejected the site: {}", r.body);
-    let nz_url = format!("http://127.0.7.1:{}/site/{NZ_SITE}", rig::MOCK_PORT);
+    for site in scenario["sites"].as_object().expect("sites").keys() {
+        crate::scenario::put_site(&scenario, site, site);
+    }
 
     let data = rig::run_dir().join("prowlarr-vip");
     let _ = std::fs::remove_dir_all(&data);
@@ -124,7 +96,7 @@ pub fn run() -> bool {
         day0 += 1;
     }
     let at = |day: i64, s: i64| (day0 + day) * 86_400 + s - local_offset((day0 + day) * 86_400 + s - offset);
-    clock.advance_to(at(0, 12 * 3600 + 1800));
+    clock.advance_to(at(0, half_past_noon));
 
     let schema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
     let with_vip: Vec<Value> = schema
@@ -137,15 +109,12 @@ pub fn run() -> bool {
     println!("schema: {} kinds with vipExpiration", with_vip.len());
 
     let mut adds = Vec::new();
-    let cases = VALUES.iter().map(|v| ("Torznab", v)).chain(NEWZNAB.iter().map(|v| ("Newznab", v)));
-    for (kind, (name, value)) in cases {
+    for add in scenario["adds"].as_array().expect("adds") {
+        let [kind, label, value] = [0, 1, 2].map(|n| add[n].as_str().expect("[kind, name, value]"));
         let value = expand(value, day0);
-        let label = if kind == "Torznab" { format!("vip {name}") } else { format!("nz {name}") };
-        let mut item = if kind == "Torznab" {
-            crate::compare_newznab::generic_item(&schema, "Torznab", &label, &url, None, None)
-        } else {
-            crate::compare_newznab::generic_item(&schema, "Newznab", &label, &nz_url, Some(NZ_KEY), None)
-        };
+        let of = &scenario["kinds"][kind];
+        let url = format!("http://127.0.7.1:{}/site/{}", rig::MOCK_PORT, of["site"].as_str().expect("site"));
+        let mut item = crate::compare_newznab::generic_item(&schema, kind, label, &url, of["api_key"].as_str(), None);
         set_field(&mut item, "vipExpiration", json!(value));
         let first = api(&key, "POST", "/api/v1/indexer", Some(&item.to_string()));
         let kept_errors = |body: &Value| -> Value {
@@ -168,7 +137,7 @@ pub fn run() -> bool {
             step["id"] = s["id"].clone();
             step["stored"] = json!(stored.as_str().map(|v| placeholders(v, day0)));
         }
-        println!("add {name} ({value}): {step}");
+        println!("add {label} ({value}): {step}");
         adds.push(step);
         std::thread::sleep(SETTLE);
     }
@@ -198,25 +167,24 @@ pub fn run() -> bool {
         println!("--- {label} (+{late} s late): {issues:?}");
         checks.push(json!({"step": label, "day": (t + local_offset(t)).div_euclid(86_400) - day0, "local_s": (t + local_offset(t)).rem_euclid(86_400), "health": issues}));
     };
-    let noon = at(0, 12 * 3600 + 1800);
+    let noon = at(0, half_past_noon);
     // A value its checks cannot read throws in both, for every indexer: the answer
     // stays as the last run that worked.
     health("every value", noon);
     let mut deleted = Vec::new();
-    for name in ["vip words", "vip dots", "vip slashes", "nz slashes"] {
+    for name in scenario["deletes"].as_array().expect("deletes").iter().filter_map(Value::as_str) {
         let Some(id) = adds.iter().find(|a| a["name"] == name).and_then(|a| a["id"].as_u64()) else { continue };
         let r = api(&key, "DELETE", &format!("/api/v1/indexer/{id}"), None);
         assert!(r.status < 300, "deleting {name}: {} {:.300}", r.status, r.body);
         deleted.push(name);
         health(&format!("{name} deleted"), noon);
     }
-    health("day 0, 23:59", at(0, 23 * 3600 + 59 * 60));
-    health("day 1, 00:01", at(1, 60));
-    health("day 1, 12:30", at(1, 12 * 3600 + 1800));
-    health("day 7, 12:30", at(7, 12 * 3600 + 1800));
-    health("day 8, 00:01", at(8, 60));
+    for check in scenario["checks"].as_array().expect("checks") {
+        health(check[0].as_str().expect("label"), at(check[1].as_i64().expect("day"), check[2].as_i64().expect("s")));
+    }
 
-    let doc = json!({"prowlarr": version, "site": SITE, "newznab_site": NZ_SITE, "utc_offset_s": offset, "schema": with_vip, "adds": adds, "deleted": deleted, "health": checks});
+    let kinds = &scenario["kinds"];
+    let doc = json!({"prowlarr": version, "site": kinds["Torznab"]["site"], "newznab_site": kinds["Newznab"]["site"], "utc_offset_s": offset, "schema": with_vip, "adds": adds, "deleted": deleted, "health": checks, "scenario": scenario});
     let text = serde_json::to_string_pretty(&doc).expect("json").replace(&key, "{APIKEY}");
     std::fs::write(dir.join("vip.json"), text + "\n").expect("write golden");
     println!("\nProwlarr's answers are in {}", dir.display());

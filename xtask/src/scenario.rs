@@ -187,32 +187,34 @@ pub(crate) fn put_site(scenario: &Value, site: &str, config: &str) {
 
 /// `s` with each `{id:<label>}` replaced by the `id` of the answer body `bodies` holds for the
 /// step `<label>`, each `{max:<label>}` by the highest `id` in that answer's list and each
-/// `{guid:<label>}` by the `guid` of its first item; a whole JSON string that is one reference
-/// (`"{id:<label>}"`) becomes the bare number. Panics on a step without such an answer.
+/// `{guid:<label>}` by the `guid` of its first item, each `{at:<label><pointer>}` by the value
+/// at the JSON pointer `<pointer>` (`/0/path`) in it; a whole JSON string that is one reference
+/// (`"{id:<label>}"`) becomes the bare value. Panics on a step without such an answer.
 pub(crate) fn with_ids(s: &str, bodies: &BTreeMap<String, Value>) -> String {
     let mut out = s.to_string();
-    for kind in ["id", "max", "guid"] {
+    for kind in ["id", "max", "guid", "at"] {
         while let Some(i) = out.find(&format!("{{{kind}:")) {
             let end = i + out[i..].find('}').expect("a reference ends with }");
             let reference = out[i..=end].to_string();
-            let label = &reference[kind.len() + 2..reference.len() - 1];
+            let inner = &reference[kind.len() + 2..reference.len() - 1];
+            let (label, pointer) =
+                if kind == "at" { inner.split_at(inner.find('/').unwrap_or(inner.len())) } else { (inner, "") };
             let body = bodies.get(label).unwrap_or_else(|| panic!("{reference}: no step {label:?} before it"));
             let value = match kind {
-                "id" => body["id"].as_u64().map(|n| n.to_string()),
-                "max" => {
-                    body.as_array().and_then(|a| a.iter().filter_map(|t| t["id"].as_u64()).max()).map(|n| n.to_string())
-                }
-                _ => body[0]["guid"].as_str().map(str::to_string),
+                "id" => body.get("id").filter(|v| v.is_u64()).cloned(),
+                "max" => body.as_array().and_then(|a| a.iter().filter_map(|t| t["id"].as_u64()).max()).map(Value::from),
+                "guid" => body[0].get("guid").filter(|v| v.is_string()).cloned(),
+                _ => body.pointer(pointer).cloned(),
             };
             let value = value.unwrap_or_else(|| panic!("{reference}: none in {body}"));
-            let bare = if kind == "guid" { format!("\"{value}\"") } else { value.clone() };
-            out = out.replace(&format!("\"{reference}\""), &bare).replace(&reference, &value);
+            let inline = value.as_str().map_or_else(|| value.to_string(), str::to_string);
+            out = out.replace(&format!("\"{reference}\""), &value.to_string()).replace(&reference, &inline);
         }
     }
     out
 }
 
-fn expand_mock(s: &str) -> String {
+pub(crate) fn expand_mock(s: &str) -> String {
     s.replace("{mock}", &format!("http://127.0.7.1:{}", rig::MOCK_PORT))
 }
 

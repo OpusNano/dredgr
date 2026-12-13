@@ -1,5 +1,263 @@
 {
   "prowlarr": "3.1.0.5799",
+  "scenario": {
+    "receivers": [
+      {
+        "fields": {
+          "url": "{mock}/site/hookall/"
+        },
+        "set": {
+          "includeHealthWarnings": true,
+          "includeManualGrabs": true,
+          "name": "hookall",
+          "onApplicationUpdate": true,
+          "onGrab": true,
+          "onHealthIssue": true,
+          "onHealthRestored": true
+        }
+      },
+      {
+        "fields": {
+          "method": 2,
+          "password": "hookpass",
+          "url": "{mock}/site/hookerr/",
+          "username": "hookuser"
+        },
+        "set": {
+          "includeHealthWarnings": false,
+          "includeManualGrabs": false,
+          "name": "hookerr",
+          "onApplicationUpdate": false,
+          "onGrab": false,
+          "onHealthIssue": true,
+          "onHealthRestored": true
+        }
+      },
+      {
+        "fields": {
+          "url": "{mock}/site/hookdown/"
+        },
+        "set": {
+          "includeHealthWarnings": true,
+          "includeManualGrabs": true,
+          "name": "hookdown",
+          "onApplicationUpdate": true,
+          "onGrab": true,
+          "onHealthIssue": true,
+          "onHealthRestored": true
+        }
+      }
+    ],
+    "run": [
+      {
+        "do": "add",
+        "name": "vip soon",
+        "site": "tzhook",
+        "vip": "{D+3}"
+      },
+      {
+        "do": "add",
+        "name": "vip gone early",
+        "site": "tzhook",
+        "vip": "{D-1}"
+      },
+      {
+        "do": "delete",
+        "name": "vip gone early"
+      },
+      {
+        "after_start_s": 1200,
+        "do": "clock"
+      },
+      {
+        "do": "save",
+        "label": "20 min on, vip soon saved again",
+        "name": "vip soon"
+      },
+      {
+        "do": "add",
+        "name": "vip gone",
+        "site": "tzhook",
+        "vip": "{D-1}"
+      },
+      {
+        "do": "add",
+        "name": "vip soon two",
+        "site": "tzhook",
+        "vip": "{D+5}"
+      },
+      {
+        "do": "delete",
+        "name": "vip gone"
+      },
+      {
+        "do": "save",
+        "label": "vip soon two cleared",
+        "name": "vip soon two",
+        "vip": ""
+      },
+      {
+        "do": "save",
+        "label": "vip soon cleared",
+        "name": "vip soon",
+        "vip": ""
+      },
+      {
+        "do": "add",
+        "name": "plain",
+        "site": "tzhookfail",
+        "vip": ""
+      },
+      {
+        "config": "down",
+        "do": "site",
+        "site": "tzhookfail"
+      },
+      {
+        "do": "search",
+        "feed": true,
+        "indexers": [
+          "plain"
+        ],
+        "label": "plain fails a search",
+        "q": "fails"
+      },
+      {
+        "do": "search",
+        "feed": true,
+        "indexers": [
+          "vip soon",
+          "vip soon two"
+        ],
+        "label": "the others search",
+        "q": "again"
+      },
+      {
+        "config": "tzhook",
+        "do": "site",
+        "site": "tzhookfail"
+      },
+      {
+        "do": "clock",
+        "plus_s": 10800
+      },
+      {
+        "do": "search",
+        "feed": true,
+        "indexers": [
+          "plain"
+        ],
+        "label": "3 h on, plain works again",
+        "q": "works"
+      },
+      {
+        "config": "down",
+        "do": "site",
+        "site": "tzhookfail"
+      },
+      {
+        "config": "down",
+        "do": "site",
+        "site": "tzhook"
+      },
+      {
+        "do": "search",
+        "indexers": [
+          "plain",
+          "vip soon",
+          "vip soon two"
+        ],
+        "label": "every indexer fails",
+        "q": "all"
+      },
+      {
+        "config": "tzhook",
+        "do": "site",
+        "site": "tzhook"
+      },
+      {
+        "config": "tzhook",
+        "do": "site",
+        "site": "tzhookfail"
+      },
+      {
+        "do": "clock",
+        "plus_s": 21600
+      },
+      {
+        "do": "search",
+        "indexers": [
+          "plain",
+          "vip soon",
+          "vip soon two"
+        ],
+        "label": "6 h on, every indexer works",
+        "q": "back"
+      }
+    ],
+    "sites": {
+      "down": {
+        "extends": "tzhook",
+        "fallback": {
+          "body": "<html>down</html>",
+          "content_type": "text/html",
+          "status": 500
+        }
+      },
+      "hookall": {
+        "fallback": {
+          "body": "",
+          "content_type": "text/plain",
+          "status": 200
+        },
+        "kind": "xml",
+        "total": 0
+      },
+      "hookdown": {
+        "fallback": {
+          "body": "",
+          "content_type": "text/plain",
+          "status": 500
+        },
+        "kind": "xml",
+        "total": 0
+      },
+      "hookerr": {
+        "fallback": {
+          "body": "",
+          "content_type": "text/plain",
+          "status": 200
+        },
+        "kind": "xml",
+        "total": 0
+      },
+      "tzhook": {
+        "fallback": {
+          "body": {
+            "$page": "tz-small.xml"
+          },
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": {
+              "$page": "tzcaps-all.xml"
+            },
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "tzhookfail": {
+        "extends": "tzhook"
+      }
+    }
+  },
   "schema": {
     "configContract": "WebhookSettings",
     "fields": [
@@ -112,7 +370,7 @@
               ]
             ],
             "method": "POST",
-            "recv_us": 1796636647551229,
+            "recv_us": 1797189266276889,
             "status": 200,
             "uri": "/site/hookall/"
           }
@@ -164,7 +422,7 @@
               ]
             ],
             "method": "PUT",
-            "recv_us": 1796636649883992,
+            "recv_us": 1797189268608269,
             "status": 200,
             "uri": "/site/hookerr/"
           }
@@ -217,7 +475,7 @@
               ]
             ],
             "method": "POST",
-            "recv_us": 1796636652236062,
+            "recv_us": 1797189270972550,
             "status": 500,
             "uri": "/site/hookdown/"
           },
@@ -250,7 +508,7 @@
               ]
             ],
             "method": "POST",
-            "recv_us": 1796636652258050,
+            "recv_us": 1797189271001813,
             "status": 500,
             "uri": "/site/hookdown/"
           }
@@ -295,7 +553,7 @@
               ]
             ],
             "method": "POST",
-            "recv_us": 1796636654570712,
+            "recv_us": 1797189273314542,
             "status": 200,
             "uri": "/site/hookall/"
           }
@@ -347,7 +605,7 @@
               ]
             ],
             "method": "PUT",
-            "recv_us": 1796636656880590,
+            "recv_us": 1797189275624350,
             "status": 200,
             "uri": "/site/hookerr/"
           }
@@ -456,7 +714,7 @@
               ]
             ],
             "method": "POST",
-            "recv_us": 1796636686847365,
+            "recv_us": 1797189305656737,
             "status": 200,
             "uri": "/site/hookall/"
           }
@@ -516,7 +774,7 @@
               ]
             ],
             "method": "POST",
-            "recv_us": 1796636699839778,
+            "recv_us": 1797189318625441,
             "status": 200,
             "uri": "/site/hookall/"
           }
@@ -560,7 +818,7 @@
               ]
             ],
             "method": "PUT",
-            "recv_us": 1796636699841871,
+            "recv_us": 1797189318627611,
             "status": 200,
             "uri": "/site/hookerr/"
           }
@@ -634,7 +892,7 @@
               ]
             ],
             "method": "POST",
-            "recv_us": 1796636715876794,
+            "recv_us": 1797189334669564,
             "status": 200,
             "uri": "/site/hookall/"
           }
@@ -677,7 +935,7 @@
               ]
             ],
             "method": "PUT",
-            "recv_us": 1796636715879196,
+            "recv_us": 1797189334671456,
             "status": 200,
             "uri": "/site/hookerr/"
           }
@@ -740,7 +998,7 @@
               ]
             ],
             "method": "POST",
-            "recv_us": 1796636731908103,
+            "recv_us": 1797189350709856,
             "status": 200,
             "uri": "/site/hookall/"
           }
@@ -807,7 +1065,7 @@
               ]
             ],
             "method": "POST",
-            "recv_us": 1796636751994354,
+            "recv_us": 1797189370805712,
             "status": 200,
             "uri": "/site/hookall/"
           }
@@ -877,7 +1135,7 @@
               ]
             ],
             "method": "POST",
-            "recv_us": 1796636773259495,
+            "recv_us": 1797189391083782,
             "status": 200,
             "uri": "/site/hookall/"
           }
@@ -932,7 +1190,7 @@
               ]
             ],
             "method": "POST",
-            "recv_us": 1796636786137237,
+            "recv_us": 1797189403104774,
             "status": 200,
             "uri": "/site/hookall/"
           }
@@ -980,7 +1238,7 @@
               ]
             ],
             "method": "POST",
-            "recv_us": 1796636810415313,
+            "recv_us": 1797189426939933,
             "status": 200,
             "uri": "/site/hookall/"
           }
@@ -1023,7 +1281,7 @@
               ]
             ],
             "method": "PUT",
-            "recv_us": 1796636810417030,
+            "recv_us": 1797189426942060,
             "status": 200,
             "uri": "/site/hookerr/"
           }

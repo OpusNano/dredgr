@@ -10,6 +10,7 @@
 //! answer (status, content type, disposition, length, whether a zip; JSON bodies as they are; the
 //! API key and the data folder replaced by placeholders). Loopback only, inside the rig namespace.
 
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -17,6 +18,7 @@ use serde_json::{Value, json};
 use crate::compare::api;
 use crate::http;
 use crate::rig;
+use crate::scenario::with_ids;
 
 fn header(r: &http::Reply, name: &str) -> Option<String> {
     r.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.clone())
@@ -36,7 +38,17 @@ fn command(key: &str, name: &str) -> Value {
     panic!("{name} did not end within a minute");
 }
 
+/// The golden, which also stores the scenario a recording reads back (`--scenario <file>`
+/// records from `<file>`): `run`, the steps in order. A step without `do` is a call: `label`,
+/// `method`, `path`, `auth` (`header` for `X-Api-Key`, `query` for `apikey=`, `none`) and an
+/// optional multipart `body` (`contentType`, `body`); paths name earlier answers as
+/// [`crate::scenario::with_ids`] reads them. `command` runs the command `name` and waits for its
+/// end; `pause` waits `ms` milliseconds; `settings` keeps the host configuration's backup fields
+/// and `task` the Backup task under `as`.
+const GOLDEN: &str = "api/backups.json";
+
 pub fn run() -> bool {
+    let Some(scenario) = crate::scenario::stored("backuproutes", GOLDEN) else { return false };
     rig::ensure_contained();
     let version = rig::pin("PROWLARR_VERSION");
     let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/api"));
@@ -46,120 +58,45 @@ pub fn run() -> bool {
     let prowlarr = rig::start_prowlarr_at(&data);
     eprintln!("Prowlarr {} is up", prowlarr.version);
     let key = prowlarr.key.clone();
-    let mut steps = Vec::new();
-    // `auth`: "header" (X-Api-Key), "query" (`apikey=` added) or "none". A body as JSON, or a
-    // multipart form's (content type, text).
-    let mut call = |label: &str, method: &str, path: &str, auth: &str, body: Option<(&str, String)>| -> Value {
-        let url = match auth {
-            "query" => rig::prowlarr_url(&format!("{path}{}apikey={key}", if path.contains('?') { '&' } else { '?' })),
-            _ => rig::prowlarr_url(path),
-        };
-        let content_type = body.as_ref().map_or("application/json", |(t, _)| t);
-        let mut headers = vec![("Content-Type", content_type)];
-        if auth == "header" {
-            headers.push(("X-Api-Key", key.as_str()));
+    let (mut steps, mut bodies) = (Vec::new(), BTreeMap::new());
+    let (mut settings, mut tasks) = (Value::Null, serde_json::Map::new());
+    for step in scenario["run"].as_array().expect("run") {
+        match step["do"].as_str() {
+            Some("command") => {
+                let done = command(&key, step["name"].as_str().expect("name"));
+                println!("command {}: {}", step["name"], done["status"]);
+            }
+            Some("pause") => std::thread::sleep(Duration::from_millis(step["ms"].as_u64().expect("ms"))),
+            Some("settings") => {
+                let host = api(&key, "GET", "/api/v1/config/host", None).json();
+                let kept = host.as_object().expect("host config").iter().filter(|(k, _)| k.starts_with("backup"));
+                settings = Value::Object(kept.map(|(k, v)| (k.clone(), v.clone())).collect());
+            }
+            Some("task") => {
+                let all = api(&key, "GET", "/api/v1/system/task", None).json();
+                let task = all.as_array().and_then(|a| a.iter().find(|t| t["taskName"] == "Backup")).cloned();
+                tasks.insert(step["as"].as_str().expect("as").to_string(), task.unwrap_or(Value::Null));
+            }
+            Some(other) => panic!("unknown step {other:?}"),
+            None => {
+                let label = step["label"].as_str().expect("label");
+                let (method, auth) = (step["method"].as_str().expect("method"), step["auth"].as_str().expect("auth"));
+                let path = with_ids(step["path"].as_str().expect("path"), &bodies);
+                let answer = call(&key, method, &path, auth, &step["body"]);
+                println!(
+                    "{label}: {method} {path} ({auth}) -> {} {:.160}",
+                    answer["status"],
+                    answer["body"].to_string()
+                );
+                bodies.insert(label.to_string(), answer["body"].clone());
+                let request = (!step["body"].is_null()).then(|| step["body"].clone());
+                steps.push(json!({ "step": label, "method": method, "path": path, "auth": auth, "request": request, "answer": answer }));
+            }
         }
-        let (r, bytes) = http::request_bytes(method, &url, &headers, body.as_ref().map(|(_, b)| b.as_str()), 120)
-            .unwrap_or_else(|e| panic!("Prowlarr {method} {path}: {e}"));
-        let text = String::from_utf8_lossy(&bytes);
-        let kept = if bytes.starts_with(b"PK\x03\x04") {
-            json!({ "zip": true })
-        } else {
-            serde_json::from_str::<Value>(&text).unwrap_or_else(|_| json!(text.chars().take(600).collect::<String>()))
-        };
-        println!(
-            "{label}: {method} {path} ({auth}) -> {} {}",
-            r.status,
-            kept.to_string().chars().take(160).collect::<String>()
-        );
-        let answer = json!({
-            "status": r.status,
-            "contentType": header(&r, "content-type"),
-            "contentDisposition": header(&r, "content-disposition"),
-            "length": bytes.len(),
-            "body": kept,
-        });
-        steps.push(json!({ "step": label, "method": method, "path": path, "auth": auth, "request": body.map(|(t, b)| json!({ "contentType": t, "body": b })), "answer": answer }));
-        answer
-    };
+    }
 
-    call("list, no key", "GET", "/api/v1/system/backup", "none", None);
-    call("list, none yet", "GET", "/api/v1/system/backup", "header", None);
-    let host = api(&key, "GET", "/api/v1/config/host", None).json();
-    let settings: serde_json::Map<String, Value> = host
-        .as_object()
-        .expect("host config")
-        .iter()
-        .filter(|(k, _)| k.starts_with("backup"))
-        .map(|(k, v)| (k.clone(), v.clone()))
-        .collect();
-    let task = |key: &str| {
-        api(key, "GET", "/api/v1/system/task", None)
-            .json()
-            .as_array()
-            .cloned()
-            .unwrap_or_default()
-            .into_iter()
-            .find(|t| t["taskName"] == "Backup")
-    };
-    let task_before = task(&key);
-
-    let first = command(&key, "Backup");
-    println!("backup command: {}", first["status"]);
-    let listed = call("list, after a backup", "GET", "/api/v1/system/backup", "header", None);
-    let one = listed["body"].as_array().and_then(|a| a.first()).cloned().expect("a backup listed");
-    let (id, path, name) = (
-        one["id"].as_i64().expect("id"),
-        one["path"].as_str().expect("path").to_string(),
-        one["name"].as_str().expect("name").to_string(),
-    );
-    call("list, key in the query", "GET", "/api/v1/system/backup", "query", None);
-    call("its file", "GET", &path, "header", None);
-    call("its file, key in the query", "GET", &path, "query", None);
-    call("its file, no key", "GET", &path, "none", None);
-    call("its file, HEAD", "HEAD", &path, "header", None);
-    let typed = path.rsplit_once('/').map_or(String::new(), |(d, _)| d.to_string());
-    call("an unknown file", "GET", &format!("{typed}/nothing.zip"), "header", None);
-    call("its name under the other type", "GET", &format!("/backup/scheduled/{name}"), "header", None);
-    call("out of the folder", "GET", &format!("{typed}/..%2F..%2Fconfig.xml"), "header", None);
-    call("out of the folder, dots", "GET", &format!("{typed}/../../config.xml"), "header", None);
-    call("the folder", "GET", &typed, "header", None);
-
-    // Names have seconds: the second backup a second later.
-    std::thread::sleep(Duration::from_millis(1100));
-    command(&key, "Backup");
-    let two = call("list, two backups", "GET", "/api/v1/system/backup", "header", None);
-    let task_after = task(&key);
-
-    call("delete, no key", "DELETE", &format!("/api/v1/system/backup/{id}"), "none", None);
-    call("delete", "DELETE", &format!("/api/v1/system/backup/{id}"), "header", None);
-    call("list, after the delete", "GET", "/api/v1/system/backup", "header", None);
-    call("its file, deleted", "GET", &path, "header", None);
-    call("delete, again", "DELETE", &format!("/api/v1/system/backup/{id}"), "header", None);
-    call("delete, an unknown id", "DELETE", "/api/v1/system/backup/12345", "header", None);
-    call("delete, not a number", "DELETE", "/api/v1/system/backup/abc", "header", None);
-
-    call("restore, an unknown id", "POST", "/api/v1/system/backup/restore/12345", "header", None);
-    let boundary = "dredgrrigboundary";
-    let form = format!(
-        "--{boundary}\r\nContent-Disposition: form-data; name=\"restore\"; filename=\"notabackup.zip\"\r\nContent-Type: application/zip\r\n\r\nthis is not a zip\r\n--{boundary}--\r\n"
-    );
-    call(
-        "restore, an upload that is not a backup",
-        "POST",
-        "/api/v1/system/backup/restore/upload",
-        "header",
-        Some((&format!("multipart/form-data; boundary={boundary}"), form)),
-    );
-    call("restore, no key", "POST", "/api/v1/system/backup/restore/12345", "none", None);
-    let left = two["body"]
-        .as_array()
-        .and_then(|a| a.iter().find(|b| b["id"].as_i64() != Some(id)).cloned())
-        .expect("the second backup");
-    call("restore, the listed one", "POST", &format!("/api/v1/system/backup/restore/{}", left["id"]), "header", None);
-    call("list, after the restore", "GET", "/api/v1/system/backup", "header", None);
-
-    let doc = json!({ "prowlarr": version, "settings": settings, "backupTask": { "before": task_before, "afterTwoBackups": task_after }, "steps": steps });
+    let doc =
+        json!({ "prowlarr": version, "settings": settings, "backupTask": tasks, "steps": steps, "scenario": scenario });
     let text = serde_json::to_string_pretty(&doc)
         .expect("json")
         .replace(&key, "{APIKEY}")
@@ -167,6 +104,34 @@ pub fn run() -> bool {
     std::fs::write(dir.join("backups.json"), text + "\n").expect("write golden");
     println!("\nProwlarr's answers are in {}", dir.join("backups.json").display());
     true
+}
+
+/// One call to Prowlarr and the answer as kept: status, content type, disposition, length, the
+/// body as JSON, as text (cut at 600 characters), or `{"zip": true}`.
+fn call(key: &str, method: &str, path: &str, auth: &str, body: &Value) -> Value {
+    let url = match auth {
+        "query" => rig::prowlarr_url(&format!("{path}{}apikey={key}", if path.contains('?') { '&' } else { '?' })),
+        _ => rig::prowlarr_url(path),
+    };
+    let mut headers = vec![("Content-Type", body["contentType"].as_str().unwrap_or("application/json"))];
+    if auth == "header" {
+        headers.push(("X-Api-Key", key));
+    }
+    let (r, bytes) = http::request_bytes(method, &url, &headers, body["body"].as_str(), 120)
+        .unwrap_or_else(|e| panic!("Prowlarr {method} {path}: {e}"));
+    let text = String::from_utf8_lossy(&bytes);
+    let kept = if bytes.starts_with(b"PK\x03\x04") {
+        json!({ "zip": true })
+    } else {
+        serde_json::from_str::<Value>(&text).unwrap_or_else(|_| json!(text.chars().take(600).collect::<String>()))
+    };
+    json!({
+        "status": r.status,
+        "contentType": header(&r, "content-type"),
+        "contentDisposition": header(&r, "content-disposition"),
+        "length": bytes.len(),
+        "body": kept,
+    })
 }
 
 /// The recording replayed against dredgr's routes: each step asked of dredgr as

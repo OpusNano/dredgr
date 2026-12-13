@@ -208,12 +208,12 @@
       "day": 0,
       "health": [
         {
-          "message": "Indexer VIP benefits have expired: vip yesterday, vip today, vip dots",
+          "message": "Indexer VIP benefits have expired: vip yesterday, vip today",
           "source": "IndexerVIPExpiredCheck",
           "type": "error"
         },
         {
-          "message": "Indexer VIP benefits expiring soon: vip tomorrow, vip in 6 days, vip in 7 days, vip slashes, vip padded",
+          "message": "Indexer VIP benefits expiring soon: vip tomorrow, vip in 6 days, vip in 7 days",
           "source": "IndexerVIPCheck",
           "type": "warning"
         }
@@ -225,12 +225,12 @@
       "day": 0,
       "health": [
         {
-          "message": "Indexer VIP benefits have expired: vip yesterday, vip today, vip dots, nz yesterday",
+          "message": "Indexer VIP benefits have expired: vip yesterday, vip today",
           "source": "IndexerVIPExpiredCheck",
           "type": "error"
         },
         {
-          "message": "Indexer VIP benefits expiring soon: vip tomorrow, vip in 6 days, vip in 7 days, vip slashes, vip padded, nz in 3 days, nz slashes, nz padded",
+          "message": "Indexer VIP benefits expiring soon: vip tomorrow, vip in 6 days, vip in 7 days",
           "source": "IndexerVIPCheck",
           "type": "warning"
         }
@@ -377,6 +377,193 @@
   ],
   "newznab_site": "nzvip",
   "prowlarr": "3.1.0.5799",
+  "scenario": {
+    "adds": [
+      [
+        "Torznab",
+        "vip none",
+        ""
+      ],
+      [
+        "Torznab",
+        "vip yesterday",
+        "{D-1}"
+      ],
+      [
+        "Torznab",
+        "vip today",
+        "{D+0}"
+      ],
+      [
+        "Torznab",
+        "vip tomorrow",
+        "{D+1}"
+      ],
+      [
+        "Torznab",
+        "vip in 6 days",
+        "{D+6}"
+      ],
+      [
+        "Torznab",
+        "vip in 7 days",
+        "{D+7}"
+      ],
+      [
+        "Torznab",
+        "vip in 8 days",
+        "{D+8}"
+      ],
+      [
+        "Torznab",
+        "vip in 30 days",
+        "{D+30}"
+      ],
+      [
+        "Torznab",
+        "vip in 7 days, 22:30 UTC",
+        "{D+7}T22:30:00Z"
+      ],
+      [
+        "Torznab",
+        "vip in 8 days, 01:00 local",
+        "{D+8}T01:00:00"
+      ],
+      [
+        "Torznab",
+        "vip slashes",
+        "{M/D/Y+3}"
+      ],
+      [
+        "Torznab",
+        "vip dots",
+        "{D.M.Y+3}"
+      ],
+      [
+        "Torznab",
+        "vip padded",
+        " {D+3} "
+      ],
+      [
+        "Torznab",
+        "vip words",
+        "soon"
+      ],
+      [
+        "Newznab",
+        "nz yesterday",
+        "{D-1}"
+      ],
+      [
+        "Newznab",
+        "nz in 3 days",
+        "{D+3}"
+      ],
+      [
+        "Newznab",
+        "nz slashes",
+        "{M/D/Y+3}"
+      ],
+      [
+        "Newznab",
+        "nz padded",
+        " {D+3} "
+      ],
+      [
+        "Newznab",
+        "nz words",
+        "soon"
+      ]
+    ],
+    "checks": [
+      [
+        "day 0, 23:59",
+        0,
+        86340
+      ],
+      [
+        "day 1, 00:01",
+        1,
+        60
+      ],
+      [
+        "day 1, 12:30",
+        1,
+        45000
+      ],
+      [
+        "day 7, 12:30",
+        7,
+        45000
+      ],
+      [
+        "day 8, 00:01",
+        8,
+        60
+      ]
+    ],
+    "deletes": [
+      "vip words",
+      "vip dots",
+      "vip slashes",
+      "nz slashes"
+    ],
+    "kinds": {
+      "Newznab": {
+        "api_key": "dredgrfakekey",
+        "site": "nzvip"
+      },
+      "Torznab": {
+        "site": "tzvip"
+      }
+    },
+    "sites": {
+      "nzvip": {
+        "fallback": {
+          "body": {
+            "$page": "nz-items.xml"
+          },
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": {
+              "$page": "nzcaps-main.xml"
+            },
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps&apikey=dredgrfakekey"
+          }
+        ],
+        "total": 0
+      },
+      "tzvip": {
+        "fallback": {
+          "body": {
+            "$page": "tz-small.xml"
+          },
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": {
+              "$page": "tzcaps-all.xml"
+            },
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      }
+    }
+  },
   "schema": [
     {
       "helpText": "Enter date (yyyy-mm-dd) for VIP Expiration or blank, Prowlarr will notify 1 week from expiration of VIP",
