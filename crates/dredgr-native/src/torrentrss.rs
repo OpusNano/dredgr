@@ -42,7 +42,7 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, UrlBase};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, Step};
 
-use crate::{Rows, Setting, Spec};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun};
 
 const SETTINGS: &[Setting] = &[
     Setting::password(
@@ -179,10 +179,6 @@ impl TorrentRss {
         })
     }
 
-    pub(crate) fn derived_secrets(&self) -> Vec<&str> {
-        vec![self.secret_query.as_str()]
-    }
-
     /// Whether the search is the feed's: no term and no id, season or episode (Prowlarr's
     /// `IsRssSearch`); categories the feed has (Other) or none.
     pub fn asks(&self, q: &Query) -> bool {
@@ -210,26 +206,34 @@ impl TorrentRss {
         ];
         given.iter().all(|v| blank(v)) && !self.caps.answers_empty(q)
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+impl Tracker for TorrentRss {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         // `maxage` (observed `paging` `maxage`) is applied by dredgr's server, for every indexer.
-        SearchRun {
+        let run = SearchRun {
             t: self,
             state: if self.asks(query) { State::Ask } else { State::Done },
             result: None,
             refusal: None,
             now: clock.now,
-        }
+        };
+        TrackerRun::no_login(run, session)
+    }
+
+    fn derived_secrets(&self) -> Vec<&str> {
+        vec![self.secret_query.as_str()]
     }
 
     /// The grab of a file the feed links: with the cookie where one is set and the file is on
     /// the feed's own host (scheme, host and port), as Prowlarr sends it with the file (observed
     /// `cookie`); none (fetched as linked, without it) otherwise. A user's login cookie for the
     /// feed's site is not sent to another.
-    pub(crate) fn grab<'a>(&'a self, link: &str) -> Option<crate::iptorrents::GrabRun<'a>> {
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
         let header = self.cookie.as_deref()?;
         (origin(link).is_some() && origin(link) == origin(&self.base))
-            .then(|| crate::iptorrents::GrabRun::with_header(header, link))
+            .then(|| TrackerRun::no_login(crate::iptorrents::GrabRun::with_header(header, link), session))
     }
 }
 
@@ -278,8 +282,8 @@ pub struct SearchRun<'a> {
     now: Timestamp,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -294,7 +298,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "Torrent RSS Feed: an answer nobody asked for");
         self.state = State::Done;
         self.result = Some(match resp.status {
@@ -303,16 +307,18 @@ impl SearchRun<'_> {
         });
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 
     /// Why Prowlarr would refuse to add this feed, from the answer just read (its message, as
     /// the add's error gives it); none when it would take it or nothing was asked.
-    pub fn refusal(&self) -> Option<&str> {
+    fn refusal(&self) -> Option<&str> {
         self.refusal.as_deref()
     }
+}
 
+impl SearchRun<'_> {
     fn read(&mut self, resp: &Response) -> Result<Outcome, SearchError> {
         let content_type = resp.header("content-type");
         // Prowlarr's check: HTML asked without HTML in the `Accept`.

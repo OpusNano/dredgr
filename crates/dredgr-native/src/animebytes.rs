@@ -35,7 +35,7 @@ use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::iptorrents::MAX_REDIRECTS;
 use crate::strict::{Both, Kind, Nested, NestedList, Row, Strict, Texts, Wrong, key};
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -257,8 +257,11 @@ impl AnimeBytes {
         key.extend(flags.iter().map(|&f| if f { '1' } else { '0' }));
         key
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'_>) -> SearchRun<'a> {
+impl Tracker for AnimeBytes {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
         let now = clock.now.0;
         let key = url.as_deref().map(|u| self.keep_key(u));
@@ -266,7 +269,9 @@ impl AnimeBytes {
         let state = if url.is_none() || kept.is_some() { State::Done } else { State::Ask };
         let rss = is_rss(query);
         let result = kept.map(|r| Ok(r.outcome(rss, now, &query.categories)));
-        SearchRun { t: self, url, key, state, hops: 0, result, categories: query.categories.clone(), rss, now }
+        let run =
+            SearchRun { t: self, url, key, state, hops: 0, result, categories: query.categories.clone(), rss, now };
+        TrackerRun::no_login(run, session)
     }
 }
 
@@ -410,8 +415,8 @@ pub struct SearchRun<'a> {
     now: i64,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -428,7 +433,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "AnimeBytes: an answer nobody asked for");
         self.state = State::Done;
         if let (300..=399, Some(location)) =
@@ -452,7 +457,7 @@ impl SearchRun<'_> {
         });
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

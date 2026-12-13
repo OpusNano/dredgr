@@ -24,7 +24,7 @@ use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchErr
 use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 
 use crate::strict::{List, Row, Strict, Wrong, key};
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::text("username", "Username", "The user name of your FileList account", true).redacted(),
@@ -221,10 +221,13 @@ impl FileList {
         push_pair(&mut url, "passkey", self.passkey.trim());
         url
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, query: &Query) -> SearchRun<'a> {
+impl Tracker for FileList {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, _clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
-        SearchRun {
+        let run = SearchRun {
             t: self,
             state: if url.is_some() { State::Ask } else { State::Done },
             url,
@@ -232,7 +235,8 @@ impl FileList {
             categories: query.categories.clone(),
             words: term::Words::of(query),
             asked_401: false,
-        }
+        };
+        TrackerRun::no_login(run, session)
     }
 }
 
@@ -255,8 +259,8 @@ pub struct SearchRun<'a> {
     asked_401: bool,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -276,7 +280,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "FileList: an answer nobody asked for");
         self.state = State::Done;
         self.result = Some(match resp.status {
@@ -290,7 +294,7 @@ impl SearchRun<'_> {
         });
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

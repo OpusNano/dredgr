@@ -34,7 +34,7 @@ use serde_json::Value;
 use crate::iptorrents::MAX_REDIRECTS;
 use crate::lenient::parse_int64;
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[Setting::password("passkey", "Passkey", "Site Passkey", true)];
 
@@ -141,10 +141,13 @@ impl SceneHd {
         push_uri_escaped(&mut url, self.passkey.trim_end());
         url
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+impl Tracker for SceneHd {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
-        SearchRun {
+        let run = SearchRun {
             t: self,
             clock,
             state: if url.is_some() { State::Ask } else { State::Done },
@@ -152,7 +155,8 @@ impl SceneHd {
             hops: 0,
             result: None,
             categories: query.categories.clone(),
-        }
+        };
+        TrackerRun::no_login(run, session)
     }
 }
 
@@ -176,8 +180,8 @@ pub struct SearchRun<'a> {
     categories: Vec<u32>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -194,7 +198,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "SceneHD: an answer nobody asked for");
         self.state = State::Done;
         if let (300..=399, Some(location)) =
@@ -213,7 +217,7 @@ impl SearchRun<'_> {
         });
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

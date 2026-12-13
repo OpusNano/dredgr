@@ -43,7 +43,8 @@ use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, 
 use serde::de::{IgnoredAny, MapAccess};
 
 use crate::newton::{Fields, Item, ListOf, Newton, Unused, read_unused};
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
+use dredgr_engine::search::Run;
 
 /// When a freeleech token is spent (Prowlarr's `GazelleFreeleechTokenAction`).
 pub(crate) const TOKENS: &[(&str, &str)] = &[("0", "Never"), ("1", "Preferred"), ("2", "Required")];
@@ -122,7 +123,7 @@ pub(crate) enum Kind {
 }
 
 impl Kind {
-    fn spec(self) -> &'static Spec {
+    pub(crate) fn spec(self) -> &'static Spec {
         match self {
             Kind::GreatPosterWall => &SPEC,
             Kind::SecretCinema => &crate::secretcinema::SPEC,
@@ -241,18 +242,6 @@ impl GreatPosterWall {
         self.kind.spec()
     }
 
-    /// The time between two requests to the site (Prowlarr's `RateLimit`: AlphaRatio's 3 s).
-    pub(crate) fn spacing(&self) -> Duration {
-        if self.kind == Kind::AlphaRatio { crate::alpharatio::SPACING } else { SPACING }
-    }
-
-    pub(crate) fn derived_secrets(&self) -> Vec<&str> {
-        let mut s = Vec::new();
-        s.extend(self.cookie.as_deref());
-        s.extend(self.cookie_values.iter().map(String::as_str));
-        s
-    }
-
     /// The search's address; none when the site is not asked (an id, a category or a parameter
     /// the caps lack: observed `modes-b`, `modes-c`, `cats-*`).
     pub fn search_url(&self, q: &Query) -> Option<String> {
@@ -307,14 +296,23 @@ impl GreatPosterWall {
         self.cookie.clone().or_else(|| session.header())
     }
 
-    pub(crate) fn search<'a>(&'a self, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+    /// Whether a grab the site turns away to its login page logs in and asks again:
+    /// never with a `cookie` setting, which no login renews.
+    fn logs_in_for_grabs(&self) -> bool {
+        self.cookie.is_none()
+    }
+}
+
+impl Tracker for GreatPosterWall {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
         let state = match &url {
             None => State::Finished,
             Some(_) if self.cookie.is_none() && session.is_empty() => State::LoginDue,
             Some(_) => State::Search,
         };
-        SearchRun {
+        TrackerRun::login(SearchRun {
             t: self,
             session,
             url,
@@ -324,12 +322,12 @@ impl GreatPosterWall {
             categories: query.categories.clone(),
             rss: is_rss(query),
             clock,
-        }
+        })
     }
 
-    pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
         let login = if self.logs_in_for_grabs() && session.is_empty() { GrabLogin::Due } else { GrabLogin::None };
-        GrabRun {
+        Some(TrackerRun::login(GrabRun {
             t: self,
             session,
             link: link.to_string(),
@@ -340,13 +338,13 @@ impl GreatPosterWall {
             logged_in: false,
             waiting: false,
             result: None,
-        }
+        }))
     }
-
-    /// Whether a grab the site turns away to its login page logs in and asks again:
-    /// never with a `cookie` setting, which no login renews.
-    fn logs_in_for_grabs(&self) -> bool {
-        self.cookie.is_none()
+    fn derived_secrets(&self) -> Vec<&str> {
+        let mut s = Vec::new();
+        s.extend(self.cookie.as_deref());
+        s.extend(self.cookie_values.iter().map(String::as_str));
+        s
     }
 }
 
@@ -387,8 +385,8 @@ pub struct SearchRun<'a> {
     clock: Clock<'a>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Run for SearchRun<'_> {
+    fn step(&mut self) -> Step {
         match self.state {
             State::LoginDue => {
                 self.state = State::LoginWait;
@@ -413,7 +411,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, resp: Response) {
         match self.state {
             State::LoginWait => match read_login(self.session, &resp) {
                 Ok(()) => {
@@ -459,36 +457,34 @@ impl SearchRun<'_> {
         }
     }
 
-    fn finish(&mut self, r: Result<Outcome, SearchError>) {
-        self.result = Some(r);
-        self.state = State::Finished;
-    }
-
-    pub fn login_due(&self) -> bool {
+    fn login_due(&self) -> bool {
         self.state == State::LoginDue
     }
 
-    pub fn logging_in(&self) -> bool {
+    fn logging_in(&self) -> bool {
         matches!(self.state, State::LoginDue | State::LoginWait)
     }
 
-    pub fn adopt_session(&mut self, session: Session) {
+    fn adopt_session(&mut self, session: Session) {
         assert_eq!(self.state, State::LoginDue, "GreatPosterWall: adopt_session without a login due");
         *self.session = session;
         self.logged_in = true;
         self.state = State::Search;
     }
 
-    pub fn session(&self) -> &Session {
+    fn session(&self) -> &Session {
         self.session
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
+}
 
-    pub(crate) fn name(&self) -> &'static str {
-        self.t.spec().name
+impl SearchRun<'_> {
+    fn finish(&mut self, r: Result<Outcome, SearchError>) {
+        self.result = Some(r);
+        self.state = State::Finished;
     }
 }
 
@@ -777,8 +773,8 @@ pub struct GrabRun<'a> {
     result: Option<Result<Grabbed, SearchError>>,
 }
 
-impl GrabRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Run for GrabRun<'_> {
+    fn step(&mut self) -> Step {
         assert!(!self.waiting, "{}: stepped while an answer is owed", self.t.spec().name);
         if self.login == GrabLogin::Due {
             self.login = GrabLogin::Wait;
@@ -801,7 +797,7 @@ impl GrabRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, resp: Response) {
         assert!(self.waiting, "{}: an answer nobody asked for", self.t.spec().name);
         self.waiting = false;
         if self.login == GrabLogin::Wait {
@@ -857,6 +853,32 @@ impl GrabRun<'_> {
         });
     }
 
+    fn login_due(&self) -> bool {
+        self.login == GrabLogin::Due
+    }
+
+    fn logging_in(&self) -> bool {
+        self.login != GrabLogin::None
+    }
+
+    /// The session another run's login made (logins shared): the link asked with it.
+    fn adopt_session(&mut self, session: Session) {
+        assert_eq!(self.login, GrabLogin::Due, "{}: adopt_session without a login due", self.t.spec().name);
+        *self.session = session;
+        self.login = GrabLogin::None;
+        self.logged_in = true;
+    }
+
+    fn session(&self) -> &Session {
+        self.session
+    }
+
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+}
+
+impl GrabRun<'_> {
     /// The site's page saying a token cannot be spent, for a link asking to spend one with tokens
     /// "preferred" (Prowlarr's test: not starting as a torrent does, one of its four messages).
     /// The pair's name read without case: Secret Cinema's links say `useToken` (EXPLAINED
@@ -874,34 +896,6 @@ impl GrabRun<'_> {
         }
         let page = String::from_utf8_lossy(&resp.body);
         NO_TOKEN.iter().any(|m| page.contains(m))
-    }
-
-    pub fn login_due(&self) -> bool {
-        self.login == GrabLogin::Due
-    }
-
-    pub fn logging_in(&self) -> bool {
-        self.login != GrabLogin::None
-    }
-
-    /// The session another run's login made (logins shared): the link asked with it.
-    pub fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.login, GrabLogin::Due, "{}: adopt_session without a login due", self.t.spec().name);
-        *self.session = session;
-        self.login = GrabLogin::None;
-        self.logged_in = true;
-    }
-
-    pub fn session(&self) -> &Session {
-        self.session
-    }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-
-    pub(crate) fn name(&self) -> &'static str {
-        self.t.spec().name
     }
 }
 
@@ -1094,7 +1088,7 @@ impl Fields for Torrent {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Inner, NativeRun, run_blocking};
+    use crate::{NativeRun, run_blocking};
 
     fn site() -> GreatPosterWall {
         GreatPosterWall::new(Kind::GreatPosterWall, "https://greatposterwall.com/".into(), |n| match n {
@@ -1118,10 +1112,11 @@ mod tests {
         let link = "https://greatposterwall.com/torrents.php?action=download&id=1";
         let mut sent = Vec::new();
         let mut left = answers.into_iter();
-        let out = run_blocking(NativeRun(Inner::GreatPosterWallGrab(t.grab(session, link))), |req| {
-            sent.push(req.method);
-            left.next().expect("an answer for every request")
-        });
+        let out =
+            run_blocking(NativeRun(Box::new(Tracker::grab(&t, session, link).expect("a grab of its own"))), |req| {
+                sent.push(req.method);
+                left.next().expect("an answer for every request")
+            });
         (sent, out.map(|o| o.grabbed))
     }
 

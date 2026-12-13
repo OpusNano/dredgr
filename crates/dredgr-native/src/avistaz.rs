@@ -1106,7 +1106,7 @@ mod tests {
         let mut answers = vec![login, answer(302, &[("location", "magnet:?xt=urn:btih:00")], "")].into_iter();
         let mut session = Session::default();
         let got = crate::run_blocking(
-            crate::NativeRun(crate::Inner::Listed(Box::new(t.grab(&mut session, "http://x/f").expect("a grab")))),
+            crate::NativeRun(Box::new(t.grab(&mut session, "http://x/f").expect("a grab"))),
             |_| answers.next().expect("an answer"),
         );
         assert!(
@@ -1125,11 +1125,11 @@ mod tests {
             session.set(TOKEN, "tok");
             let mut answers = vec![answer(200, &[("content-type", ct)], r#"{"data":[]}"#)].into_iter();
             let got = crate::run_blocking(
-                crate::NativeRun(crate::Inner::Listed(Box::new(t.search(
+                crate::NativeRun(Box::new(t.search(
                     &mut session,
                     &query,
                     Clock { now: Timestamp(1_795_877_402), zone: &UTC },
-                )))),
+                ))),
                 |_| answers.next().expect("one answer"),
             );
             assert_eq!(got.is_ok(), ok, "{ct}: {got:?}");

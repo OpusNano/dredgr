@@ -37,7 +37,7 @@ use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 use crate::btn::push_json_string;
 use crate::lenient::{parse_int32, parse_int64};
 use crate::strict::{List, Nested, Row, Strict, Wrong, key};
-use crate::{Rows, Setting, Spec, term};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::password("apiKey", "API Key", "API Key from the Site (Found in User Control Panel => Laboratory)", true),
@@ -240,10 +240,13 @@ impl MTeamTp {
     fn search_url(&self) -> String {
         format!("{}api/torrent/search", self.api)
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'_>) -> SearchRun<'a> {
+impl Tracker for MTeamTp {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let bodies = self.bodies(query);
-        SearchRun {
+        let run = SearchRun {
             t: self,
             bodies,
             next: 0,
@@ -254,11 +257,13 @@ impl MTeamTp {
             error: None,
             categories: query.categories.clone(),
             now: clock.now,
-        }
+        };
+        TrackerRun::no_login(run, session)
     }
-
-    pub(crate) fn grab(&self, link: &str) -> GrabRun<'_> {
-        GrabRun { t: self, url: link.to_string(), stage: Stage::Token, hops: 0, waiting: false, result: None }
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        let run =
+            GrabRun { t: self, url: link.to_string(), stage: Stage::Token, hops: 0, waiting: false, result: None };
+        Some(TrackerRun::no_login(run, session))
     }
 }
 
@@ -278,8 +283,8 @@ pub struct SearchRun<'a> {
     now: Timestamp,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         assert!(!self.waiting, "M-Team: stepped while an answer is owed");
         if self.error.is_none()
             && let Some(body) = self.bodies.get(self.next)
@@ -300,7 +305,7 @@ impl SearchRun<'_> {
         Step::Done(rows.end(std::mem::take(&mut self.releases)))
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert!(self.waiting, "M-Team: an answer nobody asked for");
         self.waiting = false;
         match resp.status {
@@ -316,7 +321,7 @@ impl SearchRun<'_> {
         self.asked = 0;
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         self.error.is_some()
     }
 }
@@ -474,8 +479,8 @@ pub struct GrabRun<'a> {
     result: Option<Result<Grabbed, SearchError>>,
 }
 
-impl GrabRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for GrabRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         assert!(!self.waiting, "M-Team: stepped while an answer is owed");
         match self.stage {
             Stage::Token => {
@@ -504,7 +509,7 @@ impl GrabRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert!(self.waiting, "M-Team: an answer nobody asked for");
         self.waiting = false;
         let stage = std::mem::replace(&mut self.stage, Stage::Done);
@@ -544,6 +549,12 @@ impl GrabRun<'_> {
         });
     }
 
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+}
+
+impl GrabRun<'_> {
     /// The token's answer read: the file's address taken (the next stage set; `Ok(None)`), or a
     /// magnet link it names. Its status other than 2xx, or an address that is not absolute,
     /// fail the grab without a back-off ([`SearchError::NoLink`]; Prowlarr's, observed
@@ -575,10 +586,6 @@ impl GrabRun<'_> {
         self.url = address.to_string();
         self.stage = Stage::File;
         Ok(None)
-    }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
     }
 }
 
@@ -747,7 +754,7 @@ mod tests {
     use dredgr_engine::login::Session;
 
     use super::*;
-    use crate::{Inner, NativeRun, run_blocking};
+    use crate::{NativeRun, run_blocking};
 
     fn json(body: &str) -> Response {
         Response {
@@ -791,10 +798,13 @@ mod tests {
         }
 
         let mut session = Session::default();
-        let got = run_blocking(
-            NativeRun(Inner::MTeamTpGrab(t.grab("https://api.m-team.cc/api/torrent/genDlToken?id=1"), &mut session)),
-            |_| Response { status: 429, headers: Vec::new(), body: Vec::new() },
-        );
+        let grab =
+            Tracker::grab(&t, &mut session, "https://api.m-team.cc/api/torrent/genDlToken?id=1").expect("a grab");
+        let got = run_blocking(NativeRun(Box::new(grab)), |_| Response {
+            status: 429,
+            headers: Vec::new(),
+            body: Vec::new(),
+        });
         assert_eq!(got.err(), Some(SearchError::Status(429)));
     }
 }

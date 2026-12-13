@@ -21,7 +21,7 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
 
 /// The sort orders a search may ask for (Prowlarr's `IPTorrentsSort`): its value and the
 /// site's `o`.
@@ -245,10 +245,13 @@ impl IpTorrents {
         }
         Some(url)
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+impl Tracker for IpTorrents {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
-        SearchRun {
+        let run = SearchRun {
             t: self,
             clock,
             state: if url.is_some() { State::Ask } else { State::Done },
@@ -257,12 +260,13 @@ impl IpTorrents {
             result: None,
             categories: query.categories.clone(),
             words: term::Words::of(query),
-        }
+        };
+        TrackerRun::no_login(run, session)
     }
 
     /// A torrent's file, fetched with the cookie (not the agent: observed `rows`).
-    pub(crate) fn grab(&self, link: &str) -> GrabRun<'_> {
-        GrabRun::with_cookie(&self.cookie, link)
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        Some(TrackerRun::no_login(GrabRun::with_cookie(&self.cookie, link), session))
     }
 }
 
@@ -327,8 +331,8 @@ pub struct SearchRun<'a> {
     words: Option<term::Words>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -346,7 +350,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "IPTorrents: an answer nobody asked for");
         self.state = State::Done;
         if let (300..=399, Some(location)) =
@@ -361,7 +365,7 @@ impl SearchRun<'_> {
         self.result = Some(answer(self.t, &resp, &self.clock, &self.categories, self.words.as_ref()));
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

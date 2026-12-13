@@ -26,7 +26,7 @@ use dredgr_engine::categories::custom_id;
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::html::{DOCUMENT, Document};
-use dredgr_engine::login::{LoginError, Session};
+use dredgr_engine::login::LoginError;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, Step};
@@ -34,7 +34,8 @@ use serde::de::MapAccess;
 
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
 use crate::xspeeds::session_get;
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use dredgr_engine::search::Run;
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -167,15 +168,18 @@ impl Uniotaku {
         ];
         Request { method: Method::Post, url: format!("{}account-login.php", self.base), headers, body: Some(body) }
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+impl Tracker for Uniotaku {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
         let state = match &url {
             None => State::Finished,
             Some(_) if session.is_empty() => State::LoginDue,
             Some(_) => State::Search,
         };
-        SearchRun {
+        let run = SearchRun {
             t: self,
             session,
             url,
@@ -186,19 +190,14 @@ impl Uniotaku {
             result: None,
             categories: query.categories.clone(),
             clock,
-        }
+        };
+        TrackerRun::login(run)
     }
 
-    pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
-        GrabRun {
-            base: &self.base,
-            session,
-            url: link.to_string(),
-            details: true,
-            hops: 0,
-            waiting: false,
-            result: None,
-        }
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        let run =
+            GrabRun { base: &self.base, url: link.to_string(), details: true, hops: 0, waiting: false, result: None };
+        Some(TrackerRun::no_login(run, session))
     }
 }
 
@@ -272,8 +271,8 @@ pub struct SearchRun<'a> {
     clock: Clock<'a>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Run for SearchRun<'_> {
+    fn step(&mut self) -> Step {
         match self.state {
             State::LoginDue => {
                 self.state = State::LoginWait;
@@ -298,7 +297,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, resp: Response) {
         match self.state {
             State::LoginWait => self.read_login(resp),
             State::SearchWait => self.read_search(resp),
@@ -306,6 +305,31 @@ impl SearchRun<'_> {
         }
     }
 
+    fn login_due(&self) -> bool {
+        self.state == State::LoginDue
+    }
+
+    fn logging_in(&self) -> bool {
+        matches!(self.state, State::LoginDue | State::LoginWait)
+    }
+
+    fn adopt_session(&mut self, session: Session) {
+        assert_eq!(self.state, State::LoginDue, "UniOtaku: adopt_session without a login due");
+        *self.session = session;
+        self.logged_in = true;
+        self.state = State::Search;
+    }
+
+    fn session(&self) -> &Session {
+        self.session
+    }
+
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+}
+
+impl SearchRun<'_> {
     /// The form's answer, not followed: logged in when it is no error and sets both `uid` and
     /// `pass` (observed `login`, `login-200`; `login-500-cookies` fails, `login-no-uid`,
     /// `login-uid-only` are refused).
@@ -374,29 +398,6 @@ impl SearchRun<'_> {
     fn finish(&mut self, r: Result<Outcome, SearchError>) {
         self.result = Some(r);
         self.state = State::Finished;
-    }
-
-    pub fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    pub fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LoginWait)
-    }
-
-    pub fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "UniOtaku: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.state = State::Search;
-    }
-
-    pub fn session(&self) -> &Session {
-        self.session
-    }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
     }
 }
 
@@ -587,7 +588,6 @@ fn categories(name: &str) -> Vec<u32> {
 /// link, redirects followed (a magnet given as it is).
 pub struct GrabRun<'a> {
     base: &'a str,
-    session: &'a mut Session,
     url: String,
     /// The details page is asked (not the file yet).
     details: bool,
@@ -596,13 +596,13 @@ pub struct GrabRun<'a> {
     result: Option<Result<Grabbed, SearchError>>,
 }
 
-impl GrabRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for GrabRun<'_> {
+    fn step(&mut self, session: &mut Session) -> Step {
         assert!(!self.waiting, "stepped while an answer is owed");
         match self.result.take() {
             None => {
                 self.waiting = true;
-                let mut req = session_get(self.base, &self.url, self.session);
+                let mut req = session_get(self.base, &self.url, session);
                 if self.details {
                     req.headers.push(("Accept".into(), "text/html".into()));
                 }
@@ -613,7 +613,7 @@ impl GrabRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert!(self.waiting, "an answer nobody asked for");
         self.waiting = false;
         if self.details {
@@ -660,11 +660,7 @@ impl GrabRun<'_> {
         });
     }
 
-    pub fn session(&self) -> &Session {
-        self.session
-    }
-
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }
@@ -675,7 +671,9 @@ mod tests {
     use dredgr_engine::login::Session;
     use dredgr_engine::search::Query;
 
-    use super::{State, Uniotaku};
+    use super::Uniotaku;
+    use crate::Tracker;
+    use dredgr_engine::search::Run;
 
     /// A search starts with the login only when the session holds no cookie: the golden replays
     /// cannot tell it apart from a search that is sent first and redirected to the login.
@@ -685,8 +683,8 @@ mod tests {
         let zone = FixedZone(0);
         let clock = || Clock { now: Timestamp(1_795_000_000), zone: &zone };
         let held = || Session::from_cookies(vec![("uid".into(), "7".into())]);
-        for (mut session, first) in [(Session::new(), State::LoginDue), (held(), State::Search)] {
-            assert_eq!(t.search(&mut session, &Query::default(), clock()).state, first);
+        for (mut session, first) in [(Session::new(), true), (held(), false)] {
+            assert_eq!(t.search(&mut session, &Query::default(), clock()).login_due(), first);
         }
     }
 }

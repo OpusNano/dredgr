@@ -31,7 +31,7 @@ use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::lenient::parse_int32;
 use crate::strict::{Each, Row, Strict, Texts, Wrong, key};
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
 
 // Prowlarr adds an indexer without one (observed `add-none`, `add-blank`).
 const SETTINGS: &[Setting] = &[Setting::password(
@@ -155,16 +155,20 @@ impl Nebulance {
         }
         Some(url)
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, query: &Query) -> SearchRun<'a> {
+impl Tracker for Nebulance {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, _clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
-        SearchRun {
+        let run = SearchRun {
             t: self,
             state: if url.is_some() { State::Ask } else { State::Done },
             url,
             result: None,
             categories: query.categories.clone(),
-        }
+        };
+        TrackerRun::no_login(run, session)
     }
 }
 
@@ -185,8 +189,8 @@ pub struct SearchRun<'a> {
     categories: Vec<u32>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -203,7 +207,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "Nebulance: an answer nobody asked for");
         self.state = State::Done;
         self.result = Some(match resp.status {
@@ -212,7 +216,7 @@ impl SearchRun<'_> {
         });
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

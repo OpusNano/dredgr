@@ -31,7 +31,8 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use dredgr_engine::search::Run;
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -233,14 +234,21 @@ impl XSpeeds {
         Request { method: Method::Post, url: format!("{}takelogin.php", self.base), headers, body: Some(body) }
     }
 
-    pub(crate) fn search<'a>(&'a self, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+    fn get(&self, url: &str, session: &Session) -> Request {
+        session_get(&self.base, url, session)
+    }
+}
+
+impl Tracker for XSpeeds {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
         let state = match &url {
             None => State::Finished,
             Some(_) if session.is_empty() => State::LoginDue,
             Some(_) => State::Search,
         };
-        SearchRun {
+        TrackerRun::login(SearchRun {
             t: self,
             session,
             url,
@@ -251,15 +259,10 @@ impl XSpeeds {
             result: None,
             categories: query.categories.clone(),
             clock,
-        }
+        })
     }
-
-    pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
-        GrabRun::new(&self.base, session, link)
-    }
-
-    fn get(&self, url: &str, session: &Session) -> Request {
-        session_get(&self.base, url, session)
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        Some(TrackerRun::no_login(GrabRun::new(&self.base, link), session))
     }
 }
 
@@ -326,8 +329,8 @@ pub struct SearchRun<'a> {
     clock: Clock<'a>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Run for SearchRun<'_> {
+    fn step(&mut self) -> Step {
         let follow = !self.at.is_empty();
         match self.state {
             State::LoginDue => {
@@ -363,6 +366,44 @@ impl SearchRun<'_> {
         }
     }
 
+    fn feed(&mut self, resp: Response) {
+        match self.state {
+            State::LandingWait => self.read_landing(resp),
+            State::LoginWait => self.read_login(resp),
+            State::SearchWait => self.read_search(resp),
+            _ => panic!("XSpeeds: an answer nobody asked for"),
+        }
+    }
+
+    fn login_due(&self) -> bool {
+        self.state == State::LoginDue
+    }
+
+    fn logging_in(&self) -> bool {
+        matches!(
+            self.state,
+            State::LoginDue | State::LandingFollow | State::LandingWait | State::Login | State::LoginWait
+        )
+    }
+
+    fn adopt_session(&mut self, session: Session) {
+        assert_eq!(self.state, State::LoginDue, "XSpeeds: adopt_session without a login due");
+        *self.session = session;
+        self.logged_in = true;
+        self.hops = 0;
+        self.state = State::Search;
+    }
+
+    fn session(&self) -> &Session {
+        self.session
+    }
+
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+}
+
+impl SearchRun<'_> {
     /// A redirect to follow from `from`: its target kept; a redirect without one, or one too
     /// many, the error.
     fn redirect(&mut self, from: String, resp: &Response, login: bool) -> Result<(), SearchError> {
@@ -384,15 +425,6 @@ impl SearchRun<'_> {
         self.hops += 1;
         self.at = to;
         Ok(())
-    }
-
-    pub fn feed(&mut self, resp: Response) {
-        match self.state {
-            State::LandingWait => self.read_landing(resp),
-            State::LoginWait => self.read_login(resp),
-            State::SearchWait => self.read_search(resp),
-            _ => panic!("XSpeeds: an answer nobody asked for"),
-        }
     }
 
     /// The landing page's answer: its cookies kept for the form, its redirects followed (observed
@@ -478,33 +510,6 @@ impl SearchRun<'_> {
     fn finish(&mut self, r: Result<Outcome, SearchError>) {
         self.result = Some(r);
         self.state = State::Finished;
-    }
-
-    pub fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    pub fn logging_in(&self) -> bool {
-        matches!(
-            self.state,
-            State::LoginDue | State::LandingFollow | State::LandingWait | State::Login | State::LoginWait
-        )
-    }
-
-    pub fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "XSpeeds: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.hops = 0;
-        self.state = State::Search;
-    }
-
-    pub fn session(&self) -> &Session {
-        self.session
-    }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
     }
 }
 
@@ -679,7 +684,6 @@ fn categories(id: &str) -> Vec<u32> {
 /// followed (a magnet given as it is).
 pub struct GrabRun<'a> {
     base: &'a str,
-    session: &'a mut Session,
     url: String,
     hops: u32,
     waiting: bool,
@@ -688,23 +692,25 @@ pub struct GrabRun<'a> {
 
 impl<'a> GrabRun<'a> {
     /// The file at `link` of the site at `base`, with the session's cookies.
-    pub(crate) fn new(base: &'a str, session: &'a mut Session, link: &str) -> GrabRun<'a> {
-        GrabRun { base, session, url: link.to_string(), hops: 0, waiting: false, result: None }
+    pub(crate) fn new(base: &'a str, link: &str) -> GrabRun<'a> {
+        GrabRun { base, url: link.to_string(), hops: 0, waiting: false, result: None }
     }
+}
 
-    pub fn step(&mut self) -> Step {
+impl Steps for GrabRun<'_> {
+    fn step(&mut self, session: &mut Session) -> Step {
         assert!(!self.waiting, "stepped while an answer is owed");
         match self.result.take() {
             None => {
                 self.waiting = true;
-                Step::Request(session_get(self.base, &self.url, self.session))
+                Step::Request(session_get(self.base, &self.url, session))
             }
             Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
             Some(Err(e)) => Step::Done(Err(e)),
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert!(self.waiting, "an answer nobody asked for");
         self.waiting = false;
         self.result = Some(match resp.status {
@@ -730,11 +736,7 @@ impl<'a> GrabRun<'a> {
         });
     }
 
-    pub fn session(&self) -> &Session {
-        self.session
-    }
-
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

@@ -494,54 +494,7 @@ pub fn session_is_cookies(id: &str) -> bool {
 
 /// A configured native tracker: its settings read and checked, its caps built.
 #[derive(Debug)]
-pub enum Native {
-    Listed(Listed),
-    FileList(filelist::FileList),
-    IpTorrents(iptorrents::IpTorrents),
-    TorrentDay(torrentday::TorrentDay),
-    AnimeBytes(animebytes::AnimeBytes),
-    TorrentRss(torrentrss::TorrentRss),
-    Nebulance(nebulance::Nebulance),
-    MTeamTp(mteamtp::MTeamTp),
-    /// GreatPosterWall, Secret Cinema, DICMusic, BrokenStones, DesiGaane and AlphaRatio (one login by form).
-    GreatPosterWall(greatposterwall::GreatPosterWall),
-    /// Redacted and Orpheus.
-    Redacted(redacted::Redacted),
-    Simurg(simurg::Simurg),
-    /// Libble (a login by form, HTML pages).
-    Libble(libble::Libble),
-    /// HD-Torrents (a login by form, HTML pages).
-    HdTorrents(hdtorrents::HdTorrents),
-    SpeedCd(speedcd::SpeedCd),
-    /// XSpeeds (a login by form, HTML pages).
-    XSpeeds(xspeeds::XSpeeds),
-    /// TorrentBytes (a login by form, ISO-8859-1 HTML pages).
-    TorrentBytes(torrentbytes::TorrentBytes),
-    /// RevolutionTT (a login by form after its login page, HTML pages).
-    RevolutionTt(revolutiontt::RevolutionTt),
-    /// BitHDTV (no login: the user's cookie; HTML pages).
-    BitHdtv(bithdtv::BitHdtv),
-    /// PiXELHD (no login: the user's cookie and agent; HTML pages).
-    PixelHd(pixelhd::PixelHd),
-    /// SceneHD (no login: the user's passkey; a JSON API).
-    SceneHd(scenehd::SceneHd),
-    TorrentSyndikat(torrentsyndikat::TorrentSyndikat),
-    /// A member of the SpeedApp family (SpeedApp.io, RetroFlix).
-    SpeedApp(speedapp::SpeedApp),
-    TorrentNetwork(torrentnetwork::TorrentNetwork),
-    /// NorBits (a login in three requests, HTML pages).
-    NorBits(norbits::NorBits),
-    /// ImmortalSeed (a form login, HTML pages).
-    ImmortalSeed(immortalseed::ImmortalSeed),
-    /// PreToMe (a form login with a pin, HTML pages).
-    PreToMe(pretome::PreToMe),
-    /// UniOtaku (a form login, JSON answers of HTML cells, files behind the details page).
-    Uniotaku(uniotaku::Uniotaku),
-}
-/// A native tracker dispatched through [`Tracker`]: its spec and the least time between two
-/// requests, as [`BUILT`] gives them.
-#[derive(Debug)]
-pub struct Listed {
+pub struct Native {
     spec: &'static Spec,
     spacing: Duration,
     tracker: Built,
@@ -601,6 +554,32 @@ one_of! { $ each_tracker
         HdBits(hdbits::HdBits),
         BeyondHd(beyondhd::BeyondHd),
         TorrentPotato(torrentpotato::TorrentPotato),
+        FileList(filelist::FileList),
+        IpTorrents(iptorrents::IpTorrents),
+        TorrentDay(torrentday::TorrentDay),
+        AnimeBytes(animebytes::AnimeBytes),
+        TorrentRss(torrentrss::TorrentRss),
+        Nebulance(nebulance::Nebulance),
+        MTeamTp(mteamtp::MTeamTp),
+        GreatPosterWall(greatposterwall::GreatPosterWall),
+        Redacted(redacted::Redacted),
+        Simurg(simurg::Simurg),
+        Libble(libble::Libble),
+        HdTorrents(hdtorrents::HdTorrents),
+        SpeedCd(speedcd::SpeedCd),
+        XSpeeds(xspeeds::XSpeeds),
+        TorrentBytes(torrentbytes::TorrentBytes),
+        RevolutionTt(revolutiontt::RevolutionTt),
+        BitHdtv(bithdtv::BitHdtv),
+        PixelHd(pixelhd::PixelHd),
+        SceneHd(scenehd::SceneHd),
+        TorrentSyndikat(torrentsyndikat::TorrentSyndikat),
+        SpeedApp(speedapp::SpeedApp),
+        TorrentNetwork(torrentnetwork::TorrentNetwork),
+        NorBits(norbits::NorBits),
+        ImmortalSeed(immortalseed::ImmortalSeed),
+        PreToMe(pretome::PreToMe),
+        Uniotaku(uniotaku::Uniotaku),
     }
 }
 
@@ -667,9 +646,9 @@ impl Tracker for Built {
 /// settings by name (`""` for one not set); an error says which setting is wrong.
 type Build = for<'s> fn(String, &dyn Fn(&str) -> &'s str) -> Result<Built, String>;
 
-/// The trackers dispatched through [`Tracker`], but TorrentPotato (built at its API URL): each
-/// one's spec, the least time between two requests (the tracker's own limit, as Prowlarr's
-/// implementation keeps it) and how it is made.
+/// The trackers dispatched through [`Tracker`], but TorrentPotato and the Torrent RSS Feeds
+/// (built at their feed's URL): each one's spec, the least time between two requests (the
+/// tracker's own limit, as Prowlarr's implementation keeps it) and how it is made.
 const BUILT: &[(&Spec, Duration, Build)] = &[
     (&gazellegames::SPEC, gazellegames::SPACING, |b, g| {
         Ok(Built::GazelleGames(gazellegames::GazelleGames::new(b, g)?))
@@ -709,6 +688,62 @@ const BUILT: &[(&Spec, Duration, Build)] = &[
     (&btn::SPEC, btn::SPACING, |b, g| Ok(Built::Btn(btn::Btn::new(b, g)))),
     (&hdbits::SPEC, hdbits::SPACING, |b, g| Ok(Built::HdBits(hdbits::HdBits::new(b, g)))),
     (&beyondhd::SPEC, beyondhd::SPACING, |b, g| Ok(Built::BeyondHd(beyondhd::BeyondHd::new(b, g)))),
+    (&filelist::SPEC, filelist::SPACING, |b, g| Ok(Built::FileList(filelist::FileList::new(b, g)))),
+    (&iptorrents::SPEC, iptorrents::SPACING, |b, g| Ok(Built::IpTorrents(iptorrents::IpTorrents::new(b, g)))),
+    (&torrentday::SPEC, torrentday::SPACING, |b, g| Ok(Built::TorrentDay(torrentday::TorrentDay::new(b, g)))),
+    (&animebytes::SPEC, animebytes::SPACING, |b, g| Ok(Built::AnimeBytes(animebytes::AnimeBytes::new(b, g)))),
+    (&nebulance::SPEC, nebulance::SPACING, |b, g| Ok(Built::Nebulance(nebulance::Nebulance::new(b, g)))),
+    (&mteamtp::SPEC, mteamtp::SPACING, |b, g| Ok(Built::MTeamTp(mteamtp::MTeamTp::new(b, g)?))),
+    (&simurg::SPEC, simurg::SPACING, |b, g| Ok(Built::Simurg(simurg::Simurg::new(b, g)?))),
+    (&libble::SPEC, libble::SPACING, |b, g| Ok(Built::Libble(libble::Libble::new(b, g)))),
+    (&hdtorrents::SPEC, hdtorrents::SPACING, |b, g| Ok(Built::HdTorrents(hdtorrents::HdTorrents::new(b, g)))),
+    (&speedcd::SPEC, speedcd::SPACING, |b, g| Ok(Built::SpeedCd(speedcd::SpeedCd::new(b, g)))),
+    (&xspeeds::SPEC, xspeeds::SPACING, |b, g| Ok(Built::XSpeeds(xspeeds::XSpeeds::new(b, g)))),
+    (&torrentbytes::SPEC, torrentbytes::SPACING, |b, g| Ok(Built::TorrentBytes(torrentbytes::TorrentBytes::new(b, g)))),
+    (&revolutiontt::SPEC, revolutiontt::SPACING, |b, g| Ok(Built::RevolutionTt(revolutiontt::RevolutionTt::new(b, g)))),
+    (&bithdtv::SPEC, bithdtv::SPACING, |b, g| Ok(Built::BitHdtv(bithdtv::BitHdtv::new(b, g)))),
+    (&pixelhd::SPEC, pixelhd::SPACING, |b, g| Ok(Built::PixelHd(pixelhd::PixelHd::new(b, g)))),
+    (&scenehd::SPEC, scenehd::SPACING, |b, g| Ok(Built::SceneHd(scenehd::SceneHd::new(b, g)))),
+    (&torrentsyndikat::SPEC, torrentsyndikat::SPACING, |b, g| {
+        Ok(Built::TorrentSyndikat(torrentsyndikat::TorrentSyndikat::new(b, g)))
+    }),
+    (&torrentnetwork::SPEC, torrentnetwork::SPACING, |b, g| {
+        Ok(Built::TorrentNetwork(torrentnetwork::TorrentNetwork::new(b, g)))
+    }),
+    (&norbits::SPEC, norbits::SPACING, |b, g| Ok(Built::NorBits(norbits::NorBits::new(b, g)))),
+    (&immortalseed::SPEC, immortalseed::SPACING, |b, g| Ok(Built::ImmortalSeed(immortalseed::ImmortalSeed::new(b, g)))),
+    (&pretome::SPEC, pretome::SPACING, |b, g| Ok(Built::PreToMe(pretome::PreToMe::new(b, g)))),
+    (&uniotaku::SPEC, uniotaku::SPACING, |b, g| Ok(Built::Uniotaku(uniotaku::Uniotaku::new(b, g)))),
+    (&greatposterwall::SPEC, greatposterwall::SPACING, |b, g| {
+        Ok(Built::GreatPosterWall(greatposterwall::GreatPosterWall::new(greatposterwall::Kind::GreatPosterWall, b, g)?))
+    }),
+    (&secretcinema::SPEC, greatposterwall::SPACING, |b, g| {
+        Ok(Built::GreatPosterWall(greatposterwall::GreatPosterWall::new(greatposterwall::Kind::SecretCinema, b, g)?))
+    }),
+    (&dicmusic::SPEC, greatposterwall::SPACING, |b, g| {
+        Ok(Built::GreatPosterWall(greatposterwall::GreatPosterWall::new(greatposterwall::Kind::DicMusic, b, g)?))
+    }),
+    (&brokenstones::SPEC, greatposterwall::SPACING, |b, g| {
+        Ok(Built::GreatPosterWall(greatposterwall::GreatPosterWall::new(greatposterwall::Kind::BrokenStones, b, g)?))
+    }),
+    (&desigaane::SPEC, greatposterwall::SPACING, |b, g| {
+        Ok(Built::GreatPosterWall(greatposterwall::GreatPosterWall::new(greatposterwall::Kind::DesiGaane, b, g)?))
+    }),
+    (&alpharatio::SPEC, alpharatio::SPACING, |b, g| {
+        Ok(Built::GreatPosterWall(greatposterwall::GreatPosterWall::new(greatposterwall::Kind::AlphaRatio, b, g)?))
+    }),
+    (&redacted::REDACTED.spec, redacted::SPACING, |b, g| {
+        Ok(Built::Redacted(redacted::Redacted::new(&redacted::REDACTED, b, g)?))
+    }),
+    (&redacted::ORPHEUS.spec, redacted::SPACING, |b, g| {
+        Ok(Built::Redacted(redacted::Redacted::new(&redacted::ORPHEUS, b, g)?))
+    }),
+    (&speedapp::SPEEDAPP.spec, speedapp::SPEEDAPP.spacing, |b, g| {
+        Ok(Built::SpeedApp(speedapp::SpeedApp::new(&speedapp::SPEEDAPP, b, g)))
+    }),
+    (&speedapp::RETROFLIX.spec, speedapp::RETROFLIX.spacing, |b, g| {
+        Ok(Built::SpeedApp(speedapp::SpeedApp::new(&speedapp::RETROFLIX, b, g)))
+    }),
 ];
 
 /// The steps of a search or grab that never logs in, given the indexer's session to read (its
@@ -725,6 +760,10 @@ pub(crate) trait Steps {
     fn alongside_spacing(&self) -> Duration {
         Duration::ZERO
     }
+    /// As [`NativeRun::refusal`].
+    fn refusal(&self) -> Option<&str> {
+        None
+    }
 }
 
 one_of! { $ each_login
@@ -738,6 +777,22 @@ one_of! { $ each_login
         RuTrackerSearch(rutracker::SearchRun<'a>),
         ShazbatSearch(shazbat::SearchRun<'a>),
         TolokaSearch(toloka::SearchRun<'a>),
+        GreatPosterWallSearch(greatposterwall::SearchRun<'a>),
+        GreatPosterWallGrab(greatposterwall::GrabRun<'a>),
+        LibbleSearch(libble::SearchRun<'a>),
+        HdTorrentsSearch(hdtorrents::SearchRun<'a>),
+        SpeedCdSearch(speedcd::SearchRun<'a>),
+        XSpeedsSearch(xspeeds::SearchRun<'a>),
+        TorrentBytesSearch(torrentbytes::SearchRun<'a>),
+        RevolutionTtSearch(revolutiontt::SearchRun<'a>),
+        SpeedAppSearch(speedapp::SearchRun<'a>),
+        SpeedAppGrab(speedapp::GrabRun<'a>),
+        TorrentNetworkSearch(torrentnetwork::SearchRun<'a>),
+        TorrentNetworkGrab(torrentnetwork::GrabRun<'a>),
+        NorBitsSearch(norbits::SearchRun<'a>),
+        ImmortalSeedSearch(immortalseed::SearchRun<'a>),
+        PreToMeSearch(pretome::SearchRun<'a>),
+        UniotakuSearch(uniotaku::SearchRun<'a>),
     }
 }
 
@@ -773,6 +828,27 @@ one_of! { $ each_steps
         TolokaGrab(toloka::GrabRun),
         TorrentPotatoSearch(torrentpotato::SearchRun<'a>),
         TorrentsCsvSearch(torrentscsv::SearchRun<'a>),
+        FileListSearch(filelist::SearchRun<'a>),
+        IpTorrentsSearch(iptorrents::SearchRun<'a>),
+        TorrentDaySearch(torrentday::SearchRun<'a>),
+        AnimeBytesSearch(animebytes::SearchRun<'a>),
+        TorrentRssSearch(torrentrss::SearchRun<'a>),
+        NebulanceSearch(nebulance::SearchRun<'a>),
+        MTeamTpSearch(mteamtp::SearchRun<'a>),
+        MTeamTpGrab(mteamtp::GrabRun<'a>),
+        RedactedSearch(redacted::SearchRun<'a>),
+        RedactedGrab(redacted::GrabRun<'a>),
+        SimurgSearch(simurg::SearchRun<'a>),
+        SimurgGrab(simurg::GrabRun<'a>),
+        LibbleGrab(libble::GrabRun<'a>),
+        HdTorrentsGrab(hdtorrents::GrabRun<'a>),
+        SpeedCdGrab(speedcd::GrabRun<'a>),
+        XSpeedsGrab(xspeeds::GrabRun<'a>),
+        BitHdtvSearch(bithdtv::SearchRun<'a>),
+        PixelHdSearch(pixelhd::SearchRun<'a>),
+        SceneHdSearch(scenehd::SearchRun<'a>),
+        TorrentSyndikatSearch(torrentsyndikat::SearchRun<'a>),
+        UniotakuGrab(uniotaku::GrabRun<'a>),
     }
 }
 
@@ -825,6 +901,9 @@ impl Steps for StepsRun<'_> {
     fn alongside_spacing(&self) -> Duration {
         each_steps!(self, r => r.alongside_spacing())
     }
+    fn refusal(&self) -> Option<&str> {
+        each_steps!(self, r => r.refusal())
+    }
 }
 
 /// A search or grab of a [`Tracker`]. One type for all trackers' runs, so that what a run
@@ -842,6 +921,12 @@ impl<'a> TrackerRun<'a> {
     }
     pub(crate) fn no_login(run: impl Into<StepsRun<'a>>, session: &'a mut Session) -> TrackerRun<'a> {
         TrackerRun::NoLogin(run.into(), session)
+    }
+    fn refusal(&self) -> Option<&str> {
+        match self {
+            TrackerRun::Login(_) => None,
+            TrackerRun::NoLogin(r, _) => r.refusal(),
+        }
     }
 }
 
@@ -976,10 +1061,9 @@ impl Native {
             if !ok {
                 return Err(format!("base URL {feed} is not an absolute http or https URL"));
             }
-            return torrentrss::TorrentRss::new(feed.to_string(), get).map(|mut t| {
-                t.spec = spec;
-                Native::TorrentRss(t)
-            });
+            let mut tracker = torrentrss::TorrentRss::new(feed.to_string(), get)?;
+            tracker.spec = spec;
+            return Ok(Native { spec, spacing: torrentrss::SPACING, tracker: Built::TorrentRss(tracker) });
         }
         if spec.id == torrentpotato::SPEC.id {
             // The provider's API URL, asked as written (trimmed; Prowlarr's request).
@@ -993,11 +1077,7 @@ impl Native {
                 return Err(format!("base URL {api} is not an absolute http or https URL"));
             }
             let tracker = torrentpotato::TorrentPotato::new(api.to_string(), get)?;
-            return Ok(Native::Listed(Listed {
-                spec,
-                spacing: torrentpotato::SPACING,
-                tracker: Built::TorrentPotato(tracker),
-            }));
+            return Ok(Native { spec, spacing: torrentpotato::SPACING, tracker: Built::TorrentPotato(tracker) });
         }
         let mut base = dredgr_engine::definition::current_link(base_url.trim(), spec.links, spec.legacy).to_string();
         if !base.ends_with('/') {
@@ -1010,259 +1090,44 @@ impl Native {
         if !scheme_ok {
             return Err(format!("base URL {base} is not an absolute http or https URL"));
         }
-        if spec.id == filelist::SPEC.id {
-            return Ok(Native::FileList(filelist::FileList::new(base, get)));
-        }
-        if spec.id == iptorrents::SPEC.id {
-            return Ok(Native::IpTorrents(iptorrents::IpTorrents::new(base, get)));
-        }
-        if spec.id == torrentday::SPEC.id {
-            return Ok(Native::TorrentDay(torrentday::TorrentDay::new(base, get)));
-        }
-        if spec.id == animebytes::SPEC.id {
-            return Ok(Native::AnimeBytes(animebytes::AnimeBytes::new(base, get)));
-        }
-        if spec.id == nebulance::SPEC.id {
-            return Ok(Native::Nebulance(nebulance::Nebulance::new(base, get)));
-        }
-        if spec.id == mteamtp::SPEC.id {
-            return mteamtp::MTeamTp::new(base, get).map(Native::MTeamTp);
-        }
-        if spec.id == greatposterwall::SPEC.id {
-            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::GreatPosterWall, base, get)
-                .map(Native::GreatPosterWall);
-        }
-        if spec.id == secretcinema::SPEC.id {
-            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::SecretCinema, base, get)
-                .map(Native::GreatPosterWall);
-        }
-        if spec.id == dicmusic::SPEC.id {
-            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::DicMusic, base, get)
-                .map(Native::GreatPosterWall);
-        }
-        if spec.id == brokenstones::SPEC.id {
-            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::BrokenStones, base, get)
-                .map(Native::GreatPosterWall);
-        }
-        if spec.id == desigaane::SPEC.id {
-            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::DesiGaane, base, get)
-                .map(Native::GreatPosterWall);
-        }
-        if spec.id == alpharatio::SPEC.id {
-            return greatposterwall::GreatPosterWall::new(greatposterwall::Kind::AlphaRatio, base, get)
-                .map(Native::GreatPosterWall);
-        }
-        if spec.id == libble::SPEC.id {
-            return Ok(Native::Libble(libble::Libble::new(base, get)));
-        }
-        if spec.id == hdtorrents::SPEC.id {
-            return Ok(Native::HdTorrents(hdtorrents::HdTorrents::new(base, get)));
-        }
-        if spec.id == speedcd::SPEC.id {
-            return Ok(Native::SpeedCd(speedcd::SpeedCd::new(base, get)));
-        }
-        if spec.id == xspeeds::SPEC.id {
-            return Ok(Native::XSpeeds(xspeeds::XSpeeds::new(base, get)));
-        }
-        if spec.id == torrentbytes::SPEC.id {
-            return Ok(Native::TorrentBytes(torrentbytes::TorrentBytes::new(base, get)));
-        }
-        if spec.id == revolutiontt::SPEC.id {
-            return Ok(Native::RevolutionTt(revolutiontt::RevolutionTt::new(base, get)));
-        }
-        if spec.id == bithdtv::SPEC.id {
-            return Ok(Native::BitHdtv(bithdtv::BitHdtv::new(base, get)));
-        }
-        if spec.id == pixelhd::SPEC.id {
-            return Ok(Native::PixelHd(pixelhd::PixelHd::new(base, get)));
-        }
-        if spec.id == scenehd::SPEC.id {
-            return Ok(Native::SceneHd(scenehd::SceneHd::new(base, get)));
-        }
-        if spec.id == torrentsyndikat::SPEC.id {
-            return Ok(Native::TorrentSyndikat(torrentsyndikat::TorrentSyndikat::new(base, get)));
-        }
-        if let Some(site) = redacted::SITES.iter().find(|s| s.spec.id == spec.id) {
-            return redacted::Redacted::new(site, base, get).map(Native::Redacted);
-        }
-        if spec.id == simurg::SPEC.id {
-            return simurg::Simurg::new(base, get).map(Native::Simurg);
-        }
-        if let Some(member) = speedapp::MEMBERS.iter().find(|m| m.spec.id == spec.id) {
-            return Ok(Native::SpeedApp(speedapp::SpeedApp::new(member, base, get)));
-        }
-        if spec.id == torrentnetwork::SPEC.id {
-            return Ok(Native::TorrentNetwork(torrentnetwork::TorrentNetwork::new(base, get)));
-        }
-        if spec.id == norbits::SPEC.id {
-            return Ok(Native::NorBits(norbits::NorBits::new(base, get)));
-        }
-        if spec.id == immortalseed::SPEC.id {
-            return Ok(Native::ImmortalSeed(immortalseed::ImmortalSeed::new(base, get)));
-        }
-        if spec.id == pretome::SPEC.id {
-            return Ok(Native::PreToMe(pretome::PreToMe::new(base, get)));
-        }
-        if spec.id == uniotaku::SPEC.id {
-            return Ok(Native::Uniotaku(uniotaku::Uniotaku::new(base, get)));
-        }
         match BUILT.iter().find(|(s, ..)| s.id == spec.id) {
-            Some(&(spec, spacing, build)) => {
-                build(base, &get).map(|tracker| Native::Listed(Listed { spec, spacing, tracker }))
-            }
+            Some(&(spec, spacing, build)) => build(base, &get).map(|tracker| Native { spec, spacing, tracker }),
             None => unreachable!("every tracker of TRACKERS is built here"),
         }
     }
 
     pub fn spec(&self) -> &'static Spec {
-        match self {
-            Native::Listed(t) => t.spec,
-            Native::FileList(_) => &filelist::SPEC,
-            Native::IpTorrents(_) => &iptorrents::SPEC,
-            Native::TorrentDay(_) => &torrentday::SPEC,
-            Native::AnimeBytes(_) => &animebytes::SPEC,
-            Native::TorrentRss(t) => t.spec,
-            Native::Nebulance(_) => &nebulance::SPEC,
-            Native::MTeamTp(_) => &mteamtp::SPEC,
-            Native::GreatPosterWall(t) => t.spec(),
-            Native::Redacted(t) => &t.site.spec,
-            Native::Simurg(_) => &simurg::SPEC,
-            Native::Libble(_) => &libble::SPEC,
-            Native::HdTorrents(_) => &hdtorrents::SPEC,
-            Native::SpeedCd(_) => &speedcd::SPEC,
-            Native::XSpeeds(_) => &xspeeds::SPEC,
-            Native::TorrentBytes(_) => &torrentbytes::SPEC,
-            Native::RevolutionTt(_) => &revolutiontt::SPEC,
-            Native::BitHdtv(_) => &bithdtv::SPEC,
-            Native::PixelHd(_) => &pixelhd::SPEC,
-            Native::SceneHd(_) => &scenehd::SPEC,
-            Native::TorrentSyndikat(_) => &torrentsyndikat::SPEC,
-            Native::SpeedApp(t) => &t.member.spec,
-            Native::TorrentNetwork(_) => &torrentnetwork::SPEC,
-            Native::NorBits(_) => &norbits::SPEC,
-            Native::ImmortalSeed(_) => &immortalseed::SPEC,
-            Native::PreToMe(_) => &pretome::SPEC,
-            Native::Uniotaku(_) => &uniotaku::SPEC,
-        }
+        self.spec
     }
 
     /// The caps the tracker answers with (Prowlarr's for it).
     pub fn caps(&self) -> &Caps {
-        match self {
-            Native::Listed(t) => t.tracker.caps(),
-            Native::FileList(t) => &t.caps,
-            Native::IpTorrents(t) => &t.caps,
-            Native::TorrentDay(t) => &t.caps,
-            Native::AnimeBytes(t) => &t.caps,
-            Native::TorrentRss(t) => &t.caps,
-            Native::Nebulance(t) => &t.caps,
-            Native::MTeamTp(t) => &t.caps,
-            Native::GreatPosterWall(t) => &t.caps,
-            Native::Redacted(t) => &t.caps,
-            Native::Simurg(t) => &t.caps,
-            Native::Libble(t) => &t.caps,
-            Native::HdTorrents(t) => &t.caps,
-            Native::SpeedCd(t) => &t.caps,
-            Native::XSpeeds(t) => &t.caps,
-            Native::TorrentBytes(t) => &t.caps,
-            Native::RevolutionTt(t) => &t.caps,
-            Native::BitHdtv(t) => &t.caps,
-            Native::PixelHd(t) => &t.caps,
-            Native::SceneHd(t) => &t.caps,
-            Native::TorrentSyndikat(t) => &t.caps,
-            Native::SpeedApp(t) => &t.caps,
-            Native::TorrentNetwork(t) => &t.caps,
-            Native::NorBits(t) => &t.caps,
-            Native::ImmortalSeed(t) => &t.caps,
-            Native::PreToMe(t) => &t.caps,
-            Native::Uniotaku(t) => &t.caps,
-        }
+        self.tracker.caps()
     }
 
     /// The term the test action searches for where Prowlarr's test sends one: a tracker without
     /// RSS, whose empty search asks nothing (Prowlarr's `TestConnection` then searches `test`);
     /// none: the search an app's RSS check sends.
     pub fn test_term(&self) -> Option<&'static str> {
-        match self {
-            Native::Listed(t) => t.tracker.test_term(),
-            _ => None,
-        }
+        self.tracker.test_term()
     }
 
     /// The session as the test action starts it, so that the settings are what is tested
     /// (MyAnonamouse forgets the `mam_id` the site set, observed `cookie-rotated`:
     /// Prowlarr's test sends the setting's); other trackers' unchanged.
     pub fn before_test(&self, session: &mut Session) {
-        if let Native::Listed(t) = self {
-            t.tracker.before_test(session);
-        }
+        self.tracker.before_test(session);
     }
 
     /// The least time between two requests to the site: the tracker's own limit, as Prowlarr's
     /// implementation keeps it.
     pub fn spacing(&self) -> Duration {
-        match self {
-            Native::Listed(t) => t.spacing,
-            Native::FileList(_) => filelist::SPACING,
-            Native::IpTorrents(_) => iptorrents::SPACING,
-            Native::TorrentDay(_) => torrentday::SPACING,
-            Native::AnimeBytes(_) => animebytes::SPACING,
-            Native::TorrentRss(_) => torrentrss::SPACING,
-            Native::Nebulance(_) => nebulance::SPACING,
-            Native::MTeamTp(_) => mteamtp::SPACING,
-            Native::GreatPosterWall(t) => t.spacing(),
-            Native::Redacted(_) => redacted::SPACING,
-            Native::Simurg(_) => simurg::SPACING,
-            Native::Libble(_) => libble::SPACING,
-            Native::HdTorrents(_) => hdtorrents::SPACING,
-            Native::SpeedCd(_) => speedcd::SPACING,
-            Native::XSpeeds(_) => xspeeds::SPACING,
-            Native::TorrentBytes(_) => torrentbytes::SPACING,
-            Native::RevolutionTt(_) => revolutiontt::SPACING,
-            Native::BitHdtv(_) => bithdtv::SPACING,
-            Native::PixelHd(_) => pixelhd::SPACING,
-            Native::SceneHd(_) => scenehd::SPACING,
-            Native::TorrentSyndikat(_) => torrentsyndikat::SPACING,
-            Native::SpeedApp(t) => t.member.spacing,
-            Native::TorrentNetwork(_) => torrentnetwork::SPACING,
-            Native::NorBits(_) => norbits::SPACING,
-            Native::ImmortalSeed(_) => immortalseed::SPACING,
-            Native::PreToMe(_) => pretome::SPACING,
-            Native::Uniotaku(_) => uniotaku::SPACING,
-        }
+        self.spacing
     }
 
     /// The base URL, with a trailing slash.
     pub fn base_url(&self) -> &str {
-        match self {
-            Native::Listed(t) => t.tracker.base_url(),
-            Native::FileList(t) => &t.base,
-            Native::IpTorrents(t) => &t.base,
-            Native::TorrentDay(t) => &t.base,
-            Native::AnimeBytes(t) => &t.base,
-            Native::TorrentRss(t) => &t.base,
-            Native::Nebulance(t) => &t.base,
-            Native::MTeamTp(t) => &t.base,
-            Native::GreatPosterWall(t) => &t.base,
-            Native::Redacted(t) => &t.base,
-            Native::Simurg(t) => &t.base,
-            Native::Libble(t) => &t.base,
-            Native::HdTorrents(t) => &t.base,
-            Native::SpeedCd(t) => &t.base,
-            Native::XSpeeds(t) => &t.base,
-            Native::TorrentBytes(t) => &t.base,
-            Native::RevolutionTt(t) => &t.base,
-            Native::BitHdtv(t) => &t.base,
-            Native::PixelHd(t) => &t.base,
-            Native::SceneHd(t) => &t.base,
-            Native::TorrentSyndikat(t) => &t.base,
-            Native::SpeedApp(t) => &t.base,
-            Native::TorrentNetwork(t) => &t.base,
-            Native::NorBits(t) => &t.base,
-            Native::ImmortalSeed(t) => &t.base,
-            Native::PreToMe(t) => &t.base,
-            Native::Uniotaku(t) => &t.base,
-        }
+        self.tracker.base_url()
     }
 
     /// The values never written to a log or an error answer: those of `settings` (the ones the
@@ -1275,14 +1140,8 @@ impl Native {
             .iter()
             .filter(|d| d.hidden())
             .filter_map(|d| settings.iter().find(|(k, _)| k == d.name).map(|(_, v)| v.as_str()));
-        let derived = match self {
-            Native::Listed(t) => t.tracker.derived_secrets(),
-            Native::TorrentRss(t) => t.derived_secrets(),
-            Native::GreatPosterWall(t) => t.derived_secrets(),
-            _ => Vec::new(),
-        };
         let mut all = Vec::new();
-        for v in declared.chain(derived) {
+        for v in declared.chain(self.tracker.derived_secrets()) {
             for v in [v, v.trim()] {
                 if !v.is_empty() && !all.contains(&v) {
                     all.push(v);
@@ -1294,214 +1153,38 @@ impl Native {
 
     /// Start a search on `session` (the indexer's, which a login changes).
     pub fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> NativeRun<'a> {
-        match self {
-            Native::Listed(t) => NativeRun(Inner::Listed(Box::new(t.tracker.search(session, query, clock)))),
-            Native::FileList(t) => NativeRun(Inner::FileList(t.search(query), session)),
-            Native::IpTorrents(t) => NativeRun(Inner::IpTorrents(t.search(query, clock), session)),
-            Native::TorrentDay(t) => NativeRun(Inner::TorrentDay(t.search(query), session)),
-            Native::AnimeBytes(t) => NativeRun(Inner::AnimeBytes(t.search(query, clock), session)),
-            Native::TorrentRss(t) => NativeRun(Inner::TorrentRss(t.search(query, clock), session)),
-            Native::Nebulance(t) => NativeRun(Inner::Nebulance(t.search(query), session)),
-            Native::MTeamTp(t) => NativeRun(Inner::MTeamTp(t.search(query, clock), session)),
-            Native::GreatPosterWall(t) => NativeRun(Inner::GreatPosterWall(t.search(session, query, clock))),
-            Native::Redacted(t) => NativeRun(Inner::Redacted(t.search(query, clock), session)),
-            Native::Simurg(t) => NativeRun(Inner::Simurg(t.search(query, clock), session)),
-            Native::Libble(t) => NativeRun(Inner::Libble(t.search(session, query, clock))),
-            Native::HdTorrents(t) => NativeRun(Inner::HdTorrents(t.search(session, query, clock))),
-            Native::SpeedCd(t) => NativeRun(Inner::SpeedCd(t.search(session, query, clock))),
-            Native::XSpeeds(t) => NativeRun(Inner::XSpeeds(t.search(session, query, clock))),
-            Native::TorrentBytes(t) => NativeRun(Inner::TorrentBytes(t.search(session, query, clock))),
-            Native::RevolutionTt(t) => NativeRun(Inner::RevolutionTt(t.search(session, query, clock))),
-            Native::BitHdtv(t) => NativeRun(Inner::BitHdtv(t.search(query, clock), session)),
-            Native::PixelHd(t) => NativeRun(Inner::PixelHd(t.search(query, clock), session)),
-            Native::SceneHd(t) => NativeRun(Inner::SceneHd(t.search(query, clock), session)),
-            Native::TorrentSyndikat(t) => NativeRun(Inner::TorrentSyndikat(t.search(query), session)),
-            Native::SpeedApp(t) => NativeRun(Inner::SpeedApp(t.search(session, query, clock))),
-            Native::TorrentNetwork(t) => NativeRun(Inner::TorrentNetwork(t.search(session, query, clock))),
-            Native::NorBits(t) => NativeRun(Inner::NorBits(t.search(session, query, clock))),
-            Native::ImmortalSeed(t) => NativeRun(Inner::ImmortalSeed(t.search(session, query, clock))),
-            Native::PreToMe(t) => NativeRun(Inner::PreToMe(t.search(session, query, clock))),
-            Native::Uniotaku(t) => NativeRun(Inner::Uniotaku(t.search(session, query, clock))),
-        }
+        NativeRun(Box::new(self.tracker.search(session, query, clock)))
     }
 
     /// Whether the tracker's login can meet a captcha it shows for the user to answer
     /// ([`Native::captcha`]).
     pub fn takes_captcha(&self) -> bool {
-        matches!(self, Native::Listed(t) if t.tracker.takes_captcha())
+        self.tracker.takes_captcha()
     }
 
     /// Fetch the login page and the captcha it shows now, kept in `session` for the next login
     /// to send with its answer; none for a tracker whose login shows none
     /// ([`Native::takes_captcha`]).
     pub fn captcha<'a>(&'a self, session: &'a mut Session, clock: Clock<'a>) -> Option<NativeRun<'a>> {
-        match self {
-            Native::Listed(t) => t.tracker.captcha(session, clock).map(|run| NativeRun(Inner::Listed(Box::new(run)))),
-            _ => None,
-        }
+        self.tracker.captcha(session, clock).map(|run| NativeRun(Box::new(run)))
     }
 
     /// Start a grab of `link` on `session`, for a tracker whose files need its session (AnimeZ's
     /// token); none for one whose files are fetched as linked (the caller does that).
     pub fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<NativeRun<'a>> {
-        match self {
-            Native::Listed(t) => t.tracker.grab(session, link).map(|run| NativeRun(Inner::Listed(Box::new(run)))),
-            Native::FileList(_) => None,
-            // Files with the cookie (observed `rows`).
-            Native::IpTorrents(t) => {
-                Some(NativeRun(Inner::Listed(Box::new(TrackerRun::no_login(t.grab(link), session)))))
-            }
-            // Files with the cookie (observed `rows`), as IPTorrents'.
-            Native::TorrentDay(t) => {
-                Some(NativeRun(Inner::Listed(Box::new(TrackerRun::no_login(t.grab(link), session)))))
-            }
-            // Files at the torrent's `Link`, the passkey in it (observed `rows`: no header).
-            Native::AnimeBytes(_) => None,
-            // Files at the feed's links; with the cookie where it is set and the file is on the
-            // feed's own host (observed `cookie`: Prowlarr sends it with the file).
-            Native::TorrentRss(t) => {
-                t.grab(link).map(|run| NativeRun(Inner::Listed(Box::new(TrackerRun::no_login(run, session)))))
-            }
-            // Files at the torrent's `download` link, the key in it (observed `rows`, `key-spaces`:
-            // no header, no cookie).
-            Native::Nebulance(_) => None,
-            // The token first, then the file it names (observed `rows`).
-            Native::MTeamTp(t) => Some(NativeRun(Inner::MTeamTpGrab(t.grab(link), session))),
-            // Files with the session's cookies (observed `rows`, `cookie`).
-            Native::GreatPosterWall(t) => Some(NativeRun(Inner::GreatPosterWallGrab(t.grab(session, link)))),
-            // Files with the key (observed `rows`, `grab-redirect`).
-            Native::Redacted(t) => Some(NativeRun(Inner::RedactedGrab(t.grab(link), session))),
-            Native::Simurg(t) => Some(NativeRun(Inner::SimurgGrab(t.grab(link), session))),
-            // Files with the session's cookies (observed `rows`, `login`).
-            Native::Libble(t) => Some(NativeRun(Inner::LibbleGrab(t.grab(session, link)))),
-            Native::HdTorrents(t) => Some(NativeRun(Inner::HdTorrentsGrab(t.grab(session, link)))),
-            Native::SpeedCd(t) => Some(NativeRun(Inner::SpeedCdGrab(t.grab(session, link)))),
-            Native::XSpeeds(t) => Some(NativeRun(Inner::XSpeedsGrab(t.grab(session, link)))),
-            Native::TorrentBytes(t) => Some(NativeRun(Inner::TorrentBytesGrab(t.grab(session, link)))),
-            Native::RevolutionTt(t) => Some(NativeRun(Inner::RevolutionTtGrab(t.grab(session, link)))),
-            Native::BitHdtv(t) => Some(NativeRun(Inner::Listed(Box::new(TrackerRun::no_login(t.grab(link), session))))),
-            Native::PixelHd(t) => Some(NativeRun(Inner::Listed(Box::new(TrackerRun::no_login(t.grab(link), session))))),
-            Native::SceneHd(_) => None,
-            Native::TorrentSyndikat(_) => None,
-            Native::SpeedApp(t) => Some(NativeRun(Inner::SpeedAppGrab(t.grab(session, link)))),
-            Native::TorrentNetwork(t) => Some(NativeRun(Inner::TorrentNetworkGrab(t.grab(session, link)))),
-            Native::NorBits(t) => Some(NativeRun(Inner::NorBitsGrab(t.grab(session, link)))),
-            Native::ImmortalSeed(t) => Some(NativeRun(Inner::ImmortalSeedGrab(t.grab(session, link)))),
-            Native::PreToMe(t) => Some(NativeRun(Inner::PreToMeGrab(t.grab(session, link)))),
-            Native::Uniotaku(t) => Some(NativeRun(Inner::UniotakuGrab(t.grab(session, link)))),
-        }
+        self.tracker.grab(session, link).map(|run| NativeRun(Box::new(run)))
     }
 }
 
 /// A native tracker's search or grab in progress; driven as a definition's ([`Run`]).
-pub struct NativeRun<'a>(pub(crate) Inner<'a>);
-
-pub(crate) enum Inner<'a> {
-    Listed(Box<TrackerRun<'a>>),
-    /// A FileList search (no login).
-    FileList(filelist::SearchRun<'a>, &'a mut Session),
-    /// An IPTorrents search (no login: the user's cookie).
-    IpTorrents(iptorrents::SearchRun<'a>, &'a mut Session),
-    /// A TorrentDay search or grab (no login: the user's cookie).
-    TorrentDay(torrentday::SearchRun<'a>, &'a mut Session),
-    /// An AnimeBytes search (no login: the passkey in the address).
-    AnimeBytes(animebytes::SearchRun<'a>, &'a mut Session),
-    /// A Torrent RSS Feed's search (no login: the user's cookie).
-    TorrentRss(torrentrss::SearchRun<'a>, &'a mut Session),
-    /// A Nebulance search (no login: the API key in the address).
-    Nebulance(nebulance::SearchRun<'a>, &'a mut Session),
-    /// An M-Team - TP search or grab (no login: the API key in a header).
-    MTeamTp(mteamtp::SearchRun<'a>, &'a mut Session),
-    MTeamTpGrab(mteamtp::GrabRun<'a>, &'a mut Session),
-    /// A GreatPosterWall search (logs in with a form, or the user's cookie) or grab.
-    GreatPosterWall(greatposterwall::SearchRun<'a>),
-    GreatPosterWallGrab(greatposterwall::GrabRun<'a>),
-    /// A Redacted or Orpheus search or grab (no login: the API key in a header).
-    Redacted(redacted::SearchRun<'a>, &'a mut Session),
-    RedactedGrab(redacted::GrabRun<'a>, &'a mut Session),
-    /// A Simurg search or grab (no login: the API key in a header).
-    Simurg(simurg::SearchRun<'a>, &'a mut Session),
-    SimurgGrab(simurg::GrabRun<'a>, &'a mut Session),
-    /// A Libble search (logs in with a form) or grab.
-    Libble(libble::SearchRun<'a>),
-    LibbleGrab(libble::GrabRun<'a>),
-    /// An HD-Torrents search (logs in with a form) or grab.
-    HdTorrents(hdtorrents::SearchRun<'a>),
-    HdTorrentsGrab(hdtorrents::GrabRun<'a>),
-    SpeedCd(speedcd::SearchRun<'a>),
-    SpeedCdGrab(speedcd::GrabRun<'a>),
-    XSpeeds(xspeeds::SearchRun<'a>),
-    XSpeedsGrab(xspeeds::GrabRun<'a>),
-    TorrentBytes(torrentbytes::SearchRun<'a>),
-    TorrentBytesGrab(xspeeds::GrabRun<'a>),
-    RevolutionTt(revolutiontt::SearchRun<'a>),
-    RevolutionTtGrab(xspeeds::GrabRun<'a>),
-    /// A BitHDTV search or grab (no login: the user's cookie).
-    BitHdtv(bithdtv::SearchRun<'a>, &'a mut Session),
-    /// A PiXELHD search or grab (no login: the user's cookie and agent).
-    PixelHd(pixelhd::SearchRun<'a>, &'a mut Session),
-    /// A SceneHD search (no login: the passkey in the query).
-    SceneHd(scenehd::SearchRun<'a>, &'a mut Session),
-    TorrentSyndikat(torrentsyndikat::SearchRun<'a>, &'a mut Session),
-    SpeedApp(speedapp::SearchRun<'a>),
-    SpeedAppGrab(speedapp::GrabRun<'a>),
-    /// A Torrent Network search or grab (the login when due).
-    TorrentNetwork(torrentnetwork::SearchRun<'a>),
-    TorrentNetworkGrab(torrentnetwork::GrabRun<'a>),
-    NorBits(norbits::SearchRun<'a>),
-    NorBitsGrab(xspeeds::GrabRun<'a>),
-    ImmortalSeed(immortalseed::SearchRun<'a>),
-    ImmortalSeedGrab(xspeeds::GrabRun<'a>),
-    PreToMe(pretome::SearchRun<'a>),
-    PreToMeGrab(xspeeds::GrabRun<'a>),
-    Uniotaku(uniotaku::SearchRun<'a>),
-    UniotakuGrab(uniotaku::GrabRun<'a>),
-}
+pub struct NativeRun<'a>(pub(crate) Box<TrackerRun<'a>>);
 
 impl NativeRun<'_> {
     /// Why Prowlarr would refuse to add the indexer, from the answer the search just read (a
     /// Torrent RSS Feed's checks of its feed): for the test before an add; none for every
     /// other tracker.
     pub fn refusal(&self) -> Option<&str> {
-        match &self.0 {
-            Inner::TorrentRss(r, _) => r.refusal(),
-            _ => None,
-        }
-    }
-
-    /// The tracker's name, for messages.
-    fn name(&self) -> &'static str {
-        match self.0 {
-            Inner::Listed(_) => unreachable!("a listed tracker's run panics with its own name"),
-            Inner::FileList(..) => "FileList.io",
-            Inner::IpTorrents(..) => "IPTorrents",
-            Inner::TorrentDay(..) => "TorrentDay",
-            Inner::AnimeBytes(..) => "AnimeBytes",
-            Inner::TorrentRss(..) => "Torrent RSS Feed",
-            Inner::Nebulance(..) => "Nebulance",
-            Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) => "M-Team - TP",
-            Inner::GreatPosterWall(ref r) => r.name(),
-            Inner::GreatPosterWallGrab(ref r) => r.name(),
-            Inner::Redacted(ref r, _) => r.name(),
-            Inner::RedactedGrab(ref r, _) => r.name(),
-            Inner::Simurg(..) | Inner::SimurgGrab(..) => "Simurg",
-            Inner::Libble(_) | Inner::LibbleGrab(_) => "Libble",
-            Inner::HdTorrents(_) | Inner::HdTorrentsGrab(_) => "HD-Torrents",
-            Inner::SpeedCd(_) | Inner::SpeedCdGrab(_) => "Speed.CD",
-            Inner::XSpeeds(_) | Inner::XSpeedsGrab(_) => "XSpeeds",
-            Inner::TorrentBytes(_) | Inner::TorrentBytesGrab(_) => "Torrent Bytes",
-            Inner::RevolutionTt(_) | Inner::RevolutionTtGrab(_) => "RevolutionTT",
-            Inner::BitHdtv(..) => "BitHDTV",
-            Inner::PixelHd(..) => "PiXELHD",
-            Inner::SceneHd(..) => "SceneHD",
-            Inner::TorrentSyndikat(..) => "TorrentSyndikat",
-            Inner::SpeedApp(_) | Inner::SpeedAppGrab(_) => "SpeedApp",
-            Inner::TorrentNetwork(_) | Inner::TorrentNetworkGrab(_) => "TorrentNetwork",
-            Inner::NorBits(_) | Inner::NorBitsGrab(_) => "NorBits",
-            Inner::ImmortalSeed(_) | Inner::ImmortalSeedGrab(_) => "ImmortalSeed",
-            Inner::PreToMe(_) | Inner::PreToMeGrab(_) => "PreToMe",
-            Inner::Uniotaku(_) | Inner::UniotakuGrab(_) => "UniOtaku",
-        }
+        self.0.refusal()
     }
 }
 
@@ -1519,266 +1202,33 @@ pub fn multi_values(text: &str) -> impl Iterator<Item = &str> {
     text.split(',').map(str::trim).filter(|x| !x.is_empty())
 }
 
-/// The same call on whichever run it is.
-macro_rules! each {
-    ($inner:expr, $r:ident => $call:expr) => {
-        match $inner {
-            Inner::Listed($r) => $call,
-            Inner::FileList($r, _) => $call,
-            Inner::IpTorrents($r, _) => $call,
-            Inner::TorrentDay($r, _) => $call,
-            Inner::AnimeBytes($r, _) => $call,
-            Inner::TorrentRss($r, _) => $call,
-            Inner::Nebulance($r, _) => $call,
-            Inner::MTeamTp($r, _) => $call,
-            Inner::MTeamTpGrab($r, _) => $call,
-            Inner::GreatPosterWall($r) => $call,
-            Inner::GreatPosterWallGrab($r) => $call,
-            Inner::Redacted($r, _) => $call,
-            Inner::RedactedGrab($r, _) => $call,
-            Inner::Simurg($r, _) => $call,
-            Inner::SimurgGrab($r, _) => $call,
-            Inner::Libble($r) => $call,
-            Inner::LibbleGrab($r) => $call,
-            Inner::HdTorrents($r) => $call,
-            Inner::HdTorrentsGrab($r) => $call,
-            Inner::SpeedCd($r) => $call,
-            Inner::SpeedCdGrab($r) => $call,
-            Inner::XSpeeds($r) => $call,
-            Inner::XSpeedsGrab($r) => $call,
-            Inner::TorrentBytes($r) => $call,
-            Inner::TorrentBytesGrab($r) => $call,
-            Inner::RevolutionTt($r) => $call,
-            Inner::RevolutionTtGrab($r) => $call,
-            Inner::BitHdtv($r, _) => $call,
-            Inner::PixelHd($r, _) => $call,
-            Inner::SceneHd($r, _) => $call,
-            Inner::TorrentSyndikat($r, _) => $call,
-            Inner::SpeedApp($r) => $call,
-            Inner::SpeedAppGrab($r) => $call,
-            Inner::TorrentNetwork($r) => $call,
-            Inner::TorrentNetworkGrab($r) => $call,
-            Inner::NorBits($r) => $call,
-            Inner::NorBitsGrab($r) => $call,
-            Inner::ImmortalSeed($r) => $call,
-            Inner::ImmortalSeedGrab($r) => $call,
-            Inner::PreToMe($r) => $call,
-            Inner::PreToMeGrab($r) => $call,
-            Inner::Uniotaku($r) => $call,
-            Inner::UniotakuGrab($r) => $call,
-        }
-    };
-}
-
 impl Run for NativeRun<'_> {
     fn step(&mut self) -> Step {
-        each!(&mut self.0, r => r.step())
+        self.0.step()
     }
     fn feed(&mut self, response: Response) {
-        each!(&mut self.0, r => r.feed(response))
+        self.0.feed(response)
     }
-    fn alongside(&mut self) -> Vec<dredgr_engine::search::Request> {
-        match &mut self.0 {
-            Inner::Listed(r) => r.alongside(),
-            _ => Vec::new(),
-        }
+    fn alongside(&mut self) -> Vec<Request> {
+        self.0.alongside()
     }
-    fn alongside_spacing(&self) -> std::time::Duration {
-        match &self.0 {
-            Inner::Listed(r) => r.alongside_spacing(),
-            _ => std::time::Duration::ZERO,
-        }
+    fn alongside_spacing(&self) -> Duration {
+        self.0.alongside_spacing()
     }
     fn login_due(&self) -> bool {
-        match &self.0 {
-            Inner::Listed(r) => r.login_due(),
-            Inner::GreatPosterWall(r) => r.login_due(),
-            Inner::GreatPosterWallGrab(r) => r.login_due(),
-            Inner::Libble(r) => r.login_due(),
-            Inner::HdTorrents(r) => r.login_due(),
-            Inner::SpeedCd(r) => r.login_due(),
-            Inner::XSpeeds(r) => r.login_due(),
-            Inner::TorrentBytes(r) => r.login_due(),
-            Inner::RevolutionTt(r) => r.login_due(),
-            Inner::SpeedApp(r) => r.login_due(),
-            Inner::SpeedAppGrab(r) => r.login_due(),
-            Inner::TorrentNetwork(r) => r.login_due(),
-            Inner::TorrentNetworkGrab(r) => r.login_due(),
-            Inner::NorBits(r) => r.login_due(),
-            Inner::ImmortalSeed(r) => r.login_due(),
-            Inner::PreToMe(r) => r.login_due(),
-            Inner::Uniotaku(r) => r.login_due(),
-            Inner::FileList(..)
-            | Inner::IpTorrents(..)
-            | Inner::TorrentDay(..)
-            | Inner::BitHdtv(..)
-            | Inner::PixelHd(..)
-            | Inner::SceneHd(..)
-            | Inner::TorrentSyndikat(..)
-            | Inner::AnimeBytes(..)
-            | Inner::TorrentRss(..)
-            | Inner::Nebulance(..)
-            | Inner::MTeamTp(..)
-            | Inner::MTeamTpGrab(..)
-            | Inner::LibbleGrab(..)
-            | Inner::HdTorrentsGrab(..)
-            | Inner::SpeedCdGrab(..)
-            | Inner::XSpeedsGrab(..)
-            | Inner::TorrentBytesGrab(..)
-            | Inner::RevolutionTtGrab(..)
-            | Inner::NorBitsGrab(..)
-            | Inner::ImmortalSeedGrab(..)
-            | Inner::PreToMeGrab(..)
-            | Inner::UniotakuGrab(..)
-            | Inner::Redacted(..)
-            | Inner::RedactedGrab(..)
-            | Inner::Simurg(..)
-            | Inner::SimurgGrab(..) => false,
-        }
+        self.0.login_due()
     }
     fn logging_in(&self) -> bool {
-        match &self.0 {
-            Inner::Listed(r) => r.logging_in(),
-            Inner::GreatPosterWall(r) => r.logging_in(),
-            Inner::GreatPosterWallGrab(r) => r.logging_in(),
-            Inner::Libble(r) => r.logging_in(),
-            Inner::HdTorrents(r) => r.logging_in(),
-            Inner::SpeedCd(r) => r.logging_in(),
-            Inner::XSpeeds(r) => r.logging_in(),
-            Inner::TorrentBytes(r) => r.logging_in(),
-            Inner::RevolutionTt(r) => r.logging_in(),
-            Inner::SpeedApp(r) => r.logging_in(),
-            Inner::SpeedAppGrab(r) => r.logging_in(),
-            Inner::TorrentNetwork(r) => r.logging_in(),
-            Inner::TorrentNetworkGrab(r) => r.logging_in(),
-            Inner::NorBits(r) => r.logging_in(),
-            Inner::ImmortalSeed(r) => r.logging_in(),
-            Inner::PreToMe(r) => r.logging_in(),
-            Inner::Uniotaku(r) => r.logging_in(),
-            Inner::FileList(..)
-            | Inner::IpTorrents(..)
-            | Inner::TorrentDay(..)
-            | Inner::BitHdtv(..)
-            | Inner::PixelHd(..)
-            | Inner::SceneHd(..)
-            | Inner::TorrentSyndikat(..)
-            | Inner::AnimeBytes(..)
-            | Inner::TorrentRss(..)
-            | Inner::Nebulance(..)
-            | Inner::MTeamTp(..)
-            | Inner::MTeamTpGrab(..)
-            | Inner::LibbleGrab(..)
-            | Inner::HdTorrentsGrab(..)
-            | Inner::SpeedCdGrab(..)
-            | Inner::XSpeedsGrab(..)
-            | Inner::TorrentBytesGrab(..)
-            | Inner::RevolutionTtGrab(..)
-            | Inner::NorBitsGrab(..)
-            | Inner::ImmortalSeedGrab(..)
-            | Inner::PreToMeGrab(..)
-            | Inner::UniotakuGrab(..)
-            | Inner::Redacted(..)
-            | Inner::RedactedGrab(..)
-            | Inner::Simurg(..)
-            | Inner::SimurgGrab(..) => false,
-        }
+        self.0.logging_in()
     }
     fn adopt_session(&mut self, session: Session) {
-        match &mut self.0 {
-            Inner::Listed(r) => r.adopt_session(session),
-            Inner::GreatPosterWall(r) => r.adopt_session(session),
-            Inner::GreatPosterWallGrab(r) => r.adopt_session(session),
-            Inner::Libble(r) => r.adopt_session(session),
-            Inner::HdTorrents(r) => r.adopt_session(session),
-            Inner::SpeedCd(r) => r.adopt_session(session),
-            Inner::XSpeeds(r) => r.adopt_session(session),
-            Inner::TorrentBytes(r) => r.adopt_session(session),
-            Inner::RevolutionTt(r) => r.adopt_session(session),
-            Inner::SpeedApp(r) => r.adopt_session(session),
-            Inner::SpeedAppGrab(r) => r.adopt_session(session),
-            Inner::TorrentNetwork(r) => r.adopt_session(session),
-            Inner::TorrentNetworkGrab(r) => r.adopt_session(session),
-            Inner::NorBits(r) => r.adopt_session(session),
-            Inner::ImmortalSeed(r) => r.adopt_session(session),
-            Inner::PreToMe(r) => r.adopt_session(session),
-            Inner::Uniotaku(r) => r.adopt_session(session),
-            Inner::FileList(..)
-            | Inner::IpTorrents(..)
-            | Inner::TorrentDay(..)
-            | Inner::BitHdtv(..)
-            | Inner::PixelHd(..)
-            | Inner::SceneHd(..)
-            | Inner::TorrentSyndikat(..)
-            | Inner::AnimeBytes(..)
-            | Inner::TorrentRss(..)
-            | Inner::Nebulance(..)
-            | Inner::MTeamTp(..)
-            | Inner::MTeamTpGrab(..)
-            | Inner::LibbleGrab(..)
-            | Inner::HdTorrentsGrab(..)
-            | Inner::SpeedCdGrab(..)
-            | Inner::XSpeedsGrab(..)
-            | Inner::TorrentBytesGrab(..)
-            | Inner::RevolutionTtGrab(..)
-            | Inner::NorBitsGrab(..)
-            | Inner::ImmortalSeedGrab(..)
-            | Inner::PreToMeGrab(..)
-            | Inner::UniotakuGrab(..)
-            | Inner::Redacted(..)
-            | Inner::RedactedGrab(..)
-            | Inner::Simurg(..)
-            | Inner::SimurgGrab(..) => panic!("{}: no login to adopt", self.name()),
-        }
+        self.0.adopt_session(session)
     }
     fn session(&self) -> &Session {
-        match &self.0 {
-            Inner::Listed(r) => r.session(),
-            Inner::GreatPosterWall(r) => r.session(),
-            Inner::GreatPosterWallGrab(r) => r.session(),
-            Inner::Libble(r) => r.session(),
-            Inner::LibbleGrab(r) => r.session(),
-            Inner::HdTorrents(r) => r.session(),
-            Inner::HdTorrentsGrab(r) => r.session(),
-            Inner::SpeedCd(r) => r.session(),
-            Inner::SpeedCdGrab(r) => r.session(),
-            Inner::XSpeeds(r) => r.session(),
-            Inner::XSpeedsGrab(r) => r.session(),
-            Inner::TorrentBytes(r) => r.session(),
-            Inner::RevolutionTt(r) => r.session(),
-            Inner::SpeedApp(r) => r.session(),
-            Inner::SpeedAppGrab(r) => r.session(),
-            Inner::TorrentNetwork(r) => r.session(),
-            Inner::TorrentNetworkGrab(r) => r.session(),
-            Inner::NorBits(r) => r.session(),
-            Inner::ImmortalSeed(r) => r.session(),
-            Inner::PreToMe(r) => r.session(),
-            Inner::TorrentBytesGrab(r) => r.session(),
-            Inner::RevolutionTtGrab(r) => r.session(),
-            Inner::NorBitsGrab(r) => r.session(),
-            Inner::ImmortalSeedGrab(r) => r.session(),
-            Inner::PreToMeGrab(r) => r.session(),
-            Inner::Uniotaku(r) => r.session(),
-            Inner::UniotakuGrab(r) => r.session(),
-            Inner::FileList(_, s)
-            | Inner::IpTorrents(_, s)
-            | Inner::TorrentDay(_, s)
-            | Inner::BitHdtv(_, s)
-            | Inner::PixelHd(_, s)
-            | Inner::SceneHd(_, s)
-            | Inner::TorrentSyndikat(_, s)
-            | Inner::AnimeBytes(_, s)
-            | Inner::TorrentRss(_, s)
-            | Inner::Nebulance(_, s)
-            | Inner::MTeamTp(_, s)
-            | Inner::MTeamTpGrab(_, s)
-            | Inner::Redacted(_, s)
-            | Inner::RedactedGrab(_, s)
-            | Inner::Simurg(_, s)
-            | Inner::SimurgGrab(_, s) => s,
-        }
+        self.0.session()
     }
     fn failed(&self) -> bool {
-        each!(&self.0, r => r.failed())
+        self.0.failed()
     }
     /// Prowlarr backs a native tracker off by the `Retry-After` of a login answered 429 as of a
     /// search's (observed, AvistaZ `c-login-429`: `Retry-After: 600` gave 900 s).

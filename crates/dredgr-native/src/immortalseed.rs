@@ -26,13 +26,14 @@ use dredgr_engine::categories::custom_id;
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::{Clock, DateFormat};
 use dredgr_engine::html::{DOCUMENT, Document, NodeId};
-use dredgr_engine::login::{LoginError, Session};
+use dredgr_engine::login::LoginError;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
 use crate::xspeeds::{GrabRun, session_get};
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
+use dredgr_engine::search::Run;
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -191,15 +192,18 @@ impl ImmortalSeed {
         let headers = vec![("Content-Type".into(), "application/x-www-form-urlencoded".into())];
         Request { method: Method::Post, url: format!("{}takelogin.php", self.base), headers, body: Some(body) }
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+impl Tracker for ImmortalSeed {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
         let state = match &url {
             None => State::Finished,
             Some(_) if session.is_empty() => State::LoginDue,
             Some(_) => State::Search,
         };
-        SearchRun {
+        let run = SearchRun {
             t: self,
             session,
             url,
@@ -210,11 +214,12 @@ impl ImmortalSeed {
             result: None,
             categories: query.categories.clone(),
             clock,
-        }
+        };
+        TrackerRun::login(run)
     }
 
-    pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
-        GrabRun::new(&self.base, session, link)
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        Some(TrackerRun::no_login(GrabRun::new(&self.base, link), session))
     }
 }
 
@@ -263,8 +268,8 @@ pub struct SearchRun<'a> {
     clock: Clock<'a>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Run for SearchRun<'_> {
+    fn step(&mut self) -> Step {
         let follow = !self.at.is_empty();
         match self.state {
             State::LoginDue => {
@@ -291,6 +296,40 @@ impl SearchRun<'_> {
         }
     }
 
+    fn feed(&mut self, resp: Response) {
+        match self.state {
+            State::LoginWait => self.read_login(resp),
+            State::SearchWait => self.read_search(resp),
+            _ => panic!("ImmortalSeed: an answer nobody asked for"),
+        }
+    }
+
+    fn login_due(&self) -> bool {
+        self.state == State::LoginDue
+    }
+
+    fn logging_in(&self) -> bool {
+        matches!(self.state, State::LoginDue | State::Login | State::LoginWait)
+    }
+
+    fn adopt_session(&mut self, session: Session) {
+        assert_eq!(self.state, State::LoginDue, "ImmortalSeed: adopt_session without a login due");
+        *self.session = session;
+        self.logged_in = true;
+        self.hops = 0;
+        self.state = State::Search;
+    }
+
+    fn session(&self) -> &Session {
+        self.session
+    }
+
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+}
+
+impl SearchRun<'_> {
     /// A redirect to follow from `from`: its target kept; a redirect without one, or one too
     /// many, the error.
     fn redirect(&mut self, from: String, resp: &Response, login: bool) -> Result<(), SearchError> {
@@ -312,14 +351,6 @@ impl SearchRun<'_> {
         self.hops += 1;
         self.at = to;
         Ok(())
-    }
-
-    pub fn feed(&mut self, resp: Response) {
-        match self.state {
-            State::LoginWait => self.read_login(resp),
-            State::SearchWait => self.read_search(resp),
-            _ => panic!("ImmortalSeed: an answer nobody asked for"),
-        }
     }
 
     /// The form's answer, its redirects followed: logged in when it holds `logout.php`.
@@ -383,30 +414,6 @@ impl SearchRun<'_> {
     fn finish(&mut self, r: Result<Outcome, SearchError>) {
         self.result = Some(r);
         self.state = State::Finished;
-    }
-
-    pub fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    pub fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::Login | State::LoginWait)
-    }
-
-    pub fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "ImmortalSeed: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.hops = 0;
-        self.state = State::Search;
-    }
-
-    pub fn session(&self) -> &Session {
-        self.session
-    }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
     }
 }
 

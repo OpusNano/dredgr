@@ -24,13 +24,14 @@ use dredgr_engine::categories::custom_id;
 use dredgr_engine::css::Selector;
 use dredgr_engine::date::Clock;
 use dredgr_engine::html::{DOCUMENT, Document, Kind, NodeId};
-use dredgr_engine::login::{LoginError, Session};
+use dredgr_engine::login::LoginError;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
 use crate::xspeeds::{GrabRun, session_get};
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
+use dredgr_engine::search::Run;
 
 const SETTINGS: &[Setting] = &[Setting::USERNAME, Setting::PASSWORD, Setting::password("pin", "Pin", "Site Pin", true)];
 
@@ -258,15 +259,18 @@ impl PreToMe {
         }
         Request { method: Method::Post, url: format!("{}takelogin.php", self.base), headers, body: Some(body) }
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+impl Tracker for PreToMe {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
         let state = match &url {
             None => State::Finished,
             Some(_) if session.is_empty() => State::LoginDue,
             Some(_) => State::Search,
         };
-        SearchRun {
+        let run = SearchRun {
             t: self,
             session,
             url,
@@ -277,11 +281,12 @@ impl PreToMe {
             result: None,
             categories: query.categories.clone(),
             clock,
-        }
+        };
+        TrackerRun::login(run)
     }
 
-    pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
-        GrabRun::new(&self.base, session, link)
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        Some(TrackerRun::no_login(GrabRun::new(&self.base, link), session))
     }
 }
 
@@ -313,8 +318,8 @@ pub struct SearchRun<'a> {
     clock: Clock<'a>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Run for SearchRun<'_> {
+    fn step(&mut self) -> Step {
         match self.state {
             State::LoginDue => {
                 self.state = State::LoginPageWait;
@@ -345,7 +350,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, resp: Response) {
         match self.state {
             State::LoginPageWait => {
                 // Only its cookies are wanted; what it says is not read.
@@ -358,6 +363,31 @@ impl SearchRun<'_> {
         }
     }
 
+    fn login_due(&self) -> bool {
+        self.state == State::LoginDue
+    }
+
+    fn logging_in(&self) -> bool {
+        matches!(self.state, State::LoginDue | State::LoginPageWait | State::Post | State::Follow | State::LoginWait)
+    }
+
+    fn adopt_session(&mut self, session: Session) {
+        assert_eq!(self.state, State::LoginDue, "PreToMe: adopt_session without a login due");
+        *self.session = session;
+        self.logged_in = true;
+        self.state = State::Search;
+    }
+
+    fn session(&self) -> &Session {
+        self.session
+    }
+
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+}
+
+impl SearchRun<'_> {
     /// The form's answer, its redirects followed: logged in when it holds `logout.php`.
     fn read_login(&mut self, resp: Response) {
         self.session.absorb(&resp.headers);
@@ -424,29 +454,6 @@ impl SearchRun<'_> {
     fn finish(&mut self, r: Result<Outcome, SearchError>) {
         self.result = Some(r);
         self.state = State::Finished;
-    }
-
-    pub fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    pub fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LoginPageWait | State::Post | State::Follow | State::LoginWait)
-    }
-
-    pub fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "PreToMe: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.state = State::Search;
-    }
-
-    pub fn session(&self) -> &Session {
-        self.session
-    }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
     }
 }
 

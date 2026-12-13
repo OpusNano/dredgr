@@ -39,7 +39,7 @@ use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, Step};
 use serde_json::{Map, Value};
 
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
 
 pub const SPEC: Spec = Spec {
     id: "simurg",
@@ -165,23 +165,6 @@ impl Simurg {
         Some(url)
     }
 
-    pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
-        let rss = query.q.as_deref().is_none_or(|q| q.trim().is_empty());
-        SearchRun {
-            t: self,
-            url: self.search_url(query),
-            waiting: false,
-            result: None,
-            categories: query.categories.clone(),
-            rss,
-            clock,
-        }
-    }
-
-    pub(crate) fn grab(&self, link: &str) -> GrabRun<'_> {
-        GrabRun { t: self, url: link.to_string(), hops: 0, asked_again: false, waiting: false, result: None }
-    }
-
     /// A request to `url`: the key only to the site.
     fn request(&self, url: &str, json: bool) -> Request {
         let mut headers = Vec::with_capacity(2);
@@ -192,6 +175,27 @@ impl Simurg {
             headers.push(("Authorization".into(), self.auth.clone()));
         }
         Request { method: Method::Get, url: url.to_string(), headers, body: None }
+    }
+}
+
+impl Tracker for Simurg {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        let rss = query.q.as_deref().is_none_or(|q| q.trim().is_empty());
+        let run = SearchRun {
+            t: self,
+            url: self.search_url(query),
+            waiting: false,
+            result: None,
+            categories: query.categories.clone(),
+            rss,
+            clock,
+        };
+        TrackerRun::no_login(run, session)
+    }
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        let run = GrabRun { t: self, url: link.to_string(), hops: 0, asked_again: false, waiting: false, result: None };
+        Some(TrackerRun::no_login(run, session))
     }
 }
 
@@ -207,8 +211,8 @@ pub struct SearchRun<'a> {
     clock: Clock<'a>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         assert!(!self.waiting, "Simurg: stepped while an answer is owed");
         if let Some(r) = self.result.take() {
             return Step::Done(r);
@@ -222,7 +226,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert!(self.waiting, "Simurg: an answer nobody asked for");
         self.waiting = false;
         self.result = Some(match resp.status {
@@ -231,7 +235,7 @@ impl SearchRun<'_> {
         });
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }
@@ -493,8 +497,8 @@ pub struct GrabRun<'a> {
     result: Option<Result<Grabbed, SearchError>>,
 }
 
-impl GrabRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for GrabRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         assert!(!self.waiting, "Simurg: stepped while an answer is owed");
         match self.result.take() {
             None => {
@@ -506,7 +510,7 @@ impl GrabRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert!(self.waiting, "Simurg: an answer nobody asked for");
         self.waiting = false;
         self.result = Some(match resp.status {
@@ -537,6 +541,12 @@ impl GrabRun<'_> {
         });
     }
 
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+}
+
+impl GrabRun<'_> {
     /// The site's page saying a token cannot be spent, for a link asking to spend one: not
     /// starting as a torrent does, one of the site's four messages.
     fn no_token_left(&self, resp: &Response) -> bool {
@@ -548,10 +558,6 @@ impl GrabRun<'_> {
         }
         let page = String::from_utf8_lossy(&resp.body);
         NO_TOKEN.iter().any(|m| page.contains(m))
-    }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
     }
 }
 

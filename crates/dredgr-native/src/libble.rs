@@ -33,7 +33,8 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use dredgr_engine::search::Run;
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -183,14 +184,27 @@ impl Libble {
         Request { method: Method::Post, url: login, headers, body: Some(body.trim_start_matches('&').to_string()) }
     }
 
-    pub(crate) fn search<'a>(&'a self, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+    fn get(&self, url: &str, session: &Session) -> Request {
+        let mut headers = Vec::with_capacity(2);
+        if on_site(&self.base, url)
+            && let Some(c) = session.header()
+        {
+            headers.push(("Cookie".to_string(), c));
+        }
+        Request { method: Method::Get, url: url.to_string(), headers, body: None }
+    }
+}
+
+impl Tracker for Libble {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
         let state = match &url {
             None => State::Finished,
             Some(_) if session.is_empty() => State::LoginDue,
             Some(_) => State::Search,
         };
-        SearchRun {
+        TrackerRun::login(SearchRun {
             t: self,
             session,
             url,
@@ -201,21 +215,13 @@ impl Libble {
             result: None,
             categories: query.categories.clone(),
             clock,
-        }
+        })
     }
-
-    pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
-        GrabRun { t: self, session, url: link.to_string(), hops: 0, waiting: false, result: None }
-    }
-
-    fn get(&self, url: &str, session: &Session) -> Request {
-        let mut headers = Vec::with_capacity(2);
-        if on_site(&self.base, url)
-            && let Some(c) = session.header()
-        {
-            headers.push(("Cookie".to_string(), c));
-        }
-        Request { method: Method::Get, url: url.to_string(), headers, body: None }
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        Some(TrackerRun::no_login(
+            GrabRun { t: self, url: link.to_string(), hops: 0, waiting: false, result: None },
+            session,
+        ))
     }
 }
 
@@ -264,8 +270,8 @@ pub struct SearchRun<'a> {
     clock: Clock<'a>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Run for SearchRun<'_> {
+    fn step(&mut self) -> Step {
         match self.state {
             State::LoginDue => {
                 self.state = State::LoginWait;
@@ -289,7 +295,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, resp: Response) {
         match self.state {
             State::LoginWait => self.read_login(resp),
             State::SearchWait => {
@@ -319,6 +325,31 @@ impl SearchRun<'_> {
         }
     }
 
+    fn login_due(&self) -> bool {
+        self.state == State::LoginDue
+    }
+
+    fn logging_in(&self) -> bool {
+        matches!(self.state, State::LoginDue | State::LoginWait | State::LoginFollow)
+    }
+
+    fn adopt_session(&mut self, session: Session) {
+        assert_eq!(self.state, State::LoginDue, "Libble: adopt_session without a login due");
+        *self.session = session;
+        self.logged_in = true;
+        self.state = State::Search;
+    }
+
+    fn session(&self) -> &Session {
+        self.session
+    }
+
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+}
+
+impl SearchRun<'_> {
     /// A login's answer: its cookies kept, its redirects followed; a page linking `logout.php`
     /// is the session.
     fn read_login(&mut self, resp: Response) {
@@ -364,29 +395,6 @@ impl SearchRun<'_> {
     fn finish(&mut self, r: Result<Outcome, SearchError>) {
         self.result = Some(r);
         self.state = State::Finished;
-    }
-
-    pub fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    pub fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LoginWait | State::LoginFollow)
-    }
-
-    pub fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "Libble: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.state = State::Search;
-    }
-
-    pub fn session(&self) -> &Session {
-        self.session
-    }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
     }
 }
 
@@ -616,27 +624,26 @@ fn torrent(
 /// given as it is).
 pub struct GrabRun<'a> {
     t: &'a Libble,
-    session: &'a mut Session,
     url: String,
     hops: u32,
     waiting: bool,
     result: Option<Result<Grabbed, SearchError>>,
 }
 
-impl GrabRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for GrabRun<'_> {
+    fn step(&mut self, session: &mut Session) -> Step {
         assert!(!self.waiting, "Libble: stepped while an answer is owed");
         match self.result.take() {
             None => {
                 self.waiting = true;
-                Step::Request(self.t.get(&self.url, self.session))
+                Step::Request(self.t.get(&self.url, session))
             }
             Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
             Some(Err(e)) => Step::Done(Err(e)),
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert!(self.waiting, "Libble: an answer nobody asked for");
         self.waiting = false;
         self.result = Some(match resp.status {
@@ -662,11 +669,7 @@ impl GrabRun<'_> {
         });
     }
 
-    pub fn session(&self) -> &Session {
-        self.session
-    }
-
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

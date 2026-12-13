@@ -29,7 +29,7 @@ use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
 use crate::iptorrents::{GrabRun, MAX_REDIRECTS, cookie_header};
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::password("cookie", "Cookie", "The site's cookie, as your browser sends it", true),
@@ -110,10 +110,13 @@ impl PixelHd {
         }
         Some(format!("{}/torrents.php?{query}", self.base.trim_end_matches('/')))
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+impl Tracker for PixelHd {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
-        SearchRun {
+        let run = SearchRun {
             t: self,
             clock,
             state: if url.is_some() { State::Ask } else { State::Done },
@@ -121,12 +124,13 @@ impl PixelHd {
             hops: 0,
             result: None,
             categories: query.categories.clone(),
-        }
+        };
+        TrackerRun::no_login(run, session)
     }
 
     /// A torrent's file, fetched with the cookie (not the agent: observed `rows`).
-    pub(crate) fn grab(&self, link: &str) -> GrabRun<'_> {
-        GrabRun::with_cookie(&self.cookie, link)
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        Some(TrackerRun::no_login(GrabRun::with_cookie(&self.cookie, link), session))
     }
 }
 
@@ -148,8 +152,8 @@ pub struct SearchRun<'a> {
     categories: Vec<u32>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -170,7 +174,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "PiXELHD: an answer nobody asked for");
         self.state = State::Done;
         if let (300..=399, Some(location)) =
@@ -188,7 +192,7 @@ impl SearchRun<'_> {
         });
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

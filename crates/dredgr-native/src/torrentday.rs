@@ -16,7 +16,7 @@ use crate::shared::kind;
 use std::borrow::Cow;
 use std::time::Duration;
 
-use dredgr_engine::date::Timestamp;
+use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
@@ -26,7 +26,7 @@ use serde_json::Value;
 use crate::iptorrents::{GrabRun, MAX_REDIRECTS, cookie_header};
 use crate::lenient::parse_int64;
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
-use crate::{Rows, Setting, Spec, term};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::password("cookie", "Cookie", "The site's cookie, as your browser sends it (uid=..; pass=..)", true),
@@ -195,10 +195,13 @@ impl TorrentDay {
     fn download(&self, t: i64) -> String {
         format!("{}download.php/{t}/{t}.torrent", self.base)
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, query: &Query) -> SearchRun<'a> {
+impl Tracker for TorrentDay {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, _clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
-        SearchRun {
+        let run = SearchRun {
             t: self,
             state: if url.is_some() { State::Ask } else { State::Done },
             url,
@@ -206,12 +209,13 @@ impl TorrentDay {
             asked_401: false,
             result: None,
             categories: query.categories.clone(),
-        }
+        };
+        TrackerRun::no_login(run, session)
     }
 
     /// A torrent's file, fetched with the cookie (observed `rows`, `cookie-spaces`).
-    pub(crate) fn grab(&self, link: &str) -> GrabRun<'_> {
-        GrabRun::with_cookie(&self.cookie, link)
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        Some(TrackerRun::no_login(GrabRun::with_cookie(&self.cookie, link), session))
     }
 }
 
@@ -236,8 +240,8 @@ pub struct SearchRun<'a> {
     categories: Vec<u32>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -254,7 +258,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "TorrentDay: an answer nobody asked for");
         self.state = State::Done;
         if let (300..=399, Some(location)) =
@@ -278,7 +282,7 @@ impl SearchRun<'_> {
         });
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

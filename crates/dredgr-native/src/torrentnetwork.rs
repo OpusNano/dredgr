@@ -38,7 +38,8 @@ use dredgr_engine::release::{Release, Releases, resolve_url};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, Step};
 use serde_json::Value;
 
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
+use dredgr_engine::search::Run;
 
 pub const SPEC: Spec = Spec {
     id: "torrentnetwork",
@@ -198,21 +199,26 @@ impl TorrentNetwork {
         }
         Request { method, url: format!("{}api/{endpoint}", self.base), headers, body }
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, session: &'a mut Session, query: &Query, _clock: Clock<'a>) -> SearchRun<'a> {
+impl Tracker for TorrentNetwork {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, _clock: Clock<'a>) -> TrackerRun<'a> {
         let categories = query.categories.clone();
         // The site is asked for 100 whatever the limit: the limit cuts its answer (Jackett's).
         let limit = query.limit.filter(|&l| l > 0).map(|l| l as usize);
-        match self.search_url(query) {
+        let run = match self.search_url(query) {
             Some(url) => {
                 SearchRun { x: Some(Exchange::new(self, session, url)), result: None, categories, limit, idle: None }
             }
             None => SearchRun { x: None, result: Some(Ok(Outcome::default())), categories, limit, idle: Some(session) },
-        }
+        };
+        TrackerRun::login(run)
     }
 
-    pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
-        GrabRun { x: Exchange::new(self, session, link.to_string()), url: None, hops: 0, result: None }
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        let x = Exchange::new(self, session, link.to_string());
+        Some(TrackerRun::login(GrabRun { x, url: None, hops: 0, result: None }))
     }
 }
 
@@ -370,8 +376,8 @@ pub struct SearchRun<'a> {
     idle: Option<&'a mut Session>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Run for SearchRun<'_> {
+    fn step(&mut self) -> Step {
         if let Some(r) = self.result.take() {
             return Step::Done(r);
         }
@@ -386,7 +392,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, resp: Response) {
         let x = self.x.as_mut().expect("TorrentNetwork: an answer nobody asked for");
         if x.state != State::Asked {
             if let Err(e) = x.feed_login(&resp) {
@@ -407,19 +413,19 @@ impl SearchRun<'_> {
         });
     }
 
-    pub fn login_due(&self) -> bool {
+    fn login_due(&self) -> bool {
         self.result.is_none() && self.x.as_ref().is_some_and(Exchange::login_due)
     }
 
-    pub fn logging_in(&self) -> bool {
+    fn logging_in(&self) -> bool {
         self.result.is_none() && self.x.as_ref().is_some_and(Exchange::logging_in)
     }
 
-    pub fn adopt_session(&mut self, session: Session) {
+    fn adopt_session(&mut self, session: Session) {
         self.x.as_mut().expect("TorrentNetwork: adopt_session without a login due").adopt_session(session);
     }
 
-    pub fn session(&self) -> &Session {
+    fn session(&self) -> &Session {
         match (&self.x, &self.idle) {
             (Some(x), _) => x.session,
             (None, Some(s)) => s,
@@ -427,7 +433,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }
@@ -442,8 +448,8 @@ pub struct GrabRun<'a> {
     result: Option<Result<Grabbed, SearchError>>,
 }
 
-impl GrabRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Run for GrabRun<'_> {
+    fn step(&mut self) -> Step {
         if let Some(r) = self.result.take() {
             return Step::Done(r.map(|g| Outcome { releases: Releases::default(), grabbed: Some(g), unread: None }));
         }
@@ -464,7 +470,7 @@ impl GrabRun<'_> {
         })
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, resp: Response) {
         if self.x.state != State::Asked {
             if let Err(e) = self.x.feed_login(&resp) {
                 self.result = Some(Err(e));
@@ -489,23 +495,23 @@ impl GrabRun<'_> {
         });
     }
 
-    pub fn login_due(&self) -> bool {
+    fn login_due(&self) -> bool {
         self.result.is_none() && self.x.login_due()
     }
 
-    pub fn logging_in(&self) -> bool {
+    fn logging_in(&self) -> bool {
         self.result.is_none() && self.x.logging_in()
     }
 
-    pub fn adopt_session(&mut self, session: Session) {
+    fn adopt_session(&mut self, session: Session) {
         self.x.adopt_session(session);
     }
 
-    pub fn session(&self) -> &Session {
+    fn session(&self) -> &Session {
         self.x.session
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }
@@ -663,7 +669,7 @@ mod tests {
         assert_eq!(done(run.step()).unwrap_err(), SearchError::SiteSays("no access".into()), "no second login");
 
         let mut session = Session::new();
-        let mut run = t.grab(&mut session, "https://tn.test/sdownload/5");
+        let mut run = t.grab(&mut session, "https://tn.test/sdownload/5").unwrap();
         url(run.step());
         run.feed(json(200, &json!({"token": "tok-9"})));
         url(run.step());

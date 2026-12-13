@@ -25,7 +25,7 @@
 use std::borrow::Cow;
 use std::time::Duration;
 
-use dredgr_engine::date::Timestamp;
+use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::{Regex, Replacement};
 use dredgr_engine::release::{Release, Releases};
@@ -37,7 +37,7 @@ use crate::iptorrents::MAX_REDIRECTS;
 use crate::scenehd::{number_text, push_uri_escaped, text, whole};
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
 use crate::shared::kind;
-use crate::{Rows, Setting, Spec, multi_values, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, multi_values, push_pair, term};
 
 /// The release types the site filters by: Prowlarr's values, as its schema lists them.
 const RELEASE_TYPES: &[(&str, &str)] = &[("1", "P2P"), ("2", "Scene"), ("3", "O Scene")];
@@ -218,10 +218,13 @@ impl TorrentSyndikat {
         push_uri_escaped(&mut url, self.key.trim_end());
         url
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, query: &Query) -> SearchRun<'a> {
+impl Tracker for TorrentSyndikat {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, _clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
-        SearchRun {
+        let run = SearchRun {
             t: self,
             state: if url.is_some() { State::Ask } else { State::Done },
             url,
@@ -229,7 +232,8 @@ impl TorrentSyndikat {
             asked_401: false,
             result: None,
             categories: query.categories.clone(),
-        }
+        };
+        TrackerRun::no_login(run, session)
     }
 }
 
@@ -269,8 +273,8 @@ pub struct SearchRun<'a> {
     categories: Vec<u32>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -288,7 +292,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "TorrentSyndikat: an answer nobody asked for");
         self.state = State::Done;
         if let (300..=399, Some(location)) =
@@ -312,7 +316,7 @@ impl SearchRun<'_> {
         });
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

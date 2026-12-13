@@ -41,7 +41,8 @@ use serde_json::Value;
 use crate::iptorrents::MAX_REDIRECTS;
 use crate::lenient::parse_int64;
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
+use dredgr_engine::search::Run;
 
 const SETTINGS: &[Setting] = &[Setting::text("email", "Email", "Site Email", true).redacted(), Setting::PASSWORD];
 
@@ -447,15 +448,15 @@ pub struct SearchRun<'a> {
     idle: Option<&'a mut Session>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Run for SearchRun<'_> {
+    fn step(&mut self) -> Step {
         match (&mut self.x, self.result.is_some()) {
             (Some(x), false) => Step::Request(x.step()),
             _ => Step::Done(self.result.take().unwrap_or_else(|| Ok(Outcome::default()))),
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, resp: Response) {
         let x = self.x.as_mut().expect("SpeedApp: an answer nobody asked for");
         self.result = match x.feed(resp) {
             Fed::Next => None,
@@ -476,19 +477,19 @@ impl SearchRun<'_> {
         };
     }
 
-    pub fn login_due(&self) -> bool {
+    fn login_due(&self) -> bool {
         self.result.is_none() && self.x.as_ref().is_some_and(Exchange::login_due)
     }
 
-    pub fn logging_in(&self) -> bool {
+    fn logging_in(&self) -> bool {
         self.result.is_none() && self.x.as_ref().is_some_and(Exchange::logging_in)
     }
 
-    pub fn adopt_session(&mut self, session: Session) {
+    fn adopt_session(&mut self, session: Session) {
         self.x.as_mut().expect("SpeedApp: adopt_session without a login due").adopt_session(session);
     }
 
-    pub fn session(&self) -> &Session {
+    fn session(&self) -> &Session {
         match (&self.x, &self.idle) {
             (Some(x), _) => x.session,
             (None, Some(s)) => s,
@@ -496,7 +497,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }
@@ -509,8 +510,8 @@ pub struct GrabRun<'a> {
     done: bool,
 }
 
-impl GrabRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Run for GrabRun<'_> {
+    fn step(&mut self) -> Step {
         if !self.done {
             return Step::Request(self.x.step());
         }
@@ -521,7 +522,7 @@ impl GrabRun<'_> {
         })
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, resp: Response) {
         let r = match self.x.feed(resp) {
             Fed::Next => return,
             Fed::Failed(e) => Err(e),
@@ -535,32 +536,33 @@ impl GrabRun<'_> {
         self.done = true;
     }
 
-    pub fn login_due(&self) -> bool {
+    fn login_due(&self) -> bool {
         !self.done && self.x.login_due()
     }
 
-    pub fn logging_in(&self) -> bool {
+    fn logging_in(&self) -> bool {
         !self.done && self.x.logging_in()
     }
 
-    pub fn adopt_session(&mut self, session: Session) {
+    fn adopt_session(&mut self, session: Session) {
         self.x.adopt_session(session);
     }
 
-    pub fn session(&self) -> &Session {
+    fn session(&self) -> &Session {
         self.x.session
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }
 
-impl SpeedApp {
-    pub(crate) fn search<'a>(&'a self, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+impl Tracker for SpeedApp {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let words = term::Words::of(query);
         let categories = query.categories.clone();
-        match self.search_url(query) {
+        let run = match self.search_url(query) {
             Some(url) => SearchRun {
                 x: Some(Exchange::new(self, session, url, true)),
                 clock,
@@ -577,11 +579,16 @@ impl SpeedApp {
                 words,
                 idle: Some(session),
             },
-        }
+        };
+        TrackerRun::login(run)
     }
 
-    pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
-        GrabRun { x: Exchange::new(self, session, link.to_string(), false), result: None, done: false }
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        Some(TrackerRun::login(GrabRun {
+            x: Exchange::new(self, session, link.to_string(), false),
+            result: None,
+            done: false,
+        }))
     }
 }
 
