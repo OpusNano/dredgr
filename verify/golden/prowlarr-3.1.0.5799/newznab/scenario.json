@@ -1,0 +1,1344 @@
+{
+  "extra_cases": [
+    [
+      "page-1",
+      [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "offset",
+          "0"
+        ],
+        [
+          "limit",
+          "100"
+        ]
+      ]
+    ],
+    [
+      "page-2",
+      [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "offset",
+          "100"
+        ],
+        [
+          "limit",
+          "100"
+        ]
+      ]
+    ],
+    [
+      "page-3",
+      [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "offset",
+          "200"
+        ],
+        [
+          "limit",
+          "100"
+        ]
+      ]
+    ],
+    [
+      "rss-page-2",
+      [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "offset",
+          "100"
+        ],
+        [
+          "limit",
+          "100"
+        ]
+      ]
+    ],
+    [
+      "tv-page-2",
+      [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "The Show"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "offset",
+          "100"
+        ],
+        [
+          "limit",
+          "100"
+        ]
+      ]
+    ],
+    [
+      "offset-only",
+      [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "offset",
+          "100"
+        ]
+      ]
+    ],
+    [
+      "limit-above",
+      [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "limit",
+          "500"
+        ]
+      ]
+    ],
+    [
+      "limit-zero",
+      [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "limit",
+          "0"
+        ]
+      ]
+    ],
+    [
+      "plus",
+      [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "a+b c&d"
+        ]
+      ]
+    ],
+    [
+      "tv-season0",
+      [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "season",
+          "0"
+        ],
+        [
+          "ep",
+          "1"
+        ]
+      ]
+    ],
+    [
+      "tv-tvmaze-rid",
+      [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "tvmazeid",
+          "82"
+        ],
+        [
+          "rid",
+          "24493"
+        ],
+        [
+          "season",
+          "1"
+        ],
+        [
+          "ep",
+          "2"
+        ]
+      ]
+    ],
+    [
+      "tv-tmdb",
+      [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "tmdbid",
+          "1399"
+        ],
+        [
+          "season",
+          "1"
+        ]
+      ]
+    ],
+    [
+      "movie-tmdb-only",
+      [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "tmdbid",
+          "603"
+        ]
+      ]
+    ],
+    [
+      "movie-imdb-tt",
+      [
+        [
+          "t",
+          "movie"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "imdbid",
+          "tt0133093"
+        ]
+      ]
+    ],
+    [
+      "music-artist-only",
+      [
+        [
+          "t",
+          "music"
+        ],
+        [
+          "artist",
+          "An Artist"
+        ]
+      ]
+    ],
+    [
+      "book-author-only",
+      [
+        [
+          "t",
+          "book"
+        ],
+        [
+          "author",
+          "An Author"
+        ]
+      ]
+    ],
+    [
+      "cat-two",
+      [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "5000,2000"
+        ]
+      ]
+    ],
+    [
+      "cat-sub-only",
+      [
+        [
+          "t",
+          "tvsearch"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "5040"
+        ]
+      ]
+    ],
+    [
+      "cat-anime",
+      [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "5070"
+        ]
+      ]
+    ],
+    [
+      "cat-other",
+      [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "8000"
+        ]
+      ]
+    ],
+    [
+      "cat-site-custom",
+      [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "cat",
+          "100001"
+        ]
+      ]
+    ],
+    [
+      "maxage",
+      [
+        [
+          "t",
+          "search"
+        ],
+        [
+          "q",
+          "x"
+        ],
+        [
+          "maxage",
+          "10"
+        ]
+      ]
+    ]
+  ],
+  "sites": [
+    {
+      "cases": [
+        "rss",
+        "keyword",
+        "punctuation",
+        "tv-episode",
+        "tv-season",
+        "tv-daily",
+        "tv-ids-only",
+        "tv-rss",
+        "movie-ids",
+        "movie-keyword",
+        "cat-parent",
+        "cat-child",
+        "cat-mixed",
+        "cat-custom",
+        "cat-unmapped",
+        "limit",
+        "limit-below",
+        "rss-limit-below",
+        "music-keyword",
+        "book-keyword",
+        "music-q",
+        "book-q",
+        "movie-genre",
+        "movie-year",
+        "tv-partial-ids",
+        "path-chars",
+        "enc-keyword",
+        "page-1",
+        "page-2",
+        "page-3",
+        "rss-page-2",
+        "tv-page-2",
+        "offset-only",
+        "limit-above",
+        "limit-zero",
+        "plus",
+        "tv-season0",
+        "tv-tvmaze-rid",
+        "tv-tmdb",
+        "movie-tmdb-only",
+        "movie-imdb-tt",
+        "music-artist-only",
+        "book-author-only",
+        "cat-two",
+        "cat-sub-only",
+        "cat-anime",
+        "cat-other",
+        "cat-site-custom",
+        "maxage"
+      ],
+      "implementation": "Torznab",
+      "mock": {
+        "kind": "xml",
+        "record": true,
+        "total": 150
+      },
+      "name": "tzfull"
+    },
+    {
+      "caps": "tzcaps-minimal.xml",
+      "cases": [
+        "rss",
+        "keyword",
+        "tv-episode",
+        "tv-season",
+        "tv-ids-only",
+        "tv-tvmaze-rid",
+        "tv-tmdb",
+        "tv-season0",
+        "movie-ids",
+        "movie-keyword",
+        "movie-tmdb-only",
+        "movie-imdb-tt",
+        "music-keyword",
+        "music-artist-only",
+        "book-keyword",
+        "book-author-only",
+        "cat-parent",
+        "cat-child",
+        "cat-two",
+        "cat-custom",
+        "cat-unmapped",
+        "limit",
+        "rss-limit-below",
+        "limit-above",
+        "page-2"
+      ],
+      "feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tzcapsmin"
+    },
+    {
+      "additional": "&dredgr=1&x=a%20b",
+      "api_key": "dredgrfakekey",
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword",
+        "tv-episode",
+        "tv-season",
+        "tv-ids-only",
+        "tv-tvmaze-rid",
+        "tv-tmdb",
+        "tv-season0",
+        "movie-ids",
+        "movie-keyword",
+        "movie-tmdb-only",
+        "movie-imdb-tt",
+        "music-keyword",
+        "music-artist-only",
+        "book-keyword",
+        "book-author-only",
+        "cat-parent",
+        "cat-child",
+        "cat-two",
+        "cat-custom",
+        "cat-unmapped",
+        "limit",
+        "rss-limit-below",
+        "limit-above",
+        "page-2"
+      ],
+      "feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tzcapsall"
+    },
+    {
+      "caps": "tzcaps-nosearch.xml",
+      "cases": [
+        "rss",
+        "keyword",
+        "tv-episode",
+        "tv-season",
+        "tv-ids-only",
+        "tv-tvmaze-rid",
+        "tv-tmdb",
+        "tv-season0",
+        "movie-ids",
+        "movie-keyword",
+        "movie-tmdb-only",
+        "movie-imdb-tt",
+        "music-keyword",
+        "music-artist-only",
+        "book-keyword",
+        "book-author-only",
+        "cat-parent",
+        "cat-child",
+        "cat-two",
+        "cat-custom",
+        "cat-unmapped",
+        "limit",
+        "rss-limit-below",
+        "limit-above",
+        "page-2"
+      ],
+      "feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tzcapsnosearch"
+    },
+    {
+      "caps": "tzcaps-tvnoq.xml",
+      "cases": [
+        "rss",
+        "keyword",
+        "tv-episode",
+        "tv-season",
+        "tv-ids-only",
+        "tv-tvmaze-rid",
+        "tv-tmdb",
+        "tv-season0",
+        "movie-ids",
+        "movie-keyword",
+        "movie-tmdb-only",
+        "movie-imdb-tt",
+        "music-keyword",
+        "music-artist-only",
+        "book-keyword",
+        "book-author-only",
+        "cat-parent",
+        "cat-child",
+        "cat-two",
+        "cat-custom",
+        "cat-unmapped",
+        "limit",
+        "rss-limit-below",
+        "limit-above",
+        "page-2"
+      ],
+      "feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tzcapstvnoq"
+    },
+    {
+      "caps": "tzcaps-big.xml",
+      "cases": [
+        "rss",
+        "keyword",
+        "tv-episode",
+        "tv-season",
+        "tv-ids-only",
+        "tv-tvmaze-rid",
+        "tv-tmdb",
+        "tv-season0",
+        "movie-ids",
+        "movie-keyword",
+        "movie-tmdb-only",
+        "movie-imdb-tt",
+        "music-keyword",
+        "music-artist-only",
+        "book-keyword",
+        "book-author-only",
+        "cat-parent",
+        "cat-child",
+        "cat-two",
+        "cat-custom",
+        "cat-unmapped",
+        "limit",
+        "rss-limit-below",
+        "limit-above",
+        "page-2"
+      ],
+      "feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tzcapsbig"
+    },
+    {
+      "caps": "tzcaps-custom.xml",
+      "cases": [
+        "rss",
+        "keyword",
+        "cat-parent",
+        "cat-child",
+        "cat-two",
+        "cat-anime",
+        "cat-other",
+        "cat-site-custom",
+        "cat-custom",
+        "cat-unmapped",
+        "tv-episode",
+        "movie-keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "tz-customcats.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tzcustom"
+    },
+    {
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "tz-items.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tzitems"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "tz-nopubdate.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tznopubdate"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "tz-nzbonly.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tznzbonly"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "tz-emptychannel.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tzemptychannel"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "nzerr-100.xml"
+        },
+        "content_type": "application/xml",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tzerr100"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "nzerr-101.xml"
+        },
+        "content_type": "application/xml",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tzerr101"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "nzerr-limit.xml"
+        },
+        "content_type": "application/xml",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tzerrlimit"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "nzerr-201.xml"
+        },
+        "content_type": "application/xml",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tzerr201"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "nzerr-missing.xml"
+        },
+        "content_type": "application/xml",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tzerrmissing"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "api_key": "dredgrfakekey",
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "nzerr-missing.xml"
+        },
+        "content_type": "application/xml",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tzerrmissingkey"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "nzerr-900.xml"
+        },
+        "content_type": "application/xml",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tzerr900"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "nzerr-inchannel.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tzerrinchannel"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/xml",
+        "status": 500
+      },
+      "implementation": "Torznab",
+      "name": "tzhttp500xml"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "nzerr-900.xml"
+        },
+        "content_type": "application/xml",
+        "status": 500
+      },
+      "implementation": "Torznab",
+      "name": "tzhttp500err"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": "<html><body>Internal error</body></html>",
+        "content_type": "text/html; charset=utf-8",
+        "status": 500
+      },
+      "implementation": "Torznab",
+      "name": "tzhttp500html"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": "not found",
+        "content_type": "text/plain",
+        "status": 404
+      },
+      "implementation": "Torznab",
+      "name": "tzhttp404"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": "<html><body><form action=\"login.php\">Log in</form></body></html>",
+        "content_type": "text/html; charset=utf-8",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tzhtml200"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": "not xml at all <<< &&&",
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tzgarbage"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": "",
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tzemptybody"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "tz-small.xml",
+          "$prefix": "﻿"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tzbom"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": "{\"error\": \"Request limit reached\"}",
+        "content_type": "application/json",
+        "status": 200
+      },
+      "implementation": "Torznab",
+      "name": "tzjson"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "tz-small.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "tzcaps-all.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": "slow down",
+        "content_type": "text/plain",
+        "headers": [
+          [
+            "Retry-After",
+            "120"
+          ]
+        ],
+        "status": 429
+      },
+      "implementation": "Torznab",
+      "name": "tzhttp429"
+    },
+    {
+      "api_key": "dredgrfakekey",
+      "caps": "nzcaps-main.xml",
+      "cases": [
+        "rss",
+        "keyword",
+        "tv-episode",
+        "tv-tvmaze-rid",
+        "movie-ids",
+        "cat-parent",
+        "cat-child",
+        "limit",
+        "page-2",
+        "plus",
+        "tv-season0"
+      ],
+      "feed": {
+        "body": {
+          "$page": "nz-items.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "implementation": "Newznab",
+      "name": "nzitems"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "nz-items.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "api_key": "dredgrfakekey",
+      "caps": "nzcaps-main.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "nz-torrentonly.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "implementation": "Newznab",
+      "name": "nztorrentonly"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "nz-items.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "api_key": "dredgrfakekey",
+      "caps": "nzcaps-main.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "nzerr-100.xml"
+        },
+        "content_type": "application/xml",
+        "status": 200
+      },
+      "implementation": "Newznab",
+      "name": "nzerr100"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "nz-items.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "api_key": "dredgrfakekey",
+      "caps": "nzcaps-main.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "nzerr-limit.xml"
+        },
+        "content_type": "application/xml",
+        "status": 200
+      },
+      "implementation": "Newznab",
+      "name": "nzerrlimit"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "nz-items.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "nzcaps-main.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "nzerr-apikey.xml"
+        },
+        "content_type": "application/xml",
+        "status": 200
+      },
+      "implementation": "Newznab",
+      "name": "nzerrapikey"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "nz-items.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "caps": "nzcaps-main.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "nzerr-missing.xml"
+        },
+        "content_type": "application/xml",
+        "status": 200
+      },
+      "implementation": "Newznab",
+      "name": "nzerrmissing"
+    },
+    {
+      "add_feed": {
+        "body": {
+          "$page": "nz-items.xml"
+        },
+        "content_type": "application/rss+xml; charset=utf-8",
+        "status": 200
+      },
+      "api_key": "dredgrfakekey",
+      "caps": "nzcaps-main.xml",
+      "cases": [
+        "rss",
+        "keyword"
+      ],
+      "feed": {
+        "body": {
+          "$page": "nzerr-201.xml"
+        },
+        "content_type": "application/xml",
+        "status": 200
+      },
+      "implementation": "Newznab",
+      "name": "nzerr201"
+    }
+  ]
+}

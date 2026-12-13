@@ -23,7 +23,6 @@ use serde_json::{Value, json};
 use crate::compare::{api, feed_items, install_defs, kept_headers, mock, scrub_key};
 use crate::compare_newznab::{RSS, page};
 use crate::compare_options::{CAPS, TORRENT, item_links};
-use crate::compare_sync::set_field;
 use crate::http;
 use crate::rig;
 
@@ -329,17 +328,7 @@ pub fn run() -> bool {
         let item = if kind == "torznab" {
             crate::compare_newznab::generic_item(&schema, "Torznab", site, url.trim_end_matches('/'), None, None)
         } else {
-            let mut item = schema
-                .iter()
-                .find(|s| s["definitionName"] == CARDIGANN)
-                .unwrap_or_else(|| panic!("{CARDIGANN} is not in Prowlarr's schema"))
-                .clone();
-            item["enable"] = json!(true);
-            item["appProfileId"] = json!(1);
-            item["priority"] = json!(25);
-            item["name"] = json!(site);
-            set_field(&mut item, "baseUrl", json!(url));
-            item
+            crate::compare_newznab::definition_item(&schema, CARDIGANN, site, &url)
         };
         let r = api(&key, "POST", "/api/v1/indexer?forceSave=true", Some(&item.to_string()));
         assert_eq!(r.status, 201, "adding {site} failed: {} {:.600}", r.status, r.body);

@@ -127,20 +127,7 @@ pub(crate) fn start_prowlarr_with(sites: &[Site], extra: &[(&str, &str)]) -> Sut
         api(&base, &sut.key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
     for s in sites {
         let def = format!("dredgrbench{}", s.kind);
-        let mut item = schema
-            .iter()
-            .find(|i| i["definitionName"] == def.as_str())
-            .unwrap_or_else(|| panic!("{def} not in Prowlarr's schema"))
-            .clone();
-        item["enable"] = json!(true);
-        item["appProfileId"] = json!(1);
-        item["priority"] = json!(25);
-        item["name"] = json!(s.name);
-        for field in item["fields"].as_array_mut().expect("fields") {
-            if field["name"] == "baseUrl" {
-                field["value"] = json!(s.url);
-            }
-        }
+        let item = crate::compare_newznab::definition_item(&schema, &def, &s.name, &s.url);
         let r = api(&base, &sut.key, "POST", "/api/v1/indexer", Some(&item.to_string()));
         assert_eq!(r.status, 201, "Prowlarr: adding {} failed: {} {:.400}", s.name, r.status, r.body);
         assert_eq!(r.json()["id"].as_u64(), Some(s.id), "Prowlarr gave {} another id", s.name);

@@ -777,18 +777,9 @@ impl Recording<'_> {
     fn add_login(&mut self) {
         let login = &self.scenario["login"];
         let site = text(login, "site");
-        let mut item = self
-            .ischema
-            .iter()
-            .find(|s| s["definitionName"] == login["definition"])
-            .expect("the login site's definition in the schema")
-            .clone();
-        item["enable"] = json!(true);
-        item["appProfileId"] = json!(1);
-        item["priority"] = json!(25);
-        item["name"] = json!(site);
+        let base = ports(text(login, "base"));
+        let mut item = crate::compare_newznab::definition_item(&self.ischema, text(login, "definition"), site, &base);
         item["tags"] = json!([self.tags[text(login, "tag")]]);
-        set_field(&mut item, "baseUrl", json!(ports(text(login, "base"))));
         set_field(&mut item, "username", login["username"].clone());
         set_field(&mut item, "password", login["password"].clone());
         let from = mark();

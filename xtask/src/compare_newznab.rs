@@ -8,7 +8,8 @@
 //! gets one indexer per site and answers a query matrix; the mock records what it sent upstream
 //! and what it was answered.
 //!
-//! Written to `verify/golden/<prowlarr>/newznab/`: `add-<site>.json` (the indexer's settings,
+//! Written to `verify/golden/<prowlarr>/newznab/`: `scenario.json` (the sites and the extra
+//! cases it was recorded from, see [`SCENARIO`]), `add-<site>.json` (the indexer's settings,
 //! the requests of adding it, Prowlarr's caps for it), `<site>-<case>.json` (the app's request,
 //! Prowlarr's status, headers and items, the upstream requests and their answers; answer bodies
 //! in `bodies/<sha1>`, shared between cases). `cargo test` replays the Torznab ones through
@@ -29,88 +30,6 @@ use crate::http::{self, Reply};
 use crate::rig;
 
 const HOST_SPACING: Duration = Duration::from_millis(2100);
-
-/// The API key the sites that want one are given: not a secret, the mock checks nothing.
-const SITE_KEY: &str = "dredgrfakekey";
-
-/// Query cases beyond the matrix of `cargo xtask compare`: paging as the apps page (the site
-/// pages itself here), ids alone, `season=0`, `+` in a term, two categories.
-fn extra_cases() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
-    vec![
-        ("page-1", vec![("t", "search"), ("q", "x"), ("offset", "0"), ("limit", "100")]),
-        ("page-2", vec![("t", "search"), ("q", "x"), ("offset", "100"), ("limit", "100")]),
-        ("page-3", vec![("t", "search"), ("q", "x"), ("offset", "200"), ("limit", "100")]),
-        ("rss-page-2", vec![("t", "search"), ("offset", "100"), ("limit", "100")]),
-        ("tv-page-2", vec![("t", "tvsearch"), ("q", "The Show"), ("season", "1"), ("offset", "100"), ("limit", "100")]),
-        ("offset-only", vec![("t", "search"), ("q", "x"), ("offset", "100")]),
-        ("limit-above", vec![("t", "search"), ("q", "x"), ("limit", "500")]),
-        ("limit-zero", vec![("t", "search"), ("q", "x"), ("limit", "0")]),
-        ("plus", vec![("t", "search"), ("q", "a+b c&d")]),
-        ("tv-season0", vec![("t", "tvsearch"), ("q", "x"), ("season", "0"), ("ep", "1")]),
-        ("tv-tvmaze-rid", vec![("t", "tvsearch"), ("tvmazeid", "82"), ("rid", "24493"), ("season", "1"), ("ep", "2")]),
-        ("tv-tmdb", vec![("t", "tvsearch"), ("q", "x"), ("tmdbid", "1399"), ("season", "1")]),
-        ("movie-tmdb-only", vec![("t", "movie"), ("tmdbid", "603")]),
-        ("movie-imdb-tt", vec![("t", "movie"), ("q", "x"), ("imdbid", "tt0133093")]),
-        ("music-artist-only", vec![("t", "music"), ("artist", "An Artist")]),
-        ("book-author-only", vec![("t", "book"), ("author", "An Author")]),
-        ("cat-two", vec![("t", "search"), ("q", "x"), ("cat", "5000,2000")]),
-        ("cat-sub-only", vec![("t", "tvsearch"), ("q", "x"), ("cat", "5040")]),
-        ("cat-anime", vec![("t", "search"), ("q", "x"), ("cat", "5070")]),
-        ("cat-other", vec![("t", "search"), ("q", "x"), ("cat", "8000")]),
-        ("cat-site-custom", vec![("t", "search"), ("q", "x"), ("cat", "100001")]),
-        ("maxage", vec![("t", "search"), ("q", "x"), ("maxage", "10")]),
-    ]
-}
-
-/// The cases a caps variant answers: every search mode with and without ids, categories, limits.
-const CAPS_CASES: &[&str] = &[
-    "rss",
-    "keyword",
-    "tv-episode",
-    "tv-season",
-    "tv-ids-only",
-    "tv-tvmaze-rid",
-    "tv-tmdb",
-    "tv-season0",
-    "movie-ids",
-    "movie-keyword",
-    "movie-tmdb-only",
-    "movie-imdb-tt",
-    "music-keyword",
-    "music-artist-only",
-    "book-keyword",
-    "book-author-only",
-    "cat-parent",
-    "cat-child",
-    "cat-two",
-    "cat-custom",
-    "cat-unmapped",
-    "limit",
-    "rss-limit-below",
-    "limit-above",
-    "page-2",
-];
-
-/// A whole-feed or failure mode: RSS, then a keyword search straight after (the back-off answer
-/// when the first failed).
-const FAIL_CASES: &[&str] = &["rss", "keyword"];
-
-struct Site {
-    name: String,
-    /// Prowlarr's implementation: `Torznab` or `Newznab`.
-    implementation: &'static str,
-    url: String,
-    api_key: Option<&'static str>,
-    additional: Option<&'static str>,
-    /// The mock site while searched, and while Prowlarr adds the indexer when that differs (a
-    /// failing feed would fail the add-time test).
-    mock: Value,
-    add_mock: Option<Value>,
-    caps_page: Option<String>,
-    cases: Vec<&'static str>,
-    prowlarr_id: u64,
-    add_error: Option<String>,
-}
 
 pub(crate) fn page(name: &str) -> String {
     std::fs::read_to_string(rig::root().join(format!("rig/pages/{name}")))
@@ -136,190 +55,82 @@ pub(crate) fn fixed_mock(caps: &str, key: Option<&str>, feed: &Value) -> Value {
         "fallback": feed})
 }
 
-fn sites() -> Vec<Site> {
-    let mut out = Vec::new();
-    let mut n = 0u32;
-    let mut add = |name: &str,
-                   implementation: &'static str,
-                   key: Option<&'static str>,
-                   additional: Option<&'static str>,
-                   mock: Value,
-                   add_mock: Option<Value>,
-                   caps_page: Option<&str>,
-                   cases: Vec<&'static str>| {
-        n += 1;
-        out.push(Site {
-            name: name.to_string(),
-            implementation,
-            url: format!("http://127.0.6.{n}:{}/site/{name}", rig::MOCK_PORT),
-            api_key: key,
-            additional,
-            mock,
-            add_mock,
-            caps_page: caps_page.map(str::to_string),
-            cases,
-            prowlarr_id: 0,
-            add_error: None,
-        });
-    };
-    let all_cases: Vec<&'static str> =
-        matrix().into_iter().map(|(c, _)| c).chain(extra_cases().into_iter().map(|(c, _)| c)).collect();
+/// The golden the recording's sites and extra cases are stored in, which a recording reads back
+/// (`--scenario <file>` records from `<file>` instead): `extra_cases`, the query cases beyond
+/// the matrix of `cargo xtask compare` (`[<case>, [[<key>, <value>], …]]`, in order), and
+/// `sites`, in order: `name`, `implementation` (`Torznab` or `Newznab`), the optional `api_key`
+/// and `additional` parameters, the `cases` it answers, and either `mock`, its mock site, or
+/// `caps`, the caps page (`rig/pages/<caps>`) served at `api?t=caps`, with `feed`, the answer to
+/// every other request, and the optional `add_feed`, the answer while Prowlarr adds the indexer
+/// (a failing feed would fail the add-time test). Answers name pages as
+/// [`crate::scenario::pages`] reads them.
+const SCENARIO: &str = "newznab/scenario.json";
 
-    add("tzfull", "Torznab", None, None, json!({"kind": "xml", "total": 150, "record": true}), None, None, all_cases);
+fn sites(scenario: &Value) -> Vec<Site> {
+    let text = |s: &Value, k: &str| s[k].as_str().map(str::to_string);
+    let sites = scenario["sites"].as_array().expect("sites");
+    sites
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            let name = text(s, "name").expect("site name");
+            let (api_key, caps_page) = (text(s, "api_key"), text(s, "caps"));
+            let answering = |k: &str| {
+                let caps = caps_page.as_deref().filter(|_| !s[k].is_null())?;
+                let mut feed = s[k].clone();
+                crate::scenario::pages(&mut feed, "");
+                Some(fixed_mock(caps, api_key.as_deref(), &feed))
+            };
+            let mock = answering("feed").unwrap_or_else(|| s["mock"].clone());
+            assert!(mock.is_object(), "{name}: neither `mock` nor `caps` and `feed`");
+            Site {
+                url: format!("http://127.0.6.{}:{}/site/{name}", i + 1, rig::MOCK_PORT),
+                implementation: text(s, "implementation").expect("implementation"),
+                additional: text(s, "additional"),
+                add_mock: answering("add_feed"),
+                mock,
+                cases: s["cases"].as_array().expect("cases").iter().map(|c| c.as_str().expect("case").into()).collect(),
+                name,
+                api_key,
+                caps_page,
+                prowlarr_id: 0,
+                add_error: None,
+            }
+        })
+        .collect()
+}
 
-    let small = answer(200, RSS, &page("tz-small.xml"));
-    for (name, caps, key, additional) in [
-        ("tzcapsmin", "tzcaps-minimal.xml", None, None),
-        ("tzcapsall", "tzcaps-all.xml", Some(SITE_KEY), Some("&dredgr=1&x=a%20b")),
-        ("tzcapsnosearch", "tzcaps-nosearch.xml", None, None),
-        ("tzcapstvnoq", "tzcaps-tvnoq.xml", None, None),
-        ("tzcapsbig", "tzcaps-big.xml", None, None),
-    ] {
-        add(name, "Torznab", key, additional, fixed_mock(caps, key, &small), None, Some(caps), CAPS_CASES.to_vec());
-    }
-    let custom = answer(200, RSS, &page("tz-customcats.xml"));
-    add(
-        "tzcustom",
-        "Torznab",
-        None,
-        None,
-        fixed_mock("tzcaps-custom.xml", None, &custom),
-        None,
-        Some("tzcaps-custom.xml"),
-        vec![
-            "rss",
-            "keyword",
-            "cat-parent",
-            "cat-child",
-            "cat-two",
-            "cat-anime",
-            "cat-other",
-            "cat-site-custom",
-            "cat-custom",
-            "cat-unmapped",
-            "tv-episode",
-            "movie-keyword",
-        ],
-    );
-    let caps_default = "tzcaps-all.xml";
-    let items = answer(200, RSS, &page("tz-items.xml"));
-    add(
-        "tzitems",
-        "Torznab",
-        None,
-        None,
-        fixed_mock(caps_default, None, &items),
-        None,
-        Some(caps_default),
-        vec!["rss", "keyword"],
-    );
-
-    let bom = format!("\u{feff}{}", page("tz-small.xml"));
-    let tz_fail: Vec<(&str, Value, Option<&'static str>)> = vec![
-        ("tznopubdate", answer(200, RSS, &page("tz-nopubdate.xml")), None),
-        ("tznzbonly", answer(200, RSS, &page("tz-nzbonly.xml")), None),
-        ("tzemptychannel", answer(200, RSS, &page("tz-emptychannel.xml")), None),
-        ("tzerr100", answer(200, "application/xml", &page("nzerr-100.xml")), None),
-        ("tzerr101", answer(200, "application/xml", &page("nzerr-101.xml")), None),
-        ("tzerrlimit", answer(200, "application/xml", &page("nzerr-limit.xml")), None),
-        ("tzerr201", answer(200, "application/xml", &page("nzerr-201.xml")), None),
-        ("tzerrmissing", answer(200, "application/xml", &page("nzerr-missing.xml")), None),
-        ("tzerrmissingkey", answer(200, "application/xml", &page("nzerr-missing.xml")), Some(SITE_KEY)),
-        ("tzerr900", answer(200, "application/xml", &page("nzerr-900.xml")), None),
-        ("tzerrinchannel", answer(200, RSS, &page("nzerr-inchannel.xml")), None),
-        ("tzhttp500xml", answer(500, "application/xml", &page("tz-small.xml")), None),
-        ("tzhttp500err", answer(500, "application/xml", &page("nzerr-900.xml")), None),
-        ("tzhttp500html", answer(500, "text/html; charset=utf-8", "<html><body>Internal error</body></html>"), None),
-        ("tzhttp404", answer(404, "text/plain", "not found"), None),
-        (
-            "tzhtml200",
-            answer(
-                200,
-                "text/html; charset=utf-8",
-                "<html><body><form action=\"login.php\">Log in</form></body></html>",
-            ),
-            None,
-        ),
-        ("tzgarbage", answer(200, RSS, "not xml at all <<< &&&"), None),
-        ("tzemptybody", answer(200, RSS, ""), None),
-        ("tzbom", answer(200, RSS, &bom), None),
-        ("tzjson", answer(200, "application/json", "{\"error\": \"Request limit reached\"}"), None),
-    ];
-    for (name, feed, key) in tz_fail {
-        add(
-            name,
-            "Torznab",
-            key,
-            None,
-            fixed_mock(caps_default, key, &feed),
-            Some(fixed_mock(caps_default, key, &small)),
-            Some(caps_default),
-            FAIL_CASES.to_vec(),
-        );
-    }
-    let mut limited = answer(429, "text/plain", "slow down");
-    limited["headers"] = json!([["Retry-After", "120"]]);
-    add(
-        "tzhttp429",
-        "Torznab",
-        None,
-        None,
-        fixed_mock(caps_default, None, &limited),
-        Some(fixed_mock(caps_default, None, &small)),
-        Some(caps_default),
-        FAIL_CASES.to_vec(),
-    );
-
-    let nz_items = answer(200, RSS, &page("nz-items.xml"));
-    add(
-        "nzitems",
-        "Newznab",
-        Some(SITE_KEY),
-        None,
-        fixed_mock("nzcaps-main.xml", Some(SITE_KEY), &nz_items),
-        None,
-        Some("nzcaps-main.xml"),
-        vec![
-            "rss",
-            "keyword",
-            "tv-episode",
-            "tv-tvmaze-rid",
-            "movie-ids",
-            "cat-parent",
-            "cat-child",
-            "limit",
-            "page-2",
-            "plus",
-            "tv-season0",
-        ],
-    );
-    let nz_fail: Vec<(&str, Value, Option<&'static str>)> = vec![
-        ("nztorrentonly", answer(200, RSS, &page("nz-torrentonly.xml")), Some(SITE_KEY)),
-        ("nzerr100", answer(200, "application/xml", &page("nzerr-100.xml")), Some(SITE_KEY)),
-        ("nzerrlimit", answer(200, "application/xml", &page("nzerr-limit.xml")), Some(SITE_KEY)),
-        ("nzerrapikey", answer(200, "application/xml", &page("nzerr-apikey.xml")), None),
-        ("nzerrmissing", answer(200, "application/xml", &page("nzerr-missing.xml")), None),
-        ("nzerr201", answer(200, "application/xml", &page("nzerr-201.xml")), Some(SITE_KEY)),
-    ];
-    let nz_small = answer(200, RSS, &page("nz-items.xml"));
-    for (name, feed, key) in nz_fail {
-        add(
-            name,
-            "Newznab",
-            key,
-            None,
-            fixed_mock("nzcaps-main.xml", key, &feed),
-            Some(fixed_mock("nzcaps-main.xml", key, &nz_small)),
-            Some("nzcaps-main.xml"),
-            FAIL_CASES.to_vec(),
-        );
-    }
-    out
+struct Site {
+    name: String,
+    /// Prowlarr's implementation: `Torznab` or `Newznab`.
+    implementation: String,
+    url: String,
+    api_key: Option<String>,
+    additional: Option<String>,
+    /// The mock site while searched, and while Prowlarr adds the indexer when that differs.
+    mock: Value,
+    add_mock: Option<Value>,
+    caps_page: Option<String>,
+    cases: Vec<String>,
+    prowlarr_id: u64,
+    add_error: Option<String>,
 }
 
 /// The schema item of Prowlarr's generic indexer of this implementation, filled in for a site.
 fn indexer_item(schema: &[Value], s: &Site) -> Value {
-    generic_item(schema, s.implementation, &s.name, &s.url, s.api_key, s.additional)
+    generic_item(schema, &s.implementation, &s.name, &s.url, s.api_key.as_deref(), s.additional.as_deref())
+}
+
+/// The schema item of the Cardigann definition `def` for a site called `name` at `url`.
+pub(crate) fn definition_item(schema: &[Value], def: &str, name: &str, url: &str) -> Value {
+    let item = schema.iter().find(|s| s["definitionName"] == def);
+    let mut item = item.unwrap_or_else(|| panic!("{def} is not in Prowlarr's schema")).clone();
+    item["enable"] = json!(true);
+    item["appProfileId"] = json!(1);
+    item["priority"] = json!(25);
+    item["name"] = json!(name);
+    crate::compare_sync::set_field(&mut item, "baseUrl", json!(url));
+    item
 }
 
 /// The schema item of Prowlarr's generic indexer `implementation` (`Torznab`, `Newznab`) for a
@@ -408,9 +219,10 @@ pub(crate) fn upstream_of(log: &[Value], site: &str, bodies: Option<&Path>) -> V
 
 pub fn run() -> bool {
     rig::ensure_contained();
+    let Some(scenario) = crate::scenario::stored("newznab", SCENARIO) else { return false };
     let _mock = rig::start_mock();
     let version = rig::pin("PROWLARR_VERSION");
-    let mut sites = sites();
+    let mut sites = sites(&scenario);
     let only: Option<Vec<String>> =
         std::env::var("COMPARE_ONLY").ok().map(|v| v.split(',').map(str::to_string).collect());
     if let Some(only) = &only {
@@ -432,6 +244,7 @@ pub fn run() -> bool {
                 .expect("write golden");
         }
     };
+    save("scenario", &scenario);
     for s in &sites {
         let r = mock(
             "PUT",
@@ -502,16 +315,31 @@ pub fn run() -> bool {
         assert_eq!(r.status, 200, "mock rejected site {}: {}", s.name, r.body);
     }
 
-    let cases: HashMap<&str, Vec<(&str, &str)>> = matrix().into_iter().chain(extra_cases()).collect();
-    let order: Vec<&str> =
-        matrix().into_iter().map(|(c, _)| c).chain(extra_cases().into_iter().map(|(c, _)| c)).collect();
+    let extra: Vec<(&str, Vec<(&str, &str)>)> = scenario["extra_cases"]
+        .as_array()
+        .expect("extra_cases")
+        .iter()
+        .map(|c| {
+            let params = c[1].as_array().expect("params").iter();
+            (
+                c[0].as_str().expect("case"),
+                params.map(|p| (p[0].as_str().expect("key"), p[1].as_str().expect("value"))).collect(),
+            )
+        })
+        .collect();
+    let order: Vec<&str> = matrix().into_iter().chain(extra.clone()).map(|(c, _)| c).collect();
+    let cases: HashMap<&str, Vec<(&str, &str)>> = matrix().into_iter().chain(extra).collect();
+    for s in &sites {
+        let unknown = s.cases.iter().find(|c| !cases.contains_key(c.as_str()));
+        assert!(unknown.is_none(), "{}: no case {unknown:?}", s.name);
+    }
     let mut last_hit: HashMap<u64, Instant> = HashMap::new();
     let mut by_site: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut n_cases = 0;
     for case in &order {
         let params = &cases[case];
         for s in &sites {
-            if s.add_error.is_some() || !s.cases.contains(case) {
+            if s.add_error.is_some() || !s.cases.iter().any(|c| c == case) {
                 continue;
             }
             if let Some(last) = last_hit.get(&s.prowlarr_id)
@@ -594,7 +422,7 @@ mod tests {
         let mut docs = 0;
         for entry in std::fs::read_dir(&dir).expect("newznab goldens") {
             let path = entry.expect("entry").path();
-            if path.extension().is_none_or(|e| e != "json") {
+            if path.extension().is_none_or(|e| e != "json") || path.file_stem().is_some_and(|s| s == "scenario") {
                 continue;
             }
             let doc: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("read")).expect("json");
@@ -820,8 +648,8 @@ pub(crate) mod replay {
         let mut docs: Vec<(String, Value)> = Vec::new();
         for entry in std::fs::read_dir(&dir).expect("newznab goldens") {
             let path = entry.expect("entry").path();
-            if path.extension().is_some_and(|e| e == "json") {
-                let name = path.file_stem().unwrap().to_string_lossy().into_owned();
+            let name = path.file_stem().unwrap().to_string_lossy().into_owned();
+            if path.extension().is_some_and(|e| e == "json") && name != "scenario" {
                 docs.push((name, serde_json::from_str(&std::fs::read_to_string(&path).expect("read")).expect("json")));
             }
         }

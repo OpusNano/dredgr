@@ -221,17 +221,7 @@ pub fn run() -> bool {
         let mut item = if *kind == "torznab" {
             crate::compare_newznab::generic_item(&ix_schema, "Torznab", site, url.trim_end_matches('/'), None, None)
         } else {
-            let mut item = ix_schema
-                .iter()
-                .find(|s| s["definitionName"] == CARDIGANN)
-                .unwrap_or_else(|| panic!("{CARDIGANN} is not in Prowlarr's schema"))
-                .clone();
-            item["enable"] = json!(true);
-            item["appProfileId"] = json!(1);
-            item["priority"] = json!(25);
-            item["name"] = json!(site);
-            set_field(&mut item, "baseUrl", json!(url));
-            item
+            crate::compare_newznab::definition_item(&ix_schema, CARDIGANN, site, &url)
         };
         if *site == "hgtztag" {
             item["tags"] = json!([tag]);

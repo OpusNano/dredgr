@@ -9,8 +9,9 @@
 //! Newznab one `rig/pages/nz-items.xml` (nzb files, a torrent, a relative link), the Cardigann
 //! ones the mock's generated JSON pages (`dredgrbenchjson`, public; `dredgrlogincookie`, its
 //! pages and files only with the session cookie). Written to
-//! `verify/golden/<prowlarr>/redirect/redirect.json`, replayed by `cargo test -p xtask
-//! compare_redirect`. Loopback only, inside the rig namespace.
+//! `verify/golden/<prowlarr>/redirect/redirect.json` with the scenario it was recorded from
+//! ([`GOLDEN`]), replayed by `cargo test -p xtask compare_redirect`. Loopback only, inside the
+//! rig namespace.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -18,9 +19,8 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use crate::compare::{api, feed_items, install_defs, kept_headers, mock, scrub_key};
-use crate::compare_newznab::{RSS, page};
 use crate::compare_options::item_links;
-use crate::compare_sync::{SITE_KEY, set_field};
+use crate::compare_sync::set_field;
 use crate::http;
 use crate::rig;
 
@@ -33,60 +33,12 @@ pub const COOKIE: &str = "sid=redirect1";
 /// An nzb file as the Newznab site serves it.
 pub const NZB: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nzb xmlns=\"http://www.newzbin.com/DTD/2003/nzb\"><file subject=\"a\"><segments><segment bytes=\"1\" number=\"1\">a@b</segment></segments></file></nzb>\n";
 
-/// The indexers: (site, kind, definition or implementation, the release links grabbed by index).
-pub const INDEXERS: &[(&str, &str, &str, &[usize])] = &[
-    ("rdtz", "torznab", "Torznab", &[0, 1, 2, 3, 4]),
-    ("rdnz", "newznab", "Newznab", &[0, 1, 2, 5]),
-    ("rdpub", "cardigann", "dredgrbenchjson", &[0, 1]),
-    ("rdlogin", "cardigann", "dredgrlogincookie", &[0, 1]),
-];
-
-/// The grab-limit site and indexer: a second Generic Torznab indexer, redirect on, 2 grabs an hour.
-pub const LIMIT_SITE: &str = "rdlim";
-pub const GRAB_LIMIT: u64 = 2;
-
-/// The site's address: a host of its own in [`rig::Range::Redirect`], so Prowlarr's per-host
-/// spacing never makes one site's request wait for another's.
-pub fn site_url(site: &str) -> String {
-    let n = INDEXERS.iter().position(|i| i.0 == site).unwrap_or(INDEXERS.len()) + 1;
-    rig::Range::Redirect.site_url(n, site)
-}
-
-/// The Newznab page with its links on `base`; the first release's link carries a query.
-pub fn nz_page(base: &str) -> String {
-    page("nz-items.xml")
-        .replace("aaaa1.nzb&amp;i=1&amp;r=x", "aaaa1.nzb?i=1&amp;r=x")
-        .replace("http://usenet.invalid/", base)
-}
-
-fn site_config(site: &str, kind: &str) -> Value {
-    let base = site_url(site);
-    match kind {
-        "torznab" => crate::compare_options::site_config(&base, false),
-        "newznab" => {
-            let mut routes = vec![
-                json!({"path": "api", "query": format!("t=caps&apikey={SITE_KEY}"), "content_type": "application/xml", "body": page("nzcaps-main.xml")}),
-            ];
-            for n in 1..=12 {
-                for ext in ["nzb", "torrent"] {
-                    let (ct, body) = if ext == "nzb" {
-                        ("application/x-nzb", NZB)
-                    } else {
-                        ("application/x-bittorrent", crate::compare_options::TORRENT)
-                    };
-                    routes.push(json!({"path": format!("getnzb/aaaa{n}.{ext}"), "content_type": ct, "body": body}));
-                }
-            }
-            json!({"kind": "xml", "total": 0, "record": true, "routes": routes, "fallback": {"status": 200, "content_type": RSS, "body": nz_page(&base)}})
-        }
-        _ if site == "rdlogin" => json!({
-            "kind": "json", "total": 3, "record": true,
-            "session": {"cookie": COOKIE, "logged_out": {"status": 302, "headers": [["Location", "login.php?returnto=%2Findex.php"]]}},
-            "routes": [{"method": "GET", "path": "index.php", "needs_session": true, "body": "<a href=\"logout.php\">Logout</a>"}],
-        }),
-        _ => json!({"kind": "json", "total": 3, "record": true}),
-    }
-}
+/// The golden, which also stores the scenario a recording reads back (`--scenario <file>`
+/// records from `<file>` instead): `sites`, in order, each `name` and `mock`, its mock site with
+/// `{base}` for its address (a host of its own in [`rig::Range::Redirect`], so Prowlarr's
+/// per-host spacing never makes one site's request wait for another's), and `run`, the steps in
+/// order (see [`Run::step`]).
+const GOLDEN: &str = "redirect/redirect.json";
 
 /// The site's requests in the mock's log: method, URI, status, and whether it carried the
 /// session cookie.
@@ -125,6 +77,10 @@ fn short(s: &str) -> String {
 struct Run {
     key: String,
     steps: Vec<Value>,
+    /// Each site's address, by name.
+    sites: BTreeMap<String, String>,
+    /// The indexer the last `add` made: its site and id.
+    current: Option<(String, u64)>,
 }
 
 impl Run {
@@ -176,8 +132,7 @@ impl Run {
         mock("DELETE", "/__mock/log", None);
         let (r, body) = http::request_bytes("GET", link, &[], None, 60).unwrap_or_else(|e| panic!("{link}: {e}"));
         std::thread::sleep(SETTLE);
-        let base = site_url(site);
-        let location = r.header("location").map(|l| l.replace(&base, "{SITE}/"));
+        let location = r.header("location").map(|l| l.replace(&self.sites[site], "{SITE}/"));
         let file = if body.starts_with(b"d8:announce") || body == crate::compare_options::TORRENT.as_bytes() {
             "torrent".to_string()
         } else if body == NZB.as_bytes() {
@@ -188,6 +143,77 @@ impl Run {
         let out = json!({"status": r.status, "location": location, "content_type": r.header("content-type"), "body": file, "upstream": upstream(site)});
         println!("    grab: {} {}", r.status, location.as_deref().unwrap_or(""));
         out
+    }
+
+    /// Runs one step of the scenario, recorded under its `label`, on the indexer the last `add`
+    /// made:
+    /// - `add`: an indexer on `site`, Prowlarr's generic `implementation` (with `api_key`) or the
+    ///   Cardigann `definition`, with `redirect` and `fields` (name: value) set when given; with
+    ///   `kind`, its record also has the schema's `redirect` and the saved `supportsRedirect`.
+    /// - `search`: a search, and grabs of the releases at the indexes `grabs`.
+    /// - `put`: the indexer saved with `redirect` and `fields` set.
+    fn step(&mut self, schema: &[Value], step: &Value) {
+        let label = step["label"].as_str().expect("label");
+        let current = || self.current.clone().expect("an indexer added before this step");
+        match step["do"].as_str() {
+            Some("add") => self.add(schema, label, step),
+            Some("search") => {
+                let (site, id) = current();
+                let grabs = step["grabs"].as_array().expect("grabs").iter();
+                let grabs: Vec<usize> = grabs.map(|n| n.as_u64().expect("index") as usize).collect();
+                self.search(label, &site, id, &grabs);
+            }
+            Some("put") => {
+                let (_, id) = current();
+                self.put(label, id, |i| {
+                    i["redirect"] = step["redirect"].clone();
+                    for (name, value) in step["fields"].as_object().into_iter().flatten() {
+                        set_field(i, name, value.clone());
+                    }
+                });
+            }
+            other => panic!("unknown step {other:?}"),
+        }
+    }
+
+    fn add(&mut self, schema: &[Value], label: &str, step: &Value) {
+        let site = step["site"].as_str().expect("site");
+        let url = &self.sites[site];
+        let mut item = match step["definition"].as_str() {
+            None => crate::compare_newznab::generic_item(
+                schema,
+                step["implementation"].as_str().expect("implementation"),
+                site,
+                url.trim_end_matches('/'),
+                step["api_key"].as_str(),
+                None,
+            ),
+            Some(def) => crate::compare_newznab::definition_item(schema, def, site, url),
+        };
+        let schema_redirect = item["redirect"].clone();
+        if let Some(on) = step.get("redirect") {
+            item["redirect"] = on.clone();
+        }
+        for (name, value) in step["fields"].as_object().into_iter().flatten() {
+            set_field(&mut item, name, value.clone());
+        }
+        let r = api(&self.key, "POST", "/api/v1/indexer?forceSave=true", Some(&item.to_string()));
+        assert_eq!(r.status, 201, "adding {site} failed: {} {:.600}", r.status, r.body);
+        let added = r.json();
+        let id = added["id"].as_u64().expect("id");
+        std::thread::sleep(SETTLE);
+        println!(
+            "--- {label}: id {id}, redirect {} (schema {schema_redirect}), supportsRedirect {}",
+            added["redirect"], added["supportsRedirect"]
+        );
+        let mut record = json!({"step": label, "site": site, "id": id, "redirect": added["redirect"]});
+        if let Some(kind) = step.get("kind") {
+            record["kind"] = kind.clone();
+            record["schema_redirect"] = schema_redirect;
+            record["supportsRedirect"] = added["supportsRedirect"].clone();
+        }
+        self.steps.push(record);
+        self.current = Some((site.to_string(), id));
     }
 
     /// The indexer saved with a change; Prowlarr's answer and the item it keeps.
@@ -222,109 +248,39 @@ fn schema_defaults(schema: &[Value]) -> Vec<Value> {
 
 pub fn run() -> bool {
     rig::ensure_contained();
+    let Some(scenario) = crate::scenario::stored("redirect", GOLDEN) else { return false };
     let _mock = rig::start_mock();
     let version = rig::pin("PROWLARR_VERSION");
-    let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/redirect"));
-    std::fs::create_dir_all(&dir).expect("golden dir");
-    for (site, kind, _, _) in INDEXERS {
-        let r = mock("PUT", &format!("/__mock/sites/{site}"), Some(&site_config(site, kind).to_string()));
-        assert_eq!(r.status, 200, "mock rejected {site}: {}", r.body);
+    let mut sites = BTreeMap::new();
+    for (n, site) in scenario["sites"].as_array().expect("sites").iter().enumerate() {
+        let name = site["name"].as_str().expect("site name");
+        let url = rig::Range::Redirect.site_url(n + 1, name);
+        let r = mock("PUT", &format!("/__mock/sites/{name}"), Some(&site["mock"].to_string().replace("{base}", &url)));
+        assert_eq!(r.status, 200, "mock rejected {name}: {}", r.body);
+        sites.insert(name.to_string(), url);
     }
-    let r = mock("PUT", &format!("/__mock/sites/{LIMIT_SITE}"), Some(&site_config(LIMIT_SITE, "torznab").to_string()));
-    assert_eq!(r.status, 200, "mock rejected {LIMIT_SITE}: {}", r.body);
+    let steps = scenario["run"].as_array().expect("run");
 
     let data = rig::run_dir().join("prowlarr-redirect");
     let _ = std::fs::remove_dir_all(&data);
-    let targets: Vec<(&str, String)> =
-        INDEXERS.iter().filter(|i| i.1 == "cardigann").map(|i| (i.2, site_url(i.0))).collect();
-    let target_refs: Vec<(&str, &str)> = targets.iter().map(|(d, u)| (*d, u.as_str())).collect();
-    install_defs(&data, &["dredgrbenchjson", "dredgrlogincookie"], &target_refs);
+    let targets: Vec<(&str, &str)> =
+        steps.iter().filter_map(|s| Some((s["definition"].as_str()?, sites[s["site"].as_str()?].as_str()))).collect();
+    install_defs(&data, &targets.iter().map(|t| t.0).collect::<Vec<_>>(), &targets);
     let prowlarr = rig::start_prowlarr_at(&data);
     eprintln!("Prowlarr {} is up", prowlarr.version);
     let key = prowlarr.key.clone();
     let schema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
-    let mut run = Run { key: key.clone(), steps: Vec::new() };
-    run.steps.push(json!({"step": "schema", "kinds": schema_defaults(&schema)}));
-
-    let item_for = |site: &str, kind: &str, what: &str| -> Value {
-        let url = site_url(site);
-        match kind {
-            "torznab" => {
-                crate::compare_newznab::generic_item(&schema, "Torznab", site, url.trim_end_matches('/'), None, None)
-            }
-            "newznab" => crate::compare_newznab::generic_item(
-                &schema,
-                "Newznab",
-                site,
-                url.trim_end_matches('/'),
-                Some(SITE_KEY),
-                None,
-            ),
-            _ => {
-                let mut item = schema
-                    .iter()
-                    .find(|s| s["definitionName"] == what)
-                    .unwrap_or_else(|| panic!("{what} is not in Prowlarr's schema"))
-                    .clone();
-                item["enable"] = json!(true);
-                item["appProfileId"] = json!(1);
-                item["priority"] = json!(25);
-                item["name"] = json!(site);
-                set_field(&mut item, "baseUrl", json!(url));
-                if what == "dredgrlogincookie" {
-                    set_field(&mut item, "cookie", json!(COOKIE));
-                }
-                item
-            }
-        }
-    };
-
-    for &(site, kind, what, grabs) in INDEXERS {
-        let item = item_for(site, kind, what);
-        let schema_redirect = item["redirect"].clone();
-        let r = api(&key, "POST", "/api/v1/indexer?forceSave=true", Some(&item.to_string()));
-        assert_eq!(r.status, 201, "adding {site} failed: {} {:.600}", r.status, r.body);
-        let added = r.json();
-        let id = added["id"].as_u64().expect("id");
-        std::thread::sleep(SETTLE);
-        println!(
-            "--- add {site}: id {id}, redirect {} (schema {schema_redirect}), supportsRedirect {}",
-            added["redirect"], added["supportsRedirect"]
-        );
-        run.steps.push(json!({"step": format!("add {site}"), "site": site, "kind": kind, "id": id, "schema_redirect": schema_redirect, "redirect": added["redirect"], "supportsRedirect": added["supportsRedirect"]}));
-        let first = added["redirect"].as_bool().unwrap_or(false);
-        run.search(&format!("{site}: search, redirect {}", if first { "on" } else { "off" }), site, id, grabs);
-        run.put(&format!("{site}: redirect {}", if first { "off" } else { "on" }), id, |i| {
-            i["redirect"] = json!(!first)
-        });
-        run.search(&format!("{site}: search, redirect {}", if first { "off" } else { "on" }), site, id, grabs);
-        if !first {
-            run.put(&format!("{site}: redirect off again"), id, |i| i["redirect"] = json!(false));
-        }
-        if kind == "torznab" {
-            run.put(&format!("{site}: redirect and prefer magnet on"), id, |i| {
-                i["redirect"] = json!(true);
-                set_field(i, "torrentBaseSettings.preferMagnetUrl", json!(true));
-            });
-            run.search(&format!("{site}: search, redirect and prefer magnet on"), site, id, grabs);
-        }
+    let kinds = json!({"step": "schema", "kinds": schema_defaults(&schema)});
+    let mut run = Run { key, steps: vec![kinds], sites, current: None };
+    for step in steps {
+        run.step(&schema, step);
     }
 
-    let mut item = item_for(LIMIT_SITE, "torznab", "Torznab");
-    item["redirect"] = json!(true);
-    set_field(&mut item, "baseSettings.grabLimit", json!(GRAB_LIMIT));
-    set_field(&mut item, "baseSettings.limitsUnit", json!(1));
-    let r = api(&key, "POST", "/api/v1/indexer?forceSave=true", Some(&item.to_string()));
-    assert_eq!(r.status, 201, "adding {LIMIT_SITE} failed: {} {:.600}", r.status, r.body);
-    let id = r.json()["id"].as_u64().expect("id");
-    std::thread::sleep(SETTLE);
-    run.steps.push(json!({"step": "add limited", "site": LIMIT_SITE, "id": id, "redirect": r.json()["redirect"]}));
-    run.search("limited: search, redirect on, grab limit 2 an hour", LIMIT_SITE, id, &[0, 2, 5]);
-
-    let doc = json!({"prowlarr": version, "steps": run.steps});
-    std::fs::write(dir.join("redirect.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n")
-        .expect("write golden");
-    println!("\nProwlarr's answers are in {}", dir.display());
+    let doc = json!({"prowlarr": version, "steps": run.steps, "scenario": scenario});
+    let path = rig::root().join(format!("verify/golden/prowlarr-{version}/{GOLDEN}"));
+    std::fs::create_dir_all(path.parent().expect("golden dir")).expect("golden dir");
+    std::fs::write(&path, serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write golden");
+    println!("\nProwlarr's answers are in {}", path.display());
     true
 }
 
@@ -344,11 +300,18 @@ pub(crate) const REDIRECT_BY_DEFAULT: &[&str] = &["Newznab"];
 #[cfg(test)]
 pub(crate) const USENET_NEEDS_REDIRECT: &str = "Redirect must be enabled for Usenet indexers";
 
+/// The grab limit of the scenario's limited indexer.
+#[cfg(test)]
+fn grab_limit(golden: &Value) -> u64 {
+    let steps = golden["scenario"]["run"].as_array().expect("the stored scenario's steps");
+    steps.iter().find_map(|s| s["fields"]["baseSettings.grabLimit"].as_u64()).expect("an indexer with a grab limit")
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::Value;
 
-    use super::{GRAB_LIMIT, REDIRECT_BY_DEFAULT, SUPPORTS_REDIRECT, USENET_NEEDS_REDIRECT};
+    use super::{REDIRECT_BY_DEFAULT, SUPPORTS_REDIRECT, USENET_NEEDS_REDIRECT, grab_limit};
 
     fn golden() -> Value {
         crate::compare::golden_json("redirect/redirect.json", "redirect")
@@ -432,7 +395,7 @@ mod tests {
                 redirect = step["redirect"].as_bool().expect("redirect");
                 assert_eq!(redirect, usenet || label == "add limited", "{label}: the default");
                 if label == "add limited" {
-                    (limit, grabs) = (Some(GRAB_LIMIT), 0);
+                    (limit, grabs) = (Some(grab_limit(&g)), 0);
                 }
                 continue;
             }
@@ -509,7 +472,7 @@ mod replay {
     use dredgr_server::indexer::Indexer;
     use serde_json::Value;
 
-    use super::{COOKIE, GRAB_LIMIT, NZB, USENET_NEEDS_REDIRECT, nz_page};
+    use super::{COOKIE, NZB, USENET_NEEDS_REDIRECT, grab_limit};
     use crate::compare::feed_items;
     use crate::compare_newznab::page;
     use crate::compare_options::replay::{ask, limits};
@@ -519,6 +482,13 @@ mod replay {
 
     fn golden() -> Value {
         crate::compare::golden_json("redirect/redirect.json", "redirect")
+    }
+
+    /// The Newznab page with its links on `base`; the first release's link carries a query.
+    fn nz_page(base: &str) -> String {
+        page("nz-items.xml")
+            .replace("aaaa1.nzb&amp;i=1&amp;r=x", "aaaa1.nzb?i=1&amp;r=x")
+            .replace("http://usenet.invalid/", base)
     }
 
     /// The sites: what each asked for (URI, with the session cookie), and the Cardigann sites'
@@ -654,7 +624,7 @@ mod replay {
                 let mut cfg = indexer(id, site, step["kind"].as_str().unwrap_or("torznab"), &base);
                 if label == "add limited" {
                     (cfg.options.redirect, cfg.options.grab_limit, cfg.options.limits_unit) =
-                        (Some(true), Some(GRAB_LIMIT as u32), LimitsUnit::Hour);
+                        (Some(true), Some(grab_limit(&g) as u32), LimitsUnit::Hour);
                 }
                 cfgs.insert(id, cfg);
                 put(&cfgs);

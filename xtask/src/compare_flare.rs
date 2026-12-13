@@ -373,16 +373,7 @@ fn indexer_item(ischema: &[Value], c: &Case, tags: &std::collections::BTreeMap<&
             crate::compare_newznab::generic_item(ischema, "Torznab", c.site, c.base().trim_end_matches('/'), None, None)
         }
         Some((def, _)) => {
-            let mut item = ischema
-                .iter()
-                .find(|s| s["definitionName"] == def.as_str())
-                .unwrap_or_else(|| panic!("{def} not in Prowlarr's schema"))
-                .clone();
-            item["enable"] = json!(true);
-            item["appProfileId"] = json!(1);
-            item["priority"] = json!(25);
-            item["name"] = json!(c.site);
-            set_field(&mut item, "baseUrl", json!(c.base()));
+            let mut item = crate::compare_newznab::definition_item(ischema, &def, c.site, &c.base());
             if c.shape == Shape::Login {
                 set_field(&mut item, "username", json!("alice"));
                 set_field(&mut item, "password", json!("secret"));

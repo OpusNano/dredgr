@@ -1,5 +1,460 @@
 {
   "prowlarr": "3.1.0.5799",
+  "scenario": {
+    "run": [
+      {
+        "do": "add",
+        "implementation": "Torznab",
+        "kind": "torznab",
+        "label": "add rdtz",
+        "site": "rdtz"
+      },
+      {
+        "do": "search",
+        "grabs": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "label": "rdtz: search, redirect off"
+      },
+      {
+        "do": "put",
+        "label": "rdtz: redirect on",
+        "redirect": true
+      },
+      {
+        "do": "search",
+        "grabs": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "label": "rdtz: search, redirect on"
+      },
+      {
+        "do": "put",
+        "label": "rdtz: redirect off again",
+        "redirect": false
+      },
+      {
+        "do": "put",
+        "fields": {
+          "torrentBaseSettings.preferMagnetUrl": true
+        },
+        "label": "rdtz: redirect and prefer magnet on",
+        "redirect": true
+      },
+      {
+        "do": "search",
+        "grabs": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "label": "rdtz: search, redirect and prefer magnet on"
+      },
+      {
+        "api_key": "dredgrfakekey",
+        "do": "add",
+        "implementation": "Newznab",
+        "kind": "newznab",
+        "label": "add rdnz",
+        "site": "rdnz"
+      },
+      {
+        "do": "search",
+        "grabs": [
+          0,
+          1,
+          2,
+          5
+        ],
+        "label": "rdnz: search, redirect on"
+      },
+      {
+        "do": "put",
+        "label": "rdnz: redirect off",
+        "redirect": false
+      },
+      {
+        "do": "search",
+        "grabs": [
+          0,
+          1,
+          2,
+          5
+        ],
+        "label": "rdnz: search, redirect off"
+      },
+      {
+        "definition": "dredgrbenchjson",
+        "do": "add",
+        "kind": "cardigann",
+        "label": "add rdpub",
+        "site": "rdpub"
+      },
+      {
+        "do": "search",
+        "grabs": [
+          0,
+          1
+        ],
+        "label": "rdpub: search, redirect off"
+      },
+      {
+        "do": "put",
+        "label": "rdpub: redirect on",
+        "redirect": true
+      },
+      {
+        "do": "search",
+        "grabs": [
+          0,
+          1
+        ],
+        "label": "rdpub: search, redirect on"
+      },
+      {
+        "do": "put",
+        "label": "rdpub: redirect off again",
+        "redirect": false
+      },
+      {
+        "definition": "dredgrlogincookie",
+        "do": "add",
+        "fields": {
+          "cookie": "sid=redirect1"
+        },
+        "kind": "cardigann",
+        "label": "add rdlogin",
+        "site": "rdlogin"
+      },
+      {
+        "do": "search",
+        "grabs": [
+          0,
+          1
+        ],
+        "label": "rdlogin: search, redirect off"
+      },
+      {
+        "do": "put",
+        "label": "rdlogin: redirect on",
+        "redirect": true
+      },
+      {
+        "do": "search",
+        "grabs": [
+          0,
+          1
+        ],
+        "label": "rdlogin: search, redirect on"
+      },
+      {
+        "do": "put",
+        "label": "rdlogin: redirect off again",
+        "redirect": false
+      },
+      {
+        "do": "add",
+        "fields": {
+          "baseSettings.grabLimit": 2,
+          "baseSettings.limitsUnit": 1
+        },
+        "implementation": "Torznab",
+        "label": "add limited",
+        "redirect": true,
+        "site": "rdlim"
+      },
+      {
+        "do": "search",
+        "grabs": [
+          0,
+          2,
+          5
+        ],
+        "label": "limited: search, redirect on, grab limit 2 an hour"
+      }
+    ],
+    "sites": [
+      {
+        "mock": {
+          "fallback": {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr Torznab magnet probe</title>\n<description>Releases with a download link, a magnet, both and neither (the apps' prefer-magnet setting)</description>\n<link>{base}</link>\n<item>\n  <title>01 Both, magnet as attribute</title>\n  <guid>{base}details/1</guid>\n  <link>{base}dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"{base}dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"10\"/>\n  <torznab:attr name=\"infohash\" value=\"1111111111111111111111111111111111111111\"/>\n  <torznab:attr name=\"magneturl\" value=\"magnet:?xt=urn:btih:1111111111111111111111111111111111111111&amp;dn=one\"/>\n</item>\n<item>\n  <title>02 Magnet only, in the enclosure</title>\n  <guid>magnet-2</guid>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <enclosure url=\"magnet:?xt=urn:btih:2222222222222222222222222222222222222222&amp;dn=two\" length=\"2000\" type=\"application/x-bittorrent;x-scheme-handler/magnet\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"2\"/>\n</item>\n<item>\n  <title>03 Download only</title>\n  <guid>{base}details/3</guid>\n  <link>{base}dl/3.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 08:00:00 +0000</pubDate>\n  <enclosure url=\"{base}dl/3.torrent\" length=\"3000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"3\"/>\n</item>\n<item>\n  <title>04 Magnet in the link, no enclosure</title>\n  <guid>{base}details/4</guid>\n  <link>magnet:?xt=urn:btih:4444444444444444444444444444444444444444&amp;dn=four</link>\n  <pubDate>Tue, 10 Nov 2026 07:00:00 +0000</pubDate>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"size\" value=\"4000\"/>\n</item>\n<item>\n  <title>05 Download in the enclosure, magnet in the link</title>\n  <guid>{base}details/5</guid>\n  <link>magnet:?xt=urn:btih:5555555555555555555555555555555555555555&amp;dn=five</link>\n  <pubDate>Tue, 10 Nov 2026 06:00:00 +0000</pubDate>\n  <enclosure url=\"{base}dl/5.torrent\" length=\"5000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n</item>\n<item>\n  <title>06 Both, no guid</title>\n  <link>{base}dl/6.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 05:00:00 +0000</pubDate>\n  <enclosure url=\"{base}dl/6.torrent\" length=\"6000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"magneturl\" value=\"magnet:?xt=urn:btih:6666666666666666666666666666666666666666&amp;dn=six\"/>\n</item>\n<item>\n  <title>07 Download and infohash, no magnet</title>\n  <guid>{base}details/7</guid>\n  <link>{base}dl/7.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 04:00:00 +0000</pubDate>\n  <enclosure url=\"{base}dl/7.torrent\" length=\"7000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"infohash\" value=\"7777777777777777777777777777777777777777\"/>\n</item>\n</channel>\n</rss>\n",
+            "content_type": "application/rss+xml; charset=utf-8",
+            "status": 200
+          },
+          "kind": "xml",
+          "record": true,
+          "routes": [
+            {
+              "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+              "content_type": "application/xml",
+              "path": "api",
+              "query": "t=caps"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "dl/1.torrent"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "dl/3.torrent"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "dl/5.torrent"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "dl/6.torrent"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "dl/7.torrent"
+            }
+          ],
+          "total": 0
+        },
+        "name": "rdtz"
+      },
+      {
+        "mock": {
+          "fallback": {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n<channel>\n<title>dredgr Newznab probe</title>\n<description>Usenet items with every field and the edges of each</description>\n<link>{base}</link>\n<newznab:response offset=\"0\" total=\"12\"/>\n<item>\n  <title>01 Every.Field.S01E02.1080p.WEB.h264-GRP</title>\n  <guid isPermaLink=\"true\">{base}details/aaaa1</guid>\n  <link>{base}getnzb/aaaa1.nzb?i=1&amp;r=x</link>\n  <comments>{base}details/aaaa1#comments</comments>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <category>TV &gt; HD</category>\n  <description>Every field</description>\n  <enclosure url=\"{base}getnzb/aaaa1.nzb?i=1&amp;r=x\" length=\"1500000000\" type=\"application/x-nzb\"/>\n  <newznab:attr name=\"category\" value=\"5000\"/>\n  <newznab:attr name=\"category\" value=\"5040\"/>\n  <newznab:attr name=\"size\" value=\"1500000000\"/>\n  <newznab:attr name=\"files\" value=\"40\"/>\n  <newznab:attr name=\"grabs\" value=\"12\"/>\n  <newznab:attr name=\"poster\" value=\"poster@example.invalid\"/>\n  <newznab:attr name=\"group\" value=\"alt.binaries.teevee\"/>\n  <newznab:attr name=\"usenetdate\" value=\"Mon, 09 Nov 2026 22:00:00 +0000\"/>\n  <newznab:attr name=\"imdb\" value=\"0944947\"/>\n  <newznab:attr name=\"tvdbid\" value=\"121361\"/>\n  <newznab:attr name=\"rageid\" value=\"24493\"/>\n  <newznab:attr name=\"tvmazeid\" value=\"82\"/>\n  <newznab:attr name=\"tmdbid\" value=\"1399\"/>\n  <newznab:attr name=\"traktid\" value=\"1390\"/>\n  <newznab:attr name=\"season\" value=\"S01\"/>\n  <newznab:attr name=\"episode\" value=\"E02\"/>\n  <newznab:attr name=\"coverurl\" value=\"{base}covers/1.jpg\"/>\n  <newznab:attr name=\"language\" value=\"English, French\"/>\n  <newznab:attr name=\"password\" value=\"0\"/>\n  <newznab:attr name=\"seeders\" value=\"99\"/>\n</item>\n<item>\n  <title>02 Size from enclosure, no usenetdate</title>\n  <guid>{base}details/aaaa2</guid>\n  <link>{base}getnzb/aaaa2.nzb</link>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <enclosure url=\"{base}getnzb/aaaa2.nzb\" length=\"2000000\" type=\"application/x-nzb\"/>\n  <newznab:attr name=\"category\" value=\"2000\"/>\n</item>\n<item>\n  <title>03 Torrent enclosure in a Newznab feed</title>\n  <guid>{base}details/aaaa3</guid>\n  <link>{base}getnzb/aaaa3.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 08:00:00 +0000</pubDate>\n  <enclosure url=\"{base}getnzb/aaaa3.torrent\" length=\"3000\" type=\"application/x-bittorrent\"/>\n  <newznab:attr name=\"category\" value=\"5000\"/>\n</item>\n<item>\n  <title>04 Enclosure without a type</title>\n  <guid>{base}details/aaaa4</guid>\n  <link>{base}getnzb/aaaa4.nzb</link>\n  <pubDate>Tue, 10 Nov 2026 07:00:00 +0000</pubDate>\n  <enclosure url=\"{base}getnzb/aaaa4.nzb\" length=\"4000\"/>\n  <newznab:attr name=\"category\" value=\"5000\"/>\n  <newznab:attr name=\"size\" value=\"4000\"/>\n</item>\n<item>\n  <title>05 No enclosure</title>\n  <guid>{base}details/aaaa5</guid>\n  <link>{base}getnzb/aaaa5.nzb</link>\n  <pubDate>Tue, 10 Nov 2026 06:00:00 +0000</pubDate>\n  <newznab:attr name=\"category\" value=\"5000\"/>\n  <newznab:attr name=\"size\" value=\"5000\"/>\n</item>\n<item>\n  <title>06 Relative links and category elements</title>\n  <guid>details/aaaa6</guid>\n  <link>getnzb/aaaa6.nzb</link>\n  <comments>details/aaaa6#comments</comments>\n  <pubDate>Tue, 10 Nov 2026 05:00:00 +0000</pubDate>\n  <category>2040</category>\n  <category>9999</category>\n  <enclosure url=\"getnzb/aaaa6.nzb\" length=\"6000\" type=\"application/x-nzb\"/>\n  <newznab:attr name=\"size\" value=\"6000\"/>\n</item>\n<item>\n  <title>07 usenetdate in another form</title>\n  <guid>{base}details/aaaa7</guid>\n  <link>{base}getnzb/aaaa7.nzb</link>\n  <pubDate>Tue, 10 Nov 2026 04:00:00 +0000</pubDate>\n  <enclosure url=\"{base}getnzb/aaaa7.nzb\" length=\"7000\" type=\"application/x-nzb\"/>\n  <newznab:attr name=\"category\" value=\"5030\"/>\n  <newznab:attr name=\"usenetdate\" value=\"2026-11-01 12:34:56\"/>\n</item>\n<item>\n  <title>08 Size not a number, imdb with tt</title>\n  <guid>{base}details/aaaa8</guid>\n  <link>{base}getnzb/aaaa8.nzb</link>\n  <pubDate>Tue, 10 Nov 2026 03:00:00 +0000</pubDate>\n  <enclosure url=\"{base}getnzb/aaaa8.nzb\" length=\"8000\" type=\"application/x-nzb\"/>\n  <newznab:attr name=\"category\" value=\"2045\"/>\n  <newznab:attr name=\"size\" value=\"8 GB\"/>\n  <newznab:attr name=\"imdb\" value=\"tt0133093\"/>\n</item>\n<item>\n  <title>09 Two enclosures, torrent first</title>\n  <guid>{base}details/aaaa9</guid>\n  <link>{base}getnzb/aaaa9.nzb</link>\n  <pubDate>Tue, 10 Nov 2026 02:00:00 +0000</pubDate>\n  <enclosure url=\"{base}getnzb/aaaa9.torrent\" length=\"9001\" type=\"application/x-bittorrent\"/>\n  <enclosure url=\"{base}getnzb/aaaa9.nzb\" length=\"9000\" type=\"application/x-nzb\"/>\n  <newznab:attr name=\"category\" value=\"5000\"/>\n</item>\n<item>\n  <title>10 Torznab attributes in a Newznab feed</title>\n  <guid>{base}details/aaaa10</guid>\n  <link>{base}getnzb/aaaa10.nzb</link>\n  <pubDate>Tue, 10 Nov 2026 01:00:00 +0000</pubDate>\n  <enclosure url=\"{base}getnzb/aaaa10.nzb\" length=\"10000\" type=\"application/x-nzb\"/>\n  <torznab:attr xmlns:torznab=\"http://torznab.com/schemas/2015/feed\" name=\"category\" value=\"2000\"/>\n  <torznab:attr xmlns:torznab=\"http://torznab.com/schemas/2015/feed\" name=\"size\" value=\"10001\"/>\n</item>\n<item>\n  <title>11 Language element, no attribute</title>\n  <guid>{base}details/aaaa11</guid>\n  <link>{base}getnzb/aaaa11.nzb</link>\n  <pubDate>Mon, 09 Nov 2026 23:00:00 +0000</pubDate>\n  <language>German</language>\n  <enclosure url=\"{base}getnzb/aaaa11.nzb\" length=\"11000\" type=\"application/x-nzb\"/>\n  <newznab:attr name=\"category\" value=\"5000\"/>\n</item>\n<item>\n  <title>12 Grabs and files not numbers</title>\n  <guid>{base}details/aaaa12</guid>\n  <link>{base}getnzb/aaaa12.nzb</link>\n  <pubDate>Mon, 09 Nov 2026 22:00:00 +0000</pubDate>\n  <enclosure url=\"{base}getnzb/aaaa12.nzb\" length=\"12000\" type=\"application/x-nzb\"/>\n  <newznab:attr name=\"category\" value=\"5000\"/>\n  <newznab:attr name=\"grabs\" value=\"many\"/>\n  <newznab:attr name=\"files\" value=\"\"/>\n</item>\n</channel>\n</rss>\n",
+            "content_type": "application/rss+xml; charset=utf-8",
+            "status": 200
+          },
+          "kind": "xml",
+          "record": true,
+          "routes": [
+            {
+              "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"0.8.0\" title=\"dredgr Newznab probe\"/>\n  <limits max=\"100\" default=\"100\"/>\n  <retention days=\"4000\"/>\n  <registration available=\"no\" open=\"no\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,rid,tvdbid,season,ep\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid\"/>\n    <audio-search available=\"no\" supportedParams=\"\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/><subcat id=\"2045\" name=\"UHD\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5030\" name=\"SD\"/><subcat id=\"5040\" name=\"HD\"/></category>\n  </categories>\n</caps>\n",
+              "content_type": "application/xml",
+              "path": "api",
+              "query": "t=caps&apikey=dredgrfakekey"
+            },
+            {
+              "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nzb xmlns=\"http://www.newzbin.com/DTD/2003/nzb\"><file subject=\"a\"><segments><segment bytes=\"1\" number=\"1\">a@b</segment></segments></file></nzb>\n",
+              "content_type": "application/x-nzb",
+              "path": "getnzb/aaaa1.nzb"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "getnzb/aaaa1.torrent"
+            },
+            {
+              "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nzb xmlns=\"http://www.newzbin.com/DTD/2003/nzb\"><file subject=\"a\"><segments><segment bytes=\"1\" number=\"1\">a@b</segment></segments></file></nzb>\n",
+              "content_type": "application/x-nzb",
+              "path": "getnzb/aaaa2.nzb"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "getnzb/aaaa2.torrent"
+            },
+            {
+              "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nzb xmlns=\"http://www.newzbin.com/DTD/2003/nzb\"><file subject=\"a\"><segments><segment bytes=\"1\" number=\"1\">a@b</segment></segments></file></nzb>\n",
+              "content_type": "application/x-nzb",
+              "path": "getnzb/aaaa3.nzb"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "getnzb/aaaa3.torrent"
+            },
+            {
+              "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nzb xmlns=\"http://www.newzbin.com/DTD/2003/nzb\"><file subject=\"a\"><segments><segment bytes=\"1\" number=\"1\">a@b</segment></segments></file></nzb>\n",
+              "content_type": "application/x-nzb",
+              "path": "getnzb/aaaa4.nzb"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "getnzb/aaaa4.torrent"
+            },
+            {
+              "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nzb xmlns=\"http://www.newzbin.com/DTD/2003/nzb\"><file subject=\"a\"><segments><segment bytes=\"1\" number=\"1\">a@b</segment></segments></file></nzb>\n",
+              "content_type": "application/x-nzb",
+              "path": "getnzb/aaaa5.nzb"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "getnzb/aaaa5.torrent"
+            },
+            {
+              "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nzb xmlns=\"http://www.newzbin.com/DTD/2003/nzb\"><file subject=\"a\"><segments><segment bytes=\"1\" number=\"1\">a@b</segment></segments></file></nzb>\n",
+              "content_type": "application/x-nzb",
+              "path": "getnzb/aaaa6.nzb"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "getnzb/aaaa6.torrent"
+            },
+            {
+              "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nzb xmlns=\"http://www.newzbin.com/DTD/2003/nzb\"><file subject=\"a\"><segments><segment bytes=\"1\" number=\"1\">a@b</segment></segments></file></nzb>\n",
+              "content_type": "application/x-nzb",
+              "path": "getnzb/aaaa7.nzb"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "getnzb/aaaa7.torrent"
+            },
+            {
+              "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nzb xmlns=\"http://www.newzbin.com/DTD/2003/nzb\"><file subject=\"a\"><segments><segment bytes=\"1\" number=\"1\">a@b</segment></segments></file></nzb>\n",
+              "content_type": "application/x-nzb",
+              "path": "getnzb/aaaa8.nzb"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "getnzb/aaaa8.torrent"
+            },
+            {
+              "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nzb xmlns=\"http://www.newzbin.com/DTD/2003/nzb\"><file subject=\"a\"><segments><segment bytes=\"1\" number=\"1\">a@b</segment></segments></file></nzb>\n",
+              "content_type": "application/x-nzb",
+              "path": "getnzb/aaaa9.nzb"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "getnzb/aaaa9.torrent"
+            },
+            {
+              "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nzb xmlns=\"http://www.newzbin.com/DTD/2003/nzb\"><file subject=\"a\"><segments><segment bytes=\"1\" number=\"1\">a@b</segment></segments></file></nzb>\n",
+              "content_type": "application/x-nzb",
+              "path": "getnzb/aaaa10.nzb"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "getnzb/aaaa10.torrent"
+            },
+            {
+              "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nzb xmlns=\"http://www.newzbin.com/DTD/2003/nzb\"><file subject=\"a\"><segments><segment bytes=\"1\" number=\"1\">a@b</segment></segments></file></nzb>\n",
+              "content_type": "application/x-nzb",
+              "path": "getnzb/aaaa11.nzb"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "getnzb/aaaa11.torrent"
+            },
+            {
+              "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nzb xmlns=\"http://www.newzbin.com/DTD/2003/nzb\"><file subject=\"a\"><segments><segment bytes=\"1\" number=\"1\">a@b</segment></segments></file></nzb>\n",
+              "content_type": "application/x-nzb",
+              "path": "getnzb/aaaa12.nzb"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "getnzb/aaaa12.torrent"
+            }
+          ],
+          "total": 0
+        },
+        "name": "rdnz"
+      },
+      {
+        "mock": {
+          "kind": "json",
+          "record": true,
+          "total": 3
+        },
+        "name": "rdpub"
+      },
+      {
+        "mock": {
+          "kind": "json",
+          "record": true,
+          "routes": [
+            {
+              "body": "<a href=\"logout.php\">Logout</a>",
+              "method": "GET",
+              "needs_session": true,
+              "path": "index.php"
+            }
+          ],
+          "session": {
+            "cookie": "sid=redirect1",
+            "logged_out": {
+              "headers": [
+                [
+                  "Location",
+                  "login.php?returnto=%2Findex.php"
+                ]
+              ],
+              "status": 302
+            }
+          },
+          "total": 3
+        },
+        "name": "rdlogin"
+      },
+      {
+        "mock": {
+          "fallback": {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr Torznab magnet probe</title>\n<description>Releases with a download link, a magnet, both and neither (the apps' prefer-magnet setting)</description>\n<link>{base}</link>\n<item>\n  <title>01 Both, magnet as attribute</title>\n  <guid>{base}details/1</guid>\n  <link>{base}dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate>\n  <size>1000</size>\n  <enclosure url=\"{base}dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"10\"/>\n  <torznab:attr name=\"infohash\" value=\"1111111111111111111111111111111111111111\"/>\n  <torznab:attr name=\"magneturl\" value=\"magnet:?xt=urn:btih:1111111111111111111111111111111111111111&amp;dn=one\"/>\n</item>\n<item>\n  <title>02 Magnet only, in the enclosure</title>\n  <guid>magnet-2</guid>\n  <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>\n  <enclosure url=\"magnet:?xt=urn:btih:2222222222222222222222222222222222222222&amp;dn=two\" length=\"2000\" type=\"application/x-bittorrent;x-scheme-handler/magnet\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"2\"/>\n</item>\n<item>\n  <title>03 Download only</title>\n  <guid>{base}details/3</guid>\n  <link>{base}dl/3.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 08:00:00 +0000</pubDate>\n  <enclosure url=\"{base}dl/3.torrent\" length=\"3000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"seeders\" value=\"3\"/>\n</item>\n<item>\n  <title>04 Magnet in the link, no enclosure</title>\n  <guid>{base}details/4</guid>\n  <link>magnet:?xt=urn:btih:4444444444444444444444444444444444444444&amp;dn=four</link>\n  <pubDate>Tue, 10 Nov 2026 07:00:00 +0000</pubDate>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"size\" value=\"4000\"/>\n</item>\n<item>\n  <title>05 Download in the enclosure, magnet in the link</title>\n  <guid>{base}details/5</guid>\n  <link>magnet:?xt=urn:btih:5555555555555555555555555555555555555555&amp;dn=five</link>\n  <pubDate>Tue, 10 Nov 2026 06:00:00 +0000</pubDate>\n  <enclosure url=\"{base}dl/5.torrent\" length=\"5000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n</item>\n<item>\n  <title>06 Both, no guid</title>\n  <link>{base}dl/6.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 05:00:00 +0000</pubDate>\n  <enclosure url=\"{base}dl/6.torrent\" length=\"6000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"magneturl\" value=\"magnet:?xt=urn:btih:6666666666666666666666666666666666666666&amp;dn=six\"/>\n</item>\n<item>\n  <title>07 Download and infohash, no magnet</title>\n  <guid>{base}details/7</guid>\n  <link>{base}dl/7.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 04:00:00 +0000</pubDate>\n  <enclosure url=\"{base}dl/7.torrent\" length=\"7000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5000\"/>\n  <torznab:attr name=\"infohash\" value=\"7777777777777777777777777777777777777777\"/>\n</item>\n</channel>\n</rss>\n",
+            "content_type": "application/rss+xml; charset=utf-8",
+            "status": 200
+          },
+          "kind": "xml",
+          "record": true,
+          "routes": [
+            {
+              "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\"><subcat id=\"2040\" name=\"HD\"/></category>\n    <category id=\"3000\" name=\"Audio\"><subcat id=\"3010\" name=\"MP3\"/></category>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/></category>\n    <category id=\"7000\" name=\"Books\"><subcat id=\"7020\" name=\"EBook\"/></category>\n  </categories>\n</caps>\n",
+              "content_type": "application/xml",
+              "path": "api",
+              "query": "t=caps"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "dl/1.torrent"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "dl/3.torrent"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "dl/5.torrent"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "dl/6.torrent"
+            },
+            {
+              "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+              "content_type": "application/x-bittorrent",
+              "path": "dl/7.torrent"
+            }
+          ],
+          "total": 0
+        },
+        "name": "rdlim"
+      }
+    ]
+  },
   "steps": [
     {
       "kinds": [
@@ -626,7 +1081,7 @@
             "category": "5000,105000",
             "description": "",
             "enclosure": "length=6000 type=application/x-bittorrent",
-            "guid": "5ae29c66-3066-4710-a66f-a28a44f32569",
+            "guid": "8f696a00-7229-45fd-864c-c943d89be384",
             "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
             "prowlarrindexer": "type=private rdtz",
             "pubDate": "Tue, 10 Nov 2026 05:00:00 +0000",
@@ -876,7 +1331,7 @@
             "category": "5000,105000",
             "description": "",
             "enclosure": "length=6000 type=application/x-bittorrent",
-            "guid": "8d51c6d5-1d30-466c-b346-57058420bd40",
+            "guid": "fd9b8da4-1ead-4aa9-9ff4-d4c5d91fea1a",
             "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
             "prowlarrindexer": "type=private rdtz",
             "pubDate": "Tue, 10 Nov 2026 05:00:00 +0000",
@@ -1098,7 +1553,7 @@
             "category": "5000,105000",
             "description": "",
             "enclosure": "length=6000 type=application/x-bittorrent",
-            "guid": "c70cb393-1bce-4ae0-a69a-c853428c32fc",
+            "guid": "6bfd62d6-e391-45c4-9622-ca2553390e5c",
             "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
             "prowlarrindexer": "type=private rdtz",
             "pubDate": "Tue, 10 Nov 2026 05:00:00 +0000",
@@ -2395,7 +2850,7 @@
             "category": "5000,105000",
             "description": "",
             "enclosure": "length=6000 type=application/x-bittorrent",
-            "guid": "7fc0b0c4-3eeb-40f3-94c5-6acf7bf476eb",
+            "guid": "fe3d5656-06db-43f1-b6fb-27d315bbe91e",
             "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
             "prowlarrindexer": "type=private rdlim",
             "pubDate": "Tue, 10 Nov 2026 05:00:00 +0000",

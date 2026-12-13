@@ -145,6 +145,23 @@ pub fn record(scenario: &Value, out: &str, stepped: bool) {
     println!("\nreal time {} s; Prowlarr's answers are in {}", up.elapsed().as_secs(), path.display());
 }
 
+/// Replaces every `{"$page": "<file>"}` in `v` by the text of `rig/pages/<file>`, with its
+/// `"$base"` prefix replaced by `base` and its `"$prefix"` put before it.
+pub(crate) fn pages(v: &mut Value, base: &str) {
+    match v {
+        Value::Object(o) if o.contains_key("$page") => {
+            let mut text = crate::compare_newznab::page(o["$page"].as_str().expect("$page"));
+            if let Some(prefix) = o.get("$base").and_then(Value::as_str) {
+                text = text.replace(prefix, base);
+            }
+            *v = json!(format!("{}{text}", o.get("$prefix").and_then(Value::as_str).unwrap_or("")));
+        }
+        Value::Object(o) => o.values_mut().for_each(|v| pages(v, base)),
+        Value::Array(a) => a.iter_mut().for_each(|v| pages(v, base)),
+        _ => {}
+    }
+}
+
 fn expand_mock(s: &str) -> String {
     s.replace("{mock}", &format!("http://127.0.7.1:{}", rig::MOCK_PORT))
 }
@@ -272,20 +289,6 @@ impl<'a> Run<'a> {
                 base[k] = v.clone();
             }
             return base;
-        }
-        fn pages(v: &mut Value, base: &str) {
-            match v {
-                Value::Object(o) if o.contains_key("$page") => {
-                    let text = crate::compare_newznab::page(o["$page"].as_str().expect("$page"));
-                    *v = json!(match o.get("$base").and_then(Value::as_str) {
-                        Some(prefix) => text.replace(prefix, base),
-                        None => text,
-                    });
-                }
-                Value::Object(o) => o.values_mut().for_each(|v| pages(v, base)),
-                Value::Array(a) => a.iter_mut().for_each(|v| pages(v, base)),
-                _ => {}
-            }
         }
         pages(&mut cfg, &expand_mock(&format!("{{mock}}/site/{site}/")));
         cfg

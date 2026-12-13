@@ -52,7 +52,7 @@ TorrentsCSV is recorded against both, the check that Jackett's recording agrees 
 
 ```
 cargo xt compare [<topic>]                   # engine and feeds, or one topic (list in xtask/src/main.rs)
-cargo xt compare limits|ladder|proxy [--scenario <file>]  # a topic run from the scenario stored in its golden, or from <file>
+cargo xt compare limits|ladder|proxy|newznab|redirect [--scenario <file>]  # a topic run from the scenario stored in its golden, or from <file>
 cargo xt compare native [<tracker>...]       # native trackers; unchanged digests are skipped
 cargo xt compare jackett [<tracker>...]      # native trackers against Jackett (for those Prowlarr lacks)
 cargo xt compare native --fill-cases [<tracker>...]  # store the table and site models in unchanged goldens, no run (also jackett)
