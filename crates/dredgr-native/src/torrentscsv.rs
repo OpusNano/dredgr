@@ -26,7 +26,7 @@ use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchErr
 use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::strict::{Strict, key};
-use crate::{Rows, Spec, push_pair, term};
+use crate::{Rows, Session, Spec, Steps, Tracker, TrackerRun, push_pair, term};
 
 pub const SPEC: Spec = Spec {
     id: "torrentscsv",
@@ -111,19 +111,21 @@ impl TorrentsCsv {
         push_pair(&mut url, "q", &term);
         Some(url)
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+// Magnets only.
+impl Tracker for TorrentsCsv {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
         let state = if url.is_some() { State::Ask } else { State::Done };
-        SearchRun {
-            t: self,
-            url: url.unwrap_or_default(),
-            hops: 0,
-            state,
-            result: None,
-            categories: query.categories.clone(),
-            clock,
-        }
+        let categories = query.categories.clone();
+        let run = SearchRun { t: self, url: url.unwrap_or_default(), hops: 0, state, result: None, categories, clock };
+        TrackerRun::no_login(run, session)
+    }
+    // Without RSS its empty search asks nothing: Prowlarr's `TestConnection` then searches `test`.
+    fn test_term(&self) -> Option<&'static str> {
+        Some("test")
     }
 }
 
@@ -144,8 +146,8 @@ pub struct SearchRun<'a> {
     clock: Clock<'a>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -161,7 +163,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "TorrentsCSV: an answer nobody asked for");
         self.state = State::Done;
         if let (300..=399, Some(location)) =
@@ -179,7 +181,7 @@ impl SearchRun<'_> {
         });
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

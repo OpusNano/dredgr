@@ -65,7 +65,7 @@ use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, 
 use crate::kept::Kept;
 use crate::mejortorrent::{site_date, site_term, spaced, words};
 use crate::sha256::sha256;
-use crate::{Rows, Setting, Spec};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun};
 
 pub const SPEC: Spec = Spec {
     id: "dontorrent",
@@ -254,43 +254,6 @@ impl DonTorrent {
         }
     }
 
-    pub(crate) fn search<'a>(&'a self, query: &'a Query, clock: Clock<'a>) -> SearchRun<'a> {
-        let plan = self.plan(query);
-        let (state, request) = match &plan {
-            Some(p) => (State::Ask, self.list_request(p, 1)),
-            None => (State::Done, get(String::new())),
-        };
-        SearchRun {
-            t: self,
-            query,
-            plan: plan.unwrap_or_default(),
-            state,
-            request,
-            hops: 0,
-            asked_again: false,
-            page: 1,
-            total: None,
-            read: 0,
-            more: false,
-            rows: Vec::new(),
-            next_row: 0,
-            seen: HashSet::new(),
-            guids: HashSet::new(),
-            releases: Releases::default(),
-            tally: Rows::default(),
-            result: None,
-            clock,
-        }
-    }
-
-    pub(crate) fn grab(&self, link: &str) -> GrabRun {
-        let stage = match pow_target(link) {
-            Some((api, tabla, id)) => Stage::Generate { api, tabla, id },
-            None => Stage::File,
-        };
-        GrabRun { url: link.to_string(), stage, hops: 0, waiting: false, result: None }
-    }
-
     /// A link as the site writes it (absolute, or from its root), under the site's address.
     fn link(&self, href: &str) -> String {
         resolve_url(&self.base, href.trim())
@@ -315,6 +278,50 @@ impl DonTorrent {
             .map(str::trim)
             .filter(|h| !h.is_empty() && !h.starts_with('#') && !h.to_ascii_lowercase().starts_with("javascript:"))?;
         Some(self.link(href))
+    }
+}
+
+impl Tracker for DonTorrent {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        let plan = self.plan(query);
+        let (state, request) = match &plan {
+            Some(p) => (State::Ask, self.list_request(p, 1)),
+            None => (State::Done, get(String::new())),
+        };
+        let run = SearchRun {
+            t: self,
+            query,
+            plan: plan.unwrap_or_default(),
+            state,
+            request,
+            hops: 0,
+            asked_again: false,
+            page: 1,
+            total: None,
+            read: 0,
+            more: false,
+            rows: Vec::new(),
+            next_row: 0,
+            seen: HashSet::new(),
+            guids: HashSet::new(),
+            releases: Releases::default(),
+            tally: Rows::default(),
+            result: None,
+            clock,
+        };
+        TrackerRun::no_login(run, session)
+    }
+    // A proof of work solved for the download's address, then the file.
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        let stage = match pow_target(link) {
+            Some((api, tabla, id)) => Stage::Generate { api, tabla, id },
+            None => Stage::File,
+        };
+        Some(TrackerRun::no_login(
+            GrabRun { url: link.to_string(), stage, hops: 0, waiting: false, result: None },
+            session,
+        ))
     }
 }
 
@@ -659,8 +666,8 @@ fn get(url: String) -> Request {
     Request { method: Method::Get, url, headers: vec![("Accept".into(), "text/html".into())], body: None }
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -671,7 +678,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "DonTorrent: an answer nobody asked for");
         if let Some(to) = redirect_target(&self.request.url, &resp) {
             match to {
@@ -707,6 +714,12 @@ impl SearchRun<'_> {
         }
     }
 
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+}
+
+impl SearchRun<'_> {
     fn read_list(&mut self, resp: Response) {
         if !(200..=299).contains(&resp.status) {
             return self.finish(Err(SearchError::Status(resp.status)));
@@ -892,10 +905,6 @@ impl SearchRun<'_> {
         self.state = State::Done;
         self.result = Some(result);
     }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
 }
 
 /// Where a grab is.
@@ -927,8 +936,8 @@ fn post_json(url: &str, body: serde_json::Value) -> Request {
     Request { method: Method::Post, url: url.to_string(), headers, body: Some(body.to_string()) }
 }
 
-impl GrabRun {
-    pub fn step(&mut self) -> Step {
+impl Steps for GrabRun {
+    fn step(&mut self, _: &mut Session) -> Step {
         assert!(!self.waiting, "DonTorrent: stepped while an answer is owed");
         match self.result.take() {
             None => {
@@ -952,7 +961,7 @@ impl GrabRun {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert!(self.waiting, "DonTorrent: an answer nobody asked for");
         self.waiting = false;
         match &self.stage {
@@ -985,6 +994,12 @@ impl GrabRun {
         }
     }
 
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+}
+
+impl GrabRun {
     fn feed_file(&mut self, resp: Response) {
         if (300..=399).contains(&resp.status) {
             let Some(location) = resp.header("location").map(str::trim).filter(|l| !l.is_empty()) else {
@@ -1011,10 +1026,6 @@ impl GrabRun {
             404 | 410 => Err(SearchError::NoLink(format!("the download link answered HTTP {}", resp.status))),
             s => Err(SearchError::Status(s)),
         });
-    }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
     }
 }
 
@@ -1046,6 +1057,7 @@ fn api_answer(resp: &Response, field: &str) -> Result<String, SearchError> {
 mod tests {
     use super::*;
     use dredgr_engine::date::UTC;
+    use dredgr_engine::search::Run;
 
     fn dt() -> DonTorrent {
         DonTorrent::new("https://dt.test/".into(), |_| "true")
@@ -1094,7 +1106,8 @@ mod tests {
         mut answer: impl FnMut(&Request) -> Response,
     ) -> (Vec<String>, Result<Outcome, SearchError>) {
         let mut asked = Vec::new();
-        let mut r = t.search(q, clock());
+        let mut session = Session::new();
+        let mut r = t.search(&mut session, q, clock());
         loop {
             match r.step() {
                 Step::Request(req) => {
@@ -1145,7 +1158,9 @@ mod tests {
     }
 
     fn grab(link: &str, mut answer: impl FnMut(&Request) -> Response) -> (Vec<String>, Result<Outcome, SearchError>) {
-        let mut g = dt().grab(link);
+        let t = dt();
+        let mut session = Session::new();
+        let mut g = t.grab(&mut session, link).unwrap();
         let mut asked = Vec::new();
         loop {
             match g.step() {

@@ -56,9 +56,9 @@ use dredgr_engine::html::{DOCUMENT, Document, NodeId};
 use dredgr_engine::login::{CaptchaImage, LoginError, PendingLogin, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, parse_size, resolve_url};
-use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, Step};
+use dredgr_engine::search::{Method, Outcome, Query, Request, Response, Run, SearchError, Step};
 
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::text("username", "E-mail", "The e-mail address the account logs in with", true).redacted(),
@@ -185,7 +185,7 @@ impl LostFilm {
         Some(Plan { words, season: number(&q.season), episode: number(&q.ep) })
     }
 
-    pub(crate) fn search<'a>(&'a self, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+    fn run<'a>(&'a self, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
         let plan = self.plan(query);
         let mut queue = VecDeque::new();
         let mut state = State::Next;
@@ -216,18 +216,6 @@ impl LostFilm {
             result: None,
             clock,
         }
-    }
-
-    /// Fetch the login page and the captcha it shows now, kept in `session` for the next login
-    /// to answer, in place of any kept before; the session's cookies are left as they were. The
-    /// run ends with nothing found, or fails when the page or image cannot be had. A page without
-    /// a captcha is kept all the same: the next login sends its cookies.
-    pub(crate) fn captcha<'a>(&'a self, session: &'a mut Session, clock: Clock<'a>) -> SearchRun<'a> {
-        let mut run = self.search(session, &Query::default(), clock);
-        run.queue.clear();
-        run.state = State::PageDue;
-        run.challenge_only = true;
-        run
     }
 
     /// The login: with the answer to the captcha the last login met, when one was given
@@ -265,6 +253,28 @@ impl LostFilm {
     /// The site's address for a path the site gives (`/series/X`, `series/X`).
     fn at(&self, path: &str) -> String {
         format!("{}{}", self.base, path.trim().trim_start_matches('/'))
+    }
+}
+
+// The file host's link, which carries its own key: fetched as it is.
+impl Tracker for LostFilm {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        TrackerRun::login(self.run(session, query, clock))
+    }
+    fn takes_captcha(&self) -> bool {
+        true
+    }
+    /// Fetch the login page and the captcha it shows now, kept in `session` for the next login
+    /// to answer, in place of any kept before; the session's cookies are left as they were. The
+    /// run ends with nothing found, or fails when the page or image cannot be had. A page without
+    /// a captcha is kept all the same: the next login sends its cookies.
+    fn captcha<'a>(&'a self, session: &'a mut Session, clock: Clock<'a>) -> Option<TrackerRun<'a>> {
+        let mut run = self.run(session, &Query::default(), clock);
+        run.queue.clear();
+        run.state = State::PageDue;
+        run.challenge_only = true;
+        Some(TrackerRun::login(run))
     }
 }
 
@@ -360,8 +370,8 @@ pub struct SearchRun<'a> {
     clock: Clock<'a>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Run for SearchRun<'_> {
+    fn step(&mut self) -> Step {
         match self.state {
             State::LoginDue => {
                 self.state = State::LoginWait;
@@ -406,37 +416,7 @@ impl SearchRun<'_> {
         }
     }
 
-    fn url_of(&self, ask: &Ask) -> String {
-        match ask {
-            Ask::New => format!("{}new", self.t.base),
-            Ask::Search { .. } => self.t.ajax(),
-            Ask::Series { url, .. } | Ask::Episode { url } | Ask::List { url, .. } => url.clone(),
-            Ask::Files { code, .. } => {
-                let mut url = format!("{}v_search.php?", self.t.base);
-                push_pair(&mut url, "c", &code.series);
-                push_pair(&mut url, "s", &code.season);
-                push_pair(&mut url, "e", &code.episode);
-                url
-            }
-        }
-    }
-
-    /// The request for the current ask, with the session's cookies.
-    fn request(&self) -> Request {
-        let mut headers = Vec::new();
-        headers.extend(self.session.header().map(|c| ("Cookie".to_string(), c)));
-        if let (Some(Ask::Search { words }), 0) = (&self.current, self.hops) {
-            let mut body = String::new();
-            for (k, v) in [("act", "common"), ("type", "search"), ("val", &self.plan.words[..*words].join(" "))] {
-                push_pair(&mut body, k, v);
-            }
-            headers.push(form());
-            return Request { method: Method::Post, url: self.url.clone(), headers, body: Some(body) };
-        }
-        Request { method: Method::Get, url: self.url.clone(), headers, body: None }
-    }
-
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, resp: Response) {
         match self.state {
             State::LoginWait => self.feed_login(resp),
             State::PageWait => self.feed_page(resp),
@@ -480,6 +460,70 @@ impl SearchRun<'_> {
             }
             _ => panic!("LostFilm: an answer nobody asked for"),
         }
+    }
+
+    fn login_due(&self) -> bool {
+        self.state == State::LoginDue
+    }
+
+    fn logging_in(&self) -> bool {
+        !self.challenge_only
+            && matches!(
+                self.state,
+                State::LoginDue
+                    | State::LoginWait
+                    | State::PageDue
+                    | State::PageWait
+                    | State::ImageDue
+                    | State::ImageWait
+            )
+    }
+
+    fn adopt_session(&mut self, session: Session) {
+        assert_eq!(self.state, State::LoginDue, "LostFilm: adopt_session without a login due");
+        *self.session = session;
+        self.logged_in = true;
+        self.state = State::Next;
+    }
+
+    fn session(&self) -> &Session {
+        self.session
+    }
+
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+}
+
+impl SearchRun<'_> {
+    fn url_of(&self, ask: &Ask) -> String {
+        match ask {
+            Ask::New => format!("{}new", self.t.base),
+            Ask::Search { .. } => self.t.ajax(),
+            Ask::Series { url, .. } | Ask::Episode { url } | Ask::List { url, .. } => url.clone(),
+            Ask::Files { code, .. } => {
+                let mut url = format!("{}v_search.php?", self.t.base);
+                push_pair(&mut url, "c", &code.series);
+                push_pair(&mut url, "s", &code.season);
+                push_pair(&mut url, "e", &code.episode);
+                url
+            }
+        }
+    }
+
+    /// The request for the current ask, with the session's cookies.
+    fn request(&self) -> Request {
+        let mut headers = Vec::new();
+        headers.extend(self.session.header().map(|c| ("Cookie".to_string(), c)));
+        if let (Some(Ask::Search { words }), 0) = (&self.current, self.hops) {
+            let mut body = String::new();
+            for (k, v) in [("act", "common"), ("type", "search"), ("val", &self.plan.words[..*words].join(" "))] {
+                push_pair(&mut body, k, v);
+            }
+            headers.push(form());
+            return Request { method: Method::Post, url: self.url.clone(), headers, body: Some(body) };
+        }
+        Request { method: Method::Get, url: self.url.clone(), headers, body: None }
     }
 
     fn feed_login(&mut self, resp: Response) {
@@ -722,38 +766,6 @@ impl SearchRun<'_> {
         self.current = None;
         self.result = Some(r);
         self.state = State::Finished;
-    }
-
-    pub fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    pub fn logging_in(&self) -> bool {
-        !self.challenge_only
-            && matches!(
-                self.state,
-                State::LoginDue
-                    | State::LoginWait
-                    | State::PageDue
-                    | State::PageWait
-                    | State::ImageDue
-                    | State::ImageWait
-            )
-    }
-
-    pub fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "LostFilm: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.state = State::Next;
-    }
-
-    pub fn session(&self) -> &Session {
-        self.session
-    }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
     }
 }
 
@@ -1140,7 +1152,7 @@ mod tests {
         Response { status, headers: Vec::new(), body: body.as_bytes().to_vec() }
     }
 
-    fn step(run: &mut SearchRun<'_>) -> Option<Result<Outcome, SearchError>> {
+    fn step(run: &mut impl Run) -> Option<Result<Outcome, SearchError>> {
         match run.step() {
             Step::Request(_) => None,
             Step::Done(d) => Some(d),
@@ -1213,7 +1225,7 @@ mod tests {
         let t = lostfilm();
         let now = Clock { now: Timestamp(1_765_000_000), zone: &FixedZone(0) };
         let mut session = Session::new();
-        let mut run = t.search(&mut session, &Query::default(), now);
+        let mut run = t.run(&mut session, &Query::default(), now);
         step(&mut run);
         run.feed(ok(200, r#"{"error":4}"#));
         step(&mut run);
@@ -1223,7 +1235,7 @@ mod tests {
         for (answer, want) in
             [(ok(200, "<html></html>"), Ok(Outcome::default())), (ok(502, ""), Err(SearchError::Status(502)))]
         {
-            let mut run = t.captcha(&mut session, now);
+            let mut run = t.captcha(&mut session, now).expect("a captcha run");
             step(&mut run);
             run.feed(answer);
             assert_eq!(step(&mut run), Some(want));

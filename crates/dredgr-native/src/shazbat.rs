@@ -31,7 +31,8 @@ use dredgr_engine::regex::{Regex, Replacement};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use dredgr_engine::search::Run;
 
 /// The setting of how many shows a search's answer is followed to.
 pub const FETCH_LIMIT: &str = "showPagesFetchLimit";
@@ -119,7 +120,7 @@ pub(crate) fn fetch_limit(value: &str) -> Result<usize, String> {
 }
 
 impl Shazbat {
-    pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Shazbat {
+    pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> Result<Shazbat, String> {
         let caps = Caps {
             limits: Some((PAGE, PAGE)),
             search: Mode { params: vec!["q"] },
@@ -128,8 +129,8 @@ impl Shazbat {
             tags: vec![("scene", "Uploader follows scene rules")],
             ..Caps::default()
         };
-        let shows = fetch_limit(get(FETCH_LIMIT)).unwrap_or(SHOWS_DEFAULT as usize);
-        Shazbat { base, username: get("username").to_string(), password: get("password").to_string(), shows, caps }
+        let shows = fetch_limit(get(FETCH_LIMIT))?;
+        Ok(Shazbat { base, username: get("username").to_string(), password: get("password").to_string(), shows, caps })
     }
 
     /// The search's request without the session; none when the site is not asked (a parameter
@@ -151,37 +152,6 @@ impl Shazbat {
         }
         let url = format!("{}search?search={}&portlet=true", self.base, escaped(&words));
         Some(Request { method: Method::Get, url, headers: vec![xhr(), referer, accept()], body: None })
-    }
-
-    pub(crate) fn search<'a>(&'a self, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
-        let request = self.search_request(query);
-        let state = match &request {
-            None => State::Finished,
-            Some(_) if session.is_empty() => State::LoginDue,
-            Some(_) => State::List,
-        };
-        SearchRun {
-            t: self,
-            session,
-            url: request.as_ref().map(|r| r.url.clone()).unwrap_or_default(),
-            search: request,
-            hops: 0,
-            state,
-            logged_in: false,
-            login: Session::new(),
-            shows: Vec::new(),
-            next: 0,
-            free: false,
-            rows: Vec::new(),
-            tally: Rows::default(),
-            result: None,
-            categories: query.categories.clone(),
-            clock,
-        }
-    }
-
-    pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
-        GrabRun { session, url: link.to_string(), hops: 0, waiting: false, result: None }
     }
 
     fn login_request(&self) -> Request {
@@ -211,6 +181,40 @@ impl Shazbat {
         let mut headers = vec![xhr(), ("Referer".to_string(), referer), accept()];
         headers.extend(session.header().map(|c| ("Cookie".to_string(), c)));
         Request { method: Method::Get, url, headers, body: None }
+    }
+}
+
+impl Tracker for Shazbat {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        let request = self.search_request(query);
+        let state = match &request {
+            None => State::Finished,
+            Some(_) if session.is_empty() => State::LoginDue,
+            Some(_) => State::List,
+        };
+        TrackerRun::login(SearchRun {
+            t: self,
+            session,
+            url: request.as_ref().map(|r| r.url.clone()).unwrap_or_default(),
+            search: request,
+            hops: 0,
+            state,
+            logged_in: false,
+            login: Session::new(),
+            shows: Vec::new(),
+            next: 0,
+            free: false,
+            rows: Vec::new(),
+            tally: Rows::default(),
+            result: None,
+            categories: query.categories.clone(),
+            clock,
+        })
+    }
+    // Files at `load_torrent?` with the session's cookies (observed `rows`).
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        Some(TrackerRun::no_login(GrabRun { url: link.to_string(), hops: 0, waiting: false, result: None }, session))
     }
 }
 
@@ -319,8 +323,8 @@ pub struct SearchRun<'a> {
     clock: Clock<'a>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Run for SearchRun<'_> {
+    fn step(&mut self) -> Step {
         match self.state {
             State::LoginDue => {
                 self.state = State::LoginWait;
@@ -363,7 +367,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, resp: Response) {
         match self.state {
             State::LoginWait => {
                 self.login.absorb(&resp.headers);
@@ -442,6 +446,31 @@ impl SearchRun<'_> {
         }
     }
 
+    fn login_due(&self) -> bool {
+        self.state == State::LoginDue
+    }
+
+    fn logging_in(&self) -> bool {
+        matches!(self.state, State::LoginDue | State::LoginWait | State::LoginFollow)
+    }
+
+    fn adopt_session(&mut self, session: Session) {
+        assert_eq!(self.state, State::LoginDue, "Shazbat: adopt_session without a login due");
+        *self.session = session;
+        self.logged_in = true;
+        self.ask_list();
+    }
+
+    fn session(&self) -> &Session {
+        self.session
+    }
+
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+}
+
+impl SearchRun<'_> {
     /// The list asked (again) with the session.
     fn ask_list(&mut self) {
         self.hops = 0;
@@ -472,29 +501,6 @@ impl SearchRun<'_> {
     fn finish(&mut self, r: Result<Outcome, SearchError>) {
         self.result = Some(r);
         self.state = State::Finished;
-    }
-
-    pub fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    pub fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LoginWait | State::LoginFollow)
-    }
-
-    pub fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "Shazbat: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.ask_list();
-    }
-
-    pub fn session(&self) -> &Session {
-        self.session
-    }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
     }
 }
 
@@ -645,21 +651,20 @@ fn seconds(text: &str) -> Option<Timestamp> {
 }
 
 /// A Shazbat grab: the file with the session's cookies, redirects followed.
-pub struct GrabRun<'a> {
-    session: &'a mut Session,
+pub struct GrabRun {
     url: String,
     hops: u32,
     waiting: bool,
     result: Option<Result<Grabbed, SearchError>>,
 }
 
-impl GrabRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for GrabRun {
+    fn step(&mut self, session: &mut Session) -> Step {
         assert!(!self.waiting, "Shazbat: stepped while an answer is owed");
         match self.result.take() {
             None => {
                 self.waiting = true;
-                let headers = self.session.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
+                let headers = session.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
                 Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
             }
             Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
@@ -667,7 +672,7 @@ impl GrabRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert!(self.waiting, "Shazbat: an answer nobody asked for");
         self.waiting = false;
         self.result = Some(match resp.status {
@@ -693,11 +698,7 @@ impl GrabRun<'_> {
         });
     }
 
-    pub fn session(&self) -> &Session {
-        self.session
-    }
-
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

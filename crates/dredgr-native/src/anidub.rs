@@ -28,7 +28,8 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use dredgr_engine::search::Run;
 
 const SETTINGS: &[Setting] = &[Setting::USERNAME, Setting::PASSWORD];
 
@@ -183,14 +184,28 @@ impl Anidub {
         Some(Request { method: Method::Post, url, headers: vec![accept(), form()], body: Some(body) })
     }
 
-    pub(crate) fn search<'a>(&'a self, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+    /// The login form, with the guest page's cookies.
+    fn login_request(&self, cookies: Option<String>) -> Request {
+        let mut body = String::new();
+        push_pair(&mut body, "login_name", &self.username);
+        push_pair(&mut body, "login_password", &self.password);
+        push_pair(&mut body, "login", "submit");
+        let mut headers = vec![form()];
+        headers.extend(cookies.map(|c| ("Cookie".to_string(), c)));
+        Request { method: Method::Post, url: format!("{}index.php", self.base), headers, body: Some(body) }
+    }
+}
+
+impl Tracker for Anidub {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let request = self.search_request(query);
         let state = match &request {
             None => State::Finished,
             Some(_) if session.is_empty() => State::LoginDue,
             Some(_) => State::List,
         };
-        SearchRun {
+        TrackerRun::login(SearchRun {
             t: self,
             session,
             url: request.as_ref().map(|r| r.url.clone()).unwrap_or_default(),
@@ -207,22 +222,10 @@ impl Anidub {
             result: None,
             categories: query.categories.clone(),
             clock,
-        }
+        })
     }
-
-    pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
-        GrabRun { session, url: link.to_string(), hops: 0, waiting: false, result: None }
-    }
-
-    /// The login form, with the guest page's cookies.
-    fn login_request(&self, cookies: Option<String>) -> Request {
-        let mut body = String::new();
-        push_pair(&mut body, "login_name", &self.username);
-        push_pair(&mut body, "login_password", &self.password);
-        push_pair(&mut body, "login", "submit");
-        let mut headers = vec![form()];
-        headers.extend(cookies.map(|c| ("Cookie".to_string(), c)));
-        Request { method: Method::Post, url: format!("{}index.php", self.base), headers, body: Some(body) }
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        Some(TrackerRun::no_login(GrabRun { url: link.to_string(), hops: 0, waiting: false, result: None }, session))
     }
 }
 
@@ -277,8 +280,8 @@ pub struct SearchRun<'a> {
     clock: Clock<'a>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Run for SearchRun<'_> {
+    fn step(&mut self) -> Step {
         match self.state {
             State::LoginDue => {
                 self.state = State::GuestWait;
@@ -324,7 +327,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, resp: Response) {
         match self.state {
             State::GuestWait => {
                 if resp.status >= 400 {
@@ -446,6 +449,31 @@ impl SearchRun<'_> {
         }
     }
 
+    fn login_due(&self) -> bool {
+        self.state == State::LoginDue
+    }
+
+    fn logging_in(&self) -> bool {
+        matches!(self.state, State::LoginDue | State::GuestWait | State::LoginPost | State::LoginWait)
+    }
+
+    fn adopt_session(&mut self, session: Session) {
+        assert_eq!(self.state, State::LoginDue, "Anidub: adopt_session without a login due");
+        *self.session = session;
+        self.logged_in = true;
+        self.ask_list();
+    }
+
+    fn session(&self) -> &Session {
+        self.session
+    }
+
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+}
+
+impl SearchRun<'_> {
     fn ask_list(&mut self) {
         self.hops = 0;
         self.asked = 0;
@@ -481,29 +509,6 @@ impl SearchRun<'_> {
     fn finish(&mut self, r: Result<Outcome, SearchError>) {
         self.result = Some(r);
         self.state = State::Finished;
-    }
-
-    pub fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    pub fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::GuestWait | State::LoginPost | State::LoginWait)
-    }
-
-    pub fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "Anidub: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.ask_list();
-    }
-
-    pub fn session(&self) -> &Session {
-        self.session
-    }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
     }
 }
 
@@ -658,21 +663,20 @@ fn date(doc: &Document, clock: &Clock<'_>) -> Result<Timestamp, SearchError> {
 }
 
 /// An Anidub grab: the file with the session's cookies, redirects followed.
-pub struct GrabRun<'a> {
-    session: &'a mut Session,
+pub struct GrabRun {
     url: String,
     hops: u32,
     waiting: bool,
     result: Option<Result<Grabbed, SearchError>>,
 }
 
-impl GrabRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for GrabRun {
+    fn step(&mut self, session: &mut Session) -> Step {
         assert!(!self.waiting, "Anidub: stepped while an answer is owed");
         match self.result.take() {
             None => {
                 self.waiting = true;
-                let headers = self.session.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
+                let headers = session.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
                 Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
             }
             Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
@@ -680,7 +684,7 @@ impl GrabRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert!(self.waiting, "Anidub: an answer nobody asked for");
         self.waiting = false;
         self.result = Some(match resp.status {
@@ -706,11 +710,7 @@ impl GrabRun<'_> {
         });
     }
 
-    pub fn session(&self) -> &Session {
-        self.session
-    }
-
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

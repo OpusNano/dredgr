@@ -26,7 +26,7 @@ use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 
 use crate::btn::push_json_string;
 use crate::strict::{List, Row, Strict, Wrong, key};
-use crate::{Rows, Setting, Spec, multi_values, term};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, multi_values, term};
 
 /// The release types the site filters by: Prowlarr's option values (its enum's numbers) and the
 /// labels sent.
@@ -249,10 +249,14 @@ impl BeyondHd {
         out.push_str("\n}");
         Some(out)
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, query: &Query) -> SearchRun<'a> {
+// Files at the torrent's `download_url`, the RSS key in it (observed `rows`: no header).
+impl Tracker for BeyondHd {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, _: Clock<'a>) -> TrackerRun<'a> {
         let body = self.body(query);
-        SearchRun {
+        let run = SearchRun {
             t: self,
             state: if body.is_some() { State::Ask } else { State::Done },
             body,
@@ -261,7 +265,8 @@ impl BeyondHd {
             words: term::Words::of(query),
             asked: 0,
             retried_401: false,
-        }
+        };
+        TrackerRun::no_login(run, session)
     }
 }
 
@@ -285,8 +290,8 @@ pub struct SearchRun<'a> {
     retried_401: bool,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -302,7 +307,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "BeyondHD: an answer nobody asked for");
         self.state = State::Done;
         self.result = Some(match resp.status {
@@ -321,7 +326,7 @@ impl SearchRun<'_> {
         });
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

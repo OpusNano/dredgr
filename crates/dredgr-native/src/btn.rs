@@ -21,7 +21,7 @@ use std::fmt;
 use std::time::Duration;
 
 use dredgr_engine::categories::{CategoryMap, Mapping, custom_id};
-use dredgr_engine::date::Timestamp;
+use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Method, Query, Request, Response, SearchError, SearchType, Step};
@@ -30,7 +30,7 @@ use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 use crate::lenient::{Lenient, parse_int32};
 use crate::strict::{Each, Row, Wrong};
 
-use crate::{Rows, Setting, Spec};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun};
 
 const SETTINGS: &[Setting] =
     &[Setting::password("apiKey", "API Key", "The API key of your BroadcasTheNet account", true)];
@@ -180,10 +180,14 @@ impl Btn {
         out.push_str(&format!(",\n    {count},\n    {offset}\n  ],\n  \"id\": \"{id}\"\n}}"));
         out
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, query: &Query) -> SearchRun<'a> {
+// Files at the torrent's link, the passkey in it (observed: no header).
+impl Tracker for Btn {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, _: Clock<'a>) -> TrackerRun<'a> {
         let calls = self.filters(query).iter().map(|f| self.body(f, query, &call_id())).collect();
-        SearchRun {
+        let run = SearchRun {
             t: self,
             calls,
             next: 0,
@@ -195,7 +199,8 @@ impl Btn {
             retried_401: false,
             seen: Vec::new(),
             rows: Rows::default(),
-        }
+        };
+        TrackerRun::no_login(run, session)
     }
 }
 
@@ -279,8 +284,8 @@ pub struct SearchRun<'a> {
     rows: Rows,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         if self.state == State::Ask && self.next >= self.calls.len() {
             self.state = State::Done;
         }
@@ -303,7 +308,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "BroadcasTheNet: an answer nobody asked for");
         self.state = State::Ask;
         let failed = match resp.status {
@@ -337,7 +342,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         self.error.is_some()
     }
 }

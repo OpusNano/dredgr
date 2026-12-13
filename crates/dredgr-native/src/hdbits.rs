@@ -27,7 +27,7 @@ use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 use crate::btn::push_json_string;
 use crate::lenient::{Lenient, parse_int32};
 use crate::strict::{Each, Kind, Nested, Row, Wrong, key};
-use crate::{Rows, Setting, Spec, multi_values, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, multi_values, push_pair, term};
 
 const CODECS: &[(&str, &str)] = &[("1", "H.264"), ("2", "MPEG-2"), ("3", "VC-1"), ("4", "XviD"), ("5", "HEVC")];
 const MEDIUMS: &[(&str, &str)] =
@@ -217,9 +217,21 @@ impl HdBits {
         Some(out)
     }
 
-    pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+    /// A torrent's file: the passkey in its link.
+    fn download(&self, id: &str) -> String {
+        let mut url = format!("{}download.php?", self.base);
+        push_pair(&mut url, "id", id);
+        push_pair(&mut url, "passkey", &self.passkey);
+        url
+    }
+}
+
+// Files at the link, the passkey in it (observed `rows`: no header).
+impl Tracker for HdBits {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let body = self.body(query);
-        SearchRun {
+        let run = SearchRun {
             t: self,
             clock,
             state: if body.is_some() { State::Ask } else { State::Done },
@@ -228,15 +240,8 @@ impl HdBits {
             categories: query.categories.clone(),
             asked: 0,
             asked_401: false,
-        }
-    }
-
-    /// A torrent's file: the passkey in its link.
-    fn download(&self, id: &str) -> String {
-        let mut url = format!("{}download.php?", self.base);
-        push_pair(&mut url, "id", id);
-        push_pair(&mut url, "passkey", &self.passkey);
-        url
+        };
+        TrackerRun::no_login(run, session)
     }
 }
 
@@ -303,8 +308,8 @@ pub struct SearchRun<'a> {
     asked_401: bool,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -325,7 +330,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "HDBits: an answer nobody asked for");
         self.state = State::Done;
         self.result = Some(match resp.status {
@@ -346,7 +351,7 @@ impl SearchRun<'_> {
         });
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

@@ -24,7 +24,7 @@ use serde::de::{Deserializer, MapAccess, Visitor};
 use serde_json::Value;
 
 use crate::lenient::Lenient;
-use crate::{Rows, Spec, push_pair, term};
+use crate::{Rows, Session, Spec, Steps, Tracker, TrackerRun, push_pair, term};
 
 pub const SPEC: Spec = Spec {
     id: "subsplease",
@@ -143,11 +143,14 @@ impl SubsPlease {
         }
         Some(url)
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+impl Tracker for SubsPlease {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
         let state = if url.is_some() { State::Ask } else { State::Done };
-        SearchRun {
+        let run = SearchRun {
             t: self,
             url: url.unwrap_or_default(),
             hops: 0,
@@ -155,7 +158,8 @@ impl SubsPlease {
             result: None,
             categories: query.categories.clone(),
             clock,
-        }
+        };
+        TrackerRun::no_login(run, session)
     }
 }
 
@@ -176,8 +180,8 @@ pub struct SearchRun<'a> {
     clock: Clock<'a>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -193,7 +197,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "SubsPlease: an answer nobody asked for");
         self.state = State::Done;
         if let (300..=399, Some(location)) =
@@ -211,7 +215,7 @@ impl SearchRun<'_> {
         });
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

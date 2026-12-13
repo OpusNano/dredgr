@@ -42,7 +42,7 @@ use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, Step};
 use serde_json::Value;
 
-use crate::{Rows, Setting, Spec, term};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, term};
 
 pub const SPEC: Spec = Spec {
     id: "anilibria",
@@ -162,30 +162,6 @@ impl Anilibria {
         Request { method: Method::Get, url, headers: vec![("Accept".into(), "application/json".into())], body: None }
     }
 
-    pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
-        let limit = query.limit.filter(|&l| l > 0).map(|l| l as usize);
-        let (state, url, latest) = match self.search_url(query) {
-            Some(url) => (State::Ask, url.clone(), !url.contains("app/search/")),
-            None => (State::Done, String::new(), true),
-        };
-        SearchRun {
-            t: self,
-            state,
-            url,
-            latest,
-            ids: Vec::new(),
-            next: 0,
-            offered: 0,
-            sent: std::collections::VecDeque::new(),
-            releases: Releases::default(),
-            tally: Rows::default(),
-            result: None,
-            categories: query.categories.clone(),
-            limit,
-            clock,
-        }
-    }
-
     /// One torrent read: its release and peers; none when the categories asked leave it out.
     fn torrent(&self, v: &Value, requested: &[u32], clock: &Clock<'_>) -> Result<Option<(Release, u64)>, SearchError> {
         let row = |why: String| SearchError::Row(why);
@@ -283,6 +259,35 @@ impl Anilibria {
             parts.push("RUS".into());
         }
         parts.join(" ")
+    }
+}
+
+// Magnets only.
+impl Tracker for Anilibria {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        let limit = query.limit.filter(|&l| l > 0).map(|l| l as usize);
+        let (state, url, latest) = match self.search_url(query) {
+            Some(url) => (State::Ask, url.clone(), !url.contains("app/search/")),
+            None => (State::Done, String::new(), true),
+        };
+        let run = SearchRun {
+            t: self,
+            state,
+            url,
+            latest,
+            ids: Vec::new(),
+            next: 0,
+            offered: 0,
+            sent: std::collections::VecDeque::new(),
+            releases: Releases::default(),
+            tally: Rows::default(),
+            result: None,
+            categories: query.categories.clone(),
+            limit,
+            clock,
+        };
+        TrackerRun::no_login(run, session)
     }
 }
 
@@ -424,8 +429,8 @@ pub struct SearchRun<'a> {
     clock: Clock<'a>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::AskWait;
@@ -443,7 +448,7 @@ impl SearchRun<'_> {
     }
 
     /// The release torrents sent together with the last step's.
-    pub fn alongside(&mut self) -> Vec<Request> {
+    fn alongside(&mut self) -> Vec<Request> {
         if self.state != State::ReleaseWait || self.offered <= self.next {
             return Vec::new();
         }
@@ -452,16 +457,9 @@ impl SearchRun<'_> {
         (from..to).map(|i| self.release(i)).collect()
     }
 
-    /// The request for the `i`-th release's torrents, owed an answer from now on.
-    fn release(&mut self, i: usize) -> Request {
-        let id = self.ids[i];
-        self.sent.push_back(id);
-        self.t.get(format!("{}api/v1/anime/torrents/release/{id}", self.t.base))
-    }
-
     /// The answer to the oldest request not yet answered. After a failure the rest of its group
     /// is still answered, and left unread.
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         if self.state == State::Done && self.sent.pop_front().is_some() {
             return;
         }
@@ -526,6 +524,23 @@ impl SearchRun<'_> {
         }
     }
 
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+
+    fn alongside_spacing(&self) -> Duration {
+        SPACING
+    }
+}
+
+impl SearchRun<'_> {
+    /// The request for the `i`-th release's torrents, owed an answer from now on.
+    fn release(&mut self, i: usize) -> Request {
+        let id = self.ids[i];
+        self.sent.push_back(id);
+        self.t.get(format!("{}api/v1/anime/torrents/release/{id}", self.t.base))
+    }
+
     /// A release whose torrents could not be read, counted as one left out.
     fn left_out(&mut self, why: String) {
         if let Err(e) = self.tally.count::<()>(Err(SearchError::Row(why))) {
@@ -564,16 +579,13 @@ impl SearchRun<'_> {
         self.state = State::Done;
         self.result = Some(result);
     }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use dredgr_engine::date::Timestamp;
+    use dredgr_engine::search::Run;
     use dredgr_engine::search::SearchType;
     use serde_json::json;
 
@@ -620,13 +632,15 @@ mod tests {
         let latest = Query { kind: SearchType::Search, ..Query::default() };
         let term = Query { q: Some("x".into()), ..latest.clone() };
         for body in [json!({"data": null}), json!([])] {
-            let mut run = t.search(&latest, clock());
+            let mut session = Session::new();
+            let mut run = t.search(&mut session, &latest, clock());
             request(run.step());
             run.feed(json(200, &body));
             assert!(done(run.step()).is_err(), "{body}");
         }
 
-        let mut run = t.search(&term, clock());
+        let mut session = Session::new();
+        let mut run = t.search(&mut session, &term, clock());
         request(run.step());
         run.feed(json(200, &json!([{"id": 7}, {"id": 7}])));
         assert!(request(run.step()).url.ends_with("/release/7"), "a repeated release asked once");
@@ -638,7 +652,8 @@ mod tests {
         let r = out.releases.get(0).unwrap().to_owned();
         assert_eq!(r.magnet.as_deref(), Some("magnet:?xt=urn:btih:ab"), "no magnet from the site: the hash's");
 
-        let mut run = t.search(&term, clock());
+        let mut session = Session::new();
+        let mut run = t.search(&mut session, &term, clock());
         request(run.step());
         run.feed(json(200, &json!([{"id": 1}, {"id": 2}])));
         request(run.step());

@@ -56,7 +56,7 @@ use dredgr_engine::release::{Release, Releases, resolve_url};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, Step};
 
 use crate::kept::Kept;
-use crate::{Rows, Setting, Spec, term};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, term};
 
 pub const SPEC: Spec = Spec {
     id: "mejortorrent",
@@ -218,36 +218,6 @@ impl MejorTorrent {
         }
     }
 
-    pub(crate) fn search<'a>(&'a self, query: &'a Query, clock: Clock<'a>) -> SearchRun<'a> {
-        let plan = self.plan(query);
-        let (state, url) = match &plan {
-            Some(p) => (State::Ask, self.list_url(p, 1)),
-            None => (State::Done, String::new()),
-        };
-        SearchRun {
-            t: self,
-            query,
-            plan: plan.unwrap_or_default(),
-            state,
-            url,
-            hops: 0,
-            page: 1,
-            more: false,
-            rows: Vec::new(),
-            next_row: 0,
-            seen: HashSet::new(),
-            guids: HashSet::new(),
-            releases: Releases::default(),
-            tally: Rows::default(),
-            result: None,
-            clock,
-        }
-    }
-
-    pub(crate) fn grab(&self, link: &str) -> GrabRun {
-        GrabRun { url: link.to_string(), hops: 0, read_page: false, waiting: false, result: None }
-    }
-
     /// A link as the site writes it (absolute, or from its root), under the site's address.
     fn link(&self, href: &str) -> String {
         resolve_url(&self.base, href.trim())
@@ -268,6 +238,43 @@ impl MejorTorrent {
         };
         let standard = CATEGORIES.iter().find(|c| c.0 == name).map_or(0, |c| c.1);
         vec![standard, custom_id(name)]
+    }
+}
+
+impl Tracker for MejorTorrent {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        let plan = self.plan(query);
+        let (state, url) = match &plan {
+            Some(p) => (State::Ask, self.list_url(p, 1)),
+            None => (State::Done, String::new()),
+        };
+        let run = SearchRun {
+            t: self,
+            query,
+            plan: plan.unwrap_or_default(),
+            state,
+            url,
+            hops: 0,
+            page: 1,
+            more: false,
+            rows: Vec::new(),
+            next_row: 0,
+            seen: HashSet::new(),
+            guids: HashSet::new(),
+            releases: Releases::default(),
+            tally: Rows::default(),
+            result: None,
+            clock,
+        };
+        TrackerRun::no_login(run, session)
+    }
+    // The download link; a music release's is its page, read for the file's link.
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        Some(TrackerRun::no_login(
+            GrabRun { url: link.to_string(), hops: 0, read_page: false, waiting: false, result: None },
+            session,
+        ))
     }
 }
 
@@ -709,8 +716,8 @@ fn get(url: String) -> Request {
     Request { method: Method::Get, url, headers: vec![("Accept".into(), "text/html".into())], body: None }
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -721,7 +728,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "MejorTorrent: an answer nobody asked for");
         if let Some(to) = redirect_target(&self.url, &resp) {
             match to {
@@ -748,6 +755,12 @@ impl SearchRun<'_> {
         }
     }
 
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+}
+
+impl SearchRun<'_> {
     fn read_list(&mut self, resp: Response) {
         if !(200..=299).contains(&resp.status) {
             return self.finish(Err(SearchError::Status(resp.status)));
@@ -917,10 +930,6 @@ impl SearchRun<'_> {
         self.state = State::Done;
         self.result = Some(result);
     }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
 }
 
 /// A grab in progress: the download link, redirects on the site followed; a web page there (a
@@ -933,8 +942,8 @@ pub struct GrabRun {
     result: Option<Result<Grabbed, SearchError>>,
 }
 
-impl GrabRun {
-    pub fn step(&mut self) -> Step {
+impl Steps for GrabRun {
+    fn step(&mut self, _: &mut Session) -> Step {
         assert!(!self.waiting, "MejorTorrent: stepped while an answer is owed");
         match self.result.take() {
             None => {
@@ -946,7 +955,7 @@ impl GrabRun {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert!(self.waiting, "MejorTorrent: an answer nobody asked for");
         self.waiting = false;
         if (300..=399).contains(&resp.status) {
@@ -997,7 +1006,7 @@ impl GrabRun {
         });
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }
@@ -1007,6 +1016,7 @@ mod tests {
     use dredgr_engine::date::UTC;
 
     use super::*;
+    use dredgr_engine::search::Run;
 
     fn html(status: u16, body: &str) -> Response {
         Response {
@@ -1035,7 +1045,8 @@ mod tests {
         let list = "<html><body><div class=\"flex gap-y-3\"><div><div class=\"flex-col\"><div class=\"flex\"><span>2026-11-30</span><a href=\"https://mt.test/pelicula/1/a\"><p>Aaa <span>(DVD)</span></p></a></div><div class=\"flex\"><span>2026-11-30</span><a href=\"https://mt.test/pelicula/2/b\"><p>Bbb <span>(DVD)</span></p></a></div></div></div><div>side</div></div></body></html>";
         let newest = Query::default();
         for (status, page, failure) in [(200, "<html>no link</html>", "Row"), (503, "", "Status(503)")] {
-            let mut search = t.search(&newest, Clock { now: Timestamp(1_800_000_000), zone: &UTC });
+            let mut session = Session::new();
+            let mut search = t.search(&mut session, &newest, Clock { now: Timestamp(1_800_000_000), zone: &UTC });
             let out = loop {
                 match search.step() {
                     Step::Request(req) if req.url.ends_with("torrents") => search.feed(html(200, list)),
@@ -1049,7 +1060,8 @@ mod tests {
 
         let page = "<html><body><a class=\"ml-2\" href=\"/musica/3/m\">Descargar</a></body></html>";
         for (status, want) in [(200, "NoLink"), (503, "Status(503)")] {
-            let mut grab = t.grab("https://mt.test/musica/3/m");
+            let mut session = Session::new();
+            let mut grab = t.grab(&mut session, "https://mt.test/musica/3/m").unwrap();
             let out = loop {
                 match grab.step() {
                     Step::Request(_) => grab.feed(html(status, page)),

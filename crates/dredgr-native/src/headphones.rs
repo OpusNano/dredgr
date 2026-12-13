@@ -25,7 +25,7 @@ use dredgr_engine::newznab::{self, Caps, FeedError, Mode, Protocol};
 use dredgr_engine::release::Releases;
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::{Setting, Spec};
+use crate::{Session, Setting, Spec, Steps, Tracker, TrackerRun};
 
 pub const SPEC: Spec = Spec {
     id: "headphones",
@@ -91,14 +91,6 @@ impl Headphones {
         Headphones { base, authorization, feed: newznab::Indexer { settings, caps } }
     }
 
-    pub(crate) fn caps(&self) -> &Caps {
-        &self.feed.caps
-    }
-
-    pub(crate) fn derived_secrets(&self) -> Vec<&str> {
-        vec![self.authorization.as_str()]
-    }
-
     fn with_credentials(&self, mut r: Request) -> Request {
         r.headers.push(("Authorization".into(), self.authorization.clone()));
         r
@@ -149,11 +141,23 @@ impl Headphones {
             body: None,
         }))
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, query: &'a Query, clock: Clock<'a>) -> SearchRun<'a> {
+// The app is sent to the enclosure's link (the server's redirect, observed `rows`, `grab-*`).
+impl Tracker for Headphones {
+    fn caps(&self) -> &Caps {
+        &self.feed.caps
+    }
+    fn base_url(&self) -> &str {
+        &self.base
+    }
+    fn derived_secrets(&self) -> Vec<&str> {
+        vec![self.authorization.as_str()]
+    }
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let request = self.search_request(query);
         let state = if request.is_some() { State::Ask } else { State::Done };
-        SearchRun { t: self, query, request, hops: 0, state, result: None, clock }
+        TrackerRun::no_login(SearchRun { t: self, query, request, hops: 0, state, result: None, clock }, session)
     }
 }
 
@@ -195,8 +199,8 @@ pub struct SearchRun<'a> {
     clock: Clock<'a>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -207,7 +211,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "Headphones: an answer nobody asked for");
         self.state = State::Done;
         let request = self.request.as_mut().expect("the request asked");
@@ -237,7 +241,7 @@ impl SearchRun<'_> {
         );
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

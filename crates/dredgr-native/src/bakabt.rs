@@ -26,7 +26,8 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, Step};
 
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use dredgr_engine::search::Run;
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -137,33 +138,6 @@ impl BakaBt {
         Some(url)
     }
 
-    pub(crate) fn search<'a>(&'a self, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
-        let url = self.search_url(query);
-        let state = match &url {
-            None => State::Finished,
-            Some(_) if session.is_empty() => State::LoginDue,
-            Some(_) => State::Search,
-        };
-        SearchRun {
-            t: self,
-            session,
-            search_url: url.clone(),
-            url: url.unwrap_or_default(),
-            hops: 0,
-            state,
-            logged_in: false,
-            login: Session::new(),
-            login_key: None,
-            result: None,
-            categories: query.categories.clone(),
-            clock,
-        }
-    }
-
-    pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
-        GrabRun { t: self, session, url: request_url(link), hops: 0, page: true, waiting: false, result: None }
-    }
-
     /// The login page, without the old session's cookies.
     fn login_page_request(&self) -> Request {
         Request { method: Method::Get, url: format!("{}login.php", self.base), headers: Vec::new(), body: None }
@@ -186,6 +160,39 @@ impl BakaBt {
     /// A link of the page as Prowlarr makes it: the base and the `href` as written.
     fn link(&self, href: &str) -> String {
         format!("{}{href}", self.base)
+    }
+}
+
+impl Tracker for BakaBt {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        let url = self.search_url(query);
+        let state = match &url {
+            None => State::Finished,
+            Some(_) if session.is_empty() => State::LoginDue,
+            Some(_) => State::Search,
+        };
+        TrackerRun::login(SearchRun {
+            t: self,
+            session,
+            search_url: url.clone(),
+            url: url.unwrap_or_default(),
+            hops: 0,
+            state,
+            logged_in: false,
+            login: Session::new(),
+            login_key: None,
+            result: None,
+            categories: query.categories.clone(),
+            clock,
+        })
+    }
+    // The release's page with the session, then its file (observed `rows`).
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        Some(TrackerRun::no_login(
+            GrabRun { t: self, url: request_url(link), hops: 0, page: true, waiting: false, result: None },
+            session,
+        ))
     }
 }
 
@@ -233,8 +240,8 @@ pub struct SearchRun<'a> {
     clock: Clock<'a>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Run for SearchRun<'_> {
+    fn step(&mut self) -> Step {
         match self.state {
             State::LoginDue => {
                 self.state = State::LoginPageWait;
@@ -259,20 +266,7 @@ impl SearchRun<'_> {
         }
     }
 
-    /// The login's next request: the form, or a redirect after it (a `GET` with the login's
-    /// cookies).
-    fn login_follow(&mut self) -> Request {
-        if self.hops == 0 {
-            let key = self.login_key.take();
-            let r = self.t.login_request(key.as_deref(), self.login.header());
-            self.url = r.url.clone();
-            return r;
-        }
-        let headers = self.login.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
-        Request { method: Method::Get, url: self.url.clone(), headers, body: None }
-    }
-
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, resp: Response) {
         match self.state {
             State::LoginPageWait => {
                 if !(200..=299).contains(&resp.status) {
@@ -342,20 +336,15 @@ impl SearchRun<'_> {
         }
     }
 
-    fn finish(&mut self, r: Result<Outcome, SearchError>) {
-        self.result = Some(r);
-        self.state = State::Finished;
-    }
-
-    pub fn login_due(&self) -> bool {
+    fn login_due(&self) -> bool {
         self.state == State::LoginDue
     }
 
-    pub fn logging_in(&self) -> bool {
+    fn logging_in(&self) -> bool {
         matches!(self.state, State::LoginDue | State::LoginPageWait | State::LoginPost | State::LoginWait)
     }
 
-    pub fn adopt_session(&mut self, session: Session) {
+    fn adopt_session(&mut self, session: Session) {
         assert_eq!(self.state, State::LoginDue, "BakaBT: adopt_session without a login due");
         *self.session = session;
         self.logged_in = true;
@@ -363,12 +352,32 @@ impl SearchRun<'_> {
         self.state = State::Search;
     }
 
-    pub fn session(&self) -> &Session {
+    fn session(&self) -> &Session {
         self.session
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
+    }
+}
+
+impl SearchRun<'_> {
+    /// The login's next request: the form, or a redirect after it (a `GET` with the login's
+    /// cookies).
+    fn login_follow(&mut self) -> Request {
+        if self.hops == 0 {
+            let key = self.login_key.take();
+            let r = self.t.login_request(key.as_deref(), self.login.header());
+            self.url = r.url.clone();
+            return r;
+        }
+        let headers = self.login.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
+        Request { method: Method::Get, url: self.url.clone(), headers, body: None }
+    }
+
+    fn finish(&mut self, r: Result<Outcome, SearchError>) {
+        self.result = Some(r);
+        self.state = State::Finished;
     }
 }
 
@@ -540,7 +549,6 @@ fn date(text: &str, clock: &Clock<'_>) -> Result<Timestamp, SearchError> {
 /// names, redirects followed.
 pub struct GrabRun<'a> {
     t: &'a BakaBt,
-    session: &'a mut Session,
     url: String,
     hops: u32,
     /// The release's page is asked now (not yet the file).
@@ -549,13 +557,13 @@ pub struct GrabRun<'a> {
     result: Option<Result<Grabbed, SearchError>>,
 }
 
-impl GrabRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for GrabRun<'_> {
+    fn step(&mut self, session: &mut Session) -> Step {
         assert!(!self.waiting, "BakaBT: stepped while an answer is owed");
         match self.result.take() {
             None => {
                 self.waiting = true;
-                let headers = self.session.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
+                let headers = session.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
                 Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
             }
             Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
@@ -563,7 +571,7 @@ impl GrabRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert!(self.waiting, "BakaBT: an answer nobody asked for");
         self.waiting = false;
         if self.page {
@@ -614,11 +622,7 @@ impl GrabRun<'_> {
         });
     }
 
-    pub fn session(&self) -> &Session {
-        self.session
-    }
-
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

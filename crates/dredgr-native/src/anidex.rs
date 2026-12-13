@@ -26,7 +26,7 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
 
 /// The languages a search can be held to: the site's id and the language, in Prowlarr's order.
 const LANGUAGES: &[(&str, &str)] = &[
@@ -174,11 +174,15 @@ impl Anidex {
         }
         Some(url)
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+// Files at the `/dl/` link, no session (observed `rows`); a magnet as it is.
+impl Tracker for Anidex {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
         let state = if url.is_some() { State::Ask } else { State::Done };
-        SearchRun {
+        let run = SearchRun {
             t: self,
             url: url.unwrap_or_default(),
             hops: 0,
@@ -186,7 +190,8 @@ impl Anidex {
             result: None,
             categories: query.categories.clone(),
             clock,
-        }
+        };
+        TrackerRun::no_login(run, session)
     }
 }
 
@@ -207,8 +212,8 @@ pub struct SearchRun<'a> {
     clock: Clock<'a>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -224,7 +229,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "Anidex: an answer nobody asked for");
         self.state = State::Done;
         // Redirects followed (observed `redirect-away`).
@@ -244,7 +249,7 @@ impl SearchRun<'_> {
         });
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

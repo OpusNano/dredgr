@@ -33,12 +33,12 @@ use dredgr_engine::definition::Privacy;
 use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
-use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
+use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, Run, SearchError, SearchType, Step};
 use serde::de::MapAccess;
 use serde_json::Value;
 
 use crate::shape::{self, Entries, Field, List, Obj, Object, next, skip};
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 /// The settings every member asks for (Prowlarr's `AvistazSettings`).
 const SETTINGS: &[Setting] = &[
@@ -381,25 +381,6 @@ impl AvistaZ {
         }
         Some(url)
     }
-
-    pub(crate) fn search<'a>(&'a self, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
-        let url = self.search_url(query);
-        let state = match &url {
-            None => State::Finished,
-            Some(_) if token(session).is_none() => State::LoginDue,
-            Some(_) => State::Search,
-        };
-        SearchRun {
-            t: self,
-            session,
-            clock,
-            url,
-            state,
-            logged_in: false,
-            result: None,
-            categories: query.categories.clone(),
-        }
-    }
 }
 
 /// The episode part of a TV search (observed, `modes-tv`, `terms-a`, `terms-b`): `S01E02` (an
@@ -454,8 +435,8 @@ pub struct SearchRun<'a> {
     categories: Vec<u32>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Run for SearchRun<'_> {
+    fn step(&mut self) -> Step {
         match self.state {
             State::LoginDue => {
                 self.state = State::LoginWait;
@@ -477,7 +458,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, resp: Response) {
         match self.state {
             State::LoginWait => self.read_login(&resp),
             State::SearchWait => self.read_search(&resp),
@@ -485,6 +466,32 @@ impl SearchRun<'_> {
         }
     }
 
+    /// The login is the next request (no token, or the site turned the search away).
+    fn login_due(&self) -> bool {
+        self.state == State::LoginDue
+    }
+
+    fn logging_in(&self) -> bool {
+        matches!(self.state, State::LoginDue | State::LoginWait)
+    }
+
+    fn adopt_session(&mut self, session: Session) {
+        assert_eq!(self.state, State::LoginDue, "AvistaZ: adopt_session without a login due");
+        *self.session = session;
+        self.logged_in = true;
+        self.state = State::Search;
+    }
+
+    fn session(&self) -> &Session {
+        self.session
+    }
+
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+}
+
+impl SearchRun<'_> {
     fn fail(&mut self, e: SearchError) {
         self.result = Some(Err(e));
         self.state = State::Finished;
@@ -523,30 +530,6 @@ impl SearchRun<'_> {
             s => self.fail(SearchError::Status(s)),
         }
     }
-
-    /// The login is the next request (no token, or the site turned the search away).
-    pub fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    pub fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LoginWait)
-    }
-
-    pub fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "AvistaZ: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.state = State::Search;
-    }
-
-    pub fn session(&self) -> &Session {
-        self.session
-    }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
 }
 
 /// A login's answer: its token kept in `session`, or why it failed (401 or 422: refused, with
@@ -580,10 +563,27 @@ impl AvistaZ {
     pub fn files_need_token(&self) -> bool {
         self.member.animez
     }
+}
 
-    pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
+impl Tracker for AvistaZ {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        let url = self.search_url(query);
+        let state = match &url {
+            None => State::Finished,
+            Some(_) if token(session).is_none() => State::LoginDue,
+            Some(_) => State::Search,
+        };
+        let categories = query.categories.clone();
+        TrackerRun::login(SearchRun { t: self, session, clock, url, state, logged_in: false, result: None, categories })
+    }
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        if !self.files_need_token() {
+            return None;
+        }
         let state = if token(session).is_none() { State::LoginDue } else { State::Search };
-        GrabRun { t: self, session, url: link.to_string(), hops: 0, state, logged_in: false, result: None }
+        let run = GrabRun { t: self, session, url: link.to_string(), hops: 0, state, logged_in: false, result: None };
+        Some(TrackerRun::login(run))
     }
 }
 
@@ -601,8 +601,8 @@ pub struct GrabRun<'a> {
     result: Option<Result<Grabbed, SearchError>>,
 }
 
-impl GrabRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Run for GrabRun<'_> {
+    fn step(&mut self) -> Step {
         match self.state {
             State::LoginDue => {
                 self.state = State::LoginWait;
@@ -627,7 +627,7 @@ impl GrabRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, resp: Response) {
         match self.state {
             State::LoginWait => match read_login(self.session, &resp) {
                 Ok(()) => {
@@ -641,6 +641,31 @@ impl GrabRun<'_> {
         }
     }
 
+    fn login_due(&self) -> bool {
+        self.state == State::LoginDue
+    }
+
+    fn logging_in(&self) -> bool {
+        matches!(self.state, State::LoginDue | State::LoginWait)
+    }
+
+    fn adopt_session(&mut self, session: Session) {
+        assert_eq!(self.state, State::LoginDue, "AvistaZ: adopt_session without a login due");
+        *self.session = session;
+        self.logged_in = true;
+        self.state = State::Search;
+    }
+
+    fn session(&self) -> &Session {
+        self.session
+    }
+
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+}
+
+impl GrabRun<'_> {
     fn finish(&mut self, r: Result<Grabbed, SearchError>) {
         self.result = Some(r);
         self.state = State::Finished;
@@ -673,29 +698,6 @@ impl GrabRun<'_> {
             200..=299 => self.finish(Ok(Grabbed::File(resp))),
             s => self.finish(Err(SearchError::Status(s))),
         }
-    }
-
-    pub fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    pub fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LoginWait)
-    }
-
-    pub fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "AvistaZ: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.state = State::Search;
-    }
-
-    pub fn session(&self) -> &Session {
-        self.session
-    }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
     }
 }
 
@@ -1104,7 +1106,7 @@ mod tests {
         let mut answers = vec![login, answer(302, &[("location", "magnet:?xt=urn:btih:00")], "")].into_iter();
         let mut session = Session::default();
         let got = crate::run_blocking(
-            crate::NativeRun(crate::Inner::AvistaZGrab(t.grab(&mut session, "http://x/f"))),
+            crate::NativeRun(crate::Inner::Listed(Box::new(t.grab(&mut session, "http://x/f").expect("a grab")))),
             |_| answers.next().expect("an answer"),
         );
         assert!(
@@ -1123,11 +1125,11 @@ mod tests {
             session.set(TOKEN, "tok");
             let mut answers = vec![answer(200, &[("content-type", ct)], r#"{"data":[]}"#)].into_iter();
             let got = crate::run_blocking(
-                crate::NativeRun(crate::Inner::AvistaZ(t.search(
+                crate::NativeRun(crate::Inner::Listed(Box::new(t.search(
                     &mut session,
                     &query,
                     Clock { now: Timestamp(1_795_877_402), zone: &UTC },
-                ))),
+                )))),
                 |_| answers.next().expect("one answer"),
             );
             assert_eq!(got.is_ok(), ok, "{ct}: {got:?}");

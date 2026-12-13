@@ -27,7 +27,7 @@ use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::btn::push_json_string;
 use crate::strict::{Strict, key};
-use crate::{Rows, Spec, term};
+use crate::{Rows, Session, Spec, Steps, Tracker, TrackerRun, term};
 
 pub const SPEC: Spec = Spec {
     id: "knaben",
@@ -199,11 +199,15 @@ impl Knaben {
         out.push_str("\n}");
         Some(out)
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+// Files and magnets as linked, no session (observed `rows`).
+impl Tracker for Knaben {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let body = self.search_body(query);
         let state = if body.is_some() { State::Ask } else { State::Done };
-        SearchRun {
+        let run = SearchRun {
             t: self,
             body: body.unwrap_or_default(),
             url: API.to_string(),
@@ -214,7 +218,8 @@ impl Knaben {
             result: None,
             categories: query.categories.clone(),
             clock,
-        }
+        };
+        TrackerRun::no_login(run, session)
     }
 }
 
@@ -241,8 +246,8 @@ pub struct SearchRun<'a> {
     clock: Clock<'a>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -259,7 +264,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "Knaben: an answer nobody asked for");
         self.state = State::Done;
         // Redirects followed as .NET's client follows them: 301, 302 and 303 with a GET and no
@@ -294,7 +299,7 @@ impl SearchRun<'_> {
         });
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

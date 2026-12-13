@@ -568,8 +568,10 @@ impl<'a> GrabRun<'a> {
     pub(crate) fn with_header(header: &'a str, link: &str) -> GrabRun<'a> {
         GrabRun { cookie: header.into(), url: link.to_string(), hops: 0, state: State::Ask, result: None }
     }
+}
 
-    pub fn step(&mut self) -> Step {
+impl crate::Steps for GrabRun<'_> {
+    fn step(&mut self, _: &mut crate::Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -589,7 +591,7 @@ impl<'a> GrabRun<'a> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut crate::Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "IPTorrents: an answer nobody asked for");
         self.state = State::Done;
         match resp.status {
@@ -617,7 +619,7 @@ impl<'a> GrabRun<'a> {
         }
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

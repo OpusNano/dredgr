@@ -33,7 +33,8 @@ use dredgr_engine::regex::{Regex, Replacement};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
-use crate::{Rows, Setting, Spec, push_pair};
+use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, push_pair};
+use dredgr_engine::search::Run;
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -165,35 +166,6 @@ impl RuTracker {
         forums.chunks(FORUMS_PER_REQUEST).map(|c| url(Some(c))).collect()
     }
 
-    pub(crate) fn search<'a>(&'a self, session: &'a mut Session, query: &Query, _clock: Clock<'a>) -> SearchRun<'a> {
-        let urls = self.search_urls(query);
-        let state = match urls.first() {
-            None => State::Finished,
-            Some(_) if session.is_empty() => State::LoginDue,
-            Some(_) => State::List,
-        };
-        SearchRun {
-            t: self,
-            session,
-            url: urls.first().cloned().unwrap_or_default(),
-            urls,
-            next: 0,
-            hops: 0,
-            state,
-            logged_in: false,
-            login: Session::new(),
-            rows: Vec::new(),
-            tally: Rows::default(),
-            result: None,
-            categories: query.categories.clone(),
-        }
-    }
-
-    pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
-        let topic = link.contains("viewtopic.php?t=");
-        GrabRun { session, url: link.to_string(), hops: 0, topic, waiting: false, result: None }
-    }
-
     /// The login form, in windows-1251, without cookies.
     fn login_request(&self) -> Request {
         let cp1251 = dredgr_engine::encoding::lookup("windows-1251").expect("windows-1251 is known");
@@ -217,6 +189,40 @@ impl RuTracker {
             ("Referer".to_string(), url.clone()),
         ];
         Request { method: Method::Post, url, headers, body: Some(body) }
+    }
+}
+
+impl Tracker for RuTracker {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, _clock: Clock<'a>) -> TrackerRun<'a> {
+        let urls = self.search_urls(query);
+        let state = match urls.first() {
+            None => State::Finished,
+            Some(_) if session.is_empty() => State::LoginDue,
+            Some(_) => State::List,
+        };
+        TrackerRun::login(SearchRun {
+            t: self,
+            session,
+            url: urls.first().cloned().unwrap_or_default(),
+            urls,
+            next: 0,
+            hops: 0,
+            state,
+            logged_in: false,
+            login: Session::new(),
+            rows: Vec::new(),
+            tally: Rows::default(),
+            result: None,
+            categories: query.categories.clone(),
+        })
+    }
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        let topic = link.contains("viewtopic.php?t=");
+        Some(TrackerRun::no_login(
+            GrabRun { url: link.to_string(), hops: 0, topic, waiting: false, result: None },
+            session,
+        ))
     }
 }
 
@@ -272,8 +278,8 @@ pub struct SearchRun<'a> {
     categories: Vec<u32>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Run for SearchRun<'_> {
+    fn step(&mut self) -> Step {
         match self.state {
             State::LoginDue => {
                 self.state = State::LoginWait;
@@ -299,7 +305,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, resp: Response) {
         match self.state {
             State::LoginWait => {
                 self.login.absorb(&resp.headers);
@@ -360,6 +366,32 @@ impl SearchRun<'_> {
         }
     }
 
+    fn login_due(&self) -> bool {
+        self.state == State::LoginDue
+    }
+
+    fn logging_in(&self) -> bool {
+        matches!(self.state, State::LoginDue | State::LoginWait | State::LoginFollow)
+    }
+
+    fn adopt_session(&mut self, session: Session) {
+        assert_eq!(self.state, State::LoginDue, "RuTracker: adopt_session without a login due");
+        *self.session = session;
+        self.logged_in = true;
+        self.url = self.urls.get(self.next).cloned().unwrap_or_default();
+        self.state = State::List;
+    }
+
+    fn session(&self) -> &Session {
+        self.session
+    }
+
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+}
+
+impl SearchRun<'_> {
     /// The rows of every request, newest first (a stable sort, as Prowlarr's), those of the
     /// categories asked.
     fn end(&mut self) {
@@ -382,30 +414,6 @@ impl SearchRun<'_> {
     fn finish(&mut self, r: Result<Outcome, SearchError>) {
         self.result = Some(r);
         self.state = State::Finished;
-    }
-
-    pub fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    pub fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LoginWait | State::LoginFollow)
-    }
-
-    pub fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "RuTracker: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.url = self.urls.get(self.next).cloned().unwrap_or_default();
-        self.state = State::List;
-    }
-
-    pub fn session(&self) -> &Session {
-        self.session
-    }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
     }
 }
 
@@ -741,8 +749,7 @@ pub(crate) fn move_first_tags(input: &str) -> Result<String, String> {
 
 /// A RuTracker grab: the file with the session's cookies, redirects followed; with magnet links
 /// the topic's page and its magnet link.
-pub struct GrabRun<'a> {
-    session: &'a mut Session,
+pub struct GrabRun {
     url: String,
     hops: u32,
     /// The topic's page is asked now (magnet links).
@@ -751,13 +758,13 @@ pub struct GrabRun<'a> {
     result: Option<Result<Grabbed, SearchError>>,
 }
 
-impl GrabRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for GrabRun {
+    fn step(&mut self, session: &mut Session) -> Step {
         assert!(!self.waiting, "RuTracker: stepped while an answer is owed");
         match self.result.take() {
             None => {
                 self.waiting = true;
-                let mut headers = self.session.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
+                let mut headers = session.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
                 if self.topic {
                     headers.push(("Accept".to_string(), "text/html".to_string()));
                 }
@@ -768,7 +775,7 @@ impl GrabRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert!(self.waiting, "RuTracker: an answer nobody asked for");
         self.waiting = false;
         if self.topic {
@@ -817,11 +824,7 @@ impl GrabRun<'_> {
         });
     }
 
-    pub fn session(&self) -> &Session {
-        self.session
-    }
-
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

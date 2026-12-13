@@ -27,7 +27,7 @@ use dredgr_engine::definition::Privacy;
 use dredgr_engine::login::Session;
 use dredgr_engine::newznab::Caps;
 use dredgr_engine::release::Releases;
-use dredgr_engine::search::{Outcome, Query, Response, Run, SearchError, Step, Unread};
+use dredgr_engine::search::{Outcome, Query, Request, Response, Run, SearchError, Step, Unread};
 
 /// Declares a tracker's `Selectors` struct and the `selectors()` accessor that compiles them
 /// once. `$site` is the tracker's possessive name, for the panic message of a bad selector.
@@ -43,6 +43,19 @@ macro_rules! selectors {
                 $($name: dredgr_engine::css::Selector::new($css)
                     .expect(concat!($site, " selectors compile")),)+
             })
+        }
+    };
+}
+
+/// [`Tracker::caps`] and [`Tracker::base_url`] of a tracker that keeps them in its `caps` and
+/// `base` fields.
+macro_rules! caps_and_base {
+    () => {
+        fn caps(&self) -> &dredgr_engine::newznab::Caps {
+            &self.caps
+        }
+        fn base_url(&self) -> &str {
+            &self.base
         }
     };
 }
@@ -482,38 +495,7 @@ pub fn session_is_cookies(id: &str) -> bool {
 /// A configured native tracker: its settings read and checked, its caps built.
 #[derive(Debug)]
 pub enum Native {
-    GazelleGames(gazellegames::GazelleGames),
-    MyAnonamouse(myanonamouse::MyAnonamouse),
-    Headphones(headphones::Headphones),
-    NzbIndex(nzbindex::NzbIndex),
-    Shazbat(shazbat::Shazbat),
-    TorrentsCsv(torrentscsv::TorrentsCsv),
-    Knaben(knaben::Knaben),
-    /// TorrentPotato (an API URL of its own).
-    TorrentPotato(torrentpotato::TorrentPotato),
-    Toloka(toloka::Toloka),
-    RuTracker(rutracker::RuTracker),
-    Anidub(anidub::Anidub),
-    LostFilm(lostfilm::LostFilm),
-    /// Anilibria (a public site: no login).
-    Anilibria(anilibria::Anilibria),
-    /// AudioBook Bay (a public site: no login).
-    AudioBookBay(audiobookbay::AudioBookBay),
-    /// MejorTorrent (a public site: no login).
-    MejorTorrent(mejortorrent::MejorTorrent),
-    /// DonTorrent (a public site: no login).
-    DonTorrent(dontorrent::DonTorrent),
-    /// 1TamilMV (a public site: no login).
-    TamilMv(tamilmv::TamilMv),
-    SubsPlease(subsplease::SubsPlease),
-    Anidex(anidex::Anidex),
-    BakaBt(bakabt::BakaBt),
-    /// A member of the AvistaZ family (AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ).
-    AvistaZ(avistaz::AvistaZ),
-    Ptp(ptp::Ptp),
-    Btn(btn::Btn),
-    HdBits(hdbits::HdBits),
-    BeyondHd(beyondhd::BeyondHd),
+    Listed(Listed),
     FileList(filelist::FileList),
     IpTorrents(iptorrents::IpTorrents),
     TorrentDay(torrentday::TorrentDay),
@@ -555,6 +537,363 @@ pub enum Native {
     PreToMe(pretome::PreToMe),
     /// UniOtaku (a form login, JSON answers of HTML cells, files behind the details page).
     Uniotaku(uniotaku::Uniotaku),
+}
+/// A native tracker dispatched through [`Tracker`]: its spec and the least time between two
+/// requests, as [`BUILT`] gives them.
+#[derive(Debug)]
+pub struct Listed {
+    spec: &'static Spec,
+    spacing: Duration,
+    tracker: Built,
+}
+
+/// An enum with one variant per type, and a macro `$each!(value, x => call)` making `call` on
+/// whichever variant `value` holds. With a lifetime, each type also converts into the enum.
+macro_rules! one_of {
+    ($d:tt $each:ident $(#[$m:meta])* enum $name:ident { $($v:ident($t:ty),)* }) => {
+        $(#[$m])* pub(crate) enum $name { $($v($t),)* }
+        one_of!(@each $d $each $name $($v)*);
+    };
+    ($d:tt $each:ident $(#[$m:meta])* enum $name:ident<$lt:lifetime> { $($v:ident($t:ty),)* }) => {
+        $(#[$m])* pub(crate) enum $name<$lt> { $($v($t),)* }
+        $(impl<$lt> From<$t> for $name<$lt> {
+            fn from(x: $t) -> Self {
+                $name::$v(x)
+            }
+        })*
+        one_of!(@each $d $each $name $($v)*);
+    };
+    (@each $d:tt $each:ident $name:ident $($v:ident)*) => {
+        macro_rules! $each {
+            ($d x:expr, $d r:ident => $d call:expr) => {
+                match $d x { $($name::$v($d r) => $d call,)* }
+            };
+        }
+    };
+}
+
+one_of! { $ each_tracker
+    /// The trackers dispatched through [`Tracker`].
+    #[derive(Debug)]
+    enum Built {
+        GazelleGames(gazellegames::GazelleGames),
+        MyAnonamouse(myanonamouse::MyAnonamouse),
+        Headphones(headphones::Headphones),
+        NzbIndex(nzbindex::NzbIndex),
+        Shazbat(shazbat::Shazbat),
+        TorrentsCsv(torrentscsv::TorrentsCsv),
+        Knaben(knaben::Knaben),
+        Toloka(toloka::Toloka),
+        RuTracker(rutracker::RuTracker),
+        Anidub(anidub::Anidub),
+        LostFilm(lostfilm::LostFilm),
+        Anilibria(anilibria::Anilibria),
+        AudioBookBay(audiobookbay::AudioBookBay),
+        MejorTorrent(mejortorrent::MejorTorrent),
+        DonTorrent(dontorrent::DonTorrent),
+        TamilMv(tamilmv::TamilMv),
+        SubsPlease(subsplease::SubsPlease),
+        Anidex(anidex::Anidex),
+        BakaBt(bakabt::BakaBt),
+        AvistaZ(avistaz::AvistaZ),
+        Ptp(ptp::Ptp),
+        Btn(btn::Btn),
+        HdBits(hdbits::HdBits),
+        BeyondHd(beyondhd::BeyondHd),
+        TorrentPotato(torrentpotato::TorrentPotato),
+    }
+}
+
+/// A configured native tracker's behaviour; the defaults are a tracker's whose files are fetched
+/// as linked, whose test sends the search an app's RSS check sends with the session as it is,
+/// whose login shows no captcha and who derives no secret from its settings.
+pub(crate) trait Tracker: std::fmt::Debug + Send + Sync {
+    /// The caps the tracker answers with (Prowlarr's for it).
+    fn caps(&self) -> &Caps;
+    /// The base URL, with a trailing slash.
+    fn base_url(&self) -> &str;
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a>;
+    /// A grab of `link` for a tracker whose files need a request of its own ([`Native::grab`]).
+    fn grab<'a>(&'a self, _session: &'a mut Session, _link: &str) -> Option<TrackerRun<'a>> {
+        None
+    }
+    /// What the tracker derives from its settings and must never write ([`Native::secrets`]).
+    fn derived_secrets(&self) -> Vec<&str> {
+        Vec::new()
+    }
+    fn test_term(&self) -> Option<&'static str> {
+        None
+    }
+    fn before_test(&self, _session: &mut Session) {}
+    fn takes_captcha(&self) -> bool {
+        false
+    }
+    fn captcha<'a>(&'a self, _session: &'a mut Session, _clock: Clock<'a>) -> Option<TrackerRun<'a>> {
+        None
+    }
+}
+
+impl Tracker for Built {
+    fn caps(&self) -> &Caps {
+        each_tracker!(self, t => t.caps())
+    }
+    fn base_url(&self) -> &str {
+        each_tracker!(self, t => t.base_url())
+    }
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        each_tracker!(self, t => t.search(session, query, clock))
+    }
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        each_tracker!(self, t => t.grab(session, link))
+    }
+    fn derived_secrets(&self) -> Vec<&str> {
+        each_tracker!(self, t => t.derived_secrets())
+    }
+    fn test_term(&self) -> Option<&'static str> {
+        each_tracker!(self, t => t.test_term())
+    }
+    fn before_test(&self, session: &mut Session) {
+        each_tracker!(self, t => t.before_test(session))
+    }
+    fn takes_captcha(&self) -> bool {
+        each_tracker!(self, t => t.takes_captcha())
+    }
+    fn captcha<'a>(&'a self, session: &'a mut Session, clock: Clock<'a>) -> Option<TrackerRun<'a>> {
+        each_tracker!(self, t => t.captcha(session, clock))
+    }
+}
+
+/// How [`BUILT`] makes a tracker: from the base URL (absolute, with a trailing slash) and the
+/// settings by name (`""` for one not set); an error says which setting is wrong.
+type Build = for<'s> fn(String, &dyn Fn(&str) -> &'s str) -> Result<Built, String>;
+
+/// The trackers dispatched through [`Tracker`], but TorrentPotato (built at its API URL): each
+/// one's spec, the least time between two requests (the tracker's own limit, as Prowlarr's
+/// implementation keeps it) and how it is made.
+const BUILT: &[(&Spec, Duration, Build)] = &[
+    (&gazellegames::SPEC, gazellegames::SPACING, |b, g| {
+        Ok(Built::GazelleGames(gazellegames::GazelleGames::new(b, g)?))
+    }),
+    (&myanonamouse::SPEC, myanonamouse::SPACING, |b, g| Ok(Built::MyAnonamouse(myanonamouse::MyAnonamouse::new(b, g)))),
+    (&headphones::SPEC, headphones::SPACING, |b, g| Ok(Built::Headphones(headphones::Headphones::new(b, g)))),
+    (&nzbindex::SPEC, nzbindex::SPACING, |b, g| Ok(Built::NzbIndex(nzbindex::NzbIndex::new(b, g)))),
+    (&shazbat::SPEC, shazbat::SPACING, |b, g| Ok(Built::Shazbat(shazbat::Shazbat::new(b, g)?))),
+    (&torrentscsv::SPEC, torrentscsv::SPACING, |b, g| Ok(Built::TorrentsCsv(torrentscsv::TorrentsCsv::new(b, g)))),
+    (&knaben::SPEC, knaben::SPACING, |b, g| Ok(Built::Knaben(knaben::Knaben::new(b, g)))),
+    (&toloka::SPEC, toloka::SPACING, |b, g| Ok(Built::Toloka(toloka::Toloka::new(b, g)))),
+    (&rutracker::SPEC, rutracker::SPACING, |b, g| Ok(Built::RuTracker(rutracker::RuTracker::new(b, g)))),
+    (&anidub::SPEC, anidub::SPACING, |b, g| Ok(Built::Anidub(anidub::Anidub::new(b, g)))),
+    (&lostfilm::SPEC, lostfilm::SPACING, |b, g| Ok(Built::LostFilm(lostfilm::LostFilm::new(b, g)?))),
+    (&anilibria::SPEC, anilibria::SPACING, |b, g| Ok(Built::Anilibria(anilibria::Anilibria::new(b, g)))),
+    (&audiobookbay::SPEC, audiobookbay::SPACING, |b, _| Ok(Built::AudioBookBay(audiobookbay::AudioBookBay::new(b)))),
+    (&mejortorrent::SPEC, mejortorrent::SPACING, |b, g| Ok(Built::MejorTorrent(mejortorrent::MejorTorrent::new(b, g)))),
+    (&dontorrent::SPEC, dontorrent::SPACING, |b, g| Ok(Built::DonTorrent(dontorrent::DonTorrent::new(b, g)))),
+    (&tamilmv::SPEC, tamilmv::SPACING, |b, g| Ok(Built::TamilMv(tamilmv::TamilMv::new(b, g)))),
+    (&subsplease::SPEC, subsplease::SPACING, |b, g| Ok(Built::SubsPlease(subsplease::SubsPlease::new(b, g)))),
+    (&anidex::SPEC, anidex::SPACING, |b, g| Ok(Built::Anidex(anidex::Anidex::new(b, g)))),
+    (&bakabt::SPEC, bakabt::SPACING, |b, g| Ok(Built::BakaBt(bakabt::BakaBt::new(b, g)))),
+    (&avistaz::AVISTAZ.spec, avistaz::SPACING, |b, g| {
+        Ok(Built::AvistaZ(avistaz::AvistaZ::new(&avistaz::AVISTAZ, b, g)))
+    }),
+    (&avistaz::CINEMAZ.spec, avistaz::SPACING, |b, g| {
+        Ok(Built::AvistaZ(avistaz::AvistaZ::new(&avistaz::CINEMAZ, b, g)))
+    }),
+    (&avistaz::PRIVATEHD.spec, avistaz::SPACING, |b, g| {
+        Ok(Built::AvistaZ(avistaz::AvistaZ::new(&avistaz::PRIVATEHD, b, g)))
+    }),
+    (&avistaz::EXOTICAZ.spec, avistaz::SPACING, |b, g| {
+        Ok(Built::AvistaZ(avistaz::AvistaZ::new(&avistaz::EXOTICAZ, b, g)))
+    }),
+    (&avistaz::ANIMEZ.spec, avistaz::SPACING, |b, g| Ok(Built::AvistaZ(avistaz::AvistaZ::new(&avistaz::ANIMEZ, b, g)))),
+    (&ptp::SPEC, ptp::SPACING, |b, g| Ok(Built::Ptp(ptp::Ptp::new(b, g)))),
+    (&btn::SPEC, btn::SPACING, |b, g| Ok(Built::Btn(btn::Btn::new(b, g)))),
+    (&hdbits::SPEC, hdbits::SPACING, |b, g| Ok(Built::HdBits(hdbits::HdBits::new(b, g)))),
+    (&beyondhd::SPEC, beyondhd::SPACING, |b, g| Ok(Built::BeyondHd(beyondhd::BeyondHd::new(b, g)))),
+];
+
+/// The steps of a search or grab that never logs in, given the indexer's session to read (its
+/// cookies) and to keep values in (a passkey, a rotated cookie); [`TrackerRun::NoLogin`] runs them.
+pub(crate) trait Steps {
+    fn step(&mut self, session: &mut Session) -> Step;
+    fn feed(&mut self, session: &mut Session, response: Response);
+    fn failed(&self) -> bool;
+    /// As [`Run::alongside`].
+    fn alongside(&mut self) -> Vec<Request> {
+        Vec::new()
+    }
+    /// As [`Run::alongside_spacing`].
+    fn alongside_spacing(&self) -> Duration {
+        Duration::ZERO
+    }
+}
+
+one_of! { $ each_login
+    /// The runs of a [`Tracker`] that log in when their login is due.
+    enum LoginRun<'a> {
+        AnidubSearch(anidub::SearchRun<'a>),
+        AvistaZSearch(avistaz::SearchRun<'a>),
+        AvistaZGrab(avistaz::GrabRun<'a>),
+        BakaBtSearch(bakabt::SearchRun<'a>),
+        LostFilmSearch(lostfilm::SearchRun<'a>),
+        RuTrackerSearch(rutracker::SearchRun<'a>),
+        ShazbatSearch(shazbat::SearchRun<'a>),
+        TolokaSearch(toloka::SearchRun<'a>),
+    }
+}
+
+one_of! { $ each_steps
+    /// The runs of a [`Tracker`] that never log in.
+    enum StepsRun<'a> {
+        AnidexSearch(anidex::SearchRun<'a>),
+        AnidubGrab(anidub::GrabRun),
+        AnilibriaSearch(anilibria::SearchRun<'a>),
+        AudioBookBaySearch(audiobookbay::SearchRun<'a>),
+        AudioBookBayGrab(audiobookbay::GrabRun),
+        BakaBtGrab(bakabt::GrabRun<'a>),
+        BeyondHdSearch(beyondhd::SearchRun<'a>),
+        BtnSearch(btn::SearchRun<'a>),
+        DonTorrentSearch(dontorrent::SearchRun<'a>),
+        DonTorrentGrab(dontorrent::GrabRun),
+        GazelleGamesSearch(gazellegames::SearchRun<'a>),
+        GazelleGamesGrab(gazellegames::GrabRun<'a>),
+        HdBitsSearch(hdbits::SearchRun<'a>),
+        HeadphonesSearch(headphones::SearchRun<'a>),
+        IpTorrentsGrab(iptorrents::GrabRun<'a>),
+        KnabenSearch(knaben::SearchRun<'a>),
+        MejorTorrentSearch(mejortorrent::SearchRun<'a>),
+        MejorTorrentGrab(mejortorrent::GrabRun),
+        MyAnonamouseSearch(myanonamouse::SearchRun<'a>),
+        NzbIndexSearch(nzbindex::SearchRun<'a>),
+        PtpSearch(ptp::SearchRun<'a>),
+        PtpGrab(ptp::GrabRun<'a>),
+        RuTrackerGrab(rutracker::GrabRun),
+        ShazbatGrab(shazbat::GrabRun),
+        SubsPleaseSearch(subsplease::SearchRun<'a>),
+        TamilMvSearch(tamilmv::SearchRun<'a>),
+        TolokaGrab(toloka::GrabRun),
+        TorrentPotatoSearch(torrentpotato::SearchRun<'a>),
+        TorrentsCsvSearch(torrentscsv::SearchRun<'a>),
+    }
+}
+
+impl Run for LoginRun<'_> {
+    fn step(&mut self) -> Step {
+        each_login!(self, r => r.step())
+    }
+    fn feed(&mut self, response: Response) {
+        each_login!(self, r => r.feed(response))
+    }
+    fn alongside(&mut self) -> Vec<Request> {
+        each_login!(self, r => r.alongside())
+    }
+    fn alongside_spacing(&self) -> Duration {
+        each_login!(self, r => r.alongside_spacing())
+    }
+    fn login_due(&self) -> bool {
+        each_login!(self, r => r.login_due())
+    }
+    fn logging_in(&self) -> bool {
+        each_login!(self, r => r.logging_in())
+    }
+    fn adopt_session(&mut self, session: Session) {
+        each_login!(self, r => r.adopt_session(session))
+    }
+    fn session(&self) -> &Session {
+        each_login!(self, r => r.session())
+    }
+    fn failed(&self) -> bool {
+        each_login!(self, r => r.failed())
+    }
+    fn login_429_is_limit(&self) -> bool {
+        each_login!(self, r => r.login_429_is_limit())
+    }
+}
+
+impl Steps for StepsRun<'_> {
+    fn step(&mut self, session: &mut Session) -> Step {
+        each_steps!(self, r => r.step(session))
+    }
+    fn feed(&mut self, session: &mut Session, response: Response) {
+        each_steps!(self, r => r.feed(session, response))
+    }
+    fn failed(&self) -> bool {
+        each_steps!(self, r => r.failed())
+    }
+    fn alongside(&mut self) -> Vec<Request> {
+        each_steps!(self, r => r.alongside())
+    }
+    fn alongside_spacing(&self) -> Duration {
+        each_steps!(self, r => r.alongside_spacing())
+    }
+}
+
+/// A search or grab of a [`Tracker`]. One type for all trackers' runs, so that what a run
+/// without a login answers is written once rather than per run type.
+pub(crate) enum TrackerRun<'a> {
+    /// A run that logs in when its login is due.
+    Login(LoginRun<'a>),
+    /// A run that never logs in, with the indexer's session.
+    NoLogin(StepsRun<'a>, &'a mut Session),
+}
+
+impl<'a> TrackerRun<'a> {
+    pub(crate) fn login(run: impl Into<LoginRun<'a>>) -> TrackerRun<'a> {
+        TrackerRun::Login(run.into())
+    }
+    pub(crate) fn no_login(run: impl Into<StepsRun<'a>>, session: &'a mut Session) -> TrackerRun<'a> {
+        TrackerRun::NoLogin(run.into(), session)
+    }
+}
+
+impl Run for TrackerRun<'_> {
+    fn step(&mut self) -> Step {
+        match self {
+            TrackerRun::Login(r) => r.step(),
+            TrackerRun::NoLogin(r, s) => r.step(s),
+        }
+    }
+    fn feed(&mut self, response: Response) {
+        match self {
+            TrackerRun::Login(r) => r.feed(response),
+            TrackerRun::NoLogin(r, s) => r.feed(s, response),
+        }
+    }
+    fn alongside(&mut self) -> Vec<Request> {
+        match self {
+            TrackerRun::Login(r) => r.alongside(),
+            TrackerRun::NoLogin(r, _) => r.alongside(),
+        }
+    }
+    fn alongside_spacing(&self) -> Duration {
+        match self {
+            TrackerRun::Login(r) => r.alongside_spacing(),
+            TrackerRun::NoLogin(r, _) => r.alongside_spacing(),
+        }
+    }
+    fn login_due(&self) -> bool {
+        matches!(self, TrackerRun::Login(r) if r.login_due())
+    }
+    fn logging_in(&self) -> bool {
+        matches!(self, TrackerRun::Login(r) if r.logging_in())
+    }
+    fn adopt_session(&mut self, session: Session) {
+        match self {
+            TrackerRun::Login(r) => r.adopt_session(session),
+            TrackerRun::NoLogin(..) => panic!("no login to adopt: the run never logs in"),
+        }
+    }
+    fn session(&self) -> &Session {
+        match self {
+            TrackerRun::Login(r) => r.session(),
+            TrackerRun::NoLogin(_, s) => s,
+        }
+    }
+    fn failed(&self) -> bool {
+        match self {
+            TrackerRun::Login(r) => r.failed(),
+            TrackerRun::NoLogin(r, _) => r.failed(),
+        }
+    }
 }
 
 impl Native {
@@ -653,7 +992,12 @@ impl Native {
             if !ok {
                 return Err(format!("base URL {api} is not an absolute http or https URL"));
             }
-            return torrentpotato::TorrentPotato::new(api.to_string(), get).map(Native::TorrentPotato);
+            let tracker = torrentpotato::TorrentPotato::new(api.to_string(), get)?;
+            return Ok(Native::Listed(Listed {
+                spec,
+                spacing: torrentpotato::SPACING,
+                tracker: Built::TorrentPotato(tracker),
+            }));
         }
         let mut base = dredgr_engine::definition::current_link(base_url.trim(), spec.links, spec.legacy).to_string();
         if !base.ends_with('/') {
@@ -665,76 +1009,6 @@ impl Native {
             .is_some_and(|rest| !rest.starts_with('/') && rest.len() > 1);
         if !scheme_ok {
             return Err(format!("base URL {base} is not an absolute http or https URL"));
-        }
-        if spec.id == gazellegames::SPEC.id {
-            return gazellegames::GazelleGames::new(base, get).map(Native::GazelleGames);
-        }
-        if spec.id == myanonamouse::SPEC.id {
-            return Ok(Native::MyAnonamouse(myanonamouse::MyAnonamouse::new(base, get)));
-        }
-        if spec.id == headphones::SPEC.id {
-            return Ok(Native::Headphones(headphones::Headphones::new(base, get)));
-        }
-        if spec.id == nzbindex::SPEC.id {
-            return Ok(Native::NzbIndex(nzbindex::NzbIndex::new(base, get)));
-        }
-        if spec.id == shazbat::SPEC.id {
-            shazbat::fetch_limit(get(shazbat::FETCH_LIMIT))?;
-            return Ok(Native::Shazbat(shazbat::Shazbat::new(base, get)));
-        }
-        if spec.id == torrentscsv::SPEC.id {
-            return Ok(Native::TorrentsCsv(torrentscsv::TorrentsCsv::new(base, get)));
-        }
-        if spec.id == knaben::SPEC.id {
-            return Ok(Native::Knaben(knaben::Knaben::new(base, get)));
-        }
-        if spec.id == toloka::SPEC.id {
-            return Ok(Native::Toloka(toloka::Toloka::new(base, get)));
-        }
-        if spec.id == rutracker::SPEC.id {
-            return Ok(Native::RuTracker(rutracker::RuTracker::new(base, get)));
-        }
-        if spec.id == anidub::SPEC.id {
-            return Ok(Native::Anidub(anidub::Anidub::new(base, get)));
-        }
-        if spec.id == lostfilm::SPEC.id {
-            return lostfilm::LostFilm::new(base, get).map(Native::LostFilm);
-        }
-        if spec.id == anilibria::SPEC.id {
-            return Ok(Native::Anilibria(anilibria::Anilibria::new(base, get)));
-        }
-        if spec.id == audiobookbay::SPEC.id {
-            return Ok(Native::AudioBookBay(audiobookbay::AudioBookBay::new(base)));
-        }
-        if spec.id == mejortorrent::SPEC.id {
-            return Ok(Native::MejorTorrent(mejortorrent::MejorTorrent::new(base, get)));
-        }
-        if spec.id == dontorrent::SPEC.id {
-            return Ok(Native::DonTorrent(dontorrent::DonTorrent::new(base, get)));
-        }
-        if spec.id == tamilmv::SPEC.id {
-            return Ok(Native::TamilMv(tamilmv::TamilMv::new(base, get)));
-        }
-        if spec.id == subsplease::SPEC.id {
-            return Ok(Native::SubsPlease(subsplease::SubsPlease::new(base, get)));
-        }
-        if spec.id == anidex::SPEC.id {
-            return Ok(Native::Anidex(anidex::Anidex::new(base, get)));
-        }
-        if spec.id == bakabt::SPEC.id {
-            return Ok(Native::BakaBt(bakabt::BakaBt::new(base, get)));
-        }
-        if spec.id == ptp::SPEC.id {
-            return Ok(Native::Ptp(ptp::Ptp::new(base, get)));
-        }
-        if spec.id == btn::SPEC.id {
-            return Ok(Native::Btn(btn::Btn::new(base, get)));
-        }
-        if spec.id == hdbits::SPEC.id {
-            return Ok(Native::HdBits(hdbits::HdBits::new(base, get)));
-        }
-        if spec.id == beyondhd::SPEC.id {
-            return Ok(Native::BeyondHd(beyondhd::BeyondHd::new(base, get)));
         }
         if spec.id == filelist::SPEC.id {
             return Ok(Native::FileList(filelist::FileList::new(base, get)));
@@ -832,39 +1106,17 @@ impl Native {
         if spec.id == uniotaku::SPEC.id {
             return Ok(Native::Uniotaku(uniotaku::Uniotaku::new(base, get)));
         }
-        match avistaz::MEMBERS.iter().find(|m| m.spec.id == spec.id) {
-            Some(member) => Ok(Native::AvistaZ(avistaz::AvistaZ::new(member, base, get))),
+        match BUILT.iter().find(|(s, ..)| s.id == spec.id) {
+            Some(&(spec, spacing, build)) => {
+                build(base, &get).map(|tracker| Native::Listed(Listed { spec, spacing, tracker }))
+            }
             None => unreachable!("every tracker of TRACKERS is built here"),
         }
     }
 
     pub fn spec(&self) -> &'static Spec {
         match self {
-            Native::Shazbat(_) => &shazbat::SPEC,
-            Native::GazelleGames(_) => &gazellegames::SPEC,
-            Native::MyAnonamouse(_) => &myanonamouse::SPEC,
-            Native::Headphones(_) => &headphones::SPEC,
-            Native::NzbIndex(_) => &nzbindex::SPEC,
-            Native::TorrentsCsv(_) => &torrentscsv::SPEC,
-            Native::Knaben(_) => &knaben::SPEC,
-            Native::TorrentPotato(_) => &torrentpotato::SPEC,
-            Native::Toloka(_) => &toloka::SPEC,
-            Native::RuTracker(_) => &rutracker::SPEC,
-            Native::Anidub(_) => &anidub::SPEC,
-            Native::LostFilm(_) => &lostfilm::SPEC,
-            Native::Anilibria(_) => &anilibria::SPEC,
-            Native::AudioBookBay(_) => &audiobookbay::SPEC,
-            Native::MejorTorrent(_) => &mejortorrent::SPEC,
-            Native::DonTorrent(_) => &dontorrent::SPEC,
-            Native::TamilMv(_) => &tamilmv::SPEC,
-            Native::SubsPlease(_) => &subsplease::SPEC,
-            Native::Anidex(_) => &anidex::SPEC,
-            Native::BakaBt(_) => &bakabt::SPEC,
-            Native::AvistaZ(t) => &t.member.spec,
-            Native::Ptp(_) => &ptp::SPEC,
-            Native::Btn(_) => &btn::SPEC,
-            Native::HdBits(_) => &hdbits::SPEC,
-            Native::BeyondHd(_) => &beyondhd::SPEC,
+            Native::Listed(t) => t.spec,
             Native::FileList(_) => &filelist::SPEC,
             Native::IpTorrents(_) => &iptorrents::SPEC,
             Native::TorrentDay(_) => &torrentday::SPEC,
@@ -897,31 +1149,7 @@ impl Native {
     /// The caps the tracker answers with (Prowlarr's for it).
     pub fn caps(&self) -> &Caps {
         match self {
-            Native::Shazbat(t) => &t.caps,
-            Native::GazelleGames(t) => &t.caps,
-            Native::MyAnonamouse(t) => &t.caps,
-            Native::Headphones(t) => t.caps(),
-            Native::NzbIndex(t) => &t.caps,
-            Native::TorrentsCsv(t) => &t.caps,
-            Native::Knaben(t) => &t.caps,
-            Native::TorrentPotato(t) => &t.caps,
-            Native::Toloka(t) => &t.caps,
-            Native::RuTracker(t) => &t.caps,
-            Native::Anidub(t) => &t.caps,
-            Native::LostFilm(t) => &t.caps,
-            Native::Anilibria(t) => &t.caps,
-            Native::AudioBookBay(t) => &t.caps,
-            Native::MejorTorrent(t) => &t.caps,
-            Native::DonTorrent(t) => &t.caps,
-            Native::TamilMv(t) => &t.caps,
-            Native::SubsPlease(t) => &t.caps,
-            Native::Anidex(t) => &t.caps,
-            Native::BakaBt(t) => &t.caps,
-            Native::AvistaZ(t) => &t.caps,
-            Native::Ptp(t) => &t.caps,
-            Native::Btn(t) => &t.caps,
-            Native::HdBits(t) => &t.caps,
-            Native::BeyondHd(t) => &t.caps,
+            Native::Listed(t) => t.tracker.caps(),
             Native::FileList(t) => &t.caps,
             Native::IpTorrents(t) => &t.caps,
             Native::TorrentDay(t) => &t.caps,
@@ -956,7 +1184,7 @@ impl Native {
     /// none: the search an app's RSS check sends.
     pub fn test_term(&self) -> Option<&'static str> {
         match self {
-            Native::TorrentsCsv(_) => Some("test"),
+            Native::Listed(t) => t.tracker.test_term(),
             _ => None,
         }
     }
@@ -965,12 +1193,8 @@ impl Native {
     /// (MyAnonamouse forgets the `mam_id` the site set, observed `cookie-rotated`:
     /// Prowlarr's test sends the setting's); other trackers' unchanged.
     pub fn before_test(&self, session: &mut Session) {
-        if let Native::MyAnonamouse(_) = self {
-            myanonamouse::forget_cookies(session);
-        }
-        // GazelleGames asks for the passkey again, as Prowlarr's test does.
-        if let Native::GazelleGames(_) = self {
-            gazellegames::forget_passkey(session);
+        if let Native::Listed(t) = self {
+            t.tracker.before_test(session);
         }
     }
 
@@ -978,31 +1202,7 @@ impl Native {
     /// implementation keeps it.
     pub fn spacing(&self) -> Duration {
         match self {
-            Native::Shazbat(_) => shazbat::SPACING,
-            Native::GazelleGames(_) => gazellegames::SPACING,
-            Native::MyAnonamouse(_) => myanonamouse::SPACING,
-            Native::Headphones(_) => headphones::SPACING,
-            Native::NzbIndex(_) => nzbindex::SPACING,
-            Native::TorrentsCsv(_) => torrentscsv::SPACING,
-            Native::Knaben(_) => knaben::SPACING,
-            Native::TorrentPotato(_) => torrentpotato::SPACING,
-            Native::Toloka(_) => toloka::SPACING,
-            Native::RuTracker(_) => rutracker::SPACING,
-            Native::Anidub(_) => anidub::SPACING,
-            Native::LostFilm(_) => lostfilm::SPACING,
-            Native::Anilibria(_) => anilibria::SPACING,
-            Native::AudioBookBay(_) => audiobookbay::SPACING,
-            Native::MejorTorrent(_) => mejortorrent::SPACING,
-            Native::DonTorrent(_) => dontorrent::SPACING,
-            Native::TamilMv(_) => tamilmv::SPACING,
-            Native::SubsPlease(_) => subsplease::SPACING,
-            Native::Anidex(_) => anidex::SPACING,
-            Native::BakaBt(_) => bakabt::SPACING,
-            Native::AvistaZ(_) => avistaz::SPACING,
-            Native::Ptp(_) => ptp::SPACING,
-            Native::Btn(_) => btn::SPACING,
-            Native::HdBits(_) => hdbits::SPACING,
-            Native::BeyondHd(_) => beyondhd::SPACING,
+            Native::Listed(t) => t.spacing,
             Native::FileList(_) => filelist::SPACING,
             Native::IpTorrents(_) => iptorrents::SPACING,
             Native::TorrentDay(_) => torrentday::SPACING,
@@ -1035,31 +1235,7 @@ impl Native {
     /// The base URL, with a trailing slash.
     pub fn base_url(&self) -> &str {
         match self {
-            Native::Shazbat(t) => &t.base,
-            Native::GazelleGames(t) => &t.base,
-            Native::MyAnonamouse(t) => &t.base,
-            Native::Headphones(t) => &t.base,
-            Native::NzbIndex(t) => &t.base,
-            Native::TorrentsCsv(t) => &t.base,
-            Native::Knaben(t) => &t.base,
-            Native::TorrentPotato(t) => &t.base,
-            Native::Toloka(t) => &t.base,
-            Native::RuTracker(t) => &t.base,
-            Native::Anidub(t) => &t.base,
-            Native::LostFilm(t) => &t.base,
-            Native::Anilibria(t) => &t.base,
-            Native::AudioBookBay(t) => &t.base,
-            Native::MejorTorrent(t) => &t.base,
-            Native::DonTorrent(t) => &t.base,
-            Native::TamilMv(t) => &t.base,
-            Native::SubsPlease(t) => &t.base,
-            Native::Anidex(t) => &t.base,
-            Native::BakaBt(t) => &t.base,
-            Native::AvistaZ(t) => &t.base,
-            Native::Ptp(t) => &t.base,
-            Native::Btn(t) => &t.base,
-            Native::HdBits(t) => &t.base,
-            Native::BeyondHd(t) => &t.base,
+            Native::Listed(t) => t.tracker.base_url(),
             Native::FileList(t) => &t.base,
             Native::IpTorrents(t) => &t.base,
             Native::TorrentDay(t) => &t.base,
@@ -1100,7 +1276,7 @@ impl Native {
             .filter(|d| d.hidden())
             .filter_map(|d| settings.iter().find(|(k, _)| k == d.name).map(|(_, v)| v.as_str()));
         let derived = match self {
-            Native::Headphones(t) => t.derived_secrets(),
+            Native::Listed(t) => t.tracker.derived_secrets(),
             Native::TorrentRss(t) => t.derived_secrets(),
             Native::GreatPosterWall(t) => t.derived_secrets(),
             _ => Vec::new(),
@@ -1119,31 +1295,7 @@ impl Native {
     /// Start a search on `session` (the indexer's, which a login changes).
     pub fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> NativeRun<'a> {
         match self {
-            Native::Shazbat(t) => NativeRun(Inner::Shazbat(t.search(session, query, clock))),
-            Native::GazelleGames(t) => NativeRun(Inner::GazelleGames(t.search(session, query, clock))),
-            Native::MyAnonamouse(t) => NativeRun(Inner::MyAnonamouse(t.search(session, query, clock))),
-            Native::Headphones(t) => NativeRun(Inner::Headphones(t.search(query, clock), session)),
-            Native::NzbIndex(t) => NativeRun(Inner::NzbIndex(t.search(query, clock), session)),
-            Native::TorrentsCsv(t) => NativeRun(Inner::TorrentsCsv(t.search(query, clock), session)),
-            Native::Knaben(t) => NativeRun(Inner::Knaben(t.search(query, clock), session)),
-            Native::TorrentPotato(t) => NativeRun(Inner::TorrentPotato(t.search(query, clock), session)),
-            Native::Toloka(t) => NativeRun(Inner::Toloka(t.search(session, query, clock))),
-            Native::RuTracker(t) => NativeRun(Inner::RuTracker(t.search(session, query, clock))),
-            Native::Anidub(t) => NativeRun(Inner::Anidub(t.search(session, query, clock))),
-            Native::LostFilm(t) => NativeRun(Inner::LostFilm(t.search(session, query, clock))),
-            Native::Anilibria(t) => NativeRun(Inner::Anilibria(t.search(query, clock), session)),
-            Native::AudioBookBay(t) => NativeRun(Inner::AudioBookBay(t.search(query, clock), session)),
-            Native::MejorTorrent(t) => NativeRun(Inner::MejorTorrent(t.search(query, clock), session)),
-            Native::DonTorrent(t) => NativeRun(Inner::DonTorrent(t.search(query, clock), session)),
-            Native::TamilMv(t) => NativeRun(Inner::TamilMv(t.search(query, clock), session)),
-            Native::SubsPlease(t) => NativeRun(Inner::SubsPlease(t.search(query, clock), session)),
-            Native::Anidex(t) => NativeRun(Inner::Anidex(t.search(query, clock), session)),
-            Native::BakaBt(t) => NativeRun(Inner::BakaBt(t.search(session, query, clock))),
-            Native::AvistaZ(t) => NativeRun(Inner::AvistaZ(t.search(session, query, clock))),
-            Native::Ptp(t) => NativeRun(Inner::Ptp(t.search(query, clock), session)),
-            Native::Btn(t) => NativeRun(Inner::Btn(t.search(query), session)),
-            Native::HdBits(t) => NativeRun(Inner::HdBits(t.search(query, clock), session)),
-            Native::BeyondHd(t) => NativeRun(Inner::BeyondHd(t.search(query), session)),
+            Native::Listed(t) => NativeRun(Inner::Listed(Box::new(t.tracker.search(session, query, clock)))),
             Native::FileList(t) => NativeRun(Inner::FileList(t.search(query), session)),
             Native::IpTorrents(t) => NativeRun(Inner::IpTorrents(t.search(query, clock), session)),
             Native::TorrentDay(t) => NativeRun(Inner::TorrentDay(t.search(query), session)),
@@ -1176,7 +1328,7 @@ impl Native {
     /// Whether the tracker's login can meet a captcha it shows for the user to answer
     /// ([`Native::captcha`]).
     pub fn takes_captcha(&self) -> bool {
-        matches!(self, Native::LostFilm(_))
+        matches!(self, Native::Listed(t) if t.tracker.takes_captcha())
     }
 
     /// Fetch the login page and the captcha it shows now, kept in `session` for the next login
@@ -1184,7 +1336,7 @@ impl Native {
     /// ([`Native::takes_captcha`]).
     pub fn captcha<'a>(&'a self, session: &'a mut Session, clock: Clock<'a>) -> Option<NativeRun<'a>> {
         match self {
-            Native::LostFilm(t) => Some(NativeRun(Inner::LostFilm(t.captcha(session, clock)))),
+            Native::Listed(t) => t.tracker.captcha(session, clock).map(|run| NativeRun(Inner::Listed(Box::new(run)))),
             _ => None,
         }
     }
@@ -1193,64 +1345,23 @@ impl Native {
     /// token); none for one whose files are fetched as linked (the caller does that).
     pub fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<NativeRun<'a>> {
         match self {
-            // Files at `load_torrent?` with the session's cookies (observed `rows`).
-            Native::Shazbat(t) => Some(NativeRun(Inner::ShazbatGrab(t.grab(session, link)))),
-            // The app is sent to the nzb's link (the server's redirect, observed `rows`).
-            // Files at `tor/download.php?tid=` with the `mam_id` (observed `rows`, `cookie-rotated`).
-            // The passkey asked first when none is kept, the file without the key (observed `rows`).
-            Native::GazelleGames(t) => Some(NativeRun(Inner::GazelleGamesGrab(t.grab(session, link)))),
-            Native::MyAnonamouse(t) => Some(NativeRun(Inner::MyAnonamouseGrab(t.grab(session, link), session))),
-            // The app is sent to the enclosure's link (the server's redirect, observed `rows`,
-            // `grab-*`).
-            Native::Headphones(_) => None,
-            Native::NzbIndex(_) => None,
-            // Magnets only.
-            Native::TorrentsCsv(_) => None,
-            // Files and magnets as linked, no session (observed `rows`).
-            Native::Knaben(_) => None,
-            Native::TorrentPotato(_) => None,
-            // Files at `engine/download.php` with the session's cookies (observed `rows`).
-            Native::Toloka(t) => Some(NativeRun(Inner::TolokaGrab(t.grab(session, link)))),
-            Native::RuTracker(t) => Some(NativeRun(Inner::RuTrackerGrab(t.grab(session, link)))),
-            Native::Anidub(t) => Some(NativeRun(Inner::AnidubGrab(t.grab(session, link)))),
-            // The file host's link, which carries its own key: fetched as it is.
-            Native::LostFilm(_) => None,
-            // Magnets only.
-            Native::Anilibria(_) => None,
-            // The post's page, read for its info hash: a magnet (no session).
-            Native::AudioBookBay(t) => Some(NativeRun(Inner::AudioBookBayGrab(t.grab(link), session))),
-            // The download link; a music release's is its page, read for the file's link.
-            Native::MejorTorrent(t) => Some(NativeRun(Inner::MejorTorrentGrab(t.grab(link), session))),
-            // A proof of work solved for the download's address, then the file.
-            Native::DonTorrent(t) => Some(NativeRun(Inner::DonTorrentGrab(t.grab(link), session))),
-            // The attachment's link as it is, no session.
-            Native::TamilMv(_) => None,
-            Native::SubsPlease(_) => None,
-            // Files at the `/dl/` link, no session (observed `rows`); a magnet as it is.
-            Native::Anidex(_) => None,
-            // The release's page with the session, then its file (observed `rows`).
-            Native::BakaBt(t) => Some(NativeRun(Inner::BakaBtGrab(t.grab(session, link)))),
-            Native::AvistaZ(t) if t.files_need_token() => Some(NativeRun(Inner::AvistaZGrab(t.grab(session, link)))),
-            Native::AvistaZ(_) => None,
-            Native::Ptp(t) => Some(NativeRun(Inner::PtpGrab(t.grab(link), session))),
-            // Files at the torrent's link, the passkey in it (observed: no header).
-            Native::Btn(_) => None,
-            // Files at the link, the passkey in it (observed `rows`: no header).
-            Native::HdBits(_) => None,
-            // Files at the torrent's `download_url`, the RSS key in it (observed `rows`: no
-            // header).
-            Native::BeyondHd(_) => None,
-            // Files at `download.php`, the passkey in the link (observed `rows`: no header).
+            Native::Listed(t) => t.tracker.grab(session, link).map(|run| NativeRun(Inner::Listed(Box::new(run)))),
             Native::FileList(_) => None,
             // Files with the cookie (observed `rows`).
-            Native::IpTorrents(t) => Some(NativeRun(Inner::IpTorrentsGrab(t.grab(link), session))),
+            Native::IpTorrents(t) => {
+                Some(NativeRun(Inner::Listed(Box::new(TrackerRun::no_login(t.grab(link), session)))))
+            }
             // Files with the cookie (observed `rows`), as IPTorrents'.
-            Native::TorrentDay(t) => Some(NativeRun(Inner::TorrentDayGrab(t.grab(link), session))),
+            Native::TorrentDay(t) => {
+                Some(NativeRun(Inner::Listed(Box::new(TrackerRun::no_login(t.grab(link), session)))))
+            }
             // Files at the torrent's `Link`, the passkey in it (observed `rows`: no header).
             Native::AnimeBytes(_) => None,
             // Files at the feed's links; with the cookie where it is set and the file is on the
             // feed's own host (observed `cookie`: Prowlarr sends it with the file).
-            Native::TorrentRss(t) => t.grab(link).map(|run| NativeRun(Inner::TorrentRssGrab(run, session))),
+            Native::TorrentRss(t) => {
+                t.grab(link).map(|run| NativeRun(Inner::Listed(Box::new(TrackerRun::no_login(run, session)))))
+            }
             // Files at the torrent's `download` link, the key in it (observed `rows`, `key-spaces`:
             // no header, no cookie).
             Native::Nebulance(_) => None,
@@ -1268,8 +1379,8 @@ impl Native {
             Native::XSpeeds(t) => Some(NativeRun(Inner::XSpeedsGrab(t.grab(session, link)))),
             Native::TorrentBytes(t) => Some(NativeRun(Inner::TorrentBytesGrab(t.grab(session, link)))),
             Native::RevolutionTt(t) => Some(NativeRun(Inner::RevolutionTtGrab(t.grab(session, link)))),
-            Native::BitHdtv(t) => Some(NativeRun(Inner::BitHdtvGrab(t.grab(link), session))),
-            Native::PixelHd(t) => Some(NativeRun(Inner::PixelHdGrab(t.grab(link), session))),
+            Native::BitHdtv(t) => Some(NativeRun(Inner::Listed(Box::new(TrackerRun::no_login(t.grab(link), session))))),
+            Native::PixelHd(t) => Some(NativeRun(Inner::Listed(Box::new(TrackerRun::no_login(t.grab(link), session))))),
             Native::SceneHd(_) => None,
             Native::TorrentSyndikat(_) => None,
             Native::SpeedApp(t) => Some(NativeRun(Inner::SpeedAppGrab(t.grab(session, link)))),
@@ -1286,80 +1397,17 @@ impl Native {
 pub struct NativeRun<'a>(pub(crate) Inner<'a>);
 
 pub(crate) enum Inner<'a> {
-    /// A Shazbat search (logs in with a form) or grab.
-    Shazbat(shazbat::SearchRun<'a>),
-    ShazbatGrab(shazbat::GrabRun<'a>),
-    /// A TorrentsCSV search (a public API: no login).
-    /// A GazelleGames search or grab (no login: the key in a header, the passkey kept in the
-    /// session).
-    GazelleGames(gazellegames::SearchRun<'a>),
-    GazelleGamesGrab(gazellegames::GrabRun<'a>),
-    /// A MyAnonamouse search (no login: the `mam_id` kept in the session) or grab.
-    MyAnonamouse(myanonamouse::SearchRun<'a>),
-    MyAnonamouseGrab(iptorrents::GrabRun<'a>, &'a mut Session),
-    /// A Headphones VIP search (no login: Basic credentials).
-    Headphones(headphones::SearchRun<'a>, &'a mut Session),
-    NzbIndex(nzbindex::SearchRun<'a>, &'a mut Session),
-    TorrentsCsv(torrentscsv::SearchRun<'a>, &'a mut Session),
-    /// A Knaben search (a public API: no login).
-    Knaben(knaben::SearchRun<'a>, &'a mut Session),
-    TorrentPotato(torrentpotato::SearchRun<'a>, &'a mut Session),
-    /// A Toloka search (logs in with a form) or grab.
-    Toloka(toloka::SearchRun<'a>),
-    TolokaGrab(toloka::GrabRun<'a>),
-    /// A RuTracker search (logs in with a form) or grab.
-    RuTracker(rutracker::SearchRun<'a>),
-    RuTrackerGrab(rutracker::GrabRun<'a>),
-    /// An Anidub search (logs in with a form) or grab.
-    Anidub(anidub::SearchRun<'a>),
-    AnidubGrab(anidub::GrabRun<'a>),
-    /// A LostFilm search (logs in with the site's JSON form).
-    LostFilm(lostfilm::SearchRun<'a>),
-    /// An Anilibria search (a public site: no login).
-    Anilibria(anilibria::SearchRun<'a>, &'a mut Session),
-    /// An AudioBook Bay search or grab (a public site: no login).
-    AudioBookBay(audiobookbay::SearchRun<'a>, &'a mut Session),
-    AudioBookBayGrab(audiobookbay::GrabRun, &'a mut Session),
-    /// A MejorTorrent search or grab (a public site: no login).
-    MejorTorrent(mejortorrent::SearchRun<'a>, &'a mut Session),
-    MejorTorrentGrab(mejortorrent::GrabRun, &'a mut Session),
-    /// A DonTorrent search or grab (a public site: no login).
-    DonTorrent(dontorrent::SearchRun<'a>, &'a mut Session),
-    DonTorrentGrab(dontorrent::GrabRun, &'a mut Session),
-    /// A 1TamilMV search (a public site: no login).
-    TamilMv(tamilmv::SearchRun<'a>, &'a mut Session),
-    /// A SubsPlease search (a public site: no login).
-    SubsPlease(subsplease::SearchRun<'a>, &'a mut Session),
-    /// An Anidex search (a public site: no login).
-    Anidex(anidex::SearchRun<'a>, &'a mut Session),
-    /// A BakaBT search (logs in with a form) or grab.
-    BakaBt(bakabt::SearchRun<'a>),
-    BakaBtGrab(bakabt::GrabRun<'a>),
-    AvistaZ(avistaz::SearchRun<'a>),
-    AvistaZGrab(avistaz::GrabRun<'a>),
-    /// A PassThePopcorn search or grab, with the indexer's session left as it is (no login).
-    Ptp(ptp::SearchRun<'a>, &'a mut Session),
-    PtpGrab(ptp::GrabRun<'a>, &'a mut Session),
-    /// A BroadcasTheNet search (no login).
-    Btn(btn::SearchRun<'a>, &'a mut Session),
-    /// An HDBits search (no login).
-    HdBits(hdbits::SearchRun<'a>, &'a mut Session),
-    /// A BeyondHD search (no login).
-    BeyondHd(beyondhd::SearchRun<'a>, &'a mut Session),
+    Listed(Box<TrackerRun<'a>>),
     /// A FileList search (no login).
     FileList(filelist::SearchRun<'a>, &'a mut Session),
     /// An IPTorrents search (no login: the user's cookie).
     IpTorrents(iptorrents::SearchRun<'a>, &'a mut Session),
-    IpTorrentsGrab(iptorrents::GrabRun<'a>, &'a mut Session),
     /// A TorrentDay search or grab (no login: the user's cookie).
     TorrentDay(torrentday::SearchRun<'a>, &'a mut Session),
-    TorrentDayGrab(iptorrents::GrabRun<'a>, &'a mut Session),
     /// An AnimeBytes search (no login: the passkey in the address).
     AnimeBytes(animebytes::SearchRun<'a>, &'a mut Session),
     /// A Torrent RSS Feed's search (no login: the user's cookie).
     TorrentRss(torrentrss::SearchRun<'a>, &'a mut Session),
-    /// A Torrent RSS Feed's file fetched with the user's cookie.
-    TorrentRssGrab(iptorrents::GrabRun<'a>, &'a mut Session),
     /// A Nebulance search (no login: the API key in the address).
     Nebulance(nebulance::SearchRun<'a>, &'a mut Session),
     /// An M-Team - TP search or grab (no login: the API key in a header).
@@ -1390,10 +1438,8 @@ pub(crate) enum Inner<'a> {
     RevolutionTtGrab(xspeeds::GrabRun<'a>),
     /// A BitHDTV search or grab (no login: the user's cookie).
     BitHdtv(bithdtv::SearchRun<'a>, &'a mut Session),
-    BitHdtvGrab(iptorrents::GrabRun<'a>, &'a mut Session),
     /// A PiXELHD search or grab (no login: the user's cookie and agent).
     PixelHd(pixelhd::SearchRun<'a>, &'a mut Session),
-    PixelHdGrab(iptorrents::GrabRun<'a>, &'a mut Session),
     /// A SceneHD search (no login: the passkey in the query).
     SceneHd(scenehd::SearchRun<'a>, &'a mut Session),
     TorrentSyndikat(torrentsyndikat::SearchRun<'a>, &'a mut Session),
@@ -1426,36 +1472,12 @@ impl NativeRun<'_> {
     /// The tracker's name, for messages.
     fn name(&self) -> &'static str {
         match self.0 {
-            Inner::Shazbat(_) | Inner::ShazbatGrab(_) => "Shazbat",
-            Inner::GazelleGames(_) | Inner::GazelleGamesGrab(_) => "GazelleGames",
-            Inner::MyAnonamouse(_) | Inner::MyAnonamouseGrab(..) => "MyAnonamouse",
-            Inner::Headphones(..) => "Headphones VIP",
-            Inner::NzbIndex(..) => "NZBIndex",
-            Inner::TorrentsCsv(..) => "TorrentsCSV",
-            Inner::Knaben(..) => "Knaben",
-            Inner::TorrentPotato(..) => "TorrentPotato",
-            Inner::Toloka(_) | Inner::TolokaGrab(_) => "Toloka.to",
-            Inner::RuTracker(_) | Inner::RuTrackerGrab(_) => "RuTracker.org",
-            Inner::Anidub(_) | Inner::AnidubGrab(_) => "Anidub",
-            Inner::LostFilm(_) => "LostFilm",
-            Inner::Anilibria(..) => "Anilibria",
-            Inner::AudioBookBay(..) | Inner::AudioBookBayGrab(..) => "AudioBook Bay",
-            Inner::MejorTorrent(..) | Inner::MejorTorrentGrab(..) => "MejorTorrent",
-            Inner::DonTorrent(..) | Inner::DonTorrentGrab(..) => "DonTorrent",
-            Inner::TamilMv(..) => "1TamilMV",
-            Inner::SubsPlease(..) => "SubsPlease",
-            Inner::Anidex(..) => "Anidex",
-            Inner::BakaBt(_) | Inner::BakaBtGrab(_) => "BakaBT",
-            Inner::AvistaZ(_) | Inner::AvistaZGrab(_) => "AvistaZ",
-            Inner::Ptp(..) | Inner::PtpGrab(..) => "PassThePopcorn",
-            Inner::Btn(..) => "BroadcasTheNet",
-            Inner::HdBits(..) => "HDBits",
-            Inner::BeyondHd(..) => "BeyondHD",
+            Inner::Listed(_) => unreachable!("a listed tracker's run panics with its own name"),
             Inner::FileList(..) => "FileList.io",
-            Inner::IpTorrents(..) | Inner::IpTorrentsGrab(..) => "IPTorrents",
-            Inner::TorrentDay(..) | Inner::TorrentDayGrab(..) => "TorrentDay",
+            Inner::IpTorrents(..) => "IPTorrents",
+            Inner::TorrentDay(..) => "TorrentDay",
             Inner::AnimeBytes(..) => "AnimeBytes",
-            Inner::TorrentRss(..) | Inner::TorrentRssGrab(..) => "Torrent RSS Feed",
+            Inner::TorrentRss(..) => "Torrent RSS Feed",
             Inner::Nebulance(..) => "Nebulance",
             Inner::MTeamTp(..) | Inner::MTeamTpGrab(..) => "M-Team - TP",
             Inner::GreatPosterWall(ref r) => r.name(),
@@ -1469,8 +1491,8 @@ impl NativeRun<'_> {
             Inner::XSpeeds(_) | Inner::XSpeedsGrab(_) => "XSpeeds",
             Inner::TorrentBytes(_) | Inner::TorrentBytesGrab(_) => "Torrent Bytes",
             Inner::RevolutionTt(_) | Inner::RevolutionTtGrab(_) => "RevolutionTT",
-            Inner::BitHdtv(..) | Inner::BitHdtvGrab(..) => "BitHDTV",
-            Inner::PixelHd(..) | Inner::PixelHdGrab(..) => "PiXELHD",
+            Inner::BitHdtv(..) => "BitHDTV",
+            Inner::PixelHd(..) => "PiXELHD",
             Inner::SceneHd(..) => "SceneHD",
             Inner::TorrentSyndikat(..) => "TorrentSyndikat",
             Inner::SpeedApp(_) | Inner::SpeedAppGrab(_) => "SpeedApp",
@@ -1501,51 +1523,12 @@ pub fn multi_values(text: &str) -> impl Iterator<Item = &str> {
 macro_rules! each {
     ($inner:expr, $r:ident => $call:expr) => {
         match $inner {
-            Inner::Shazbat($r) => $call,
-            Inner::ShazbatGrab($r) => $call,
-            Inner::GazelleGames($r) => $call,
-            Inner::GazelleGamesGrab($r) => $call,
-            Inner::MyAnonamouse($r) => $call,
-            Inner::MyAnonamouseGrab($r, _) => $call,
-            Inner::Headphones($r, _) => $call,
-            Inner::NzbIndex($r, _) => $call,
-            Inner::TorrentsCsv($r, _) => $call,
-            Inner::Knaben($r, _) => $call,
-            Inner::TorrentPotato($r, _) => $call,
-            Inner::Toloka($r) => $call,
-            Inner::RuTracker($r) => $call,
-            Inner::Anidub($r) => $call,
-            Inner::TolokaGrab($r) => $call,
-            Inner::RuTrackerGrab($r) => $call,
-            Inner::AnidubGrab($r) => $call,
-            Inner::LostFilm($r) => $call,
-            Inner::Anilibria($r, _) => $call,
-            Inner::AudioBookBay($r, _) => $call,
-            Inner::AudioBookBayGrab($r, _) => $call,
-            Inner::MejorTorrent($r, _) => $call,
-            Inner::MejorTorrentGrab($r, _) => $call,
-            Inner::DonTorrent($r, _) => $call,
-            Inner::DonTorrentGrab($r, _) => $call,
-            Inner::TamilMv($r, _) => $call,
-            Inner::SubsPlease($r, _) => $call,
-            Inner::Anidex($r, _) => $call,
-            Inner::BakaBt($r) => $call,
-            Inner::BakaBtGrab($r) => $call,
-            Inner::AvistaZ($r) => $call,
-            Inner::AvistaZGrab($r) => $call,
-            Inner::Ptp($r, _) => $call,
-            Inner::PtpGrab($r, _) => $call,
-            Inner::Btn($r, _) => $call,
-            Inner::HdBits($r, _) => $call,
-            Inner::BeyondHd($r, _) => $call,
+            Inner::Listed($r) => $call,
             Inner::FileList($r, _) => $call,
             Inner::IpTorrents($r, _) => $call,
-            Inner::IpTorrentsGrab($r, _) => $call,
             Inner::TorrentDay($r, _) => $call,
-            Inner::TorrentDayGrab($r, _) => $call,
             Inner::AnimeBytes($r, _) => $call,
             Inner::TorrentRss($r, _) => $call,
-            Inner::TorrentRssGrab($r, _) => $call,
             Inner::Nebulance($r, _) => $call,
             Inner::MTeamTp($r, _) => $call,
             Inner::MTeamTpGrab($r, _) => $call,
@@ -1568,9 +1551,7 @@ macro_rules! each {
             Inner::RevolutionTt($r) => $call,
             Inner::RevolutionTtGrab($r) => $call,
             Inner::BitHdtv($r, _) => $call,
-            Inner::BitHdtvGrab($r, _) => $call,
             Inner::PixelHd($r, _) => $call,
-            Inner::PixelHdGrab($r, _) => $call,
             Inner::SceneHd($r, _) => $call,
             Inner::TorrentSyndikat($r, _) => $call,
             Inner::SpeedApp($r) => $call,
@@ -1598,50 +1579,19 @@ impl Run for NativeRun<'_> {
     }
     fn alongside(&mut self) -> Vec<dredgr_engine::search::Request> {
         match &mut self.0 {
-            Inner::TamilMv(r, _) => r.alongside(),
-            Inner::Anilibria(r, _) => r.alongside(),
+            Inner::Listed(r) => r.alongside(),
             _ => Vec::new(),
         }
     }
     fn alongside_spacing(&self) -> std::time::Duration {
         match &self.0 {
-            Inner::TamilMv(..) => tamilmv::SPACING,
-            Inner::Anilibria(..) => anilibria::SPACING,
+            Inner::Listed(r) => r.alongside_spacing(),
             _ => std::time::Duration::ZERO,
         }
     }
     fn login_due(&self) -> bool {
         match &self.0 {
-            Inner::Shazbat(r) => r.login_due(),
-            Inner::ShazbatGrab(..) => false,
-            Inner::GazelleGames(_) | Inner::GazelleGamesGrab(_) => false,
-            Inner::MyAnonamouse(_) | Inner::MyAnonamouseGrab(..) => false,
-            Inner::Headphones(..) => false,
-            Inner::NzbIndex(..) => false,
-            Inner::TorrentsCsv(..) => false,
-            Inner::Knaben(..) => false,
-            Inner::TorrentPotato(..) => false,
-            Inner::Toloka(r) => r.login_due(),
-            Inner::RuTracker(r) => r.login_due(),
-            Inner::Anidub(r) => r.login_due(),
-            Inner::LostFilm(r) => r.login_due(),
-            Inner::TolokaGrab(..) => false,
-            Inner::RuTrackerGrab(..) => false,
-            Inner::AnidubGrab(..) => false,
-            Inner::Anilibria(..)
-            | Inner::AudioBookBay(..)
-            | Inner::AudioBookBayGrab(..)
-            | Inner::MejorTorrent(..)
-            | Inner::MejorTorrentGrab(..)
-            | Inner::DonTorrent(..)
-            | Inner::DonTorrentGrab(..)
-            | Inner::TamilMv(..) => false,
-            Inner::SubsPlease(..) => false,
-            Inner::Anidex(..) => false,
-            Inner::BakaBt(r) => r.login_due(),
-            Inner::BakaBtGrab(..) => false,
-            Inner::AvistaZ(r) => r.login_due(),
-            Inner::AvistaZGrab(r) => r.login_due(),
+            Inner::Listed(r) => r.login_due(),
             Inner::GreatPosterWall(r) => r.login_due(),
             Inner::GreatPosterWallGrab(r) => r.login_due(),
             Inner::Libble(r) => r.login_due(),
@@ -1658,25 +1608,15 @@ impl Run for NativeRun<'_> {
             Inner::ImmortalSeed(r) => r.login_due(),
             Inner::PreToMe(r) => r.login_due(),
             Inner::Uniotaku(r) => r.login_due(),
-            Inner::Ptp(..)
-            | Inner::PtpGrab(..)
-            | Inner::Btn(..)
-            | Inner::HdBits(..)
-            | Inner::BeyondHd(..)
-            | Inner::FileList(..)
+            Inner::FileList(..)
             | Inner::IpTorrents(..)
-            | Inner::IpTorrentsGrab(..)
             | Inner::TorrentDay(..)
-            | Inner::TorrentDayGrab(..)
             | Inner::BitHdtv(..)
-            | Inner::BitHdtvGrab(..)
             | Inner::PixelHd(..)
-            | Inner::PixelHdGrab(..)
             | Inner::SceneHd(..)
             | Inner::TorrentSyndikat(..)
             | Inner::AnimeBytes(..)
             | Inner::TorrentRss(..)
-            | Inner::TorrentRssGrab(..)
             | Inner::Nebulance(..)
             | Inner::MTeamTp(..)
             | Inner::MTeamTpGrab(..)
@@ -1698,36 +1638,7 @@ impl Run for NativeRun<'_> {
     }
     fn logging_in(&self) -> bool {
         match &self.0 {
-            Inner::Shazbat(r) => r.logging_in(),
-            Inner::ShazbatGrab(..) => false,
-            Inner::GazelleGames(_) | Inner::GazelleGamesGrab(_) => false,
-            Inner::MyAnonamouse(_) | Inner::MyAnonamouseGrab(..) => false,
-            Inner::Headphones(..) => false,
-            Inner::NzbIndex(..) => false,
-            Inner::TorrentsCsv(..) => false,
-            Inner::Knaben(..) => false,
-            Inner::TorrentPotato(..) => false,
-            Inner::Toloka(r) => r.logging_in(),
-            Inner::RuTracker(r) => r.logging_in(),
-            Inner::Anidub(r) => r.logging_in(),
-            Inner::LostFilm(r) => r.logging_in(),
-            Inner::TolokaGrab(..) => false,
-            Inner::RuTrackerGrab(..) => false,
-            Inner::AnidubGrab(..) => false,
-            Inner::Anilibria(..)
-            | Inner::AudioBookBay(..)
-            | Inner::AudioBookBayGrab(..)
-            | Inner::MejorTorrent(..)
-            | Inner::MejorTorrentGrab(..)
-            | Inner::DonTorrent(..)
-            | Inner::DonTorrentGrab(..)
-            | Inner::TamilMv(..) => false,
-            Inner::SubsPlease(..) => false,
-            Inner::Anidex(..) => false,
-            Inner::BakaBt(r) => r.logging_in(),
-            Inner::BakaBtGrab(..) => false,
-            Inner::AvistaZ(r) => r.logging_in(),
-            Inner::AvistaZGrab(r) => r.logging_in(),
+            Inner::Listed(r) => r.logging_in(),
             Inner::GreatPosterWall(r) => r.logging_in(),
             Inner::GreatPosterWallGrab(r) => r.logging_in(),
             Inner::Libble(r) => r.logging_in(),
@@ -1744,25 +1655,15 @@ impl Run for NativeRun<'_> {
             Inner::ImmortalSeed(r) => r.logging_in(),
             Inner::PreToMe(r) => r.logging_in(),
             Inner::Uniotaku(r) => r.logging_in(),
-            Inner::Ptp(..)
-            | Inner::PtpGrab(..)
-            | Inner::Btn(..)
-            | Inner::HdBits(..)
-            | Inner::BeyondHd(..)
-            | Inner::FileList(..)
+            Inner::FileList(..)
             | Inner::IpTorrents(..)
-            | Inner::IpTorrentsGrab(..)
             | Inner::TorrentDay(..)
-            | Inner::TorrentDayGrab(..)
             | Inner::BitHdtv(..)
-            | Inner::BitHdtvGrab(..)
             | Inner::PixelHd(..)
-            | Inner::PixelHdGrab(..)
             | Inner::SceneHd(..)
             | Inner::TorrentSyndikat(..)
             | Inner::AnimeBytes(..)
             | Inner::TorrentRss(..)
-            | Inner::TorrentRssGrab(..)
             | Inner::Nebulance(..)
             | Inner::MTeamTp(..)
             | Inner::MTeamTpGrab(..)
@@ -1784,36 +1685,7 @@ impl Run for NativeRun<'_> {
     }
     fn adopt_session(&mut self, session: Session) {
         match &mut self.0 {
-            Inner::Shazbat(r) => r.adopt_session(session),
-            Inner::ShazbatGrab(..) => panic!("{}: no login to adopt", self.name()),
-            Inner::GazelleGames(_) | Inner::GazelleGamesGrab(_) => panic!("{}: no login to adopt", self.name()),
-            Inner::MyAnonamouse(_) | Inner::MyAnonamouseGrab(..) => panic!("{}: no login to adopt", self.name()),
-            Inner::Headphones(..) => panic!("{}: no login to adopt", self.name()),
-            Inner::NzbIndex(..) => panic!("{}: no login to adopt", self.name()),
-            Inner::TorrentsCsv(..) => panic!("{}: no login to adopt", self.name()),
-            Inner::Knaben(..) => panic!("{}: no login to adopt", self.name()),
-            Inner::TorrentPotato(..) => panic!("{}: no login to adopt", self.name()),
-            Inner::Toloka(r) => r.adopt_session(session),
-            Inner::RuTracker(r) => r.adopt_session(session),
-            Inner::Anidub(r) => r.adopt_session(session),
-            Inner::LostFilm(r) => r.adopt_session(session),
-            Inner::TolokaGrab(..) => panic!("{}: no login to adopt", self.name()),
-            Inner::RuTrackerGrab(..) => panic!("{}: no login to adopt", self.name()),
-            Inner::AnidubGrab(..) => panic!("{}: no login to adopt", self.name()),
-            Inner::Anilibria(..)
-            | Inner::AudioBookBay(..)
-            | Inner::AudioBookBayGrab(..)
-            | Inner::MejorTorrent(..)
-            | Inner::MejorTorrentGrab(..)
-            | Inner::DonTorrent(..)
-            | Inner::DonTorrentGrab(..)
-            | Inner::TamilMv(..) => panic!("{}: no login to adopt", self.name()),
-            Inner::SubsPlease(..) => panic!("{}: no login to adopt", self.name()),
-            Inner::Anidex(..) => panic!("{}: no login to adopt", self.name()),
-            Inner::BakaBt(r) => r.adopt_session(session),
-            Inner::BakaBtGrab(..) => panic!("{}: no login to adopt", self.name()),
-            Inner::AvistaZ(r) => r.adopt_session(session),
-            Inner::AvistaZGrab(r) => r.adopt_session(session),
+            Inner::Listed(r) => r.adopt_session(session),
             Inner::GreatPosterWall(r) => r.adopt_session(session),
             Inner::GreatPosterWallGrab(r) => r.adopt_session(session),
             Inner::Libble(r) => r.adopt_session(session),
@@ -1830,25 +1702,15 @@ impl Run for NativeRun<'_> {
             Inner::ImmortalSeed(r) => r.adopt_session(session),
             Inner::PreToMe(r) => r.adopt_session(session),
             Inner::Uniotaku(r) => r.adopt_session(session),
-            Inner::Ptp(..)
-            | Inner::PtpGrab(..)
-            | Inner::Btn(..)
-            | Inner::HdBits(..)
-            | Inner::BeyondHd(..)
-            | Inner::FileList(..)
+            Inner::FileList(..)
             | Inner::IpTorrents(..)
-            | Inner::IpTorrentsGrab(..)
             | Inner::TorrentDay(..)
-            | Inner::TorrentDayGrab(..)
             | Inner::BitHdtv(..)
-            | Inner::BitHdtvGrab(..)
             | Inner::PixelHd(..)
-            | Inner::PixelHdGrab(..)
             | Inner::SceneHd(..)
             | Inner::TorrentSyndikat(..)
             | Inner::AnimeBytes(..)
             | Inner::TorrentRss(..)
-            | Inner::TorrentRssGrab(..)
             | Inner::Nebulance(..)
             | Inner::MTeamTp(..)
             | Inner::MTeamTpGrab(..)
@@ -1870,38 +1732,7 @@ impl Run for NativeRun<'_> {
     }
     fn session(&self) -> &Session {
         match &self.0 {
-            Inner::Shazbat(r) => r.session(),
-            Inner::ShazbatGrab(r) => r.session(),
-            Inner::GazelleGames(r) => r.session(),
-            Inner::GazelleGamesGrab(r) => r.session(),
-            Inner::MyAnonamouse(r) => r.session(),
-            Inner::MyAnonamouseGrab(_, s) => s,
-            Inner::Headphones(_, s) => s,
-            Inner::NzbIndex(_, s) => s,
-            Inner::TorrentsCsv(_, s) => s,
-            Inner::Knaben(_, s) => s,
-            Inner::TorrentPotato(_, s) => s,
-            Inner::Toloka(r) => r.session(),
-            Inner::RuTracker(r) => r.session(),
-            Inner::Anidub(r) => r.session(),
-            Inner::LostFilm(r) => r.session(),
-            Inner::TolokaGrab(r) => r.session(),
-            Inner::RuTrackerGrab(r) => r.session(),
-            Inner::AnidubGrab(r) => r.session(),
-            Inner::Anilibria(_, s)
-            | Inner::AudioBookBay(_, s)
-            | Inner::AudioBookBayGrab(_, s)
-            | Inner::MejorTorrent(_, s)
-            | Inner::MejorTorrentGrab(_, s)
-            | Inner::DonTorrent(_, s)
-            | Inner::DonTorrentGrab(_, s)
-            | Inner::TamilMv(_, s) => s,
-            Inner::SubsPlease(_, s) => s,
-            Inner::Anidex(_, s) => s,
-            Inner::BakaBt(r) => r.session(),
-            Inner::BakaBtGrab(r) => r.session(),
-            Inner::AvistaZ(r) => r.session(),
-            Inner::AvistaZGrab(r) => r.session(),
+            Inner::Listed(r) => r.session(),
             Inner::GreatPosterWall(r) => r.session(),
             Inner::GreatPosterWallGrab(r) => r.session(),
             Inner::Libble(r) => r.session(),
@@ -1928,25 +1759,15 @@ impl Run for NativeRun<'_> {
             Inner::PreToMeGrab(r) => r.session(),
             Inner::Uniotaku(r) => r.session(),
             Inner::UniotakuGrab(r) => r.session(),
-            Inner::Ptp(_, s)
-            | Inner::PtpGrab(_, s)
-            | Inner::Btn(_, s)
-            | Inner::HdBits(_, s)
-            | Inner::BeyondHd(_, s)
-            | Inner::FileList(_, s)
+            Inner::FileList(_, s)
             | Inner::IpTorrents(_, s)
-            | Inner::IpTorrentsGrab(_, s)
             | Inner::TorrentDay(_, s)
-            | Inner::TorrentDayGrab(_, s)
             | Inner::BitHdtv(_, s)
-            | Inner::BitHdtvGrab(_, s)
             | Inner::PixelHd(_, s)
-            | Inner::PixelHdGrab(_, s)
             | Inner::SceneHd(_, s)
             | Inner::TorrentSyndikat(_, s)
             | Inner::AnimeBytes(_, s)
             | Inner::TorrentRss(_, s)
-            | Inner::TorrentRssGrab(_, s)
             | Inner::Nebulance(_, s)
             | Inner::MTeamTp(_, s)
             | Inner::MTeamTpGrab(_, s)

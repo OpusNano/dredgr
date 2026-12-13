@@ -28,7 +28,7 @@ use serde::de::MapAccess;
 use serde_json::Value;
 
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::text("apiUser", "API User", "The API user of your PassThePopcorn account", true).redacted(),
@@ -162,10 +162,13 @@ impl Ptp {
         }
         Some(url)
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+impl Tracker for Ptp {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
-        SearchRun {
+        let run = SearchRun {
             t: self,
             clock,
             state: if url.is_some() { State::Ask } else { State::Done },
@@ -173,11 +176,12 @@ impl Ptp {
             result: None,
             categories: query.categories.clone(),
             asked_again: false,
-        }
+        };
+        TrackerRun::no_login(run, session)
     }
-
-    pub(crate) fn grab(&self, link: &str) -> GrabRun<'_> {
-        GrabRun { t: self, url: link.to_string(), hops: 0, state: State::Ask, result: None }
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        let run = GrabRun { t: self, url: link.to_string(), hops: 0, state: State::Ask, result: None };
+        Some(TrackerRun::no_login(run, session))
     }
 }
 
@@ -199,8 +203,8 @@ pub struct SearchRun<'a> {
     asked_again: bool,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -216,7 +220,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "PassThePopcorn: an answer nobody asked for");
         self.state = State::Done;
         self.result = Some(match resp.status {
@@ -239,7 +243,7 @@ impl SearchRun<'_> {
         });
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }
@@ -256,8 +260,8 @@ pub struct GrabRun<'a> {
     result: Option<Result<Grabbed, SearchError>>,
 }
 
-impl GrabRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for GrabRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -277,7 +281,7 @@ impl GrabRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "PassThePopcorn: an answer nobody asked for");
         self.state = State::Done;
         match resp.status {
@@ -305,7 +309,7 @@ impl GrabRun<'_> {
         }
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

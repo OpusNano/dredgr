@@ -33,7 +33,8 @@ use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, SearchType, Step};
 
 use crate::rutracker::{apply, move_first_tags, query_argument, redirect};
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
+use dredgr_engine::search::Run;
 
 const SETTINGS: &[Setting] = &[
     Setting::USERNAME,
@@ -152,32 +153,6 @@ impl Toloka {
         Some(url)
     }
 
-    pub(crate) fn search<'a>(&'a self, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
-        let url = self.search_url(query);
-        let state = match url {
-            None => State::Finished,
-            Some(_) if session.is_empty() => State::LoginDue,
-            Some(_) => State::List,
-        };
-        SearchRun {
-            t: self,
-            session,
-            clock,
-            list: url.clone().unwrap_or_default(),
-            url: url.unwrap_or_default(),
-            hops: 0,
-            state,
-            logged_in: false,
-            login: Session::new(),
-            result: None,
-            categories: query.categories.clone(),
-        }
-    }
-
-    pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
-        GrabRun { session, url: link.to_string(), hops: 0, waiting: false, result: None }
-    }
-
     /// The login form, in UTF-8, without cookies.
     fn login_request(&self) -> Request {
         let mut body = String::new();
@@ -197,6 +172,34 @@ impl Toloka {
             ("Referer".to_string(), url.clone()),
         ];
         Request { method: Method::Post, url, headers, body: Some(body) }
+    }
+}
+
+impl Tracker for Toloka {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        let url = self.search_url(query);
+        let state = match url {
+            None => State::Finished,
+            Some(_) if session.is_empty() => State::LoginDue,
+            Some(_) => State::List,
+        };
+        TrackerRun::login(SearchRun {
+            t: self,
+            session,
+            clock,
+            list: url.clone().unwrap_or_default(),
+            url: url.unwrap_or_default(),
+            hops: 0,
+            state,
+            logged_in: false,
+            login: Session::new(),
+            result: None,
+            categories: query.categories.clone(),
+        })
+    }
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        Some(TrackerRun::no_login(GrabRun { url: link.to_string(), hops: 0, waiting: false, result: None }, session))
     }
 }
 
@@ -229,8 +232,8 @@ pub struct SearchRun<'a> {
     categories: Vec<u32>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Run for SearchRun<'_> {
+    fn step(&mut self) -> Step {
         match self.state {
             State::LoginDue => {
                 self.state = State::LoginWait;
@@ -260,14 +263,7 @@ impl SearchRun<'_> {
         }
     }
 
-    /// The search's request (or a redirect of it) with the session.
-    fn list_request(&self) -> Step {
-        let mut headers = vec![("Accept".to_string(), "text/html".to_string())];
-        headers.extend(self.session.header().map(|c| ("Cookie".to_string(), c)));
-        Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
-    }
-
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, resp: Response) {
         match self.state {
             State::LoginWait => {
                 self.login.absorb(&resp.headers);
@@ -326,6 +322,38 @@ impl SearchRun<'_> {
         }
     }
 
+    fn login_due(&self) -> bool {
+        self.state == State::LoginDue
+    }
+
+    fn logging_in(&self) -> bool {
+        matches!(self.state, State::LoginDue | State::LoginWait | State::LoginFollow)
+    }
+
+    fn adopt_session(&mut self, session: Session) {
+        assert_eq!(self.state, State::LoginDue, "Toloka: adopt_session without a login due");
+        *self.session = session;
+        self.logged_in = true;
+        self.state = State::List;
+    }
+
+    fn session(&self) -> &Session {
+        self.session
+    }
+
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+}
+
+impl SearchRun<'_> {
+    /// The search's request (or a redirect of it) with the session.
+    fn list_request(&self) -> Step {
+        let mut headers = vec![("Accept".to_string(), "text/html".to_string())];
+        headers.extend(self.session.header().map(|c| ("Cookie".to_string(), c)));
+        Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
+    }
+
     /// The rows in the page's order (observed `rows`: not sorted), those of the categories asked.
     fn end(&mut self, rows: Vec<(Release, u64)>, tally: Rows) {
         let mut releases = Releases::default();
@@ -343,29 +371,6 @@ impl SearchRun<'_> {
     fn finish(&mut self, r: Result<Outcome, SearchError>) {
         self.result = Some(r);
         self.state = State::Finished;
-    }
-
-    pub fn login_due(&self) -> bool {
-        self.state == State::LoginDue
-    }
-
-    pub fn logging_in(&self) -> bool {
-        matches!(self.state, State::LoginDue | State::LoginWait | State::LoginFollow)
-    }
-
-    pub fn adopt_session(&mut self, session: Session) {
-        assert_eq!(self.state, State::LoginDue, "Toloka: adopt_session without a login due");
-        *self.session = session;
-        self.logged_in = true;
-        self.state = State::List;
-    }
-
-    pub fn session(&self) -> &Session {
-        self.session
-    }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
     }
 }
 
@@ -574,21 +579,20 @@ pub fn parse_title(title: &str, categories: &[u32], strip_cyrillic: bool) -> Res
 }
 
 /// A Toloka grab: the file with the session's cookies, redirects followed.
-pub struct GrabRun<'a> {
-    session: &'a mut Session,
+pub struct GrabRun {
     url: String,
     hops: u32,
     waiting: bool,
     result: Option<Result<Grabbed, SearchError>>,
 }
 
-impl GrabRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for GrabRun {
+    fn step(&mut self, session: &mut Session) -> Step {
         assert!(!self.waiting, "Toloka: stepped while an answer is owed");
         match self.result.take() {
             None => {
                 self.waiting = true;
-                let headers = self.session.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
+                let headers = session.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
                 Step::Request(Request { method: Method::Get, url: self.url.clone(), headers, body: None })
             }
             Some(Ok(g)) => Step::Done(Ok(Outcome { releases: Releases::default(), grabbed: Some(g), unread: None })),
@@ -596,7 +600,7 @@ impl GrabRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert!(self.waiting, "Toloka: an answer nobody asked for");
         self.waiting = false;
         self.result = Some(match resp.status {
@@ -622,11 +626,7 @@ impl GrabRun<'_> {
         });
     }
 
-    pub fn session(&self) -> &Session {
-        self.session
-    }
-
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

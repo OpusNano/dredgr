@@ -26,7 +26,7 @@ use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchErr
 use serde::de::{IgnoredAny, MapAccess};
 
 use crate::newton::{Fields, Item, ListOf, Newton, Unused, read_unused};
-use crate::{Rows, Setting, Spec, term};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::text("user", "Username", "Indexer Username", true),
@@ -115,11 +115,21 @@ impl TorrentPotato {
         pair("search", if words.is_empty() { " " } else { words });
         Some(url)
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+impl Tracker for TorrentPotato {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
         let state = if url.is_some() { State::Ask } else { State::Done };
-        SearchRun { url: url.unwrap_or_default(), state, result: None, categories: query.categories.clone(), clock }
+        let run = SearchRun {
+            url: url.unwrap_or_default(),
+            state,
+            result: None,
+            categories: query.categories.clone(),
+            clock,
+        };
+        TrackerRun::no_login(run, session)
     }
 }
 
@@ -138,8 +148,8 @@ pub struct SearchRun<'a> {
     clock: Clock<'a>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -155,7 +165,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "TorrentPotato: an answer nobody asked for");
         self.state = State::Done;
         self.result = Some(match resp.status {
@@ -164,7 +174,7 @@ impl SearchRun<'_> {
         });
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }

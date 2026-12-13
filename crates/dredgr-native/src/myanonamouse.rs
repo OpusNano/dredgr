@@ -25,7 +25,7 @@ use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchErr
 use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
 
 use crate::iptorrents::{GrabRun, MAX_REDIRECTS};
-use crate::{Rows, Setting, Spec, term};
+use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, term};
 
 const TYPES: &[(&str, &str)] = &[
     ("0", "All torrents"),
@@ -378,12 +378,14 @@ impl MyAnonamouse {
         let at: i64 = at.parse().ok()?;
         (now.0 < at + CLASS_KEPT).then_some(vip == "1")
     }
+}
 
-    pub(crate) fn search<'a>(&'a self, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
+impl Tracker for MyAnonamouse {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         let url = self.search_url(query);
-        SearchRun {
+        let run = SearchRun {
             t: self,
-            session,
             state: if url.is_some() { State::Ask } else { State::Done },
             url,
             hops: 0,
@@ -392,12 +394,16 @@ impl MyAnonamouse {
             result: None,
             categories: query.categories.clone(),
             now: clock.now,
-        }
+        };
+        TrackerRun::no_login(run, session)
     }
-
-    /// A torrent's file, fetched with the cookie (observed `rows`, `cookie-rotated`).
-    pub(crate) fn grab<'a>(&self, session: &Session, link: &str) -> GrabRun<'a> {
-        GrabRun::with_owned_header(self.cookie(session), link)
+    /// A torrent's file at `tor/download.php?tid=`, fetched with the `mam_id` (observed `rows`,
+    /// `cookie-rotated`).
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        Some(TrackerRun::no_login(GrabRun::with_owned_header(self.cookie(session), link), session))
+    }
+    fn before_test(&self, session: &mut Session) {
+        forget_cookies(session);
     }
 }
 
@@ -424,7 +430,6 @@ enum State {
 /// user's class when none is kept.
 pub struct SearchRun<'a> {
     t: &'a MyAnonamouse,
-    session: &'a mut Session,
     url: Option<String>,
     state: State,
     hops: u32,
@@ -436,13 +441,13 @@ pub struct SearchRun<'a> {
     now: Timestamp,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, session: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
                 let headers =
-                    vec![("Accept".into(), "application/json".into()), ("Cookie".into(), self.t.cookie(self.session))];
+                    vec![("Accept".into(), "application/json".into()), ("Cookie".into(), self.t.cookie(session))];
                 Step::Request(Request {
                     method: Method::Get,
                     url: self.url.clone().unwrap_or_default(),
@@ -453,7 +458,7 @@ impl SearchRun<'_> {
             State::AskClass => {
                 self.state = State::WaitClass;
                 let headers =
-                    vec![("Accept".into(), "application/json".into()), ("Cookie".into(), self.t.cookie(self.session))];
+                    vec![("Accept".into(), "application/json".into()), ("Cookie".into(), self.t.cookie(session))];
                 Step::Request(Request {
                     method: Method::Get,
                     url: format!("{}/jsonLoad.php", self.t.base.trim_end_matches('/')),
@@ -466,15 +471,21 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, session: &mut Session, resp: Response) {
         match self.state {
-            State::Wait => self.feed_search(resp),
-            State::WaitClass => self.feed_class(resp),
+            State::Wait => self.feed_search(session, resp),
+            State::WaitClass => self.feed_class(session, resp),
             _ => panic!("MyAnonamouse: an answer nobody asked for"),
         }
     }
 
-    fn feed_search(&mut self, resp: Response) {
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+}
+
+impl SearchRun<'_> {
+    fn feed_search(&mut self, session: &mut Session, resp: Response) {
         self.state = State::Done;
         if let (300..=399, Some(location)) =
             (resp.status, resp.header("location").map(str::trim).filter(|l| !l.is_empty()))
@@ -499,13 +510,13 @@ impl SearchRun<'_> {
         match answer {
             Ok(rows) => {
                 // The `mam_id` the site set kept; the one sent when it set none (`cookie-none`).
-                let sent = self.t.cookie(self.session);
-                self.session.absorb(&resp.headers);
-                if !self.session.cookies().iter().any(|(n, v)| n == "mam_id" && !v.trim().is_empty()) {
-                    self.session.set("mam_id", sent.trim_start_matches("mam_id="));
+                let sent = self.t.cookie(session);
+                session.absorb(&resp.headers);
+                if !session.cookies().iter().any(|(n, v)| n == "mam_id" && !v.trim().is_empty()) {
+                    session.set("mam_id", sent.trim_start_matches("mam_id="));
                 }
                 // Prowlarr asks the user's class after every answer with data, kept an hour.
-                match (rows, MyAnonamouse::class_at(self.session, self.now)) {
+                match (rows, MyAnonamouse::class_at(session, self.now)) {
                     (None, _) => self.result = Some(Ok(Outcome::default())),
                     (Some(rows), Some(vip)) => self.result = Some(self.finish(rows, vip)),
                     (Some(rows), None) => {
@@ -521,7 +532,7 @@ impl SearchRun<'_> {
                 if ((400..=499).contains(&resp.status) && !matches!(resp.status, 403 | 429))
                     || (resp.status == 200 && !is_json(&resp))
                 {
-                    forget_cookies(self.session);
+                    forget_cookies(session);
                 }
                 self.result = Some(Err(e));
             }
@@ -531,11 +542,11 @@ impl SearchRun<'_> {
     /// The user's class: VIP when `classname` is one of [`VIP_CLASSES`]. Not answered (an error,
     /// a page that is not the user's data) the torrents are read as for a user who is no VIP
     /// and nothing is kept (EXPLAINED `myanonamouse-class`: Prowlarr fails the search).
-    fn feed_class(&mut self, resp: Response) {
+    fn feed_class(&mut self, session: &mut Session, resp: Response) {
         self.state = State::Done;
         let class = (200..=299).contains(&resp.status).then(|| user_class(&resp.body)).flatten();
         if let Some(vip) = class {
-            self.session.set(CLASS_KEPT_AS, &format!("{}:{}", u8::from(vip), self.now.0));
+            session.set(CLASS_KEPT_AS, &format!("{}:{}", u8::from(vip), self.now.0));
         }
         let rows = self.rows.take().unwrap_or_default();
         self.result = Some(self.finish(rows, class.unwrap_or(false)));
@@ -551,14 +562,6 @@ impl SearchRun<'_> {
             }
         }
         tally.end(releases)
-    }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
-
-    pub fn session(&self) -> &Session {
-        self.session
     }
 }
 

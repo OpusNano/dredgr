@@ -55,7 +55,7 @@ use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchErr
 use serde_json::Value;
 
 use crate::kept::Kept;
-use crate::{Rows, Setting, Spec, term};
+use crate::{Rows, Session, Setting, Spec, Steps, Tracker, TrackerRun, term};
 
 pub const SPEC: Spec = Spec {
     id: "tamilmv",
@@ -230,42 +230,6 @@ impl TamilMv {
         term.trim().to_string()
     }
 
-    pub(crate) fn search<'a>(&'a self, query: &'a Query, clock: Clock<'a>) -> SearchRun<'a> {
-        let mut run = SearchRun {
-            t: self,
-            query,
-            words: Vec::new(),
-            home: false,
-            state: State::Done,
-            url: String::new(),
-            hops: 0,
-            topics: Vec::new(),
-            queue: Vec::new(),
-            next: 0,
-            offered: 0,
-            sent: std::collections::VecDeque::new(),
-            pages: Vec::new(),
-            result: None,
-            clock,
-        };
-        if self.caps.answers_empty(query) {
-            return run;
-        }
-        let term = self.term(query);
-        run.state = State::List;
-        if term.is_empty() {
-            run.home = true;
-            run.url = self.base.clone();
-        } else {
-            run.words = query_words(&term);
-            let mut url = format!("{}/search/api/search.php?q=", self.root());
-            escape_data(&term, &mut url);
-            url.push_str("&page=1&per_page=100&sort=newest");
-            run.url = url;
-        }
-        run
-    }
-
     /// The releases of a topic's page; none when the topic is in a forum without releases.
     fn read_topic(&self, page: &str, details: &str, clock: &Clock<'_>) -> Vec<Release> {
         let doc = Document::parse(page);
@@ -438,6 +402,46 @@ impl TamilMv {
         }
         topics.truncate(MAX_TOPICS);
         Ok(topics)
+    }
+}
+
+// The attachment's link as it is, no session.
+impl Tracker for TamilMv {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        let mut run = SearchRun {
+            t: self,
+            query,
+            words: Vec::new(),
+            home: false,
+            state: State::Done,
+            url: String::new(),
+            hops: 0,
+            topics: Vec::new(),
+            queue: Vec::new(),
+            next: 0,
+            offered: 0,
+            sent: std::collections::VecDeque::new(),
+            pages: Vec::new(),
+            result: None,
+            clock,
+        };
+        if self.caps.answers_empty(query) {
+            return TrackerRun::no_login(run, session);
+        }
+        let term = self.term(query);
+        run.state = State::List;
+        if term.is_empty() {
+            run.home = true;
+            run.url = self.base.clone();
+        } else {
+            run.words = query_words(&term);
+            let mut url = format!("{}/search/api/search.php?q=", self.root());
+            escape_data(&term, &mut url);
+            url.push_str("&page=1&per_page=100&sort=newest");
+            run.url = url;
+        }
+        TrackerRun::no_login(run, session)
     }
 }
 
@@ -734,8 +738,8 @@ fn get(url: String, referer: Option<&str>) -> Request {
     Request { method: Method::Get, url, headers, body: None }
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::List => {
                 self.state = State::WaitList;
@@ -756,7 +760,7 @@ impl SearchRun<'_> {
     }
 
     /// The topic pages sent together with the last step's.
-    pub fn alongside(&mut self) -> Vec<Request> {
+    fn alongside(&mut self) -> Vec<Request> {
         if self.state != State::Topics || self.offered <= self.next {
             return Vec::new();
         }
@@ -770,7 +774,7 @@ impl SearchRun<'_> {
             .collect()
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         match self.state {
             State::WaitList => self.feed_list(resp),
             State::Topics => self.feed_topic(resp),
@@ -778,6 +782,16 @@ impl SearchRun<'_> {
         }
     }
 
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+
+    fn alongside_spacing(&self) -> Duration {
+        SPACING
+    }
+}
+
+impl SearchRun<'_> {
     fn feed_list(&mut self, resp: Response) {
         if let Some(to) = redirect_target(&self.url, &resp) {
             match to {
@@ -885,16 +899,13 @@ impl SearchRun<'_> {
         self.state = State::Done;
         self.result = Some(result);
     }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use dredgr_engine::date::{Timestamp, UTC};
+    use dredgr_engine::search::Run;
     use dredgr_engine::search::SearchType;
 
     const BASE: &str = "https://www.1tamilmv.test/";
@@ -945,7 +956,8 @@ mod tests {
         let t = TamilMv::new(BASE.into(), |_| "");
         let home = "<div class=\"ipsDataList\"><a href=\"/index.php?/forums/topic/2001-a/\">a</a><a href=\"/index.php?/forums/topic/2002-b/\">b</a></div>";
         let q = Query::default();
-        let mut run = t.search(&q, Clock { now: Timestamp(1_800_000_000), zone: &UTC });
+        let mut session = Session::new();
+        let mut run = t.search(&mut session, &q, Clock { now: Timestamp(1_800_000_000), zone: &UTC });
         let out = loop {
             match run.step() {
                 Step::Request(req) => {

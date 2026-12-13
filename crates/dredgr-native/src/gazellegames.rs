@@ -37,7 +37,7 @@ use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::lenient::{parse_int32, parse_int64};
 use crate::newton::{Fields, Item, ListOf, Newton};
-use crate::{Rows, Setting, Spec, push_pair, term};
+use crate::{Rows, Setting, Spec, Steps, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
     Setting::password("apikey", "API Key", "API Key from the Site (Found in Settings => Access Settings)", true),
@@ -265,34 +265,6 @@ impl GazelleGames {
         Some(url)
     }
 
-    pub(crate) fn search<'a>(&'a self, session: &'a mut Session, query: &Query, clock: Clock<'a>) -> SearchRun<'a> {
-        let url = self.search_url(query);
-        let state = match (&url, kept_passkey(session)) {
-            (None, _) => State::Done,
-            (Some(_), None) => State::AskUser,
-            (Some(_), Some(_)) => State::Ask,
-        };
-        SearchRun {
-            t: self,
-            session,
-            url,
-            state,
-            asked_401: false,
-            result: None,
-            categories: query.categories.clone(),
-            clock,
-        }
-    }
-
-    pub(crate) fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> GrabRun<'a> {
-        let state = if link.ends_with("&torrent_pass=") && kept_passkey(session).is_none() {
-            State::AskUser
-        } else {
-            State::Ask
-        };
-        GrabRun { t: self, session, url: link.to_string(), state, hops: 0, result: None }
-    }
-
     /// A request to the API, with the key.
     fn api(&self, url: String) -> Request {
         let mut headers = vec![("Accept".to_string(), "application/json".to_string())];
@@ -304,6 +276,36 @@ impl GazelleGames {
 
     fn user_request(&self) -> Request {
         self.api(format!("{}api.php?request=quick_user", self.base))
+    }
+}
+
+impl Tracker for GazelleGames {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        let url = self.search_url(query);
+        let state = match (&url, kept_passkey(session)) {
+            (None, _) => State::Done,
+            (Some(_), None) => State::AskUser,
+            (Some(_), Some(_)) => State::Ask,
+        };
+        let categories = query.categories.clone();
+        TrackerRun::no_login(
+            SearchRun { t: self, url, state, asked_401: false, result: None, categories, clock },
+            session,
+        )
+    }
+    // The passkey asked first when none is kept, the file without the key (observed `rows`).
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        let state = if link.ends_with("&torrent_pass=") && kept_passkey(session).is_none() {
+            State::AskUser
+        } else {
+            State::Ask
+        };
+        Some(TrackerRun::no_login(GrabRun { t: self, url: link.to_string(), state, hops: 0, result: None }, session))
+    }
+    // GazelleGames asks for the passkey again, as Prowlarr's test does.
+    fn before_test(&self, session: &mut Session) {
+        forget_passkey(session);
     }
 }
 
@@ -361,7 +363,6 @@ enum State {
 /// fails, `redirect-login`).
 pub struct SearchRun<'a> {
     t: &'a GazelleGames,
-    session: &'a mut Session,
     url: Option<String>,
     state: State,
     asked_401: bool,
@@ -370,8 +371,8 @@ pub struct SearchRun<'a> {
     clock: Clock<'a>,
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::AskUser => {
                 self.state = State::WaitUser;
@@ -386,11 +387,11 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, session: &mut Session, resp: Response) {
         match self.state {
             State::WaitUser => match read_passkey(&resp) {
                 Ok(p) => {
-                    self.session.set(PASSKEY_KEPT_AS, &p);
+                    session.set(PASSKEY_KEPT_AS, &p);
                     self.state = State::Ask;
                 }
                 Err(e) => {
@@ -406,7 +407,7 @@ impl SearchRun<'_> {
                         self.state = State::Ask;
                         return;
                     }
-                    200 => read(self.t, &resp, kept_passkey(self.session).unwrap_or(""), &self.categories, &self.clock),
+                    200 => read(self.t, &resp, kept_passkey(session).unwrap_or(""), &self.categories, &self.clock),
                     s => Err(SearchError::Status(s)),
                 });
             }
@@ -414,12 +415,8 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
-    }
-
-    pub fn session(&self) -> &Session {
-        self.session
     }
 }
 
@@ -430,15 +427,14 @@ const MAX_REDIRECTS: u32 = 4;
 /// the file, without the key, redirects followed (observed `grab-redirect`, `grab-magnet`).
 pub struct GrabRun<'a> {
     t: &'a GazelleGames,
-    session: &'a mut Session,
     url: String,
     state: State,
     hops: u32,
     result: Option<Result<Grabbed, SearchError>>,
 }
 
-impl GrabRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for GrabRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::AskUser => {
                 self.state = State::WaitUser;
@@ -459,12 +455,12 @@ impl GrabRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, session: &mut Session, resp: Response) {
         match self.state {
             State::WaitUser => match read_passkey(&resp) {
                 Ok(p) => {
                     self.url.push_str(&encoded(&p));
-                    self.session.set(PASSKEY_KEPT_AS, &p);
+                    session.set(PASSKEY_KEPT_AS, &p);
                     self.state = State::Ask;
                 }
                 Err(e) => {
@@ -503,12 +499,8 @@ impl GrabRun<'_> {
         }
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
-    }
-
-    pub fn session(&self) -> &Session {
-        self.session
     }
 }
 

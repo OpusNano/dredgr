@@ -41,7 +41,7 @@ use dredgr_engine::regex::Regex;
 use dredgr_engine::release::{Release, Releases, is_info_hash, parse_size, resolve_url};
 use dredgr_engine::search::{Grabbed, Method, Outcome, Query, Request, Response, SearchError, Step, magnet_link};
 
-use crate::{Rows, Spec};
+use crate::{Rows, Session, Spec, Steps, Tracker, TrackerRun};
 
 pub const SPEC: Spec = Spec {
     id: "audiobookbay",
@@ -142,29 +142,6 @@ impl AudioBookBay {
         Some(url)
     }
 
-    pub(crate) fn search<'a>(&'a self, query: &'a Query, clock: Clock<'a>) -> SearchRun<'a> {
-        let (state, url) = match self.search_url(query, 1) {
-            Some(url) => (State::Ask, url),
-            None => (State::Done, String::new()),
-        };
-        SearchRun {
-            t: self,
-            query,
-            state,
-            url,
-            page: 1,
-            hops: 0,
-            releases: Releases::default(),
-            tally: Rows::default(),
-            result: None,
-            clock,
-        }
-    }
-
-    pub(crate) fn grab(&self, link: &str) -> GrabRun {
-        GrabRun { url: link.to_string(), hops: 0, waiting: false, result: None }
-    }
-
     /// A post's link as the site writes it (`/abss/<slug>/`), under the site's address.
     fn link(&self, href: &str) -> String {
         if href.contains("://") { href.to_string() } else { format!("{}{}", self.base, href.trim_start_matches('/')) }
@@ -241,6 +218,33 @@ impl AudioBookBay {
             upload_volume_factor: Some(1.0),
             ..Release::default()
         })
+    }
+}
+
+impl Tracker for AudioBookBay {
+    caps_and_base!();
+    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
+        let (state, url) = match self.search_url(query, 1) {
+            Some(url) => (State::Ask, url),
+            None => (State::Done, String::new()),
+        };
+        let run = SearchRun {
+            t: self,
+            query,
+            state,
+            url,
+            page: 1,
+            hops: 0,
+            releases: Releases::default(),
+            tally: Rows::default(),
+            result: None,
+            clock,
+        };
+        TrackerRun::no_login(run, session)
+    }
+    // The post's page, read for its info hash: a magnet (no session).
+    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
+        Some(TrackerRun::no_login(GrabRun { url: link.to_string(), hops: 0, waiting: false, result: None }, session))
     }
 }
 
@@ -392,8 +396,8 @@ fn get(url: String) -> Request {
     Request { method: Method::Get, url, headers: vec![("Accept".into(), "text/html".into())], body: None }
 }
 
-impl SearchRun<'_> {
-    pub fn step(&mut self) -> Step {
+impl Steps for SearchRun<'_> {
+    fn step(&mut self, _: &mut Session) -> Step {
         match self.state {
             State::Ask => {
                 self.state = State::Wait;
@@ -404,7 +408,7 @@ impl SearchRun<'_> {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert_eq!(self.state, State::Wait, "AudioBook Bay: an answer nobody asked for");
         if let Some(to) = redirect_target(&self.url, &resp) {
             match to {
@@ -443,13 +447,15 @@ impl SearchRun<'_> {
         self.finish(tally.end(releases));
     }
 
+    fn failed(&self) -> bool {
+        matches!(self.result, Some(Err(_)))
+    }
+}
+
+impl SearchRun<'_> {
     fn finish(&mut self, result: Result<Outcome, SearchError>) {
         self.state = State::Done;
         self.result = Some(result);
-    }
-
-    pub fn failed(&self) -> bool {
-        matches!(self.result, Some(Err(_)))
     }
 }
 
@@ -462,8 +468,8 @@ pub struct GrabRun {
     result: Option<Result<Grabbed, SearchError>>,
 }
 
-impl GrabRun {
-    pub fn step(&mut self) -> Step {
+impl Steps for GrabRun {
+    fn step(&mut self, _: &mut Session) -> Step {
         assert!(!self.waiting, "AudioBook Bay: stepped while an answer is owed");
         match self.result.take() {
             None => {
@@ -475,7 +481,7 @@ impl GrabRun {
         }
     }
 
-    pub fn feed(&mut self, resp: Response) {
+    fn feed(&mut self, _: &mut Session, resp: Response) {
         assert!(self.waiting, "AudioBook Bay: an answer nobody asked for");
         self.waiting = false;
         if let Some(to) = redirect_target(&self.url, &resp) {
@@ -499,7 +505,7 @@ impl GrabRun {
         });
     }
 
-    pub fn failed(&self) -> bool {
+    fn failed(&self) -> bool {
         matches!(self.result, Some(Err(_)))
     }
 }
@@ -521,6 +527,7 @@ fn magnet(page: &str) -> Result<Grabbed, SearchError> {
 mod tests {
     use super::*;
     use dredgr_engine::date::Timestamp;
+    use dredgr_engine::search::Run;
 
     fn html(status: u16, body: &str) -> Response {
         Response {
@@ -535,7 +542,8 @@ mod tests {
         let clock = Clock { now: Timestamp(1_800_000_000), zone: &UTC };
         let mut asked = Vec::new();
         let q = Query::default();
-        let mut r = t.search(&q, clock);
+        let mut session = Session::new();
+        let mut r = t.search(&mut session, &q, clock);
         loop {
             match r.step() {
                 Step::Request(req) => {
@@ -576,7 +584,8 @@ mod tests {
         for (status, page) in
             [(200, "<table><tr><td>Info Hash:</td><td>xyz</td></tr></table>"), (404, "gone"), (503, "down")]
         {
-            let mut g = t.grab("https://abb.test/abss/dune/");
+            let mut session = Session::new();
+            let mut g = t.grab(&mut session, "https://abb.test/abss/dune/").unwrap();
             let Step::Request(_) = g.step() else { panic!("no request") };
             g.feed(html(status, page));
             let Step::Done(out) = g.step() else { panic!("asked again") };
