@@ -34,7 +34,7 @@ use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, Sear
 use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::single::{self, OneRequest, Urls};
-use crate::strict::{Both, Kind, Nested, NestedList, Row, Strict, Texts, Wrong, key};
+use crate::strict::{Both, Kind, Nested, NestedList, Row, Strict, Texts, Wrong, strict_fields};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
@@ -933,38 +933,18 @@ struct Torrent {
     upload: Option<String>,
 }
 
-macro_rules! object {
-    ($t:ty, $what:literal, |$a:ident, $k:ident, $out:ident| $body:block) => {
-        impl<'de> serde::Deserialize<'de> for $t {
-            fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-                struct V;
-                impl<'de> Visitor<'de> for V {
-                    type Value = $t;
-                    fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                        f.write_str($what)
-                    }
-                    fn visit_map<A: MapAccess<'de>>(self, mut $a: A) -> Result<$t, A::Error> {
-                        let mut $out = <$t>::default();
-                        while let Some($k) = key(&mut $a)? $body
-                        Ok($out)
-                    }
-                }
-                d.deserialize_map(V)
-            }
-        }
-    };
-}
-
-object!(Answer, "the API's answer", |a, k, out| {
-    match k.as_str() {
-        "matches" => out.matches = a.next_value::<Strict>()?.int32(&k)?,
-        "groups" => out.groups = a.next_value()?,
-        "error" => out.error = a.next_value::<Strict>()?.text(&k)?,
-        _ => {
-            a.next_value::<IgnoredAny>()?;
-        }
-    }
+strict_fields!(Object Answer "the API's answer" via Strict {
+    "matches" => matches,
+    "groups" => groups,
+    "error" => error,
 });
+
+/// Each group read apart, or null; anything else fails.
+impl<V> crate::strict::Read<V> for Option<Vec<Both<Group>>> {
+    fn read<'de, A: MapAccess<'de>>(a: &mut A, _: &str) -> Result<Result<Self, Kind>, A::Error> {
+        Ok(Ok(a.next_value()?))
+    }
+}
 
 impl Row for Group {
     const WHAT: &'static str = "a group";
@@ -1002,7 +982,7 @@ impl Row for Torrent {
         let int32 = |v: Strict| v.int32::<Kind>(k);
         match k {
             "id" => t.id = w.take(a.next_value::<Strict>()?.int64(k)),
-            "editiondata" => t.edition = w.take(a.next_value::<Nested<Edition>>()?.0).and_then(|e| e.0),
+            "editiondata" => t.edition = w.take(a.next_value::<Nested<Edition>>()?.0).and_then(|e| e.title),
             "rawdownmultiplier" => t.down = w.take(a.next_value::<Strict>()?.double(k)),
             "rawupmultiplier" => t.up = w.take(a.next_value::<Strict>()?.double(k)),
             "link" => t.link = w.take(text(a.next_value()?)),
@@ -1014,10 +994,9 @@ impl Row for Torrent {
             "filecount" => t.file_count = w.take(int32(a.next_value()?)),
             "filelist" => {
                 // A file of the wrong kind is the torrent's.
-                let files = a
-                    .next_value::<NestedList<File>>()?
-                    .0
-                    .and_then(|l| l.map(|l| l.into_iter().map(|f| f.map(|f| f.0).map_err(Kind)).collect()).transpose());
+                let files = a.next_value::<NestedList<File>>()?.0.and_then(|l| {
+                    l.map(|l| l.into_iter().map(|f| f.map(|f| f.name).map_err(Kind)).collect()).transpose()
+                });
                 t.files = w.take(files);
             }
             "uploadtime" => t.upload = w.take(text(a.next_value()?)),
@@ -1031,37 +1010,19 @@ impl Row for Torrent {
 
 /// `AnimeBytesEditionData`: its title.
 #[derive(Default)]
-struct Edition(Option<String>);
-
-impl Row for Edition {
-    const WHAT: &'static str = "an edition";
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
-        if k == "editiontitle" {
-            self.0 = w.take(a.next_value::<Strict>()?.text(k));
-        } else {
-            a.next_value::<IgnoredAny>()?;
-        }
-        Ok(())
-    }
+struct Edition {
+    title: Option<String>,
 }
+
+strict_fields!(Row Edition "an edition" via Strict { "editiontitle" => title });
 
 /// `AnimeBytesFile`: its name (its size checked).
 #[derive(Default)]
-struct File(Option<String>);
-
-impl Row for File {
-    const WHAT: &'static str = "a file";
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
-        match k {
-            "filename" => self.0 = w.take(a.next_value::<Strict>()?.text(k)),
-            "size" => w.take(a.next_value::<Strict>()?.int64::<Kind>(k).map(drop)),
-            _ => {
-                a.next_value::<IgnoredAny>()?;
-            }
-        }
-        Ok(())
-    }
+struct File {
+    name: Option<String>,
 }
+
+strict_fields!(Row File "a file" via Strict { "filename" => name, "size" => _: i64 });
 
 /// A group's year: a whole number, or a text of one (Prowlarr's `AllowReadingFromString`:
 /// `year-number`, `rows`); an empty text, a fraction or other text fail (`year-empty`,

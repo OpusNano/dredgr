@@ -233,6 +233,55 @@ pub(crate) fn read_unused<'de, A: MapAccess<'de>>(
     })
 }
 
+/// Reads the value of key `k` (lower case) that `table` lists (`(key, name, type)`, the key in
+/// lower case) as a property Prowlarr's class has and never uses: its conversion's failure, if
+/// any ([`read_unused`]). A key the table does not list is skipped.
+pub(crate) fn read_listed<'de, A: MapAccess<'de>>(
+    a: &mut A,
+    k: &str,
+    table: &[(&str, &str, Unused)],
+) -> Result<Option<String>, A::Error> {
+    match table.iter().find(|(lower, ..)| *lower == k) {
+        Some(&(_, name, kind)) => read_unused(a, name, kind),
+        None => a.next_value::<IgnoredAny>().map(|_| None),
+    }
+}
+
+/// Reads a struct's properties ([`Fields`]) by their keys, written in lower case: each field
+/// with its own `Deserialize`, other keys skipped. `<G>` before the type makes it generic over
+/// groups `G: Fields`. With `unused <table>` after the fields, a key the table lists is converted
+/// as [`read_listed`] does and the first failure kept in the struct's `unused`.
+macro_rules! newton_fields {
+    (@other $s:ident, $a:ident, $k:ident) => {{
+        $a.next_value::<serde::de::IgnoredAny>()?;
+    }};
+    (@other $s:ident, $a:ident, $k:ident, $table:expr) => {
+        if let Some(e) = $crate::newton::read_listed($a, $k, $table)? {
+            $s.unused.get_or_insert(e);
+        }
+    };
+    (@impl [$($g:ident)?] $t:ty { $($k:literal => $f:ident),* } $($table:expr)?) => {
+        impl$(<$g: $crate::newton::Fields>)? $crate::newton::Fields for $t {
+            fn field<'de, A: serde::de::MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
+                let s = self;
+                match k {
+                    $($k => s.$f = a.next_value()?,)*
+                    _ => $crate::newton::newton_fields!(@other s, a, k $(, $table)?),
+                }
+                Ok(())
+            }
+        }
+    };
+    (<$g:ident> $t:ty { $($k:literal => $f:ident),* $(,)? } $(unused $table:expr)?) => {
+        $crate::newton::newton_fields!(@impl [$g] $t { $($k => $f),* } $($table)?);
+    };
+    ($t:ty { $($k:literal => $f:ident),* $(,)? } $(unused $table:expr)?) => {
+        $crate::newton::newton_fields!(@impl [] $t { $($k => $f),* } $($table)?);
+    };
+}
+
+pub(crate) use newton_fields;
+
 /// A list of texts, or null: why it is not one.
 pub(crate) struct Texts(Option<String>);
 

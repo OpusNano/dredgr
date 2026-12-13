@@ -22,11 +22,11 @@ use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError};
-use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
+use serde::de::{Deserializer, MapAccess, SeqAccess, Visitor};
 
 use crate::btn::push_json_string;
 use crate::single::{self, OneRequest, Urls};
-use crate::strict::{self, Strict};
+use crate::strict::{self, Strict, strict_fields};
 use crate::{Rows, Session, Spec, Tracker, TrackerRun, term};
 
 pub const SPEC: Spec = Spec {
@@ -273,7 +273,7 @@ fn release(
     // empty page Prowlarr still writes).
     let guid = h.details.clone().filter(|d| !d.is_empty());
     let seeders = u64::try_from(h.seeders).unwrap_or(0);
-    let peers = i64::from(h.peers) + h.seeders;
+    let peers = i64::from(h.peers) + i64::from(h.seeders);
     let release = Release {
         title: h.title.unwrap_or_default(),
         guid,
@@ -329,35 +329,28 @@ struct Hit {
     link: Option<String>,
     magnet: Option<String>,
     bytes: i64,
-    seeders: i64,
+    seeders: i32,
     peers: i32,
     date: Option<String>,
 }
 
-impl strict::Item for Hit {
-    const LIST: &'static str = "hits";
-    const WHAT: &'static str = "a hit";
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
-        match k {
-            "title" => self.title = a.next_value::<Strict>()?.text(k)?,
-            "hash" => self.hash = a.next_value::<Strict>()?.text(k)?,
-            "details" => self.details = a.next_value::<Strict>()?.text(k)?,
-            "link" => self.link = a.next_value::<Strict>()?.text(k)?,
-            "magneturl" => self.magnet = a.next_value::<Strict>()?.text(k)?,
-            "date" => self.date = a.next_value::<Strict>()?.text(k)?,
-            "bytes" => self.bytes = a.next_value::<Strict>()?.int64(k)?,
-            "seeders" => self.seeders = i64::from(a.next_value::<Strict>()?.int32(k)?),
-            "peers" => self.peers = a.next_value::<Strict>()?.int32(k)?,
-            // Null is no list Prowlarr can read (observed `cats-null`); missing is none.
-            "categoryid" => {
-                self.categories =
-                    Some(a.next_value::<Ints>()?.0.ok_or_else(|| serde::de::Error::custom("`categoryId` is null"))?)
-            }
-            _ => {
-                a.next_value::<IgnoredAny>()?;
-            }
-        }
-        Ok(())
+strict_fields!(Item Hit "a hit" in "hits" via Strict {
+    "title" => title,
+    "hash" => hash,
+    "details" => details,
+    "link" => link,
+    "magneturl" => magnet,
+    "date" => date,
+    "bytes" => bytes,
+    "seeders" => seeders,
+    "peers" => peers,
+    "categoryid" => categories,
+});
+
+/// Null is no list Prowlarr can read (observed `cats-null`); a missing key is none.
+impl strict::Read<Strict> for Option<Vec<i32>> {
+    fn read<'de, A: MapAccess<'de>>(a: &mut A, _: &str) -> Result<Result<Self, strict::Kind>, A::Error> {
+        Ok(a.next_value::<Ints>()?.0.map(Some).ok_or_else(|| strict::Kind("`categoryId` is null".into())))
     }
 }
 

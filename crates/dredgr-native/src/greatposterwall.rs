@@ -39,11 +39,10 @@ use dredgr_engine::login::{LoginError, Session};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, tags};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType};
-use serde::de::{IgnoredAny, MapAccess};
 
 use crate::asker::Asker;
 use crate::gazelle::{Body, Fed, FileGrab, Reading, TokenUse, read_answer};
-use crate::newton::{Fields, Item, ListOf, Newton, Unused, read_unused};
+use crate::newton::{Item, ListOf, Newton, Unused, newton_fields};
 use crate::{Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 /// When a freeleech token is spent (Prowlarr's `GazelleFreeleechTokenAction`).
@@ -635,27 +634,12 @@ const GROUP_UNUSED: &[(&str, &str, Unused)] = &[
     ("region", "region", Unused::Text),
 ];
 
-impl Fields for Group {
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
-        match k {
-            "groupid" => self.id = a.next_value()?,
-            "cover" => self.cover = a.next_value()?,
-            "imdbid" => self.imdb = a.next_value()?,
-            "torrents" => self.torrents = a.next_value()?,
-            _ => match GROUP_UNUSED.iter().find(|(lower, ..)| *lower == k) {
-                Some(&(_, name, kind)) => {
-                    if let Some(e) = read_unused(a, name, kind)? {
-                        self.unused.get_or_insert(e);
-                    }
-                }
-                None => {
-                    a.next_value::<IgnoredAny>()?;
-                }
-            },
-        }
-        Ok(())
-    }
-}
+newton_fields!(Group {
+    "groupid" => id,
+    "cover" => cover,
+    "imdbid" => imdb,
+    "torrents" => torrents,
+} unused GROUP_UNUSED);
 
 /// A torrent as Prowlarr's `GreatPosterWallTorrent` holds it: the properties used, and the first
 /// failure of those it only converts.
@@ -696,42 +680,23 @@ const TORRENT_UNUSED: &[(&str, &str, Unused)] = &[
     ("releasegroup", "releaseGroup", Unused::Text),
 ];
 
-impl Fields for Torrent {
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
-        let slot = match k {
-            "torrentid" => &mut self.id,
-            "scene" => &mut self.scene,
-            "filecount" => &mut self.files,
-            "time" => &mut self.time,
-            "size" => &mut self.size,
-            "snatches" => &mut self.snatches,
-            "seeders" => &mut self.seeders,
-            "leechers" => &mut self.leechers,
-            "isfreeleech" => &mut self.free,
-            "isneutralleech" => &mut self.neutral,
-            "freetype" => &mut self.free_type,
-            "ispersonalfreeleech" => &mut self.personal,
-            "canusetoken" => &mut self.token,
-            "resolution" => &mut self.resolution,
-            "filename" => &mut self.file,
-            _ => {
-                match TORRENT_UNUSED.iter().find(|(lower, ..)| *lower == k) {
-                    Some(&(_, name, kind)) => {
-                        if let Some(e) = read_unused(a, name, kind)? {
-                            self.unused.get_or_insert(e);
-                        }
-                    }
-                    None => {
-                        a.next_value::<IgnoredAny>()?;
-                    }
-                }
-                return Ok(());
-            }
-        };
-        *slot = a.next_value()?;
-        Ok(())
-    }
-}
+newton_fields!(Torrent {
+    "torrentid" => id,
+    "scene" => scene,
+    "filecount" => files,
+    "time" => time,
+    "size" => size,
+    "snatches" => snatches,
+    "seeders" => seeders,
+    "leechers" => leechers,
+    "isfreeleech" => free,
+    "isneutralleech" => neutral,
+    "freetype" => free_type,
+    "ispersonalfreeleech" => personal,
+    "canusetoken" => token,
+    "resolution" => resolution,
+    "filename" => file,
+} unused TORRENT_UNUSED);
 
 #[cfg(test)]
 mod tests {

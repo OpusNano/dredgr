@@ -26,7 +26,7 @@ use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 use crate::btn::push_json_string;
 use crate::lenient::{Lenient, parse_int32};
 use crate::single::{self, OneRequest, Urls};
-use crate::strict::{Each, Kind, Nested, Row, Wrong, key};
+use crate::strict::{Each, Kind, Nested, Row, Wrong, key, strict_fields};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, multi_values, push_pair, term};
 
 const CODECS: &[(&str, &str)] = &[("1", "H.264"), ("2", "MPEG-2"), ("3", "VC-1"), ("4", "XviD"), ("5", "HEVC")];
@@ -669,20 +669,11 @@ impl Row for Imdb {
     }
 }
 
-impl Row for Tvdb {
-    const WHAT: &'static str = "a torrent's TVDb object";
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
-        match k {
-            "id" => self.id = w.take(a.next_value::<Lenient>()?.int32(k)),
-            "season" => w.take(a.next_value::<Lenient>()?.int32(k).map(drop)),
-            "episode" => w.take(a.next_value::<Lenient>()?.text(k).map(drop)),
-            _ => {
-                a.next_value::<IgnoredAny>()?;
-            }
-        }
-        Ok(())
-    }
-}
+strict_fields!(Row Tvdb "a torrent's TVDb object" via Lenient {
+    "id" => id,
+    "season" => _: Option<i32>,
+    "episode" => _: Option<String>,
+});
 
 /// IMDb's `genres`: a list of texts or null; anything else (a list holding a list or an object
 /// too) is a value of the wrong kind, kept so the torrent is left out and the list reads on.

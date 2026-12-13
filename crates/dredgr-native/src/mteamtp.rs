@@ -25,19 +25,17 @@
 //!   `token-relative`); a token that is not JSON or names no address backs off (`token-html`,
 //!   `token-empty`).
 
-use std::fmt;
 use std::time::Duration;
 
 use dredgr_engine::date::{Clock, Timestamp, days_from_civil};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Grabbed, Method, Query, Request, Response, SearchError, SearchType};
-use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 
 use crate::btn::push_json_string;
 use crate::lenient::{parse_int32, parse_int64};
 use crate::single::GrabRun;
-use crate::strict::{List, Nested, Row, Strict, Wrong, key};
+use crate::strict::{Strict, strict_fields};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, grabbed, term};
 
 const SETTINGS: &[Setting] = &[
@@ -301,9 +299,11 @@ fn read(
             "Unexpected response header {content_type} from indexer request, expected application/json"
         )));
     }
-    let answer: Answer = crate::strict::from_slice_trailing(&resp.body)
-        .map_err(|_| SearchError::Response("Invalid response received from M-Team, not a valid JSON".into()))?;
-    let Some(torrents) = answer.torrents else {
+    // `null` is no answer: no torrents, no message (observed `null`).
+    let answer: Answer = crate::strict::from_slice_trailing::<Option<Answer>>(&resp.body)
+        .map_err(|_| SearchError::Response("Invalid response received from M-Team, not a valid JSON".into()))?
+        .unwrap_or_default();
+    let Some(torrents) = answer.data.and_then(|d| d.data) else {
         // No torrents: a failure when the site says so (observed `message-error`; `SUCCESS` in
         // any case, a blank or no message is none: `message-success-lower`, `message-spaces`).
         if let Some(m) = answer.message.filter(|m| !m.trim().is_empty() && m.to_uppercase() != "SUCCESS") {
@@ -430,10 +430,10 @@ fn token_answer(url: &mut String, resp: &Response) -> Result<Option<String>, Sea
         429 => return Err(SearchError::Status(429)),
         s => return Err(SearchError::NoLink(format!("M-Team answered the download token request with HTTP {s}"))),
     }
-    let token: Token = crate::strict::from_slice_trailing(&resp.body)
+    let token: Option<Token> = crate::strict::from_slice_trailing(&resp.body)
         .map_err(|_| SearchError::Response("Invalid response received from M-Team, not a valid JSON".into()))?;
     let address = token
-        .0
+        .and_then(|t| t.data)
         .filter(|d| !d.trim().is_empty())
         .ok_or_else(|| SearchError::Response(format!("Unable to find download link for: {url}")))?;
     let address = address.trim();
@@ -454,9 +454,20 @@ fn token_answer(url: &mut String, resp: &Response) -> Result<Option<String>, Sea
 /// message.
 #[derive(Default)]
 struct Answer {
-    torrents: Option<Vec<Result<Torrent, String>>>,
+    data: Option<Data>,
     message: Option<String>,
 }
+
+strict_fields!(Object Answer "the API's answer" via Strict { "data" => data, "message" => message });
+
+/// The answer's `data`: an object whose `data` is the list of torrents, or null; anything else
+/// fails (observed `data-list`, `data-data-object`).
+#[derive(Default)]
+struct Data {
+    data: Option<Vec<Result<Torrent, String>>>,
+}
+
+strict_fields!(Object Data "the answer's data" via Strict { "data" => data });
 
 /// A torrent's fields as Prowlarr's `MTeamTpApiTorrent` holds them, every one a text.
 #[derive(Default)]
@@ -470,6 +481,18 @@ struct Torrent {
     status: Option<Status>,
 }
 
+strict_fields!(Row Torrent "a torrent" via Strict {
+    "id" => id,
+    "name" => name,
+    "smalldescr" => descr,
+    "category" => category,
+    "numfiles" => numfiles,
+    "size" => size,
+    // Read by Prowlarr's class, never used: still a text or null.
+    "imdb" => _: Option<String>,
+    "status" => status,
+});
+
 /// A torrent's `status` as Prowlarr's `MTeamTpApiReleaseStatus` holds it.
 #[derive(Default)]
 struct Status {
@@ -480,135 +503,21 @@ struct Status {
     leechers: Option<String>,
 }
 
-/// The token's answer: its `data`, a text or null.
-struct Token(Option<String>);
+strict_fields!(Row Status "a torrent's status" via Strict {
+    "createddate" => created,
+    "discount" => discount,
+    "timescompleted" => times,
+    "seeders" => seeders,
+    "leechers" => leechers,
+});
 
-impl<'de> serde::Deserialize<'de> for Token {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Token;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("the token's answer")
-            }
-            fn visit_unit<E>(self) -> Result<Token, E> {
-                Ok(Token(None))
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Token, A::Error> {
-                let mut data = None;
-                while let Some(k) = key(&mut a)? {
-                    if k == "data" {
-                        data = a.next_value::<Strict>()?.text(&k)?;
-                    } else {
-                        a.next_value::<IgnoredAny>()?;
-                    }
-                }
-                Ok(Token(data))
-            }
-        }
-        d.deserialize_any(V)
-    }
+/// The token's answer: its `data`, a text; null is no answer.
+#[derive(Default)]
+struct Token {
+    data: Option<String>,
 }
 
-impl<'de> serde::Deserialize<'de> for Answer {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Answer;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("the API's answer")
-            }
-            // `null` is no answer: no torrents, no message (observed `null`).
-            fn visit_unit<E>(self) -> Result<Answer, E> {
-                Ok(Answer::default())
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Answer, A::Error> {
-                let mut answer = Answer::default();
-                while let Some(k) = key(&mut a)? {
-                    match k.as_str() {
-                        "data" => answer.torrents = a.next_value::<Data>()?.0,
-                        "message" => answer.message = a.next_value::<Strict>()?.text(&k)?,
-                        _ => {
-                            a.next_value::<IgnoredAny>()?;
-                        }
-                    }
-                }
-                Ok(answer)
-            }
-        }
-        d.deserialize_any(V)
-    }
-}
-
-/// The answer's `data`: an object whose `data` is the list of torrents, or null; anything else
-/// fails (observed `data-list`, `data-data-object`).
-struct Data(Option<Vec<Result<Torrent, String>>>);
-
-impl<'de> serde::Deserialize<'de> for Data {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Data;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("the answer's data")
-            }
-            fn visit_unit<E>(self) -> Result<Data, E> {
-                Ok(Data(None))
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Data, A::Error> {
-                let mut torrents = None;
-                while let Some(k) = key(&mut a)? {
-                    if k == "data" {
-                        torrents = a.next_value::<Option<List<Torrent>>>()?.map(|l| l.0);
-                    } else {
-                        a.next_value::<IgnoredAny>()?;
-                    }
-                }
-                Ok(Data(torrents))
-            }
-        }
-        d.deserialize_any(V)
-    }
-}
-
-impl Row for Torrent {
-    const WHAT: &'static str = "a torrent";
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
-        let slot = match k {
-            "id" => &mut self.id,
-            "name" => &mut self.name,
-            "smalldescr" => &mut self.descr,
-            "category" => &mut self.category,
-            "numfiles" => &mut self.numfiles,
-            "size" => &mut self.size,
-            // Read by Prowlarr's class, never used: still a text or null.
-            "imdb" => &mut None,
-            "status" => {
-                self.status = w.take(a.next_value::<Nested<Status>>()?.0);
-                return Ok(());
-            }
-            _ => return a.next_value::<IgnoredAny>().map(drop),
-        };
-        *slot = w.take(a.next_value::<Strict>()?.text(k));
-        Ok(())
-    }
-}
-
-impl Row for Status {
-    const WHAT: &'static str = "a torrent's status";
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
-        let slot = match k {
-            "createddate" => &mut self.created,
-            "discount" => &mut self.discount,
-            "timescompleted" => &mut self.times,
-            "seeders" => &mut self.seeders,
-            "leechers" => &mut self.leechers,
-            _ => return a.next_value::<IgnoredAny>().map(drop),
-        };
-        *slot = w.take(a.next_value::<Strict>()?.text(k));
-        Ok(())
-    }
-}
+strict_fields!(Object Token "the token's answer" via Strict { "data" => data });
 
 #[cfg(test)]
 mod tests {

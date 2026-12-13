@@ -36,7 +36,7 @@ use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::asker::Asker;
 use crate::lenient::{parse_int32, parse_int64};
-use crate::newton::{Fields, Item, ListOf, Newton};
+use crate::newton::{Fields, Item, ListOf, Newton, newton_fields};
 use crate::single::GrabRun;
 use crate::{Rows, Setting, Spec, Tracker, TrackerRun, grabbed, push_pair, term};
 
@@ -713,30 +713,13 @@ impl<'de, T: Fields> serde::Deserialize<'de> for Dict<T> {
     }
 }
 
-/// Fields read by their keys without case; others skipped.
-macro_rules! fields {
-    ($t:ty { $($k:literal => $f:ident),* $(,)? }) => {
-        impl Fields for $t {
-            fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
-                match k {
-                    $($k => self.$f = a.next_value()?,)*
-                    _ => {
-                        a.next_value::<IgnoredAny>()?;
-                    }
-                }
-                Ok(())
-            }
-        }
-    };
-}
-
 /// The answer as Prowlarr's `GazelleGamesResponse` holds it.
 #[derive(Default)]
 struct Answer {
     status: Newton,
     response: Dict<Group>,
 }
-fields!(Answer { "status" => status, "response" => response });
+newton_fields!(Answer { "status" => status, "response" => response });
 
 #[derive(Default)]
 struct Group {
@@ -744,14 +727,14 @@ struct Group {
     torrents: Dict<Torrent>,
     year: Newton,
 }
-fields!(Group { "artists" => artists, "torrents" => torrents, "year" => year });
+newton_fields!(Group { "artists" => artists, "torrents" => torrents, "year" => year });
 
 #[derive(Default)]
 struct Artist {
     id: Newton,
     name: Newton,
 }
-fields!(Artist { "id" => id, "name" => name });
+newton_fields!(Artist { "id" => id, "name" => name });
 
 /// A torrent as Prowlarr's `GazelleGamesTorrent` holds it.
 #[derive(Default)]
@@ -779,7 +762,7 @@ struct Torrent {
     low_seed: Newton,
     dox: Newton,
 }
-fields!(Torrent {
+newton_fields!(Torrent {
     "categoryid" => category, "format" => format, "encoding" => encoding, "language" => language, "region" => region,
     "remasteryear" => remaster_year, "remastertitle" => remaster_title, "releasetitle" => release_title, "miscellaneous" => misc,
     "scene" => scene, "dupable" => dupable, "time" => time, "torrenttype" => kind, "filecount" => files, "size" => size,
@@ -793,13 +776,13 @@ struct UserAnswer {
     status: Newton,
     response: Item<User>,
 }
-fields!(UserAnswer { "status" => status, "response" => response });
+newton_fields!(UserAnswer { "status" => status, "response" => response });
 
 #[derive(Default)]
 struct User {
     passkey: Newton,
 }
-fields!(User { "passkey" => passkey });
+newton_fields!(User { "passkey" => passkey });
 
 /// The stored setting Prowlarr keeps the add's passkey in (observed `rows` `stored`).
 pub(crate) const STORED_PASSKEY: &str = "passkey";

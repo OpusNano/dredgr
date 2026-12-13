@@ -7,6 +7,8 @@ use std::fmt;
 
 use serde::de::{self, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
+use crate::lenient::Lenient;
+
 /// A JSON value as System.Text.Json reads it into Prowlarr's classes (observed, the variant
 /// groups): a text only from a text or null; a whole number from a JSON number without a
 /// fraction or a text holding one (Prowlarr 3.1: `seeders-text` `"50"`; 2.7 refused it), in
@@ -644,6 +646,161 @@ impl<'de> serde::Deserialize<'de> for Texts {
         d.deserialize_any(V)
     }
 }
+
+/// A field's type as read from its JSON value with the conversions of the reader `V`
+/// ([`Strict`], [`Lenient`]).
+pub(crate) trait Read<V>: Sized {
+    /// The value, or a value of the wrong kind; the outer error is broken JSON.
+    fn read<'de, A: MapAccess<'de>>(a: &mut A, k: &str) -> Result<Result<Self, Kind>, A::Error>;
+}
+
+macro_rules! read_by {
+    ($v:ty { $($t:ty => $m:ident),* $(,)? }) => {$(
+        impl Read<$v> for $t {
+            fn read<'de, A: MapAccess<'de>>(a: &mut A, k: &str) -> Result<Result<Self, Kind>, A::Error> {
+                Ok(a.next_value::<$v>()?.$m(k))
+            }
+        }
+    )*};
+}
+
+read_by!(Strict { Option<String> => text, i64 => int64, i32 => int32, u32 => uint32, f64 => double, bool => boolean });
+read_by!(Lenient { Option<String> => text, Option<i32> => int32 });
+
+/// A nullable whole number (.NET's `int?`).
+impl Read<Strict> for Option<i32> {
+    fn read<'de, A: MapAccess<'de>>(a: &mut A, k: &str) -> Result<Result<Self, Kind>, A::Error> {
+        Ok(match a.next_value::<Strict>()? {
+            Strict::Null => Ok(None),
+            v => v.int32(k).map(Some),
+        })
+    }
+}
+
+/// A list of rows each read apart ([`List`]), or null; anything else fails.
+impl<V, T: Row> Read<V> for Option<Vec<Result<T, String>>> {
+    fn read<'de, A: MapAccess<'de>>(a: &mut A, _: &str) -> Result<Result<Self, Kind>, A::Error> {
+        Ok(Ok(a.next_value::<Option<List<T>>>()?.map(|l| l.0)))
+    }
+}
+
+/// An object inside a row ([`Nested`]).
+impl<V, T: Row> Read<V> for Option<T> {
+    fn read<'de, A: MapAccess<'de>>(a: &mut A, _: &str) -> Result<Result<Self, Kind>, A::Error> {
+        Ok(a.next_value::<Nested<T>>()?.0)
+    }
+}
+
+/// A list of texts inside a row ([`Texts`]).
+impl<V> Read<V> for Option<Vec<Option<String>>> {
+    fn read<'de, A: MapAccess<'de>>(a: &mut A, _: &str) -> Result<Result<Self, Kind>, A::Error> {
+        Ok(a.next_value::<Texts>()?.0)
+    }
+}
+
+/// A value of the wrong kind as an error of the reader `E`.
+pub(crate) fn fail<T, E: de::Error>(read: Result<T, Kind>) -> Result<T, E> {
+    read.map_err(|Kind(why)| E::custom(why))
+}
+
+/// Reads a struct's fields from a JSON object by their keys, written in lower case and matched
+/// without case ([`key`]): each field's conversion is chosen by its type ([`Read`] for the
+/// reader named after `via`), other keys are skipped. `"<key>" => _: <type>` checks a value the
+/// struct does not keep. The struct is `Default`, its value for a missing key. The forms:
+/// - `Row <type> "<what>" via <reader> { .. }`: a [`Row`], a value of the wrong kind leaving the
+///   row out;
+/// - `Item <type> "<what>" in "<list>" via <reader> { .. }`: an [`Item`], a value of the wrong
+///   kind failing the item;
+/// - `Object <type> "<expecting>" via <reader> { .. }`: the type deserializes from an object
+///   (`Option` of it also from null), a value of the wrong kind failing it.
+macro_rules! strict_fields {
+    (@set $s:ident, _: $t:ty, $v:expr) => {{
+        let _: $t = $v;
+    }};
+    (@set $s:ident, $f:ident, $v:expr) => {
+        $s.$f = $v
+    };
+    (Row $ty:ident $what:literal via $r:ty { $($k:literal => $f:tt $(: $t:ty)?),* $(,)? }) => {
+        impl $crate::strict::Row for $ty {
+            const WHAT: &'static str = $what;
+            fn field<'de, A: serde::de::MapAccess<'de>>(
+                &mut self,
+                k: &str,
+                a: &mut A,
+                w: &mut $crate::strict::Wrong,
+            ) -> Result<(), A::Error> {
+                let s = self;
+                match k {
+                    $($k => $crate::strict::strict_fields!(
+                        @set s, $f $(: $t)?, w.take(<_ as $crate::strict::Read<$r>>::read(a, k)?)
+                    ),)*
+                    _ => {
+                        a.next_value::<serde::de::IgnoredAny>()?;
+                    }
+                }
+                Ok(())
+            }
+        }
+    };
+    (Item $ty:ident $what:literal in $list:literal via $r:ty { $($k:literal => $f:tt $(: $t:ty)?),* $(,)? }) => {
+        impl $crate::strict::Item for $ty {
+            const LIST: &'static str = $list;
+            const WHAT: &'static str = $what;
+            fn field<'de, A: serde::de::MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
+                let s = self;
+                match k {
+                    $($k => $crate::strict::strict_fields!(
+                        @set s, $f $(: $t)?, $crate::strict::fail(<_ as $crate::strict::Read<$r>>::read(a, k)?)?
+                    ),)*
+                    _ => {
+                        a.next_value::<serde::de::IgnoredAny>()?;
+                    }
+                }
+                Ok(())
+            }
+        }
+    };
+    (Object $ty:ident $what:literal via $r:ty { $($k:literal => $f:tt $(: $t:ty)?),* $(,)? }) => {
+        impl<'de> serde::Deserialize<'de> for $ty {
+            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                struct V;
+                impl<'de> serde::de::Visitor<'de> for V {
+                    type Value = $ty;
+                    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                        f.write_str($what)
+                    }
+                    fn visit_map<A: serde::de::MapAccess<'de>>(self, mut a: A) -> Result<$ty, A::Error> {
+                        let mut s = <$ty>::default();
+                        while let Some(k) = $crate::strict::key(&mut a)? {
+                            match k.as_str() {
+                                $($k => $crate::strict::strict_fields!(
+                                    @set s,
+                                    $f $(: $t)?,
+                                    $crate::strict::fail(<_ as $crate::strict::Read<$r>>::read(&mut a, &k)?)?
+                                ),)*
+                                _ => {
+                                    a.next_value::<serde::de::IgnoredAny>()?;
+                                }
+                            }
+                        }
+                        Ok(s)
+                    }
+                }
+                d.deserialize_map(V)
+            }
+        }
+        impl<V> $crate::strict::Read<V> for Option<$ty> {
+            fn read<'de, A: serde::de::MapAccess<'de>>(
+                a: &mut A,
+                _: &str,
+            ) -> Result<Result<Self, $crate::strict::Kind>, A::Error> {
+                Ok(Ok(a.next_value()?))
+            }
+        }
+    };
+}
+
+pub(crate) use strict_fields;
 
 #[cfg(test)]
 mod tests {

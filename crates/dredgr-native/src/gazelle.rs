@@ -32,11 +32,10 @@ use dredgr_engine::date::{Clock, Timestamp, UTC};
 use dredgr_engine::newznab::Caps;
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Grabbed, Outcome, Query, Request, Response, SearchError, SearchType};
-use serde::de::{IgnoredAny, MapAccess};
 
 use crate::asker::Asker;
 use crate::greatposterwall::{GreatPosterWall, Kind, refused};
-use crate::newton::{Fields, Item, ListOf, Newton};
+use crate::newton::{Fields, Item, ListOf, Newton, newton_fields};
 use crate::redacted::{Flags, GroupInfo, Torrent, counts, dated_group_time, details_at, group_info};
 use crate::{Rows, push_pair, term};
 
@@ -160,18 +159,10 @@ pub(crate) struct Answer<G> {
     pub(crate) response: Item<Body<G>>,
 }
 
-impl<G: Fields> Fields for Answer<G> {
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
-        match k {
-            "status" => self.status = a.next_value()?,
-            "response" => self.response = a.next_value()?,
-            _ => {
-                a.next_value::<IgnoredAny>()?;
-            }
-        }
-        Ok(())
-    }
-}
+newton_fields!(<G> Answer<G> {
+    "status" => status,
+    "response" => response,
+});
 
 /// Its `response` (`GazelleBrowseResponse`: the page numbers are texts, observed `pages-text`).
 #[derive(Default)]
@@ -181,19 +172,11 @@ pub(crate) struct Body<G> {
     pub(crate) results: ListOf<G>,
 }
 
-impl<G: Fields> Fields for Body<G> {
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
-        match k {
-            "currentpage" => self.current_page = a.next_value()?,
-            "pages" => self.pages = a.next_value()?,
-            "results" => self.results = a.next_value()?,
-            _ => {
-                a.next_value::<IgnoredAny>()?;
-            }
-        }
-        Ok(())
-    }
-}
+newton_fields!(<G> Body<G> {
+    "currentpage" => current_page,
+    "pages" => pages,
+    "results" => results,
+});
 
 impl<G> Body<G> {
     /// The page numbers converted as texts (Prowlarr's `GazelleBrowseResponse`).

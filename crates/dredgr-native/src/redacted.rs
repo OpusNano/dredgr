@@ -33,10 +33,9 @@ use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, tags};
 use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchError, SearchType};
-use serde::de::{IgnoredAny, MapAccess};
 
 use crate::gazelle::{Body, FileGrab, Reading, TokenUse, read_answer};
-use crate::newton::{Fields, Item, ListOf, Newton, Unused, read_unused};
+use crate::newton::{Item, ListOf, Newton, Unused, newton_fields};
 use crate::{Session, Setting, Spec, Tracker, TrackerRun, grabbed, push_pair, term};
 
 const KEY: Setting =
@@ -694,50 +693,28 @@ impl crate::gazelle::Group for Group {
     }
 }
 
-impl Fields for Group {
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
-        let slot = match k {
-            "groupid" => &mut self.id,
-            "groupname" => &mut self.name,
-            "torrentid" => &mut self.torrent_id,
-            "size" => &mut self.size,
-            "filecount" => &mut self.files,
-            "snatches" => &mut self.snatches,
-            "seeders" => &mut self.seeders,
-            "leechers" => &mut self.leechers,
-            "category" => &mut self.category,
-            "artist" => &mut self.artist,
-            "groupyear" => &mut self.year,
-            "releasetype" => &mut self.release_type,
-            "grouptime" => &mut self.time,
-            "cover" => &mut self.cover,
-            "isfreeleech" => &mut self.free,
-            "isneutralleech" => &mut self.neutral,
-            "isfreeload" => &mut self.freeload,
-            "ispersonalfreeleech" => &mut self.personal,
-            "canusetoken" => &mut self.token,
-            "torrents" => {
-                self.torrents = a.next_value()?;
-                return Ok(());
-            }
-            _ => {
-                match GROUP_UNUSED.iter().find(|(lower, ..)| *lower == k) {
-                    Some(&(_, name, kind)) => {
-                        if let Some(e) = read_unused(a, name, kind)? {
-                            self.unused.get_or_insert(e);
-                        }
-                    }
-                    None => {
-                        a.next_value::<IgnoredAny>()?;
-                    }
-                }
-                return Ok(());
-            }
-        };
-        *slot = a.next_value()?;
-        Ok(())
-    }
-}
+newton_fields!(Group {
+    "groupid" => id,
+    "groupname" => name,
+    "torrentid" => torrent_id,
+    "size" => size,
+    "filecount" => files,
+    "snatches" => snatches,
+    "seeders" => seeders,
+    "leechers" => leechers,
+    "category" => category,
+    "artist" => artist,
+    "groupyear" => year,
+    "releasetype" => release_type,
+    "grouptime" => time,
+    "cover" => cover,
+    "isfreeleech" => free,
+    "isneutralleech" => neutral,
+    "isfreeload" => freeload,
+    "ispersonalfreeleech" => personal,
+    "canusetoken" => token,
+    "torrents" => torrents,
+} unused GROUP_UNUSED);
 
 /// A torrent as Prowlarr's `GazelleTorrent` holds it: the properties used, and the first failure
 /// of those it only converts.
@@ -776,50 +753,31 @@ const TORRENT_UNUSED: &[(&str, &str, Unused)] = &[
     ("vanityhouse", "vanityHouse", Unused::Bool),
 ];
 
-impl Fields for Torrent {
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
-        let slot = match k {
-            "torrentid" => &mut self.id,
-            "remasteryear" => &mut self.remaster_year,
-            "remastertitle" => &mut self.remaster_title,
-            "releasename" => &mut self.release_name,
-            "media" => &mut self.media,
-            "encoding" => &mut self.encoding,
-            "format" => &mut self.format,
-            "haslog" => &mut self.has_log,
-            "logscore" => &mut self.log_score,
-            "hascue" => &mut self.has_cue,
-            "scene" => &mut self.scene,
-            "filecount" => &mut self.files,
-            "time" => &mut self.time,
-            "size" => &mut self.size,
-            "snatches" => &mut self.snatches,
-            "seeders" => &mut self.seeders,
-            "leechers" => &mut self.leechers,
-            "category" => &mut self.category,
-            "isfreeleech" => &mut self.free,
-            "isneutralleech" => &mut self.neutral,
-            "isfreeload" => &mut self.freeload,
-            "ispersonalfreeleech" => &mut self.personal,
-            "canusetoken" => &mut self.token,
-            _ => {
-                match TORRENT_UNUSED.iter().find(|(lower, ..)| *lower == k) {
-                    Some(&(_, name, kind)) => {
-                        if let Some(e) = read_unused(a, name, kind)? {
-                            self.unused.get_or_insert(e);
-                        }
-                    }
-                    None => {
-                        a.next_value::<IgnoredAny>()?;
-                    }
-                }
-                return Ok(());
-            }
-        };
-        *slot = a.next_value()?;
-        Ok(())
-    }
-}
+newton_fields!(Torrent {
+    "torrentid" => id,
+    "remasteryear" => remaster_year,
+    "remastertitle" => remaster_title,
+    "releasename" => release_name,
+    "media" => media,
+    "encoding" => encoding,
+    "format" => format,
+    "haslog" => has_log,
+    "logscore" => log_score,
+    "hascue" => has_cue,
+    "scene" => scene,
+    "filecount" => files,
+    "time" => time,
+    "size" => size,
+    "snatches" => snatches,
+    "seeders" => seeders,
+    "leechers" => leechers,
+    "category" => category,
+    "isfreeleech" => free,
+    "isneutralleech" => neutral,
+    "isfreeload" => freeload,
+    "ispersonalfreeleech" => personal,
+    "canusetoken" => token,
+} unused TORRENT_UNUSED);
 
 #[cfg(test)]
 mod tests {

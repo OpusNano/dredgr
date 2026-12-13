@@ -20,10 +20,9 @@ use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError};
-use serde::de::{IgnoredAny, MapAccess};
 
 use crate::single::{self, OneRequest, Urls};
-use crate::strict::{self, Strict};
+use crate::strict::{self, Strict, strict_fields};
 use crate::{Rows, Session, Spec, Tracker, TrackerRun, push_pair, term};
 
 pub const SPEC: Spec = Spec {
@@ -198,28 +197,12 @@ struct Torrent {
     completed: Option<i32>,
 }
 
-impl strict::Item for Torrent {
-    const LIST: &'static str = "torrents";
-    const WHAT: &'static str = "a torrent";
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
-        let count = |s: Strict, k: &str| -> Result<Option<i32>, A::Error> {
-            match s {
-                Strict::Null => Ok(None),
-                s => s.int32(k).map(Some),
-            }
-        };
-        match k {
-            "infohash" => self.infohash = a.next_value::<Strict>()?.text(k)?,
-            "name" => self.name = a.next_value::<Strict>()?.text(k)?,
-            "size_bytes" => self.size = a.next_value::<Strict>()?.int64(k)?,
-            "created_unix" => self.created = a.next_value::<Strict>()?.int64(k)?,
-            "seeders" => self.seeders = count(a.next_value::<Strict>()?, k)?,
-            "leechers" => self.leechers = count(a.next_value::<Strict>()?, k)?,
-            "completed" => self.completed = count(a.next_value::<Strict>()?, k)?,
-            _ => {
-                a.next_value::<IgnoredAny>()?;
-            }
-        }
-        Ok(())
-    }
-}
+strict_fields!(Item Torrent "a torrent" in "torrents" via Strict {
+    "infohash" => infohash,
+    "name" => name,
+    "size_bytes" => size,
+    "created_unix" => created,
+    "seeders" => seeders,
+    "leechers" => leechers,
+    "completed" => completed,
+});

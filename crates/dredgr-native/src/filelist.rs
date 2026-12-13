@@ -14,16 +14,13 @@
 //!   ([`term::Words`]); categories by the site's name of them; dates in the site's zone
 //!   (`+03:00`); files at `download.php?id=<id>&passkey=<passkey>`, fetched as linked.
 
-use std::fmt;
-
 use dredgr_engine::date::{Clock, EuZone, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, tags};
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
-use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 
 use crate::single::{self, OneRequest, Urls};
-use crate::strict::{List, Row, Strict, Wrong, key};
+use crate::strict::{List, Strict, strict_fields};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
@@ -249,7 +246,7 @@ impl OneRequest for FileList {
 /// The answer's releases, in the site's order.
 fn read(t: &FileList, resp: &Response, requested: &[u32], words: Option<&term::Words>) -> Result<Outcome, SearchError> {
     if resp.body.starts_with(b"{\"error\"")
-        && let Ok(Failure(Some(message))) = serde_json::from_slice::<Failure>(&resp.body)
+        && let Ok(Failure { error: Some(message) }) = serde_json::from_slice::<Failure>(&resp.body)
     {
         return Err(SearchError::Response(format!("Unexpected response from indexer request: {message}")));
     }
@@ -356,31 +353,12 @@ fn imdb_id(text: &str) -> Option<u64> {
 }
 
 /// `{"error": ".."}`: the site's message, if a text.
-struct Failure(Option<String>);
-
-impl<'de> serde::Deserialize<'de> for Failure {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Failure;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("the site's error")
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Failure, A::Error> {
-                let mut message = None;
-                while let Some(k) = key(&mut a)? {
-                    if k == "error" {
-                        message = a.next_value::<Strict>()?.text(&k)?;
-                    } else {
-                        a.next_value::<IgnoredAny>()?;
-                    }
-                }
-                Ok(Failure(message))
-            }
-        }
-        d.deserialize_map(V)
-    }
+#[derive(Default)]
+struct Failure {
+    error: Option<String>,
 }
+
+strict_fields!(Object Failure "the site's error" via Strict { "error" => error });
 
 /// A torrent's fields as Prowlarr's class holds them; a missing value is the type's default.
 #[derive(Default)]
@@ -401,32 +379,22 @@ struct Torrent {
     description: Option<String>,
 }
 
-impl Row for Torrent {
-    const WHAT: &'static str = "a torrent";
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
-        let t = self;
-        match k {
-            "id" => t.id = w.take(a.next_value::<Strict>()?.uint32(k)),
-            "name" => t.name = w.take(a.next_value::<Strict>()?.text(k)),
-            "size" => t.size = w.take(a.next_value::<Strict>()?.int64(k)),
-            "leechers" => t.leechers = w.take(a.next_value::<Strict>()?.int32(k)),
-            "seeders" => t.seeders = w.take(a.next_value::<Strict>()?.int32(k)),
-            "times_completed" => t.grabs = w.take(a.next_value::<Strict>()?.uint32(k)),
-            "files" => t.files = w.take(a.next_value::<Strict>()?.uint32(k)),
-            "imdb" => t.imdb = w.take(a.next_value::<Strict>()?.text(k)),
-            "internal" => t.internal = w.take(a.next_value::<Strict>()?.boolean(k)),
-            "freeleech" => t.freeleech = w.take(a.next_value::<Strict>()?.boolean(k)),
-            "doubleup" => t.doubleup = w.take(a.next_value::<Strict>()?.boolean(k)),
-            "upload_date" => t.uploaded = w.take(a.next_value::<Strict>()?.text(k)),
-            "category" => t.category = w.take(a.next_value::<Strict>()?.text(k)),
-            "small_description" => t.description = w.take(a.next_value::<Strict>()?.text(k)),
-            _ => {
-                a.next_value::<IgnoredAny>()?;
-            }
-        }
-        Ok(())
-    }
-}
+strict_fields!(Row Torrent "a torrent" via Strict {
+    "id" => id,
+    "name" => name,
+    "size" => size,
+    "leechers" => leechers,
+    "seeders" => seeders,
+    "times_completed" => grabs,
+    "files" => files,
+    "imdb" => imdb,
+    "internal" => internal,
+    "freeleech" => freeleech,
+    "doubleup" => doubleup,
+    "upload_date" => uploaded,
+    "category" => category,
+    "small_description" => description,
+});
 
 #[cfg(test)]
 mod tests {

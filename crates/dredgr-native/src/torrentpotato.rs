@@ -21,9 +21,8 @@ use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
-use serde::de::{IgnoredAny, MapAccess};
 
-use crate::newton::{Fields, Item, ListOf, Newton, Unused, read_unused};
+use crate::newton::{Item, ListOf, Newton, Unused, newton_fields};
 use crate::single::{self, OneRequest, Urls};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, term};
 
@@ -283,23 +282,10 @@ struct Answer {
     unused: Option<String>,
 }
 
-impl Fields for Answer {
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
-        match k {
-            "results" => self.results = a.next_value()?,
-            "error" => self.error = a.next_value()?,
-            "total_results" => {
-                if let Some(e) = read_unused(a, "total_results", Unused::Int32)? {
-                    self.unused.get_or_insert(e);
-                }
-            }
-            _ => {
-                a.next_value::<IgnoredAny>()?;
-            }
-        }
-        Ok(())
-    }
-}
+newton_fields!(Answer {
+    "results" => results,
+    "error" => error,
+} unused &[("total_results", "total_results", Unused::Int32)]);
 
 /// A result as Prowlarr's `Result` holds it: the properties used, and the first failure of
 /// those it only converts.
@@ -316,37 +302,17 @@ struct Result_ {
     unused: Option<String>,
 }
 
-impl Fields for Result_ {
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error> {
-        let slot = match k {
-            "release_name" => &mut self.release_name,
-            "details_url" => &mut self.details_url,
-            "download_url" => &mut self.download_url,
-            "imdb_id" => &mut self.imdb_id,
-            "size" => &mut self.size,
-            "leechers" => &mut self.leechers,
-            "seeders" => &mut self.seeders,
-            "publish_date" => &mut self.publish_date,
-            _ => {
-                let kind = match k {
-                    "torrent_id" | "type" => Some(Unused::Text),
-                    "freeleech" => Some(Unused::Bool),
-                    _ => None,
-                };
-                match kind {
-                    Some(kind) => {
-                        if let Some(e) = read_unused(a, k, kind)? {
-                            self.unused.get_or_insert(e);
-                        }
-                    }
-                    None => {
-                        a.next_value::<IgnoredAny>()?;
-                    }
-                }
-                return Ok(());
-            }
-        };
-        *slot = a.next_value()?;
-        Ok(())
-    }
-}
+newton_fields!(Result_ {
+    "release_name" => release_name,
+    "details_url" => details_url,
+    "download_url" => download_url,
+    "imdb_id" => imdb_id,
+    "size" => size,
+    "leechers" => leechers,
+    "seeders" => seeders,
+    "publish_date" => publish_date,
+} unused &[
+    ("torrent_id", "torrent_id", Unused::Text),
+    ("type", "type", Unused::Text),
+    ("freeleech", "freeleech", Unused::Bool),
+]);

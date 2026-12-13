@@ -15,17 +15,14 @@
 //!   ([`term::Words`]); categories by the site's name of them; the factors from freeleech,
 //!   limited and the promotions; files at the torrent's `download_url`, fetched as linked.
 
-use std::fmt;
-
 use dredgr_engine::date::{Clock, FixedZone, Timestamp};
 use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::release::{Release, Releases, tags};
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
-use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 
 use crate::btn::push_json_string;
 use crate::single::{self, OneRequest, Urls};
-use crate::strict::{List, Row, Strict, Wrong, key};
+use crate::strict::{Strict, strict_fields};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, multi_values, term};
 
 /// The release types the site filters by: Prowlarr's option values (its enum's numbers) and the
@@ -430,6 +427,7 @@ fn contains_ignore_case(hay: &[u8], needle: &[u8]) -> bool {
 }
 
 /// The answer: its status (0 when missing), message and torrents (none unless a list).
+#[derive(Default)]
 struct Answer {
     status: i32,
     message: Option<String>,
@@ -462,71 +460,38 @@ struct Torrent {
     internal: bool,
 }
 
-impl<'de> serde::Deserialize<'de> for Answer {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Answer;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("the API's answer")
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Answer, A::Error> {
-                let mut answer = Answer { status: 0, message: None, results: None };
-                while let Some(k) = key(&mut a)? {
-                    match k.as_str() {
-                        // A number only (`status-text`, `status-null`, `status-bool`).
-                        "status_code" => answer.status = a.next_value::<Strict>()?.int32(&k)?,
-                        "status_message" => answer.message = a.next_value::<Strict>()?.text(&k)?,
-                        "results" => answer.results = a.next_value::<Option<List<Torrent>>>()?.map(|r| r.0),
-                        _ => {
-                            a.next_value::<IgnoredAny>()?;
-                        }
-                    }
-                }
-                Ok(answer)
-            }
-        }
-        d.deserialize_map(V)
-    }
-}
+strict_fields!(Object Answer "the API's answer" via Strict {
+    // A number only (`status-text`, `status-null`, `status-bool`).
+    "status_code" => status,
+    "status_message" => message,
+    // A list of torrents, each read apart (a torrent of the wrong kind left out); anything else
+    // fails (observed `results-object`).
+    "results" => results,
+});
 
-/// `results`: a list of torrents, each read apart (a torrent of the wrong kind left out); anything
-/// else fails (observed `results-object`).
-impl Row for Torrent {
-    const WHAT: &'static str = "a torrent";
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
-        let t = self;
-        // Every field of Prowlarr's class, `type` too: a value it cannot convert leaves the
-        // torrent out (Prowlarr: fails the search, `type-number`).
-        match k {
-            "name" => t.name = w.take(a.next_value::<Strict>()?.text(k)),
-            "info_hash" => t.hash = w.take(a.next_value::<Strict>()?.text(k)),
-            "category" => t.category = w.take(a.next_value::<Strict>()?.text(k)),
-            "type" => {
-                w.take(a.next_value::<Strict>()?.text(k));
-            }
-            "audios" => t.audios = w.take(a.next_value::<Strict>()?.text(k)),
-            "subtitles" => t.subtitles = w.take(a.next_value::<Strict>()?.text(k)),
-            "created_at" => t.created = w.take(a.next_value::<Strict>()?.text(k)),
-            "download_url" => t.download = w.take(a.next_value::<Strict>()?.text(k)),
-            "url" => t.url = w.take(a.next_value::<Strict>()?.text(k)),
-            "imdb_id" => t.imdb = w.take(a.next_value::<Strict>()?.text(k)),
-            "tmdb_id" => t.tmdb = w.take(a.next_value::<Strict>()?.text(k)),
-            "size" => t.size = w.take(a.next_value::<Strict>()?.int64(k)),
-            "times_completed" => t.grabs = w.take(a.next_value::<Strict>()?.int32(k)),
-            "seeders" => t.seeders = w.take(a.next_value::<Strict>()?.int32(k)),
-            "leechers" => t.leechers = w.take(a.next_value::<Strict>()?.int32(k)),
-            "freeleech" => t.freeleech = w.take(a.next_value::<Strict>()?.boolean(k)),
-            "promo25" => t.promo25 = w.take(a.next_value::<Strict>()?.boolean(k)),
-            "promo50" => t.promo50 = w.take(a.next_value::<Strict>()?.boolean(k)),
-            "promo75" => t.promo75 = w.take(a.next_value::<Strict>()?.boolean(k)),
-            "limited" => t.limited = w.take(a.next_value::<Strict>()?.boolean(k)),
-            "exclusive" => t.exclusive = w.take(a.next_value::<Strict>()?.boolean(k)),
-            "internal" => t.internal = w.take(a.next_value::<Strict>()?.boolean(k)),
-            _ => {
-                a.next_value::<IgnoredAny>()?;
-            }
-        }
-        Ok(())
-    }
-}
+// Every field of Prowlarr's class, `type` too: a value it cannot convert leaves the torrent out
+// (Prowlarr: fails the search, `type-number`).
+strict_fields!(Row Torrent "a torrent" via Strict {
+    "name" => name,
+    "info_hash" => hash,
+    "category" => category,
+    "type" => _: Option<String>,
+    "audios" => audios,
+    "subtitles" => subtitles,
+    "created_at" => created,
+    "download_url" => download,
+    "url" => url,
+    "imdb_id" => imdb,
+    "tmdb_id" => tmdb,
+    "size" => size,
+    "times_completed" => grabs,
+    "seeders" => seeders,
+    "leechers" => leechers,
+    "freeleech" => freeleech,
+    "promo25" => promo25,
+    "promo50" => promo50,
+    "promo75" => promo75,
+    "limited" => limited,
+    "exclusive" => exclusive,
+    "internal" => internal,
+});

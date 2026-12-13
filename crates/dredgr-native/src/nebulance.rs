@@ -18,7 +18,6 @@
 //!   fetched as linked.
 
 use crate::shared::is_absolute;
-use std::fmt;
 use std::sync::OnceLock;
 
 use dredgr_engine::date::{Clock, FixedZone, Timestamp};
@@ -26,11 +25,10 @@ use dredgr_engine::newznab::{Caps, Mode};
 use dredgr_engine::regex::Regex;
 use dredgr_engine::release::{Release, tags};
 use dredgr_engine::search::{Outcome, Query, Request, Response, SearchError, SearchType};
-use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::lenient::parse_int32;
 use crate::single::{self, OneRequest, Urls};
-use crate::strict::{Each, Row, Strict, Texts, Wrong, key};
+use crate::strict::{Strict, strict_fields};
 use crate::{Rows, Session, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
 // Prowlarr adds an indexer without one (observed `add-none`, `add-blank`).
@@ -182,7 +180,7 @@ fn read(t: &Nebulance, body: &[u8], requested: &[u32]) -> Result<Outcome, Search
     if let Some(error) = answer.error {
         return Err(SearchError::Response(format!(
             "Indexer API call returned an error [{}]",
-            error.unwrap_or_default()
+            error.message.unwrap_or_default()
         )));
     }
     let torrents = match answer.items {
@@ -215,7 +213,8 @@ fn torrent(
         rls.clone()
     };
     let cat = r.cat.ok_or_else(|| SearchError::Row("a torrent without its category".into()))?;
-    let files = r.file_list.ok_or_else(|| SearchError::Row("a torrent without its file list".into()))?;
+    let files =
+        r.file_list.map(|f| f.len()).ok_or_else(|| SearchError::Row("a torrent without its file list".into()))?;
     let utc = r.rls_utc.ok_or_else(|| SearchError::Row("a torrent without its date".into()))?;
     let published =
         utc_date(&utc).ok_or_else(|| SearchError::Row(format!("a torrent's date {utc:?} is not a date")))?;
@@ -393,9 +392,24 @@ pub fn tv_category(name: &str) -> u32 {
 struct Answer {
     total: i32,
     items: Option<Vec<Result<Torrent, String>>>,
-    /// The site's error: its message, if any.
-    error: Option<Option<String>>,
+    error: Option<Failure>,
 }
+
+// `null` is no answer (Prowlarr: a null reference).
+strict_fields!(Object Answer "the API's answer" via Strict {
+    "total_results" => total,
+    "items" => items,
+    "error" => error,
+});
+
+/// The site's error: an object with its message, or null; anything else fails (observed
+/// `error-200-text`).
+#[derive(Default)]
+struct Failure {
+    message: Option<String>,
+}
+
+strict_fields!(Object Failure "the site's error" via Strict { "message" => message });
 
 /// A torrent's fields as Prowlarr's `NebulanceTorrent` holds them; a missing value is the
 /// type's default (a missing file list or tags list: empty).
@@ -407,7 +421,7 @@ struct Torrent {
     leech: i32,
     snatch: i32,
     download: Option<String>,
-    file_list: Option<usize>,
+    file_list: Option<Vec<Option<String>>>,
     group_name: Option<String>,
     group_id: i32,
     imdb_id: Option<String>,
@@ -426,7 +440,7 @@ impl Default for Torrent {
             leech: 0,
             snatch: 0,
             download: None,
-            file_list: Some(0),
+            file_list: Some(Vec::new()),
             group_name: None,
             group_id: 0,
             imdb_id: None,
@@ -437,122 +451,22 @@ impl Default for Torrent {
     }
 }
 
-/// The list of torrents, or null; anything else fails.
-struct Items(Option<Vec<Result<Torrent, String>>>);
-
-impl<'de> serde::Deserialize<'de> for Items {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Items;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a list of torrents")
-            }
-            fn visit_unit<E>(self) -> Result<Items, E> {
-                Ok(Items(None))
-            }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Items, A::Error> {
-                let mut out = Vec::new();
-                while let Some(Each(t)) = a.next_element::<Each<Torrent>>()? {
-                    out.push(t);
-                }
-                Ok(Items(Some(out)))
-            }
-        }
-        d.deserialize_any(V)
-    }
-}
-
-/// The site's error: an object with its message, or null; anything else fails (observed
-/// `error-200-text`).
-struct Failure(Option<Option<String>>);
-
-impl<'de> serde::Deserialize<'de> for Failure {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Failure;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("the site's error")
-            }
-            fn visit_unit<E>(self) -> Result<Failure, E> {
-                Ok(Failure(None))
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Failure, A::Error> {
-                let mut message = None;
-                while let Some(k) = key(&mut a)? {
-                    if k == "message" {
-                        message = a.next_value::<Strict>()?.text(&k)?;
-                    } else {
-                        a.next_value::<IgnoredAny>()?;
-                    }
-                }
-                Ok(Failure(Some(message)))
-            }
-        }
-        d.deserialize_any(V)
-    }
-}
-
-impl<'de> serde::Deserialize<'de> for Answer {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = Answer;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("the API's answer")
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Answer, A::Error> {
-                let mut answer = Answer::default();
-                while let Some(k) = key(&mut a)? {
-                    match k.as_str() {
-                        "total_results" => answer.total = a.next_value::<Strict>()?.int32(&k)?,
-                        "items" => answer.items = a.next_value::<Items>()?.0,
-                        "error" => answer.error = a.next_value::<Failure>()?.0,
-                        _ => {
-                            a.next_value::<IgnoredAny>()?;
-                        }
-                    }
-                }
-                Ok(answer)
-            }
-        }
-        // `null` is no answer (Prowlarr: a null reference).
-        d.deserialize_map(V)
-    }
-}
-
-impl Row for Torrent {
-    const WHAT: &'static str = "a torrent";
-    fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A, w: &mut Wrong) -> Result<(), A::Error> {
-        let t = self;
-        match k {
-            "rls_name" => t.rls_name = w.take(a.next_value::<Strict>()?.text(k)),
-            "cat" => t.cat = w.take(a.next_value::<Strict>()?.text(k)),
-            "size" => t.size = w.take(a.next_value::<Strict>()?.int64(k)),
-            "seed" => t.seed = w.take(a.next_value::<Strict>()?.int32(k)),
-            "leech" => t.leech = w.take(a.next_value::<Strict>()?.int32(k)),
-            "snatch" => t.snatch = w.take(a.next_value::<Strict>()?.int32(k)),
-            "download" => t.download = w.take(a.next_value::<Strict>()?.text(k)),
-            "file_list" => t.file_list = w.take(a.next_value::<Texts>()?.0).map(|f| f.len()),
-            "group_name" => t.group_name = w.take(a.next_value::<Strict>()?.text(k)),
-            "group_id" => t.group_id = w.take(a.next_value::<Strict>()?.int32(k)),
-            "imdb_id" => t.imdb_id = w.take(a.next_value::<Strict>()?.text(k)),
-            "tvmaze_id" => {
-                t.tvmaze_id = match a.next_value::<Strict>()? {
-                    Strict::Null => None,
-                    v => Some(w.take(v.int32(k))),
-                }
-            }
-            "rls_utc" => t.rls_utc = w.take(a.next_value::<Strict>()?.text(k)),
-            "tags" => t.tags = w.take(a.next_value::<Texts>()?.0),
-            _ => {
-                a.next_value::<IgnoredAny>()?;
-            }
-        }
-        Ok(())
-    }
-}
+strict_fields!(Row Torrent "a torrent" via Strict {
+    "rls_name" => rls_name,
+    "cat" => cat,
+    "size" => size,
+    "seed" => seed,
+    "leech" => leech,
+    "snatch" => snatch,
+    "download" => download,
+    "file_list" => file_list,
+    "group_name" => group_name,
+    "group_id" => group_id,
+    "imdb_id" => imdb_id,
+    "tvmaze_id" => tvmaze_id,
+    "rls_utc" => rls_utc,
+    "tags" => tags,
+});
 
 #[cfg(test)]
 mod tests {
