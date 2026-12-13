@@ -20,36 +20,19 @@ use crate::arr;
 use crate::baseline::set_site;
 use crate::rig;
 
-/// Each mode: its name, `AuthenticationMethod`, `AuthenticationRequired`, `UrlBase`.
-const MODES: [(&str, &str, &str, &str); 4] = [
-    ("required", "Forms", "Enabled", ""),
-    ("local", "Forms", "DisabledForLocalAddresses", ""),
-    ("required-base", "Forms", "Enabled", "/prowlarr"),
-    ("local-base", "Forms", "DisabledForLocalAddresses", "/prowlarr"),
-];
+/// The golden, which also stores the scenario a recording reads back (`--scenario <file>`
+/// records from `<file>`): the `modes` (name, `AuthenticationMethod`, `AuthenticationRequired`,
+/// `UrlBase`), the `paths` asked after the URL base (`{id}` is an indexer of the rig, `999`
+/// none), the background-request probes `xhr` (name, the query each adds, the
+/// `X-Requested-With` headers each sends) and the `xhr_paths` they ask.
+const GOLDEN: &str = "api/barepaths.json";
 
-/// The paths asked after the URL base; `{id}` is an indexer of the rig, `999` none.
-pub const PATHS: [&str; 7] = ["/{id}", "/{id}/", "/{id}?t=caps", "/999", "/999/", "/", "/login"];
-
-/// Each background-request probe: its name, the query it adds, the `X-Requested-With` headers
-/// it sends.
-pub const XHR: [(&str, &str, &[&str]); 9] = [
-    ("header", "", &["XMLHttpRequest"]),
-    ("header-lower-value", "", &["xmlhttprequest"]),
-    ("header-twice", "", &["XMLHttpRequest", "XMLHttpRequest"]),
-    ("query", "X-Requested-With=XMLHttpRequest", &[]),
-    ("query-lower-key", "x-requested-with=XMLHttpRequest", &[]),
-    ("query-lower-value", "X-Requested-With=xmlhttprequest", &[]),
-    ("query-encoded-key", "X%2DRequested%2DWith=XMLHttpRequest", &[]),
-    ("query-twice", "X-Requested-With=XMLHttpRequest&X-Requested-With=XMLHttpRequest", &[]),
-    ("header-and-other-query", "X-Requested-With=other", &["XMLHttpRequest"]),
-];
-
-/// The paths the background-request probes ask after the URL base.
-pub const XHR_PATHS: [&str; 2] = ["/{id}", "/{id}/"];
+fn strings(v: &Value) -> Vec<&str> {
+    v.as_array().expect("a list").iter().map(|s| s.as_str().expect("a string")).collect()
+}
 
 /// `path` with `query` added to its own query, if any.
-pub fn with_query(path: &str, query: &str) -> String {
+fn with_query(path: &str, query: &str) -> String {
     match (query.is_empty(), path.contains('?')) {
         (true, _) => path.to_string(),
         (false, true) => format!("{path}&{query}"),
@@ -130,6 +113,7 @@ fn set(xml: &str, key: &str, value: &str) -> String {
 }
 
 pub fn run() -> bool {
+    let Some(scenario) = crate::scenario::stored("barepaths", GOLDEN) else { return false };
     rig::ensure_contained();
     let _mock = rig::start_mock();
     let version = rig::pin("PROWLARR_VERSION");
@@ -141,16 +125,20 @@ pub fn run() -> bool {
     let mut prowlarr = arr::start_prowlarr(&sites);
     let data = rig::run_dir().join("arr/prowlarr");
     let mut modes = Vec::new();
-    for (name, method, required, base) in MODES {
+    for mode in scenario["modes"].as_array().expect("modes") {
+        let text = |k: &str| mode[k].as_str().unwrap_or_else(|| panic!("{mode}: no {k}"));
+        let (name, base) = (text("mode"), text("urlBase"));
         prowlarr.proc.stop();
         let mut xml = std::fs::read_to_string(data.join("config.xml")).expect("config.xml");
-        for (k, v) in [("AuthenticationMethod", method), ("AuthenticationRequired", required), ("UrlBase", base)] {
-            xml = set(&xml, k, v);
+        for k in ["AuthenticationMethod", "AuthenticationRequired", "UrlBase"] {
+            let mut field = k.to_string();
+            field[..1].make_ascii_lowercase();
+            xml = set(&xml, k, text(&field));
         }
         std::fs::write(data.join("config.xml"), xml).expect("config.xml");
         prowlarr = rig::start_prowlarr_at(&data).into();
         let mut answers = Vec::new();
-        for path in PATHS {
+        for path in strings(&scenario["paths"]) {
             let path = path.replace("{id}", &id.to_string());
             for m in ["GET", "HEAD"] {
                 let a = ask(m, &format!("{base}{path}"), &[]);
@@ -159,18 +147,27 @@ pub fn run() -> bool {
             }
         }
         let mut xhr = Vec::new();
-        for path in XHR_PATHS {
+        for path in strings(&scenario["xhr_paths"]) {
             let path = path.replace("{id}", &id.to_string());
-            for (probe, query, header) in XHR {
-                let path = with_query(&path, query);
-                let a = ask("GET", &format!("{base}{path}"), header);
-                eprintln!("{name}: {probe} GET {base}{path} -> {} {} {}", a["status"], a["location"], a["body"]);
-                xhr.push(json!({"probe": probe, "method": "GET", "path": path, "headers": header, "answer": a}));
+            for probe in scenario["xhr"].as_array().expect("xhr") {
+                let path = with_query(&path, probe["query"].as_str().expect("query"));
+                let header = strings(&probe["headers"]);
+                let a = ask("GET", &format!("{base}{path}"), &header);
+                eprintln!(
+                    "{name}: {} GET {base}{path} -> {} {} {}",
+                    probe["probe"], a["status"], a["location"], a["body"]
+                );
+                xhr.push(
+                    json!({"probe": probe["probe"], "method": "GET", "path": path, "headers": header, "answer": a}),
+                );
             }
         }
-        modes.push(json!({"mode": name, "authenticationMethod": method, "authenticationRequired": required, "urlBase": base, "answers": answers, "xhr": xhr}));
+        let mut kept = mode.clone();
+        kept["answers"] = json!(answers);
+        kept["xhr"] = json!(xhr);
+        modes.push(kept);
     }
-    let doc = json!({"prowlarr": version, "indexer": id, "modes": modes});
+    let doc = json!({"prowlarr": version, "indexer": id, "modes": modes, "scenario": scenario});
     let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/api"));
     std::fs::create_dir_all(&dir).expect("golden dir");
     let text = serde_json::to_string_pretty(&doc).expect("json").replace(&prowlarr.key, "{PROWLARR_KEY}");
@@ -322,7 +319,8 @@ mod replay {
         // Signed out: five GET paths a mode; local: three (the two `/<id>/` declared).
         assert_eq!(compared, 2 * 5 + 2 * 3, "answers compared");
         // Signed out: both paths of every probe; local: `/<id>` only (`/<id>/` declared).
-        assert_eq!(xhr_compared, (2 * 2 + 2) * super::XHR.len(), "background-request probes compared");
+        let probes = golden["scenario"]["xhr"].as_array().expect("xhr").len();
+        assert_eq!(xhr_compared, (2 * 2 + 2) * probes, "background-request probes compared");
         assert_eq!(
             background,
             2 * 2 * 5,

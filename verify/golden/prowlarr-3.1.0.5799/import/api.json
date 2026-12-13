@@ -2527,7 +2527,7 @@
       "launchBrowser": true,
       "logLevel": "debug",
       "logSizeLimit": 1,
-      "password": "NpSmkyfbNDMNI8BlhgKhSj31YhU18OVoO8r8gbenNCQ=",
+      "password": "txFlkzMfdM8r/amjnBuBnfkLIaAh2rPZXNrk7bJFsWo=",
       "passwordConfirmation": "",
       "port": 9696,
       "proxyBypassFilter": "127.0.14.*,localhost",
@@ -2758,15 +2758,15 @@
     ],
     "indexerStatus": [
       {
-        "disabledTill": "2026-12-07T09:22:39Z",
+        "disabledTill": "2026-12-13T19:42:57Z",
         "indexerId": 9,
-        "initialFailure": "2026-12-07T09:21:39Z",
-        "mostRecentFailure": "2026-12-07T09:21:39Z"
+        "initialFailure": "2026-12-13T19:41:57Z",
+        "mostRecentFailure": "2026-12-13T19:41:57Z"
       }
     ],
     "indexers": [
       {
-        "added": "2026-12-07T09:21:35Z",
+        "added": "2026-12-13T19:41:53Z",
         "appProfileId": 2,
         "capabilities": {
           "bookSearchParams": [
@@ -3403,7 +3403,7 @@
         "tags": []
       },
       {
-        "added": "2026-12-07T09:21:35Z",
+        "added": "2026-12-13T19:41:52Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [
@@ -4329,7 +4329,7 @@
         ]
       },
       {
-        "added": "2026-12-07T09:21:35Z",
+        "added": "2026-12-13T19:41:52Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [
@@ -4725,7 +4725,7 @@
         ]
       },
       {
-        "added": "2026-12-07T09:21:35Z",
+        "added": "2026-12-13T19:41:53Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [],
@@ -4933,7 +4933,7 @@
         "tags": []
       },
       {
-        "added": "2026-12-07T09:21:35Z",
+        "added": "2026-12-13T19:41:53Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [
@@ -5436,7 +5436,7 @@
         "tags": []
       },
       {
-        "added": "2026-12-07T09:21:35Z",
+        "added": "2026-12-13T19:41:53Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [],
@@ -5646,7 +5646,7 @@
         ]
       },
       {
-        "added": "2026-12-07T09:21:35Z",
+        "added": "2026-12-13T19:41:53Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [],
@@ -5856,7 +5856,7 @@
         ]
       },
       {
-        "added": "2026-12-07T09:21:35Z",
+        "added": "2026-12-13T19:41:53Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [],
@@ -6105,7 +6105,7 @@
         "tags": []
       },
       {
-        "added": "2026-12-07T09:21:35Z",
+        "added": "2026-12-13T19:41:52Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [
@@ -6829,7 +6829,7 @@
         "tags": []
       },
       {
-        "added": "2026-12-07T09:21:35Z",
+        "added": "2026-12-13T19:41:53Z",
         "appProfileId": 1,
         "capabilities": {
           "bookSearchParams": [],
@@ -7040,7 +7040,7 @@
         ]
       },
       {
-        "added": "2026-12-07T09:21:35Z",
+        "added": "2026-12-13T19:41:53Z",
         "appProfileId": 3,
         "capabilities": {
           "bookSearchParams": [],
@@ -7304,8 +7304,8 @@
     ]
   },
   "backup": {
-    "bytes": 14023,
-    "name": "prowlarr_backup_v3.1.0.5799_2026.12.07_10.21.45.zip",
+    "bytes": 14072,
+    "name": "prowlarr_backup_v3.1.0.5799_2026.12.13_20.42.03.zip",
     "type": "manual"
   },
   "indexerIds": [
@@ -7354,5 +7354,645 @@
       "Grab feed"
     ]
   ],
-  "prowlarr": "3.1.0.5799"
+  "prowlarr": "3.1.0.5799",
+  "scenario": {
+    "apps": {
+      "radarr": "importrigradarrkey-not-a-secret",
+      "sonarr": "importrigsonarrkey-not-a-secret"
+    },
+    "fake_proxies": [
+      18181,
+      18182,
+      18183
+    ],
+    "folders": [
+      "/tmp/dredgr-backup-blackhole"
+    ],
+    "run": [
+      {
+        "body": {
+          "label": "movies"
+        },
+        "do": "post",
+        "label": "movies",
+        "path": "/api/v1/tag"
+      },
+      {
+        "body": {
+          "label": "tv"
+        },
+        "do": "post",
+        "label": "tv",
+        "path": "/api/v1/tag"
+      },
+      {
+        "body": {
+          "label": "proxied"
+        },
+        "do": "post",
+        "label": "proxied",
+        "path": "/api/v1/tag"
+      },
+      {
+        "body": {
+          "label": "flare"
+        },
+        "do": "post",
+        "label": "flare",
+        "path": "/api/v1/tag"
+      },
+      {
+        "body": {
+          "label": "anime"
+        },
+        "do": "post",
+        "label": "anime",
+        "path": "/api/v1/tag"
+      },
+      {
+        "body": {
+          "label": "public"
+        },
+        "do": "post",
+        "label": "public",
+        "path": "/api/v1/tag"
+      },
+      {
+        "body": {
+          "enableAutomaticSearch": false,
+          "enableInteractiveSearch": true,
+          "enableRss": false,
+          "minimumSeeders": 7,
+          "name": "Interactive"
+        },
+        "do": "post",
+        "label": "interactive",
+        "path": "/api/v1/appprofile"
+      },
+      {
+        "body": {
+          "enableAutomaticSearch": false,
+          "enableInteractiveSearch": false,
+          "enableRss": true,
+          "minimumSeeders": 1,
+          "name": "RSS only"
+        },
+        "do": "post",
+        "label": "rss_only",
+        "path": "/api/v1/appprofile"
+      },
+      {
+        "do": "host",
+        "set": {
+          "certificateValidation": "disabled"
+        }
+      },
+      {
+        "do": "add",
+        "fields": {
+          "host": "127.0.0.1",
+          "password": "proxypass1",
+          "port": 18181,
+          "username": "proxyuser"
+        },
+        "path": "/api/v1/indexerproxy",
+        "pick": {
+          "implementation": "Http"
+        },
+        "set": {
+          "name": "Http proxy",
+          "tags": [
+            "{id:proxied}"
+          ]
+        }
+      },
+      {
+        "do": "add",
+        "fields": {
+          "host": "127.0.0.1",
+          "password": "proxypass1",
+          "port": 18182,
+          "username": "proxyuser"
+        },
+        "path": "/api/v1/indexerproxy",
+        "pick": {
+          "implementation": "Socks5"
+        },
+        "set": {
+          "name": "Socks5 proxy",
+          "tags": [
+            "{id:proxied}",
+            "{id:anime}"
+          ]
+        }
+      },
+      {
+        "do": "add",
+        "fields": {
+          "host": "127.0.0.1",
+          "port": 18183
+        },
+        "path": "/api/v1/indexerproxy",
+        "pick": {
+          "implementation": "Socks4"
+        },
+        "set": {
+          "name": "Socks4 proxy",
+          "tags": []
+        }
+      },
+      {
+        "do": "add",
+        "fields": {
+          "host": "http://127.0.0.1:18100/site/flaresolverr/",
+          "requestTimeout": 45
+        },
+        "path": "/api/v1/indexerproxy",
+        "pick": {
+          "implementation": "FlareSolverr"
+        },
+        "set": {
+          "name": "FlareSolverr",
+          "tags": [
+            "{id:flare}"
+          ]
+        }
+      },
+      {
+        "do": "add",
+        "fields": {
+          "torrentFolder": "/tmp/dredgr-backup-blackhole"
+        },
+        "label": "blackhole",
+        "path": "/api/v1/downloadclient",
+        "pick": {
+          "implementation": "TorrentBlackhole"
+        },
+        "set": {
+          "enable": true,
+          "name": "Blackhole"
+        }
+      },
+      {
+        "do": "add",
+        "fields": {
+          "url": "http://127.0.0.1:18100/site/webhook/"
+        },
+        "path": "/api/v1/notification",
+        "pick": {
+          "implementation": "Webhook"
+        },
+        "set": {
+          "name": "Webhook",
+          "onGrab": true
+        }
+      },
+      {
+        "do": "indexer",
+        "fields": {
+          "baseUrl": "http://127.0.16.1:18100/site/1337x/",
+          "disablesort": true,
+          "sort": "size",
+          "torrentBaseSettings.preferMagnetUrl": true
+        },
+        "on": true,
+        "pick": {
+          "definitionName": "1337x"
+        },
+        "set": {
+          "name": "1337x",
+          "priority": 25,
+          "tags": [
+            "{id:public}"
+          ]
+        }
+      },
+      {
+        "do": "indexer",
+        "fields": {
+          "baseSettings.grabLimit": 20,
+          "baseSettings.limitsUnit": "Hour",
+          "baseSettings.queryLimit": 100,
+          "baseUrl": "http://127.0.16.2:18100/site/torrentleech/",
+          "freeleech": true,
+          "password": "rigpassword1",
+          "username": "riguser"
+        },
+        "on": false,
+        "pick": {
+          "definitionName": "torrentleech"
+        },
+        "set": {
+          "name": "TorrentLeech",
+          "priority": 5
+        }
+      },
+      {
+        "do": "indexer",
+        "fields": {
+          "baseUrl": "http://127.0.16.3:18100/site/13city/",
+          "cookie": "uid=1; pass=rigcookie1",
+          "torrentBaseSettings.appMinimumSeeders": 3,
+          "torrentBaseSettings.packSeedTime": 180,
+          "torrentBaseSettings.seedRatio": 1.5,
+          "torrentBaseSettings.seedTime": 90
+        },
+        "on": true,
+        "pick": {
+          "definitionName": "13city"
+        },
+        "set": {
+          "name": "13City",
+          "priority": 25,
+          "tags": [
+            "{id:proxied}"
+          ]
+        }
+      },
+      {
+        "do": "indexer",
+        "fields": {
+          "apikey": "rigapikey1",
+          "baseUrl": "http://127.0.16.4:18100/site/0dayfiles-api/"
+        },
+        "on": true,
+        "pick": {
+          "definitionName": "0dayfiles-api"
+        },
+        "set": {
+          "appProfileId": "{id:interactive}",
+          "downloadClientId": "{id:blackhole}",
+          "name": "0DayFiles",
+          "priority": 25,
+          "redirect": true
+        }
+      },
+      {
+        "do": "indexer",
+        "fields": {
+          "additionalParameters": "&extended=1",
+          "apiKey": "torznabkey1",
+          "apiPath": "/api",
+          "baseSettings.limitsUnit": "Day",
+          "baseSettings.queryLimit": 500,
+          "baseUrl": "http://127.0.14.1:18100/site/synctv/"
+        },
+        "generic": "Torznab",
+        "on": true,
+        "set": {
+          "name": "TV feed",
+          "priority": 25,
+          "tags": [
+            "{id:tv}"
+          ]
+        }
+      },
+      {
+        "do": "indexer",
+        "fields": {
+          "additionalParameters": "",
+          "apiKey": "dredgrfakekey",
+          "apiPath": "/api",
+          "baseUrl": "http://127.0.14.4:18100/site/syncnzb/"
+        },
+        "generic": "Newznab",
+        "on": true,
+        "set": {
+          "appProfileId": "{id:rss_only}",
+          "name": "Usenet",
+          "priority": 25,
+          "tags": [
+            "{id:flare}",
+            "{id:anime}"
+          ]
+        }
+      },
+      {
+        "do": "indexer",
+        "fields": {
+          "passkey": "rigpass1",
+          "username": "riguser"
+        },
+        "on": true,
+        "pick": {
+          "implementation": "FileList"
+        },
+        "set": {
+          "name": "FileList"
+        }
+      },
+      {
+        "do": "indexer",
+        "fields": {
+          "aPIKey": "rigptpkey1",
+          "aPIUser": "riguser"
+        },
+        "on": true,
+        "pick": {
+          "implementation": "PassThePopcorn"
+        },
+        "set": {
+          "name": "PassThePopcorn"
+        }
+      },
+      {
+        "do": "indexer",
+        "fields": {
+          "additionalParameters": "",
+          "apiKey": "",
+          "apiPath": "/api",
+          "baseUrl": "http://127.0.14.2:18100/site/syncmovies/"
+        },
+        "generic": "Torznab",
+        "on": true,
+        "set": {
+          "name": "Failing feed",
+          "priority": 25
+        }
+      },
+      {
+        "do": "indexer",
+        "fields": {
+          "additionalParameters": "",
+          "apiKey": "",
+          "apiPath": "/api",
+          "baseUrl": "http://127.0.14.5:18100/site/syncall/"
+        },
+        "generic": "Torznab",
+        "on": true,
+        "set": {
+          "name": "Movies feed",
+          "priority": 25,
+          "tags": [
+            "{id:movies}"
+          ]
+        }
+      },
+      {
+        "do": "indexer",
+        "fields": {
+          "additionalParameters": "",
+          "apiKey": "",
+          "apiPath": "/api",
+          "baseUrl": "http://127.0.14.6:18100/site/syncoff/"
+        },
+        "generic": "Torznab",
+        "on": true,
+        "set": {
+          "name": "Grab feed",
+          "priority": 25,
+          "tags": [
+            "{id:tv}"
+          ]
+        }
+      },
+      {
+        "do": "enable"
+      },
+      {
+        "do": "add",
+        "fields": {
+          "apiKey": "importrigsonarrkey-not-a-secret",
+          "baseUrl": "http://127.0.0.1:8989",
+          "prowlarrUrl": "http://127.0.0.1:9696"
+        },
+        "path": "/api/v1/applications",
+        "pick": {
+          "implementation": "Sonarr"
+        },
+        "set": {
+          "name": "Sonarr",
+          "syncLevel": "fullSync",
+          "tags": [
+            "{id:tv}",
+            "{id:anime}"
+          ]
+        },
+        "test": true
+      },
+      {
+        "do": "add",
+        "fields": {
+          "apiKey": "importrigradarrkey-not-a-secret",
+          "baseUrl": "http://127.0.0.1:7878",
+          "prowlarrUrl": "http://127.0.0.1:9696"
+        },
+        "path": "/api/v1/applications",
+        "pick": {
+          "implementation": "Radarr"
+        },
+        "set": {
+          "name": "Radarr",
+          "syncLevel": "addOnly",
+          "tags": [
+            "{id:movies}"
+          ]
+        },
+        "test": true
+      },
+      {
+        "do": "add",
+        "fields": {
+          "apiKey": "lidarrkey1",
+          "baseUrl": "http://127.0.0.1:18686",
+          "prowlarrUrl": "http://127.0.0.1:9696"
+        },
+        "path": "/api/v1/applications",
+        "pick": {
+          "implementation": "Lidarr"
+        },
+        "set": {
+          "name": "Lidarr",
+          "syncLevel": "disabled"
+        }
+      },
+      {
+        "do": "idle"
+      },
+      {
+        "do": "search",
+        "indexer": 5
+      },
+      {
+        "do": "search",
+        "indexer": 9
+      },
+      {
+        "do": "search",
+        "grab": true,
+        "indexer": 11
+      },
+      {
+        "do": "host",
+        "set": {
+          "authenticationMethod": "forms",
+          "authenticationRequired": "enabled",
+          "backupFolder": "RigBackups",
+          "backupInterval": 3,
+          "backupRetention": 60,
+          "certificateValidation": "disabledForLocalAddresses",
+          "historyCleanupDays": 45,
+          "instanceName": "Rig Prowlarr",
+          "password": "rigpassword1",
+          "passwordConfirmation": "rigpassword1",
+          "proxyBypassFilter": "127.0.14.*,localhost",
+          "proxyBypassLocalAddresses": true,
+          "proxyEnabled": true,
+          "proxyHostname": "127.0.0.1",
+          "proxyPassword": "globalpass1",
+          "proxyPort": 18184,
+          "proxyType": "socks5",
+          "proxyUsername": "globaluser",
+          "urlBase": "/prowlarr",
+          "username": "riguser"
+        }
+      },
+      {
+        "do": "idle"
+      }
+    ],
+    "sites": {
+      "flaresolverr": {
+        "fallback": {
+          "body": "{\"status\":\"ok\",\"message\":\"\",\"solution\":{\"url\":\"https://prowlarr.servarr.com/v1/ping\",\"status\":200,\"headers\":{},\"response\":\"{}\",\"cookies\":[],\"userAgent\":\"Mozilla/5.0\"},\"startTimestamp\":0,\"endTimestamp\":1,\"version\":\"3.3.21\"}",
+          "content_type": "application/json",
+          "status": 200
+        },
+        "kind": "xml",
+        "total": 0
+      },
+      "proxytest": {
+        "fallback": {
+          "body": "{}",
+          "content_type": "application/json",
+          "status": 200
+        },
+        "host": "prowlarr.servarr.com",
+        "kind": "xml",
+        "total": 0
+      },
+      "syncall": {
+        "fallback": {
+          "body": {
+            "$page": "tz-small.xml"
+          },
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": {
+              "$page": "tzcaps-all.xml"
+            },
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          }
+        ],
+        "total": 0
+      },
+      "syncnzb": {
+        "fallback": {
+          "body": {
+            "$page": "nz-items.xml"
+          },
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": {
+              "$page": "nzcaps-main.xml"
+            },
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps&apikey=dredgrfakekey"
+          }
+        ],
+        "total": 0
+      },
+      "syncoff": {
+        "$url": "http://127.0.14.6:18100/site/syncoff/",
+        "fallback": {
+          "body": {
+            "$base": "http://tracker.invalid/",
+            "$page": "tz-magnets.xml"
+          },
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": {
+              "$page": "tzcaps-all.xml"
+            },
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          },
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/1.torrent"
+          },
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/3.torrent"
+          },
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/5.torrent"
+          },
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/6.torrent"
+          },
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/7.torrent"
+          }
+        ],
+        "total": 0
+      },
+      "synctv": {
+        "fallback": {
+          "body": {
+            "$page": "tz-small.xml"
+          },
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server version=\"1.0\" title=\"Everything\"/>\n  <limits max=\"50\" default=\"25\"/>\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" searchEngine=\"raw\"/>\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid,tvdbid,tmdbid,tvmazeid,rid,traktid,doubanid,year,genre\"/>\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid,tmdbid,traktid,doubanid,genre,year\"/>\n    <music-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist,label,year,genre,track\"/>\n    <book-search available=\"yes\" supportedParams=\"q,title,author,publisher,genre,year\"/>\n  </searching>\n  <categories>\n    <category id=\"5000\" name=\"TV\"><subcat id=\"5040\" name=\"HD\"/><subcat id=\"5070\" name=\"Anime\"/></category>\n  </categories>\n</caps>\n",
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps&apikey=torznabkey1"
+          }
+        ],
+        "total": 0
+      },
+      "webhook": {
+        "fallback": {
+          "body": "",
+          "content_type": "text/plain",
+          "status": 200
+        },
+        "kind": "xml",
+        "total": 0
+      }
+    }
+  }
 }

@@ -750,7 +750,7 @@ what = "app-backoff-health: when the health checks name a failing app"
 prowlarr = "\"Applications unavailable due to failures: Sonarr\" once the app is in back-off (never in the first 15 minutes, when no failure puts it there), shown an event late and cleared an event late; \"... for more than 6 hours\" when the first failure is 6 hours old (appdown-*.json `health`)"
 dredgr = "`appsFailing` (warning; an error when no app works) from the first failure of a sync or test until one works, `appsFailingLong` (error) once that is 6 hours or more, worked out when asked (`GET /dredgr/v1/health/checks`), as for indexers"
 reason = "An app dredgr cannot reach does not get the indexers' changes: the user should know as soon as dredgr does, and know it is fixed as soon as it is."
-compared = "dredgr_server sync::status::tests::sonarr_down_as_prowlarr_saw_it (declared: steps 2 to 6 and 22 reported at once, 17, 18 and 25 cleared at once; never the other way round)"
+compared = "dredgr_server sync::status::tests::sonarr_down_as_prowlarr_saw_it (declared: steps 2 to 8 and 22 reported at once, 17, 18 and 25 cleared at once; never the other way round)"
 
 [[difference]]
 what = "disabled-unknown-categories: the categories written into the app entry of a disabled indexer whose caps dredgr does not know"

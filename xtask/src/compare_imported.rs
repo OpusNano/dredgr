@@ -16,7 +16,7 @@
 //! it also holds is asked only on a challenge, none here), the other Generic sites straight
 //! ([`ROUTES`], checked on Prowlarr's side before anything is compared).
 //!
-//! The mock serves the recording's Generic sites (`compare_backup::generic_sites`) and, for each
+//! The mock serves the recording's Generic sites (`compare_backup::put_sites`) and, for each
 //! definition, a page without rows at its recorded address, with a session and login routes where
 //! the definition logs in with `get`, `post` or `form` (the corpus' login site). Prowlarr
 //! runs first on the derived backup's data; then `dredgr import` writes it into a new data
@@ -207,7 +207,7 @@ fn unix_now() -> i64 {
 /// The jobs: every indexer of the plan but the native trackers (compared by `compare native`,
 /// their backup rows pointing at the real sites), in id order.
 fn jobs(plan: &plan::Plan, custom: &Path) -> Vec<Job> {
-    let generic = crate::compare_sync::generic_sites();
+    let sites = recording::site_names();
     let matrix: Vec<(String, Vec<(String, String)>)> = crate::compare::matrix()
         .into_iter()
         .filter(|(n, _)| !matches!(*n, "path-chars" | "enc-keyword"))
@@ -239,11 +239,10 @@ fn jobs(plan: &plan::Plan, custom: &Path) -> Vec<Job> {
                     cases,
                 }
             } else {
-                let site = generic
+                let site = sites
                     .iter()
-                    .find(|g| ix.base_url.contains(&format!("/site/{}/", g.name)))
-                    .unwrap_or_else(|| panic!("{}: not a recorded site", ix.base_url))
-                    .name;
+                    .find(|s| ix.base_url.contains(&format!("/site/{s}/")))
+                    .unwrap_or_else(|| panic!("{}: not a recorded site", ix.base_url));
                 let page = Page { content_type: String::new(), body: Vec::new() };
                 Job {
                     id: ix.id,
@@ -553,7 +552,7 @@ pub fn run() -> bool {
         jobs.iter().map(|j| (j.id, j.name.as_str())).collect::<Vec<_>>()
     );
 
-    recording::generic_sites();
+    recording::put_sites();
     for j in &jobs {
         if let Some(n) = j.definition {
             let compiled = CompiledDefinition::compile(
@@ -669,7 +668,7 @@ pub fn run() -> bool {
             g["cases_planned"] = json!(j.cases.len());
             doc["search"] = g;
         } else {
-            // The sites' answers are the mock's fixed pages (`compare_backup::generic_sites`).
+            // The sites' answers are the mock's fixed pages (`compare_backup::put_sites`).
             let mut cases: Vec<Value> = theirs[i].answers.iter().map(corpus_search::case_json).collect();
             for u in cases.iter_mut().flat_map(|c| c["upstream"].as_array_mut().expect("upstream").iter_mut()) {
                 let u = u.as_object_mut().expect("request");

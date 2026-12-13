@@ -10,16 +10,16 @@
 //!
 //! Written to `verify/golden/<prowlarr>/import/`: `backup.zip` as Prowlarr made it and
 //! `api.json`, Prowlarr's API view of the same things, which the importer's tests check the
-//! reading against. Every credential is a throwaway value made up here (no account anywhere);
+//! reading against. Every credential is a throwaway value made up in the scenario (no account anywhere);
 //! the API key is fixed in `config.xml` before the first start, so it is not random hex either.
 //! Loopback only, inside the rig namespace: the native trackers' real hosts do not resolve there.
 
+use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
 use crate::arr::api;
-use crate::compare_sync::{self as recorded, PROWLARR_URL, SITE_KEY};
 use crate::rig;
 
 /// Prowlarr's API key in this recording: made up, not hex (so no secret check mistakes it).
@@ -28,9 +28,6 @@ pub(crate) const KEY: &str = "importrigkey-not-a-secret-000001";
 /// The password of Prowlarr's user in this recording (made up; proves the import of the web
 /// interface's sign-in).
 pub(crate) const PASSWORD: &str = "rigpassword1";
-
-/// The Generic Torznab site's key (made up).
-pub(crate) const TORZNAB_KEY: &str = "torznabkey1";
 
 /// Upstream definitions installed with their links rewritten to the mock: (definition, kind).
 pub(crate) const DEFINITIONS: [(&str, &str); 4] =
@@ -57,20 +54,17 @@ fn set(item: &mut Value, name: &str, value: Value) {
     field["value"] = value;
 }
 
-fn schema_item(schema: &Value, pick: impl Fn(&Value) -> bool, what: &str) -> Value {
-    schema
-        .as_array()
-        .and_then(|s| s.iter().find(|i| pick(i)))
-        .unwrap_or_else(|| panic!("{what} is not in Prowlarr's schema"))
-        .clone()
+/// POST `body`; Prowlarr's answer. Without `force`, Prowlarr tests the item first.
+fn post(path: &str, body: &Value, force: bool) -> Value {
+    let q = if force { "?forceSave=true" } else { "" };
+    let r = api(&rig::prowlarr_url(""), KEY, "POST", &format!("{path}{q}"), Some(&body.to_string()));
+    assert_eq!(r.status, 201, "POST {path} {}: {} {:.600}", body["name"], r.status, r.body);
+    r.json()
 }
 
-/// POST an item; its id. `force`: no test first (a proxy, client or site that is not there).
-fn add(path: &str, item: &Value, force: bool) -> u64 {
-    let q = if force { "?forceSave=true" } else { "" };
-    let r = api(&rig::prowlarr_url(""), KEY, "POST", &format!("{path}{q}"), Some(&item.to_string()));
-    assert_eq!(r.status, 201, "POST {path} {}: {} {:.600}", item["name"], r.status, r.body);
-    r.json()["id"].as_u64().expect("id")
+fn put(path: &str, body: &Value) {
+    let r = api(&rig::prowlarr_url(""), KEY, "PUT", path, Some(&body.to_string()));
+    assert_eq!(r.status / 100, 2, "PUT {path}: {} {:.500}", r.status, r.body);
 }
 
 fn get(path: &str) -> Value {
@@ -167,26 +161,6 @@ fn fake_proxy(port: u16) {
     });
 }
 
-/// The Generic sites among `compare_sync::generic_sites`: (TV, Newznab, failing, movies, grab).
-pub(crate) const GENERIC: (usize, usize, usize, usize, usize) = (0, 3, 1, 4, 5);
-
-/// The Generic Torznab and Newznab sites of the recording, set on the mock: synctv answers with
-/// its key, syncmovies is left unset (its searches fail), syncoff has torrent files to grab.
-pub(crate) fn generic_sites() {
-    let generic = recorded::generic_sites();
-    let (tv, nzb, _failing, all, grab) = GENERIC;
-    let mut tv_site = recorded::mock_site(&generic[tv]);
-    tv_site["routes"][0]["query"] = json!(format!("t=caps&apikey={TORZNAB_KEY}"));
-    crate::baseline::set_site(generic[tv].name, tv_site);
-    crate::baseline::set_site(generic[nzb].name, recorded::mock_site(&generic[nzb]));
-    crate::baseline::set_site(generic[all].name, recorded::mock_site(&generic[all]));
-    // A site with torrent files to grab (`compare limits`' site; its releases are TV).
-    crate::baseline::set_site(
-        generic[grab].name,
-        crate::compare_options::site_config(&recorded::site_url(grab, generic[grab].name), false),
-    );
-}
-
 /// The recording's definitions, their links rewritten to the mock, into `custom`.
 pub(crate) fn write_definitions(custom: &std::path::Path) {
     std::fs::create_dir_all(custom).expect("custom definitions dir");
@@ -206,15 +180,82 @@ pub(crate) fn definition_text(n: usize, upstream: &str) -> String {
     crate::corpus::rewrite_links(upstream, &mock_url(n, id)).unwrap_or_else(|| panic!("{id}: no links"))
 }
 
+/// The golden, which also stores the scenario a recording reads back (`--scenario <file>`
+/// records from `<file>`): `sites`, the mock sites' configurations by name (a page's `$base` is
+/// replaced by the site's `$url`, a key not sent to the mock, else by `{mock}/site/<name>/`);
+/// `apps`, each app's API key, written before its first start; `fake_proxies`, the ports of
+/// [`fake_proxy`]; `folders`, made before the run; and `run`, the steps in order: `post` a `body`
+/// to `path`; `add` to `path` the item of `<path>/schema` whose keys match `pick`, its top-level
+/// keys `set` and its `fields` given, with `forceSave` unless `test`; `indexer`, the same for an
+/// indexer (or the `generic` preset of an implementation), added switched off and switched on by
+/// `enable` when `on`; `host`, settings `set`; `idle`; `search` through `indexer`, its first
+/// release fetched when `grab`. `{id:<label>}` in a step is the id Prowlarr answered the step
+/// with that `label`.
+const GOLDEN: &str = "import/api.json";
+
+fn stored() -> Value {
+    crate::compare::golden_json(GOLDEN, "backup")["scenario"].clone()
+}
+
+/// The names of the recording's mock sites.
+pub(crate) fn site_names() -> Vec<String> {
+    stored()["sites"].as_object().expect("sites").keys().cloned().collect()
+}
+
+/// The recording's mock sites, set on the mock.
+pub(crate) fn put_sites() {
+    put_scenario_sites(&stored());
+}
+
+fn put_scenario_sites(scenario: &Value) {
+    for (name, cfg) in scenario["sites"].as_object().expect("sites") {
+        let mut cfg = cfg.clone();
+        let base = match cfg.as_object_mut().expect("site").remove("$url") {
+            Some(url) => url.as_str().expect("$url").to_string(),
+            None => crate::scenario::expand_mock(&format!("{{mock}}/site/{name}/")),
+        };
+        crate::scenario::pages(&mut cfg, &base);
+        crate::baseline::set_site(name, cfg);
+    }
+}
+
+/// The step's item: picked from `schema` (or a `generic` preset), its keys `set`, its `fields`.
+fn item(step: &Value, schema: &Value) -> Value {
+    let schema = schema.as_array().expect("schema");
+    let mut item = match step["generic"].as_str() {
+        Some(implementation) => crate::compare_newznab::generic_item(schema, implementation, "", "", None, None),
+        None => {
+            let pick = step["pick"].as_object().expect("pick");
+            schema
+                .iter()
+                .find(|i| pick.iter().all(|(k, v)| &i[k] == v))
+                .unwrap_or_else(|| panic!("{pick:?} is not in Prowlarr's schema"))
+                .clone()
+        }
+    };
+    for (k, v) in step["set"].as_object().into_iter().flatten() {
+        item[k] = v.clone();
+    }
+    for (k, v) in step["fields"].as_object().into_iter().flatten() {
+        set(&mut item, k, v.clone());
+    }
+    item
+}
+
 pub fn run() -> bool {
+    let Some(scenario) = crate::scenario::stored("backup", GOLDEN) else { return false };
     rig::ensure_contained();
     let _mock = rig::start_mock();
     let version = rig::pin("PROWLARR_VERSION");
     let out = rig::root().join(format!("verify/golden/prowlarr-{version}/import"));
     std::fs::create_dir_all(&out).expect("golden dir");
-    let generic = recorded::generic_sites();
-    let (tv, nzb, failing, all, grab) = GENERIC;
-    generic_sites();
+    put_scenario_sites(&scenario);
+    for port in scenario["fake_proxies"].as_array().expect("fake_proxies") {
+        fake_proxy(port.as_u64().and_then(|p| u16::try_from(p).ok()).expect("a port"));
+    }
+    for folder in scenario["folders"].as_array().into_iter().flatten() {
+        std::fs::create_dir_all(folder.as_str().expect("folder")).expect("folder");
+    }
 
     let dir = rig::run_dir().join("compare-backup");
     let _ = std::fs::remove_dir_all(&dir);
@@ -226,316 +267,85 @@ pub fn run() -> bool {
     assert_eq!(prowlarr.key, KEY, "Prowlarr replaced the API key written before its first start");
     eprintln!("Prowlarr {} is up", prowlarr.version);
     // The apps' keys are fixed the same way: Prowlarr keeps them in the backup.
-    let apps = ["sonarr", "radarr"].map(|app| {
-        let at = dir.join(app);
-        std::fs::create_dir_all(&at).expect("app dir");
-        std::fs::write(
-            at.join("config.xml"),
-            format!("<Config>\n  <ApiKey>importrig{app}key-not-a-secret</ApiKey>\n</Config>\n"),
-        )
-        .expect("app config.xml");
-        let a = rig::start_arr(app, &at, false);
-        assert!(a.key.starts_with("importrig"), "{app} replaced the API key written before its first start");
-        a
-    });
+    let _apps: Vec<rig::Arr> = scenario["apps"]
+        .as_object()
+        .expect("apps")
+        .iter()
+        .map(|(app, key)| {
+            let at = dir.join(app);
+            std::fs::create_dir_all(&at).expect("app dir");
+            let key = key.as_str().expect("app key");
+            std::fs::write(at.join("config.xml"), format!("<Config>\n  <ApiKey>{key}</ApiKey>\n</Config>\n"))
+                .expect("app config.xml");
+            let a = rig::start_arr(app.clone().leak(), &at, false);
+            assert_eq!(a.key, key, "{app} replaced the API key written before its first start");
+            a
+        })
+        .collect();
 
-    let tag = |label: &str| add("/api/v1/tag", &json!({"label": label}), false);
-    let (t_movies, t_tv, t_proxied, t_flare, t_anime, t_public) =
-        (tag("movies"), tag("tv"), tag("proxied"), tag("flare"), tag("anime"), tag("public"));
-    let interactive = add(
-        "/api/v1/appprofile",
-        &json!({"name": "Interactive", "enableRss": false, "enableAutomaticSearch": false, "enableInteractiveSearch": true, "minimumSeeders": 7}),
-        false,
-    );
-    let rss_only = add(
-        "/api/v1/appprofile",
-        &json!({"name": "RSS only", "enableRss": true, "enableAutomaticSearch": false, "enableInteractiveSearch": false, "minimumSeeders": 1}),
-        false,
-    );
-
-    // Indexer proxies, a download client, a notification: none of them is there (forceSave).
-    // Prowlarr tests a proxy even so, through a tunnel to a site of its own: each proxy port gets
-    // a fake proxy that tunnels to the mock's HTTPS port, and certificates are not checked while
-    // the proxies are added (the setting is put back below).
-    for port in [18181, 18182, 18183] {
-        fake_proxy(port);
-    }
-    crate::baseline::set_site(
-        "proxytest",
-        json!({"kind": "xml", "total": 0, "host": "prowlarr.servarr.com", "fallback": {"status": 200, "content_type": "application/json", "body": "{}"}}),
-    );
-    let mut host = get("/api/v1/config/host");
-    host["certificateValidation"] = json!("disabled");
-    let r = api(
-        &rig::prowlarr_url(""),
-        KEY,
-        "PUT",
-        &format!("/api/v1/config/host/{}", host["id"]),
-        Some(&host.to_string()),
-    );
-    assert_eq!(r.status / 100, 2, "host config: {} {:.500}", r.status, r.body);
-    let proxy_schema = get("/api/v1/indexerproxy/schema");
-    for (implementation, port, tags) in
-        [("Http", 18181, vec![t_proxied]), ("Socks5", 18182, vec![t_proxied, t_anime]), ("Socks4", 18183, vec![])]
-    {
-        let mut item = schema_item(&proxy_schema, |i| i["implementation"] == implementation, implementation);
-        item["name"] = json!(format!("{implementation} proxy"));
-        item["tags"] = json!(tags);
-        set(&mut item, "host", json!("127.0.0.1"));
-        set(&mut item, "port", json!(port));
-        if implementation != "Socks4" {
-            set(&mut item, "username", json!("proxyuser"));
-            set(&mut item, "password", json!("proxypass1"));
-        }
-        add("/api/v1/indexerproxy", &item, true);
-    }
-    let mut flare = schema_item(&proxy_schema, |i| i["implementation"] == "FlareSolverr", "FlareSolverr");
-    flare["name"] = json!("FlareSolverr");
-    flare["tags"] = json!([t_flare]);
-    // FlareSolverr's answer to Prowlarr's test, as its public API documents it.
-    let solved = json!({"status": "ok", "message": "", "solution": {"url": "https://prowlarr.servarr.com/v1/ping", "status": 200, "headers": {}, "response": "{}", "cookies": [], "userAgent": "Mozilla/5.0"}, "startTimestamp": 0, "endTimestamp": 1, "version": "3.3.21"});
-    crate::baseline::set_site(
-        "flaresolverr",
-        json!({"kind": "xml", "total": 0, "fallback": {"status": 200, "content_type": "application/json", "body": solved.to_string()}}),
-    );
-    set(&mut flare, "host", json!(format!("http://127.0.0.1:{}/site/flaresolverr/", rig::MOCK_PORT)));
-    set(&mut flare, "requestTimeout", json!(45));
-    add("/api/v1/indexerproxy", &flare, true);
-    // Outside the user's home: Prowlarr keeps the path in the backup.
-    let folder = std::env::temp_dir().join("dredgr-backup-blackhole");
-    std::fs::create_dir_all(&folder).expect("blackhole folder");
-    let mut client = schema_item(
-        &get("/api/v1/downloadclient/schema"),
-        |i| i["implementation"] == "TorrentBlackhole",
-        "TorrentBlackhole",
-    );
-    client["name"] = json!("Blackhole");
-    client["enable"] = json!(true);
-    set(&mut client, "torrentFolder", json!(folder));
-    let client = add("/api/v1/downloadclient", &client, true);
-    let mut notification =
-        schema_item(&get("/api/v1/notification/schema"), |i| i["implementation"] == "Webhook", "Webhook");
-    notification["name"] = json!("Webhook");
-    notification["onGrab"] = json!(true);
-    crate::baseline::set_site(
-        "webhook",
-        json!({"kind": "xml", "total": 0, "fallback": {"status": 200, "content_type": "text/plain", "body": ""}}),
-    );
-    set(&mut notification, "url", json!(format!("http://127.0.0.1:{}/site/webhook/", rig::MOCK_PORT)));
-    add("/api/v1/notification", &notification, true);
-
-    let schema = get("/api/v1/indexer/schema");
-    let mut ids = Vec::new();
-    let mut enabled = Vec::new();
-    // Added switched off (Prowlarr tests an enabled indexer on add, `forceSave` or not, and these
-    // sites are not all there), then switched on in bulk, which tests nothing.
-    let mut indexer = |mut item: Value, name: &str, on: bool| {
-        item["name"] = json!(name);
-        item["enable"] = json!(false);
-        if item["appProfileId"].as_u64().unwrap_or(0) == 0 {
-            item["appProfileId"] = json!(1);
-        }
-        let id = add("/api/v1/indexer", &item, true);
-        if on {
-            enabled.push(id);
-        }
-        ids.push((id, name.to_string()));
-    };
-    let cardigann = |n: usize| {
-        let id = DEFINITIONS[n].0;
-        let mut item = schema_item(&schema, |i| i["definitionName"] == id, id);
-        set(&mut item, "baseUrl", json!(mock_url(n, id)));
-        item["priority"] = json!(25);
-        item
-    };
-    // 1: public, selects and checkboxes, prefer magnet, tags.
-    let mut item = cardigann(0);
-    set(&mut item, "sort", json!("size"));
-    set(&mut item, "disablesort", json!(true));
-    set(&mut item, "torrentBaseSettings.preferMagnetUrl", json!(true));
-    item["tags"] = json!([t_public]);
-    indexer(item, "1337x", true);
-    // 2: form login, disabled, priority, limits by the hour.
-    let mut item = cardigann(1);
-    set(&mut item, "username", json!("riguser"));
-    set(&mut item, "password", json!("rigpassword1"));
-    set(&mut item, "freeleech", json!(true));
-    set(&mut item, "baseSettings.queryLimit", json!(100));
-    set(&mut item, "baseSettings.grabLimit", json!(20));
-    set(&mut item, "baseSettings.limitsUnit", json!("Hour"));
-    item["priority"] = json!(5);
-    indexer(item, "TorrentLeech", false);
-    // 3: cookie login, through the HTTP and SOCKS5 proxies (tag), seeds.
-    let mut item = cardigann(2);
-    set(&mut item, "cookie", json!("uid=1; pass=rigcookie1"));
-    set(&mut item, "torrentBaseSettings.appMinimumSeeders", json!(3));
-    set(&mut item, "torrentBaseSettings.seedRatio", json!(1.5));
-    set(&mut item, "torrentBaseSettings.seedTime", json!(90));
-    set(&mut item, "torrentBaseSettings.packSeedTime", json!(180));
-    item["tags"] = json!([t_proxied]);
-    indexer(item, "13City", true);
-    // 4: API key, a sync profile of its own, a download client, grab redirect.
-    let mut item = cardigann(3);
-    set(&mut item, "apikey", json!("rigapikey1"));
-    item["appProfileId"] = json!(interactive);
-    item["downloadClientId"] = json!(client);
-    item["redirect"] = json!(true);
-    indexer(item, "0DayFiles", true);
-    // 5: Generic Torznab, key and extra parameters, tags, a day's limits.
-    let mut item = crate::compare_newznab::generic_item(
-        schema.as_array().expect("schema"),
-        "Torznab",
-        generic[tv].name,
-        &recorded::site_url(tv, generic[tv].name),
-        Some(TORZNAB_KEY),
-        Some("&extended=1"),
-    );
-    item["tags"] = json!([t_tv]);
-    set(&mut item, "baseSettings.queryLimit", json!(500));
-    set(&mut item, "baseSettings.limitsUnit", json!("Day"));
-    indexer(item, "TV feed", true);
-    // 6: Newznab through FlareSolverr (tag), RSS-only profile.
-    let mut item = crate::compare_newznab::generic_item(
-        schema.as_array().expect("schema"),
-        "Newznab",
-        generic[nzb].name,
-        &recorded::site_url(nzb, generic[nzb].name),
-        Some(SITE_KEY),
-        None,
-    );
-    item["tags"] = json!([t_flare, t_anime]);
-    item["appProfileId"] = json!(rss_only);
-    indexer(item, "Usenet", true);
-    // 7, 8: native trackers (their own code in Prowlarr), never reached.
-    let mut item = schema_item(&schema, |i| i["implementation"] == "FileList", "FileList");
-    set(&mut item, "username", json!("riguser"));
-    set(&mut item, "passkey", json!("rigpass1"));
-    indexer(item, "FileList", true);
-    let mut item = schema_item(&schema, |i| i["implementation"] == "PassThePopcorn", "PassThePopcorn");
-    set(&mut item, "aPIUser", json!("riguser"));
-    set(&mut item, "aPIKey", json!("rigptpkey1"));
-    indexer(item, "PassThePopcorn", true);
-    // 9: a Generic Torznab site that fails its search; 10: one for movies, for Radarr.
-    let item = crate::compare_newznab::generic_item(
-        schema.as_array().expect("schema"),
-        "Torznab",
-        generic[failing].name,
-        &recorded::site_url(failing, generic[failing].name),
-        None,
-        None,
-    );
-    indexer(item, "Failing feed", true);
-    let mut item = crate::compare_newznab::generic_item(
-        schema.as_array().expect("schema"),
-        "Torznab",
-        generic[all].name,
-        &recorded::site_url(all, generic[all].name),
-        None,
-        None,
-    );
-    item["tags"] = json!([t_movies]);
-    indexer(item, "Movies feed", true);
-    // 11: torrent files to grab, for Sonarr.
-    let mut item = crate::compare_newznab::generic_item(
-        schema.as_array().expect("schema"),
-        "Torznab",
-        generic[grab].name,
-        &recorded::site_url(grab, generic[grab].name),
-        None,
-        None,
-    );
-    item["tags"] = json!([t_tv]);
-    indexer(item, "Grab feed", true);
-    let r = api(
-        &rig::prowlarr_url(""),
-        KEY,
-        "PUT",
-        "/api/v1/indexer/bulk",
-        Some(&json!({"ids": enabled, "enable": true}).to_string()),
-    );
-    assert_eq!(r.status / 100, 2, "enabling the indexers: {} {:.500}", r.status, r.body);
-    eprintln!("indexers: {ids:?}");
-
-    let app_schema = get("/api/v1/applications/schema");
-    for (a, level, tags) in [(&apps[0], "fullSync", vec![t_tv, t_anime]), (&apps[1], "addOnly", vec![t_movies])] {
-        let implementation = if a.name == "sonarr" { "Sonarr" } else { "Radarr" };
-        let mut item = schema_item(&app_schema, |i| i["implementation"] == implementation, implementation);
-        item["name"] = json!(implementation);
-        item["syncLevel"] = json!(level);
-        item["tags"] = json!(tags);
-        set(&mut item, "prowlarrUrl", json!(PROWLARR_URL));
-        set(&mut item, "baseUrl", json!(a.url("")));
-        set(&mut item, "apiKey", json!(a.key));
-        add("/api/v1/applications", &item, false);
-    }
-    let mut lidarr = schema_item(&app_schema, |i| i["implementation"] == "Lidarr", "Lidarr");
-    lidarr["name"] = json!("Lidarr");
-    lidarr["syncLevel"] = json!("disabled");
-    set(&mut lidarr, "prowlarrUrl", json!(PROWLARR_URL));
-    set(&mut lidarr, "baseUrl", json!("http://127.0.0.1:18686"));
-    set(&mut lidarr, "apiKey", json!("lidarrkey1"));
-    add("/api/v1/applications", &lidarr, true);
-    idle();
-
-    for id in [5, 9, 11] {
-        let r = api(
-            &rig::prowlarr_url(""),
-            KEY,
-            "GET",
-            &format!("/api/v1/search?query=test&type=search&indexerIds={id}"),
-            None,
-        );
-        eprintln!("search through indexer {id}: {} ({} bytes)", r.status, r.body.len());
-        if id != 11 {
-            continue;
-        }
-        if let Some(url) =
-            r.json().as_array().and_then(|a| a.first()).and_then(|x| x["downloadUrl"].as_str()).map(str::to_string)
-        {
-            let g = crate::http::request("GET", &url, &[("X-Api-Key", KEY)], None, 30).expect("grab");
-            eprintln!("grab through indexer {id}: {}", g.status);
+    let mut answers = BTreeMap::new();
+    let (mut ids, mut enabled) = (Vec::new(), Vec::new());
+    for step in scenario["run"].as_array().expect("run") {
+        let step: Value =
+            serde_json::from_str(&crate::scenario::with_ids(&step.to_string(), &answers)).expect("a step");
+        let answer = match step["do"].as_str().expect("do") {
+            "post" => post(step["path"].as_str().expect("path"), &step["body"], false),
+            "add" => {
+                let path = step["path"].as_str().expect("path");
+                post(path, &item(&step, &get(&format!("{path}/schema"))), step["test"] != true)
+            }
+            "indexer" => {
+                // Prowlarr tests an enabled indexer on add, `forceSave` or not, and these sites
+                // are not all there; switching them on in bulk tests nothing.
+                let mut item = item(&step, &get("/api/v1/indexer/schema"));
+                item["enable"] = json!(false);
+                if item["appProfileId"].as_u64().unwrap_or(0) == 0 {
+                    item["appProfileId"] = json!(1);
+                }
+                let answer = post("/api/v1/indexer", &item, true);
+                let id = answer["id"].as_u64().expect("id");
+                if step["on"] == true {
+                    enabled.push(id);
+                }
+                ids.push((id, item["name"].clone()));
+                answer
+            }
+            "enable" => {
+                put("/api/v1/indexer/bulk", &json!({"ids": enabled, "enable": true}));
+                eprintln!("indexers: {ids:?}");
+                Value::Null
+            }
+            "host" => {
+                let mut host = get("/api/v1/config/host");
+                for (k, v) in step["set"].as_object().expect("set") {
+                    assert!(host.get(k).is_some(), "host config has no {k}: {host}");
+                    host[k] = v.clone();
+                }
+                put(&format!("/api/v1/config/host/{}", host["id"]), &host);
+                Value::Null
+            }
+            "idle" => {
+                idle();
+                Value::Null
+            }
+            "search" => {
+                let id = step["indexer"].as_u64().expect("indexer");
+                let path = format!("/api/v1/search?query=test&type=search&indexerIds={id}");
+                let r = api(&rig::prowlarr_url(""), KEY, "GET", &path, None);
+                eprintln!("search through indexer {id}: {} ({} bytes)", r.status, r.body.len());
+                let first = r.json().as_array().and_then(|a| a.first()).map(|x| x["downloadUrl"].clone());
+                if let (true, Some(Value::String(url))) = (step["grab"] == true, first) {
+                    let g = crate::http::request("GET", &url, &[("X-Api-Key", KEY)], None, 30).expect("grab");
+                    eprintln!("grab through indexer {id}: {}", g.status);
+                }
+                Value::Null
+            }
+            other => panic!("unknown step {other:?}"),
+        };
+        if let Some(label) = step["label"].as_str() {
+            answers.insert(label.to_string(), answer);
         }
     }
-
-    // The host settings last (the URL base takes effect at the next start only).
-    let mut host = get("/api/v1/config/host");
-    for (k, v) in [
-        ("authenticationMethod", json!("forms")),
-        ("authenticationRequired", json!("enabled")),
-        ("username", json!("riguser")),
-        ("password", json!(PASSWORD)),
-        ("passwordConfirmation", json!(PASSWORD)),
-        ("instanceName", json!("Rig Prowlarr")),
-        ("urlBase", json!("/prowlarr")),
-        ("proxyEnabled", json!(true)),
-        ("proxyType", json!("socks5")),
-        ("proxyHostname", json!("127.0.0.1")),
-        ("proxyPort", json!(18184)),
-        ("proxyUsername", json!("globaluser")),
-        ("proxyPassword", json!("globalpass1")),
-        ("proxyBypassFilter", json!("127.0.14.*,localhost")),
-        ("proxyBypassLocalAddresses", json!(true)),
-        ("certificateValidation", json!("disabledForLocalAddresses")),
-        // Not Prowlarr's default (30), so its Config table holds it.
-        ("historyCleanupDays", json!(45)),
-        // Not Prowlarr's defaults (Backups, 7, 28): the scheduled backups' settings. A
-        // relative folder is under Prowlarr's data folder.
-        ("backupFolder", json!("RigBackups")),
-        ("backupInterval", json!(3)),
-        ("backupRetention", json!(60)),
-    ] {
-        assert!(host.get(k).is_some(), "host config has no {k}: {host}");
-        host[k] = v;
-    }
-    let r = api(
-        &rig::prowlarr_url(""),
-        KEY,
-        "PUT",
-        &format!("/api/v1/config/host/{}", host["id"]),
-        Some(&host.to_string()),
-    );
-    assert_eq!(r.status / 100, 2, "host config: {} {:.500}", r.status, r.body);
-    idle();
 
     let mut view = serde_json::Map::new();
     for (name, path) in [
@@ -584,7 +394,7 @@ pub fn run() -> bool {
     assert!(zip.starts_with(b"PK\x03\x04"), "{path} is not a zip");
     eprintln!("backup {} ({} bytes, {} type)", newest["name"], zip.len(), newest["type"]);
     std::fs::write(out.join("backup.zip"), &zip).expect("write backup");
-    let doc = json!({"prowlarr": version, "backup": {"name": newest["name"], "type": newest["type"], "bytes": zip.len()}, "indexerIds": ids, "api": view});
+    let doc = json!({"prowlarr": version, "backup": {"name": newest["name"], "type": newest["type"], "bytes": zip.len()}, "indexerIds": ids, "api": view, "scenario": scenario});
     let text = serde_json::to_string_pretty(&doc).expect("json");
     std::fs::write(out.join("api.json"), text + "\n").expect("write api view");
     println!("\nProwlarr's backup and API view are in {}", out.display());

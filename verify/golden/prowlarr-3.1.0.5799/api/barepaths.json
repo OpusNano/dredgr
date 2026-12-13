@@ -1538,5 +1538,102 @@
       ]
     }
   ],
-  "prowlarr": "3.1.0.5799"
+  "prowlarr": "3.1.0.5799",
+  "scenario": {
+    "modes": [
+      {
+        "authenticationMethod": "Forms",
+        "authenticationRequired": "Enabled",
+        "mode": "required",
+        "urlBase": ""
+      },
+      {
+        "authenticationMethod": "Forms",
+        "authenticationRequired": "DisabledForLocalAddresses",
+        "mode": "local",
+        "urlBase": ""
+      },
+      {
+        "authenticationMethod": "Forms",
+        "authenticationRequired": "Enabled",
+        "mode": "required-base",
+        "urlBase": "/prowlarr"
+      },
+      {
+        "authenticationMethod": "Forms",
+        "authenticationRequired": "DisabledForLocalAddresses",
+        "mode": "local-base",
+        "urlBase": "/prowlarr"
+      }
+    ],
+    "paths": [
+      "/{id}",
+      "/{id}/",
+      "/{id}?t=caps",
+      "/999",
+      "/999/",
+      "/",
+      "/login"
+    ],
+    "xhr": [
+      {
+        "headers": [
+          "XMLHttpRequest"
+        ],
+        "probe": "header",
+        "query": ""
+      },
+      {
+        "headers": [
+          "xmlhttprequest"
+        ],
+        "probe": "header-lower-value",
+        "query": ""
+      },
+      {
+        "headers": [
+          "XMLHttpRequest",
+          "XMLHttpRequest"
+        ],
+        "probe": "header-twice",
+        "query": ""
+      },
+      {
+        "headers": [],
+        "probe": "query",
+        "query": "X-Requested-With=XMLHttpRequest"
+      },
+      {
+        "headers": [],
+        "probe": "query-lower-key",
+        "query": "x-requested-with=XMLHttpRequest"
+      },
+      {
+        "headers": [],
+        "probe": "query-lower-value",
+        "query": "X-Requested-With=xmlhttprequest"
+      },
+      {
+        "headers": [],
+        "probe": "query-encoded-key",
+        "query": "X%2DRequested%2DWith=XMLHttpRequest"
+      },
+      {
+        "headers": [],
+        "probe": "query-twice",
+        "query": "X-Requested-With=XMLHttpRequest&X-Requested-With=XMLHttpRequest"
+      },
+      {
+        "headers": [
+          "XMLHttpRequest"
+        ],
+        "probe": "header-and-other-query",
+        "query": "X-Requested-With=other"
+      }
+    ],
+    "xhr_paths": [
+      "/{id}",
+      "/{id}/"
+    ]
+  }
 }

@@ -24,7 +24,6 @@ use serde_json::{Value, json};
 
 use crate::arr::{self, api};
 use crate::baseline::{log_mark, mock_log_since, set_site};
-use crate::compare_newznab::{RSS, page};
 use crate::http;
 use crate::rig::{self, Arr};
 
@@ -33,9 +32,6 @@ use crate::rig::{self, Arr};
 const QUIET: Duration = Duration::from_millis(2500);
 /// The longest a step may take to settle.
 const SETTLE_LIMIT: Duration = Duration::from_secs(120);
-
-/// The key the Newznab site is given: not a secret, the mock checks nothing.
-pub(crate) const SITE_KEY: &str = "dredgrfakekey";
 
 pub(crate) const PROWLARR_URL: &str = "http://127.0.0.1:9696";
 
@@ -243,71 +239,6 @@ fn serve(
         }
     }
     Ok(())
-}
-
-/// A caps category: id, name, subcategories (id, name).
-pub(crate) type Category = (u32, &'static str, &'static [(u32, &'static str)]);
-
-/// Caps with the searching section of `tzcaps-all.xml` and these categories.
-fn caps(cats: &[Category]) -> String {
-    caps_from("tzcaps-all.xml", cats)
-}
-
-/// Caps with everything but the categories from `rig/pages/<base>`, and these categories.
-pub(crate) fn caps_from(base: &str, cats: &[Category]) -> String {
-    let all = page(base);
-    let (head, rest) = all.split_once("  <categories>").unwrap_or_else(|| panic!("categories in {base}"));
-    let (_, tail) = rest.split_once("</categories>").expect("end of categories");
-    let mut out = format!("{head}  <categories>\n");
-    for (id, name, subs) in cats {
-        out += &format!("    <category id=\"{id}\" name=\"{name}\">");
-        for (sid, sname) in *subs {
-            out += &format!("<subcat id=\"{sid}\" name=\"{sname}\"/>");
-        }
-        out += "</category>\n";
-    }
-    out + "  </categories>" + tail
-}
-
-/// A Generic Torznab or Newznab site of the mock: its name, Prowlarr's implementation, caps.
-pub(crate) struct Generic {
-    pub name: &'static str,
-    pub implementation: &'static str,
-    pub caps: String,
-}
-
-pub(crate) fn generic_sites() -> Vec<Generic> {
-    let all: &[Category] = &[
-        (2000, "Movies", &[(2040, "HD")]),
-        (3000, "Audio", &[(3010, "MP3")]),
-        (5000, "TV", &[(5040, "HD")]),
-        (7000, "Books", &[(7020, "EBook")]),
-    ];
-    let site = |name, implementation, caps| Generic { name, implementation, caps };
-    vec![
-        site("synctv", "Torznab", self::caps(&[(5000, "TV", &[(5040, "HD"), (5070, "Anime")])])),
-        site("syncmovies", "Torznab", self::caps(&[(2000, "Movies", &[(2040, "HD")])])),
-        site("syncaudio", "Torznab", self::caps(&[(3000, "Audio", &[(3010, "MP3")])])),
-        site("syncnzb", "Newznab", page("nzcaps-main.xml")),
-        site("syncall", "Torznab", self::caps(all)),
-        site("syncoff", "Torznab", self::caps(all)),
-        site("syncnew", "Torznab", self::caps(all)),
-        site("syncnew2", "Torznab", self::caps(all)),
-    ]
-}
-
-pub(crate) fn site_url(n: usize, name: &str) -> String {
-    rig::Range::Sync.site_url(n + 1, name)
-}
-
-pub(crate) fn mock_site(g: &Generic) -> Value {
-    let (query, feed) = match g.implementation {
-        "Newznab" => (format!("t=caps&apikey={SITE_KEY}"), page("nz-items.xml")),
-        _ => ("t=caps".to_string(), page("tz-small.xml")),
-    };
-    json!({"kind": "xml", "total": 0, "record": true,
-        "routes": [{"path": "api", "query": query, "content_type": "application/xml", "body": g.caps}],
-        "fallback": {"status": 200, "content_type": RSS, "body": feed}})
 }
 
 pub(crate) fn set_field(item: &mut Value, name: &str, value: Value) {

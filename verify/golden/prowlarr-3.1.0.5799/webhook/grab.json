@@ -1,5 +1,460 @@
 {
   "prowlarr": "3.1.0.5799",
+  "scenario": {
+    "bare": {
+      "headers": [
+        [
+          "User-Agent",
+          "Sonarr/4.0.9.2244 (ubuntu 22.04)"
+        ]
+      ],
+      "label": "file, no title"
+    },
+    "grabs": [
+      {
+        "headers": [
+          [
+            "User-Agent",
+            "Sonarr/4.0.9.2244 (ubuntu 22.04)"
+          ]
+        ],
+        "indexer": 0,
+        "label": "file, Sonarr",
+        "release": 0
+      },
+      {
+        "headers": [
+          [
+            "User-Agent",
+            "Radarr/5.14.0.9383 (ubuntu 22.04)"
+          ]
+        ],
+        "indexer": 0,
+        "label": "file, Radarr",
+        "release": 0
+      },
+      {
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0"
+          ]
+        ],
+        "indexer": 0,
+        "label": "file, a browser",
+        "release": 0
+      },
+      {
+        "headers": [
+          [
+            "User-Agent",
+            "Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0"
+          ],
+          [
+            "X-Prowlarr-Client",
+            "true"
+          ]
+        ],
+        "indexer": 0,
+        "label": "file, Prowlarr's UI",
+        "release": 0
+      },
+      {
+        "headers": [
+          [
+            "User-Agent",
+            "curl"
+          ]
+        ],
+        "indexer": 0,
+        "label": "file, a bare agent",
+        "release": 0
+      },
+      {
+        "headers": [
+          [
+            "User-Agent",
+            "Sonarr/4.0.9.2244 (ubuntu 22.04)"
+          ]
+        ],
+        "indexer": 0,
+        "label": "404, Sonarr",
+        "release": 1
+      },
+      {
+        "headers": [
+          [
+            "User-Agent",
+            "Sonarr/4.0.9.2244 (ubuntu 22.04)"
+          ]
+        ],
+        "indexer": 0,
+        "label": "magnet, Sonarr",
+        "release": 2
+      },
+      {
+        "headers": [
+          [
+            "User-Agent",
+            "Sonarr/4.0.9.2244 (ubuntu 22.04)"
+          ]
+        ],
+        "indexer": 1,
+        "label": "tagged indexer, Sonarr",
+        "release": 0
+      },
+      {
+        "headers": [
+          [
+            "User-Agent",
+            "Sonarr/4.0.9.2244 (ubuntu 22.04)"
+          ]
+        ],
+        "indexer": 2,
+        "label": "redirect indexer, Sonarr",
+        "release": 0
+      },
+      {
+        "headers": [
+          [
+            "User-Agent",
+            "Sonarr/4.0.9.2244 (ubuntu 22.04)"
+          ]
+        ],
+        "indexer": 2,
+        "label": "redirect indexer 404, Sonarr",
+        "release": 1
+      },
+      {
+        "headers": [
+          [
+            "User-Agent",
+            "Sonarr/4.0.9.2244 (ubuntu 22.04)"
+          ]
+        ],
+        "indexer": 3,
+        "label": "cardigann, Sonarr",
+        "release": 0
+      }
+    ],
+    "indexers": [
+      {
+        "site": "hgtz"
+      },
+      {
+        "set": {
+          "tags": [
+            "{tag}"
+          ]
+        },
+        "site": "hgtztag"
+      },
+      {
+        "set": {
+          "redirect": true
+        },
+        "site": "hgtzredir"
+      },
+      {
+        "definition": true,
+        "site": "hgcard"
+      }
+    ],
+    "receivers": [
+      {
+        "fields": {
+          "url": "{mock}/site/hgall/hook?x=1"
+        },
+        "set": {
+          "includeHealthWarnings": false,
+          "includeManualGrabs": true,
+          "name": "hgall",
+          "onApplicationUpdate": false,
+          "onGrab": true,
+          "onHealthIssue": false,
+          "onHealthRestored": false
+        }
+      },
+      {
+        "fields": {
+          "method": 2,
+          "password": "hookpass",
+          "url": "{mock}/site/hgapi/hook?x=1",
+          "username": "hookuser"
+        },
+        "set": {
+          "includeHealthWarnings": false,
+          "includeManualGrabs": false,
+          "name": "hgapi",
+          "onApplicationUpdate": false,
+          "onGrab": true,
+          "onHealthIssue": false,
+          "onHealthRestored": false
+        }
+      },
+      {
+        "fields": {
+          "url": "{mock}/site/hgtag/hook?x=1"
+        },
+        "set": {
+          "includeHealthWarnings": false,
+          "includeManualGrabs": false,
+          "name": "hgtag",
+          "onApplicationUpdate": false,
+          "onGrab": true,
+          "onHealthIssue": false,
+          "onHealthRestored": false,
+          "tags": [
+            "{tag}"
+          ]
+        }
+      },
+      {
+        "fields": {
+          "url": "{mock}/site/hghealth/hook?x=1"
+        },
+        "set": {
+          "includeHealthWarnings": false,
+          "includeManualGrabs": false,
+          "name": "hghealth",
+          "onApplicationUpdate": false,
+          "onGrab": false,
+          "onHealthIssue": true,
+          "onHealthRestored": false
+        }
+      },
+      {
+        "fields": {
+          "url": "{mock}/site/hgdown/hook?x=1"
+        },
+        "set": {
+          "includeHealthWarnings": false,
+          "includeManualGrabs": true,
+          "name": "hgdown",
+          "onApplicationUpdate": false,
+          "onGrab": true,
+          "onHealthIssue": false,
+          "onHealthRestored": false
+        }
+      }
+    ],
+    "search_headers": [
+      [
+        "User-Agent",
+        "Sonarr/4.0.9.2244 (ubuntu 22.04)"
+      ]
+    ],
+    "sites": {
+      "hgall": {
+        "fallback": {
+          "body": "",
+          "content_type": "text/plain",
+          "status": 200
+        },
+        "kind": "xml",
+        "total": 0
+      },
+      "hgapi": {
+        "fallback": {
+          "body": "",
+          "content_type": "text/plain",
+          "status": 200
+        },
+        "kind": "xml",
+        "total": 0
+      },
+      "hgcard": {
+        "kind": "json",
+        "record": true,
+        "routes": [
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "download/1.torrent"
+          },
+          {
+            "body": "{\"data\":[{\"category_id\":2,\"completed\":3,\"created_unix\":1794312000,\"freeleech\":0,\"id\":1,\"info_hash\":\"0000000000000000000000000000000000000001\",\"leechers\":1,\"name\":\"Release 1\",\"seeders\":5,\"size\":1000},{\"category_id\":2,\"completed\":3,\"created_unix\":1794308400,\"freeleech\":0,\"id\":2,\"info_hash\":\"0000000000000000000000000000000000000002\",\"leechers\":1,\"name\":\"Release 2\",\"seeders\":5,\"size\":1000}]}",
+            "content_type": "application/json",
+            "path": "api/torrents"
+          }
+        ],
+        "total": 0
+      },
+      "hgdown": {
+        "fallback": {
+          "body": "",
+          "content_type": "text/plain",
+          "status": 200
+        },
+        "kind": "xml",
+        "total": 0
+      },
+      "hgdown-500": {
+        "extends": "hgdown",
+        "fallback": {
+          "body": "",
+          "content_type": "text/plain",
+          "status": 500
+        }
+      },
+      "hghealth": {
+        "fallback": {
+          "body": "",
+          "content_type": "text/plain",
+          "status": 200
+        },
+        "kind": "xml",
+        "total": 0
+      },
+      "hgtag": {
+        "fallback": {
+          "body": "",
+          "content_type": "text/plain",
+          "status": 200
+        },
+        "kind": "xml",
+        "total": 0
+      },
+      "hgtz": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab events</title>\n<link>http://127.0.7.1:18100/site/hgtz/</link>\n<item>\n  <title>Show.S01E01.1080p.WEB-DL.x264-GRP</title>\n  <guid>http://127.0.7.1:18100/site/hgtz/details/1</guid>\n  <link>http://127.0.7.1:18100/site/hgtz/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 11:00:00 +0000</pubDate>\n  <size>1000</size>\n  <description>A description</description>\n  <enclosure url=\"http://127.0.7.1:18100/site/hgtz/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5040\"/>\n  <torznab:attr name=\"genre\" value=\"Drama\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n  <torznab:attr name=\"downloadvolumefactor\" value=\"0\"/>\n</item>\n<item>\n  <title>Film (2024) [1080p] Ünïcode &amp; more</title>\n  <guid>http://127.0.7.1:18100/site/hgtz/details/2</guid>\n  <link>http://127.0.7.1:18100/site/hgtz/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 12:00:00 +0000</pubDate>\n  <size>2000</size>\n  <description>A description</description>\n  <enclosure url=\"http://127.0.7.1:18100/site/hgtz/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5040\"/>\n  <torznab:attr name=\"genre\" value=\"Drama\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n  <torznab:attr name=\"downloadvolumefactor\" value=\"0\"/>\n</item>\n<item>\n  <title>Magnet.Show.S02E03.720p</title>\n  <guid>http://127.0.7.1:18100/site/hgtz/details/3</guid>\n  <link>http://127.0.7.1:18100/site/hgtz/dl/3.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 13:00:00 +0000</pubDate>\n  <size>3000</size>\n  <description>A description</description>\n  <enclosure url=\"http://127.0.7.1:18100/site/hgtz/dl/3.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5040\"/>\n  <torznab:attr name=\"genre\" value=\"Drama\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n  <torznab:attr name=\"downloadvolumefactor\" value=\"0\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": {
+              "$page": "tzcaps-all.xml"
+            },
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          },
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/1.torrent"
+          },
+          {
+            "body": "no such torrent",
+            "content_type": "text/plain",
+            "path": "dl/2.torrent",
+            "status": 404
+          },
+          {
+            "body": "",
+            "content_type": "text/plain",
+            "headers": [
+              [
+                "Location",
+                "magnet:?xt=urn:btih:3333333333333333333333333333333333333333&dn=three"
+              ]
+            ],
+            "path": "dl/3.torrent",
+            "status": 302
+          }
+        ],
+        "total": 0
+      },
+      "hgtzredir": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab events</title>\n<link>http://127.0.7.1:18100/site/hgtzredir/</link>\n<item>\n  <title>Show.S01E01.1080p.WEB-DL.x264-GRP</title>\n  <guid>http://127.0.7.1:18100/site/hgtzredir/details/1</guid>\n  <link>http://127.0.7.1:18100/site/hgtzredir/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 11:00:00 +0000</pubDate>\n  <size>1000</size>\n  <description>A description</description>\n  <enclosure url=\"http://127.0.7.1:18100/site/hgtzredir/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5040\"/>\n  <torznab:attr name=\"genre\" value=\"Drama\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n  <torznab:attr name=\"downloadvolumefactor\" value=\"0\"/>\n</item>\n<item>\n  <title>Film (2024) [1080p] Ünïcode &amp; more</title>\n  <guid>http://127.0.7.1:18100/site/hgtzredir/details/2</guid>\n  <link>http://127.0.7.1:18100/site/hgtzredir/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 12:00:00 +0000</pubDate>\n  <size>2000</size>\n  <description>A description</description>\n  <enclosure url=\"http://127.0.7.1:18100/site/hgtzredir/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5040\"/>\n  <torznab:attr name=\"genre\" value=\"Drama\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n  <torznab:attr name=\"downloadvolumefactor\" value=\"0\"/>\n</item>\n<item>\n  <title>Magnet.Show.S02E03.720p</title>\n  <guid>http://127.0.7.1:18100/site/hgtzredir/details/3</guid>\n  <link>http://127.0.7.1:18100/site/hgtzredir/dl/3.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 13:00:00 +0000</pubDate>\n  <size>3000</size>\n  <description>A description</description>\n  <enclosure url=\"http://127.0.7.1:18100/site/hgtzredir/dl/3.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5040\"/>\n  <torznab:attr name=\"genre\" value=\"Drama\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n  <torznab:attr name=\"downloadvolumefactor\" value=\"0\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": {
+              "$page": "tzcaps-all.xml"
+            },
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          },
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/1.torrent"
+          },
+          {
+            "body": "no such torrent",
+            "content_type": "text/plain",
+            "path": "dl/2.torrent",
+            "status": 404
+          },
+          {
+            "body": "",
+            "content_type": "text/plain",
+            "headers": [
+              [
+                "Location",
+                "magnet:?xt=urn:btih:3333333333333333333333333333333333333333&dn=three"
+              ]
+            ],
+            "path": "dl/3.torrent",
+            "status": 302
+          }
+        ],
+        "total": 0
+      },
+      "hgtztag": {
+        "fallback": {
+          "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:torznab=\"http://torznab.com/schemas/2015/feed\">\n<channel>\n<title>dredgr grab events</title>\n<link>http://127.0.7.1:18100/site/hgtztag/</link>\n<item>\n  <title>Show.S01E01.1080p.WEB-DL.x264-GRP</title>\n  <guid>http://127.0.7.1:18100/site/hgtztag/details/1</guid>\n  <link>http://127.0.7.1:18100/site/hgtztag/dl/1.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 11:00:00 +0000</pubDate>\n  <size>1000</size>\n  <description>A description</description>\n  <enclosure url=\"http://127.0.7.1:18100/site/hgtztag/dl/1.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5040\"/>\n  <torznab:attr name=\"genre\" value=\"Drama\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n  <torznab:attr name=\"downloadvolumefactor\" value=\"0\"/>\n</item>\n<item>\n  <title>Film (2024) [1080p] Ünïcode &amp; more</title>\n  <guid>http://127.0.7.1:18100/site/hgtztag/details/2</guid>\n  <link>http://127.0.7.1:18100/site/hgtztag/dl/2.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 12:00:00 +0000</pubDate>\n  <size>2000</size>\n  <description>A description</description>\n  <enclosure url=\"http://127.0.7.1:18100/site/hgtztag/dl/2.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5040\"/>\n  <torznab:attr name=\"genre\" value=\"Drama\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n  <torznab:attr name=\"downloadvolumefactor\" value=\"0\"/>\n</item>\n<item>\n  <title>Magnet.Show.S02E03.720p</title>\n  <guid>http://127.0.7.1:18100/site/hgtztag/details/3</guid>\n  <link>http://127.0.7.1:18100/site/hgtztag/dl/3.torrent</link>\n  <pubDate>Tue, 10 Nov 2026 13:00:00 +0000</pubDate>\n  <size>3000</size>\n  <description>A description</description>\n  <enclosure url=\"http://127.0.7.1:18100/site/hgtztag/dl/3.torrent\" length=\"1000\" type=\"application/x-bittorrent\"/>\n  <torznab:attr name=\"category\" value=\"5040\"/>\n  <torznab:attr name=\"genre\" value=\"Drama\"/>\n  <torznab:attr name=\"seeders\" value=\"5\"/>\n  <torznab:attr name=\"downloadvolumefactor\" value=\"0\"/>\n</item>\n</channel>\n</rss>\n",
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": {
+              "$page": "tzcaps-all.xml"
+            },
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          },
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/1.torrent"
+          },
+          {
+            "body": "no such torrent",
+            "content_type": "text/plain",
+            "path": "dl/2.torrent",
+            "status": 404
+          },
+          {
+            "body": "",
+            "content_type": "text/plain",
+            "headers": [
+              [
+                "Location",
+                "magnet:?xt=urn:btih:3333333333333333333333333333333333333333&dn=three"
+              ]
+            ],
+            "path": "dl/3.torrent",
+            "status": 302
+          }
+        ],
+        "total": 0
+      }
+    },
+    "switch": {
+      "hgdown": "hgdown-500"
+    },
+    "tag": "hooktag",
+    "titles": [
+      "Show.S01E01.1080p.WEB-DL.x264-GRP",
+      "Film (2024) [1080p] Ünïcode & more",
+      "Magnet.Show.S02E03.720p"
+    ]
+  },
   "schema": {
     "configContract": "WebhookSettings",
     "fields": [
@@ -323,9 +778,9 @@
         "feeds": [
           {
             "links": [
-              "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=L0JibjZUWWxoVUVoSWVzbUxGMFI0Z3pndEVOd2c4d3oxZU1YNi9RYmVBSjRXSUc1MzJkZ3R5MkVBTUZTdDJ2NGJRL3hvS0RJTkRpYmFUTkpSRVVucUE9PQ&file=Show.S01E01.1080p.WEB-DL.x264-GRP",
-              "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=ZGcwNW5IUU9hZjN5RkRIbXo0dnNGUG5KMXl4RnptVzRsUWxST0M3MHlPNnljTXZDVXMvbjdXanJTaEtscDhkRnNkZW83Q2JuWFBFUVRUSkFWTkJhOHc9PQ&file=Film+(2024)+%5B1080p%5D+%C3%9Cn%C3%AFcode+%26+more",
-              "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=d1BDZDIyZlF0NTk5MElVUTUwa09zRW55MEhkdGF2d09BVHY2ait4cDZUcktrdVdJMk5odWlNb2VaRWVscnRrMVVmcW12WGlFem5xQmxSNzIxNFptcEE9PQ&file=Magnet.Show.S02E03.720p"
+              "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=eWtXS2tNUUxwVlpvS3F0cmZDQnRaWUJDR0dKOXpyZVFQTGZsMkJ2NXZuWVkxdFpSZElNMkhkVlhUN0xJRW9sZUl3VHZBWHdCdldYQ3J4cFdydW1IMXc9PQ&file=Show.S01E01.1080p.WEB-DL.x264-GRP",
+              "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=WmpWaUpJZ1oySGdCcXZRdTh2WGZrVDJmQkVqWEtaNGVoQ0tXVVZiRXRhN3lUcjZtQ2YzQnhMemlrc3RHblloQ0MxK3JBYVRXNkJXSEJlZFhHWlMwZ3c9PQ&file=Film+(2024)+%5B1080p%5D+%C3%9Cn%C3%AFcode+%26+more",
+              "http://127.0.0.1:9696/1/download?apikey={APIKEY}&link=OW8wZUVKaERxb1RUMnIwaDlXUStoL05VaXhUeWFKMEJSTFZhQnhDNlN2NklSUTVFK0JENldGQkxkYkhKTWZuNEl0MkZiKzVZa2ZFeC9mWlYzTllRVkE9PQ&file=Magnet.Show.S02E03.720p"
             ],
             "site": "hgtz",
             "status": 200,
@@ -337,9 +792,9 @@
           },
           {
             "links": [
-              "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link=THd4SkJ1WHdxaXZqZ3B2U1JlVmtCakE4WjlDcG40b3M4OThnODAxcWl1YWU1ZFlEdCt2dlRna3lCZWVjTU5BYmJtMW9vSXp5NlFZVmJHWk9xRmlZUm5OQkxQbWRSN1o0dTJuZ2Q2UmJlNXc9&file=Show.S01E01.1080p.WEB-DL.x264-GRP",
-              "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link=V0tMbS9NQU9qT2ZiSkNzNGVlek1PZytrR0QxTEExZng4MWMzaHdvN0lXODdnNk9XTmtBVkp1dGJlOGRSUTdPTU1WaEhlTVZrZGp5d2dUenJxdEJFdDFyYVZpR3UyRGhOMXZDYUZiM2Ryemc9&file=Film+(2024)+%5B1080p%5D+%C3%9Cn%C3%AFcode+%26+more",
-              "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link=RkxwdjZZUXh3UXJJT1pWK2pJRXVRQVRVR0N3UUNwaDk4bmJiWHZ3RXRRUmxEK0UvTUU3eURvR3RZSGJpc3Rtdy8vVTVFcFBrU3pldERnQzhWUGtOMW9hc2FoQ2hDdjNwZ3ZNc1RVRWN3d009&file=Magnet.Show.S02E03.720p"
+              "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link=emcwWHd5aWtUY1A5RE94RHVzTnJlcktNYlFKK3pvU0xDSFN5SEJGYm9ZbjFYOW1XWlgxalRIWnBOZDJ3QnF6ci9GRmdpNmxzYjRRRWpxVFlnejhhRkY0UlYrSDZ5QkkycmJWakVUS3hMRGc9&file=Show.S01E01.1080p.WEB-DL.x264-GRP",
+              "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link=UjlmakRYa0t0Zm1hSm1rVWM4aDlXblFPVEVOTk5GUGdyclFSdHhqYlhncUdIMnBwMHc5UC9ubmtUMlNBazRBN2dQMmNVZzUrRkV4U29Fc3JoUmJ0bUZKVkVsTDZRVFUyeGJhYkJiMWRnbTA9&file=Film+(2024)+%5B1080p%5D+%C3%9Cn%C3%AFcode+%26+more",
+              "http://127.0.0.1:9696/2/download?apikey={APIKEY}&link=Q3ltTXl0MTA5T3g4SmpzRWgrWndjNHZYK04vdkI3SWF1dTc2dlVwMWVzK2JGWGpzTVVJb0MyQXEwOGZLZ0J0a1RjcXU0YlBqR0hlWTFBTFgwenR2V0YwR2VJc3FFR1Y1Z244Mnh5N0o0U1k9&file=Magnet.Show.S02E03.720p"
             ],
             "site": "hgtztag",
             "status": 200,
@@ -351,9 +806,9 @@
           },
           {
             "links": [
-              "http://127.0.0.1:9696/3/download?apikey={APIKEY}&link=dnR2a29YektqSFdEcEh3Qkdla0NyWStONk9xNlh2TXNtWVhFcmhud0pjM3BpNkp2eER3eXQ1VnFjd1dNVnA0azFaQUZyRlV2bnpxOGNUdGRwSHlzMitma3hTR1pRcVlEZ3MraTF1U1JDYjQ9&file=Show.S01E01.1080p.WEB-DL.x264-GRP",
-              "http://127.0.0.1:9696/3/download?apikey={APIKEY}&link=L3FRU3lvNnBxSGJOL2VDSkFMZXZuYlBNckZGQzMrRUFvUm1ZbE4waHdmRWJLSUUzVWpHKzZkUUxQa3Q5TEh6eDMrRnA0a1NUOTJZK29yVnRsMGQybDNqaC92THlwbCtZUTM3UDRYYVZGS0E9&file=Film+(2024)+%5B1080p%5D+%C3%9Cn%C3%AFcode+%26+more",
-              "http://127.0.0.1:9696/3/download?apikey={APIKEY}&link=K2xsQWV4azR0azhxUGFWWk9vSXFnWWtKSVBEKzRTZEwvZnY4cStJNUJEbEptTEJLWkg0Y2pmZ0JYNWZ6aXl4dnBVSk5zVXJBYUppMnNobHZRTmUxM1BjY1JiWnlNdnRpK2tEa002Y2F4SGc9&file=Magnet.Show.S02E03.720p"
+              "http://127.0.0.1:9696/3/download?apikey={APIKEY}&link=VEtyQ0l5SGwvb0NGZExtQjc2T2NMQW1SekI5cVJhRHpyYUhXcVVrWlVnQlc5WWMvbEZkellYL1dCSnZNRVJ2eVdXR214cjJzNitxeFBGZXFqdFA2YU9vU2ZXUEhDVVczNTBxY1V0R1ZacFE9&file=Show.S01E01.1080p.WEB-DL.x264-GRP",
+              "http://127.0.0.1:9696/3/download?apikey={APIKEY}&link=WHc0TFpjU2h2NVAxaDhOQ0NvcXF0N1MyKy9BTUJIZVUrUjByVnowRjJEYUpBNWhYWG9sd05OcGRGQWs4MS9YOGlpZ29jYXIzeTQ5V01jRnI3VDVLOGpYL0pKUkxYQ3lYL1I1QU9IRDBYMmc9&file=Film+(2024)+%5B1080p%5D+%C3%9Cn%C3%AFcode+%26+more",
+              "http://127.0.0.1:9696/3/download?apikey={APIKEY}&link=bitTQi9KV3Y0NFJNdUNzTTVHM2dZSEdFb3ZGVjczb0ZSc0E0V3FGV29xSWtUWEhVL0UwLzhDMk82NGh6NkJHNU56Ynd4LytTZWlQb1FVNmdYTE1NcUFtTW56VzJpWUlrT3BLa1BVYi9zdlU9&file=Magnet.Show.S02E03.720p"
             ],
             "site": "hgtzredir",
             "status": 200,
@@ -365,8 +820,8 @@
           },
           {
             "links": [
-              "http://127.0.0.1:9696/4/download?apikey={APIKEY}&link=dU5WTHZ1cU5OSWlqNENDeXBkemdGcDU3V2xCcG9oNVhEQXdVanRzaHVHdXpSUno3Q29CUzQ1WGxPK0JUd3NCZGhkV3drL3g2UEM1cFMyMkpzNlFQenV3M0k5dXpFUi9Ta0RybmVkZUROK2s9&file=Release+1",
-              "http://127.0.0.1:9696/4/download?apikey={APIKEY}&link=Qnd5K1lMblJHNGlWNEZOaitoTlFxeU9UZ003MDI1Uy9Eeng2MC9qR001cjJtUm9zc1NwQ0xkdmFvMW56ZW9BN2NVMEtJUkhYUVFmcWZYTEVFVnM5OVJvZkp2MWk1K0YwbmFXeHltQlY4M2M9&file=Release+2"
+              "http://127.0.0.1:9696/4/download?apikey={APIKEY}&link=OThXUXNtT1pPUW4xQjJqWTN5RGQ2UVhUcDBrc2xabzlWa1R5Q3FzdVlZWVNFOTd1bmZtbVhPUmRGc0ZvSi9NWWo2Q2lXYUhZMUlmYTJ4WTR0NlRkWXY4TWo5UUNHekEwRkVmYy9YOFYyeXM9&file=Release+1",
+              "http://127.0.0.1:9696/4/download?apikey={APIKEY}&link=Zi83b3RuSXR3TU1TeGYyRGZ5OUx5SVpOYTlqaE5BcmpwTXUvaHhMbkNHU3lsNUZHc21tRjZwR1NPOGhpblB6ZGFIM0d4MXNLa2hwTmc1QUo0cE11YjlxdVVyRklDeTdIT2JxU3pMTnRmakk9&file=Release+2"
             ],
             "site": "hgcard",
             "status": 200,
@@ -435,7 +890,7 @@
         "grab": {
           "body": "torrent",
           "location": null,
-          "ms": 78,
+          "ms": 65,
           "status": 200
         },
         "headers": [
@@ -603,7 +1058,7 @@
         "grab": {
           "body": "torrent",
           "location": null,
-          "ms": 24,
+          "ms": 30,
           "status": 200
         },
         "headers": [
@@ -771,7 +1226,7 @@
         "grab": {
           "body": "torrent",
           "location": null,
-          "ms": 16,
+          "ms": 14,
           "status": 200
         },
         "headers": [
@@ -939,7 +1394,7 @@
         "grab": {
           "body": "torrent",
           "location": null,
-          "ms": 21,
+          "ms": 14,
           "status": 200
         },
         "headers": [
@@ -1063,7 +1518,7 @@
         "grab": {
           "body": "torrent",
           "location": null,
-          "ms": 16,
+          "ms": 15,
           "status": 200
         },
         "headers": [
@@ -1231,7 +1686,7 @@
         "grab": {
           "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"410\" description=\"Download failed\" />",
           "location": null,
-          "ms": 23,
+          "ms": 16,
           "status": 410
         },
         "headers": [
@@ -1567,7 +2022,7 @@
         "grab": {
           "body": "torrent",
           "location": null,
-          "ms": 18,
+          "ms": 15,
           "status": 200
         },
         "headers": [
@@ -1940,7 +2395,7 @@
         "grab": {
           "body": "",
           "location": "http://127.0.7.1:18100/site/hgtzredir/dl/2.torrent",
-          "ms": 32,
+          "ms": 13,
           "status": 301
         },
         "headers": [
@@ -2101,7 +2556,7 @@
         "grab": {
           "body": "torrent",
           "location": null,
-          "ms": 21,
+          "ms": 26,
           "status": 200
         },
         "headers": [
@@ -2269,7 +2724,7 @@
         "grab": {
           "body": "{\n  \"message\": \"Invalid Prowlarr link\",\n  \"description\": \"NzbDrone.Core.Exceptions.BadRequestException: Invalid Prowlarr link\\n   at NzbDrone.Api.V1.Indexers.NewznabController.GetDownload(Int32 id, String link, String file) in ./Prowlarr.Api.V1/Indexers/NewznabController.cs:line 250\\n   at lambda_me",
           "location": null,
-          "ms": 27,
+          "ms": 23,
           "status": 500
         }
       },

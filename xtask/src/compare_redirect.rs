@@ -477,7 +477,7 @@ mod replay {
     use crate::compare_newznab::page;
     use crate::compare_options::replay::{ask, limits};
     use crate::compare_options::{CAPS, TORRENT, item_links, site_page};
-    use crate::compare_sync::SITE_KEY;
+    use crate::compare_presets::SITE_KEY;
     use crate::rig;
 
     fn golden() -> Value {

@@ -21,79 +21,18 @@ use crate::baseline::set_site;
 use crate::compare_sync::{Log, PROWLARR_URL, Proxy, Version, settle};
 use crate::rig;
 
-/// The versions each app is made to say, oldest first (the pinned version itself follows): the
-/// last release before `/api/v3`, releases of each major version since, and each side of every
-/// boundary Prowlarr's test draws (Sonarr 3.0.5; Radarr 3.1.1 and 4.0.4).
-const VERSIONS: [(&str, &[&str]); 4] = [
-    (
-        "sonarr",
-        &[
-            "2.0.0.5344",
-            "3.0.0.4204",
-            "3.0.4.994",
-            "3.0.4.99999",
-            "3.0.5.0",
-            "3.0.5.1144",
-            "3.0.6.1342",
-            "3.0.10.1567",
-            "4.0.0.0",
-        ],
-    ),
-    (
-        "radarr",
-        &[
-            "0.2.0.1504",
-            "3.0.0.4235",
-            "3.1.0.99999",
-            "3.1.1.0",
-            "3.2.2.5080",
-            "3.9.0.0",
-            "4.0.0.5831",
-            "4.0.3.99999",
-            "4.0.4.0",
-            "4.0.4.5922",
-            "5.0.0.0",
-        ],
-    ),
-    (
-        "lidarr",
-        &[
-            "0.2.0.371",
-            "0.8.1.2135",
-            "1.0.0.2255",
-            "1.0.1.99999",
-            "1.0.2.0",
-            "1.0.2.2592",
-            "1.4.5.3639",
-            "2.0.0.0",
-            "2.13.3.4711",
-            "3.0.0.0",
-            "3.1.6-release.5079",
-            "not-a-version",
-        ],
-    ),
-    (
-        "whisparr",
-        &[
-            "0.1.0.0",
-            "1.0.0.0",
-            "2.0.0.0",
-            "2.0.0.168",
-            "2.2.0-release.231",
-            "3.0.0.0",
-            "3.0.0.1000",
-            "4.0.0.0",
-            "not-a-version",
-        ],
-    ),
-];
-
-/// The version Sonarr says for the recorded add: the last v3 release.
-const SONARR_V3: &str = "3.0.10.1567";
+/// The golden, which also stores the scenario a recording reads back (`--scenario <file>`
+/// records from `<file>`): the `apps`, each with its proxy's port, the app's own port and the
+/// `versions` it is made to say, oldest first (the pinned version itself follows): the last
+/// release before `/api/v3`, releases of each major version since, and each side of every
+/// boundary Prowlarr's test draws (Sonarr 3.0.5; Radarr 3.1.1 and 4.0.4); and `sonarr_v3`, the
+/// version Sonarr says for the recorded add, the last v3 release.
+const GOLDEN: &str = "sync/versions.json";
 
 struct App {
     name: &'static str,
-    implementation: &'static str,
+    implementation: String,
+    versions: Vec<String>,
     arr: rig::Arr,
     proxy_port: u16,
     version: Version,
@@ -102,6 +41,7 @@ struct App {
 }
 
 pub fn run() -> bool {
+    let Some(scenario) = crate::scenario::stored("arrversion", GOLDEN) else { return false };
     rig::ensure_contained();
     let _mock = rig::start_mock();
     let prowlarr_version = rig::pin("PROWLARR_VERSION");
@@ -118,17 +58,22 @@ pub fn run() -> bool {
 
     let log: Log = Arc::default();
     let mut apps = Vec::new();
-    for (name, implementation, port, upstream) in [
-        ("sonarr", "Sonarr", 18989, 8989),
-        ("radarr", "Radarr", 17878, 7878),
-        ("lidarr", "Lidarr", 18686, 8686),
-        ("whisparr", "Whisparr", 16969, 6969),
-    ] {
+    for a in scenario["apps"].as_array().expect("apps") {
+        let text = |k: &str| a[k].as_str().unwrap_or_else(|| panic!("{a}: no {k}")).to_string();
+        let port = |k: &str| a[k].as_u64().and_then(|p| u16::try_from(p).ok()).unwrap_or_else(|| panic!("{a}: no {k}"));
+        let (name, implementation, port, upstream) =
+            (text("name").leak(), text("implementation"), port("proxy"), port("upstream"));
+        let versions = a["versions"]
+            .as_array()
+            .expect("versions")
+            .iter()
+            .map(|v| v.as_str().expect("a version").to_string())
+            .collect();
         let version: Version = Arc::new(Mutex::new(None));
         Proxy::start_as(name, port, upstream, Arc::clone(&log), Arc::clone(&version));
         let arr = rig::start_arr(name, &rig::run_dir().join(format!("arrversion/{name}")), true);
         eprintln!("{implementation} {} is up", arr.version);
-        apps.push(App { name, implementation, arr, proxy_port: port, version, header: String::new() });
+        apps.push(App { name, implementation, versions, arr, proxy_port: port, version, header: String::new() });
     }
     for app in &mut apps {
         let r = api(&app.arr.url(""), &app.arr.key, "GET", &format!("{}/system/status", app.arr.api()), None);
@@ -172,8 +117,7 @@ pub fn run() -> bool {
 
     let mut tests = Vec::new();
     for app in &apps {
-        let versions = VERSIONS.iter().find(|(n, _)| *n == app.name).map(|(_, v)| *v).unwrap_or_default();
-        for said in versions.iter().map(|v| Some(v.to_string())).chain([None]) {
+        for said in app.versions.iter().cloned().map(Some).chain([None]) {
             *app.version.lock().expect("version") = said.clone();
             let from = log.lock().expect("log").len();
             let r = api(&base, &key, "POST", "/api/v1/applications/test", Some(&item(app).to_string()));
@@ -237,7 +181,7 @@ pub fn run() -> bool {
             api(&sonarr.arr.url(""), &sonarr.arr.key, "DELETE", &format!("/api/v3/indexer/{id}"), None);
         }
     };
-    add(SONARR_V3, "/api/v1/applications");
+    add(scenario["sonarr_v3"].as_str().expect("sonarr_v3"), "/api/v1/applications");
     let refused = tests
         .iter()
         .find(|t| t["app"] == "sonarr" && t["test"]["status"].as_u64() != Some(200))
@@ -255,6 +199,7 @@ pub fn run() -> bool {
     doc["prowlarr_url"] = json!(PROWLARR_URL);
     doc["tests"] = json!(tests);
     doc["adds"] = json!(adds);
+    doc["scenario"] = scenario.clone();
     let mut text = serde_json::to_string_pretty(&doc).expect("json");
     text = text.replace(&key, "{PROWLARR_KEY}");
     for app in &apps {
