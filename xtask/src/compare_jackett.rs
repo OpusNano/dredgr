@@ -130,7 +130,10 @@ pub fn digest(r: &Reference) -> String {
 /// The table recorded against Jackett: the one stored in the newest Jackett golden with the
 /// tracker's own groups in it ([`native::with_own`]).
 pub fn table(r: &Reference) -> Vec<Group> {
-    native::with_own(native::stored_table(native::newest_golden("jackett"), r.tracker), Phase::Cases.own(tracker(r)))
+    native::with_own(
+        native::stored_table(native::newest_golden("jackett", "native"), r.tracker),
+        Phase::Cases.own(tracker(r)),
+    )
 }
 
 /// [`digest`] of the table `groups` (a golden's stored one, [`native::stored_groups`]).

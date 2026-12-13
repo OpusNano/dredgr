@@ -4,7 +4,8 @@
 //! Each scenario is a definition, a mock site (its login pages, its session and its logged-out
 //! answer) and a list of steps: add the indexer, search, test it, change the site. For every step
 //! the mock records what Prowlarr sent upstream; Prowlarr's answer and those requests are written
-//! to `verify/golden/prowlarr-<version>/login/`, one file per scenario. Nothing leaves loopback; the
+//! to `verify/golden/prowlarr-<version>/login/`, one file per scenario, with the scenario
+//! itself, which [`scenarios`] reads back for the next recording. Nothing leaves loopback; the
 //! run happens inside the rig namespace. Each scenario's site has its own host (a hash of its
 //! name); the definitions' scenarios run side by side (`SERIAL=1` one at a time).
 
@@ -26,7 +27,7 @@ use crate::rig;
 /// Long enough for Prowlarr's per-host spacing (2 s) and for requests it sends after answering.
 const SETTLE: Duration = Duration::from_millis(2300);
 
-/// A golden keeps the steps it was recorded from as its `plan`.
+/// A golden keeps the steps it was recorded from as its `plan` ([`Step::stored`] reads one back).
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Step {
@@ -55,8 +56,69 @@ pub(crate) struct Scenario {
     pub steps: Vec<Step>,
 }
 
+impl Step {
+    /// A step of a golden's `plan`, as [`Step`] serializes ([`leaked`]).
+    ///
+    /// # Panics
+    /// When `v` is not a step.
+    fn stored(v: &Value) -> Step {
+        match v.as_str() {
+            Some("add") => Step::Add,
+            Some("test") => Step::Test,
+            Some("captcha") => Step::Captcha,
+            Some("grab") => Step::Grab,
+            _ if v.get("search").is_some() => Step::Search(leaked(&v["search"])),
+            _ if v.get("answer").is_some() => Step::Answer(leaked(&v["answer"])),
+            _ if v.get("site").is_some() => Step::Site(v["site"].clone()),
+            _ => panic!("not a step: {v}"),
+        }
+    }
+}
+
+/// A golden's text, leaked: a process reads the goldens a few times at most.
+fn leaked(v: &Value) -> &'static str {
+    Box::leak(v.as_str().unwrap_or_else(|| panic!("not a text: {v}")).into())
+}
+
+/// `verify/golden/prowlarr-<pinned version>/login`.
+pub(crate) fn golden_dir() -> std::path::PathBuf {
+    rig::root().join(format!("verify/golden/prowlarr-{}/login", rig::pin("PROWLARR_VERSION")))
+}
+
+/// The scenarios the newest login goldens keep ([`record`] writes each one's definition,
+/// settings, site and plan; [`leaked`]): the pinned version's, or the ones a new pin's recording
+/// starts from. A new scenario is appended here until its recording stores it.
+///
+/// # Panics
+/// When there are no login goldens, or one cannot be read as a scenario.
+pub(crate) fn scenarios() -> Vec<Scenario> {
+    let dir = crate::compare_native::newest_golden("prowlarr", "login").expect("a login golden folder");
+    let mut paths: Vec<_> = std::fs::read_dir(&dir)
+        .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
+        .map(|e| e.expect("entry").path())
+        .collect();
+    paths.sort();
+    paths
+        .iter()
+        .map(|path| {
+            let g: Value = serde_json::from_str(
+                &std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display())),
+            )
+            .expect("golden JSON");
+            let list =
+                |v: &Value| v.as_array().cloned().unwrap_or_else(|| panic!("{}: not a list: {v}", path.display()));
+            Scenario {
+                name: leaked(&g["scenario"]),
+                def: leaked(&g["definition"]),
+                settings: list(&g["settings"]).iter().map(|kv| (leaked(&kv[0]), leaked(&kv[1]))).collect(),
+                site: g["site"].clone(),
+                steps: list(&g["plan"]).iter().map(Step::stored).collect(),
+            }
+        })
+        .collect()
+}
+
 const LOGOUT_LINK: &str = "<html><head><title>Index</title></head><body><a href=\"index.php\">Home</a> <a href=\"logout.php\">Logout</a></body></html>";
-const NO_LOGOUT_LINK: &str = "<html><head><title>Index</title></head><body><a href=\"index.php\">Home</a> <a href=\"login.php\">Login</a></body></html>";
 const LOGIN_FORM: &str = "<html><body><div id=\"news\">Welcome</div>\
 <form id=\"searchform\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\
 <form id=\"loginform\" action=\"takelogin.php\" method=\"post\">\
@@ -69,25 +131,6 @@ const LOGIN_FORM: &str = "<html><body><div id=\"news\">Welcome</div>\
 <textarea name=\"note\">hi</textarea>\
 <input type=\"submit\" name=\"submit\" value=\"Log in\">\
 </form></body></html>";
-const LOGIN_FORM_NAMES: &str = "<html><body><form id=\"loginform\" action=\"takelogin.php\" method=\"post\">\
-<input type=\"hidden\" name=\"поле\" value=\"значение\">\
-<input type=\"hidden\" name=\"a b&amp;c+d=e%41\" value=\"1\">\
-<input type=\"text\" name=\"username\" value=\"\">\
-<input type=\"password\" name=\"password\">\
-</form></body></html>";
-/// A results page of `dredgrloginhtml`'s shape with two rows and no logout link (the login
-/// test's selector), and one without rows that has it: which of the two makes Prowlarr log in
-/// again (`cargo xtask corpus` found pages with rows and no logout link asked twice).
-const ROWS_NO_LOGOUT: &str = "<html><body><a href=\"login.php\">Login</a><table id=\"torrents\"><tbody>\
-<tr class=\"torrent\"><td><a href=\"browse.php?cat=1\">Movies</a></td><td><a href=\"details.php?id=7\" title=\"Row One 2024 1080p\">Row One</a></td>\
-<td><a href=\"download.php?id=7\">DL</a></td><td class=\"files\">3</td><td class=\"added\"><span title=\"2024-05-06 07:08:09\">x</span></td>\
-<td class=\"size\">1.5 GB</td><td class=\"snatched\">4</td><td class=\"seeders\">5</td><td class=\"leechers\">6</td></tr>\
-<tr class=\"torrent\"><td><a href=\"browse.php?cat=2\">TV</a></td><td><a href=\"details.php?id=8\" title=\"Row Two S01E01\">Row Two</a></td>\
-<td><a href=\"download.php?id=8\">DL</a></td><td class=\"files\">1</td><td class=\"added\"><span title=\"2024-05-07 07:08:09\">x</span></td>\
-<td class=\"size\">700 MB</td><td class=\"snatched\">0</td><td class=\"seeders\">1</td><td class=\"leechers\">2</td></tr>\
-</tbody></table></body></html>";
-const NO_ROWS_LOGOUT: &str = "<html><body><a href=\"logout.php\">Logout</a><table id=\"torrents\"><tbody></tbody></table><p>Nothing found</p></body></html>";
-const ERROR_PAGE: &str = "<html><body><div class=\"error\"><b>Login failed:</b> <span class=\"reason\">Wrong password</span></div></body></html>";
 
 /// A site that logs in with a cookie, in the shape of the classic tracker family: the login
 /// answers with a redirect to `welcome.php`, the login test page is `index.php`, and pages need
@@ -111,1040 +154,6 @@ pub(crate) fn cookie_site(cookie: &str, takelogin: Value) -> Value {
 
 pub(crate) fn takelogin_ok() -> Value {
     json!({"method": "POST", "path": "takelogin.php", "login": true, "status": 302, "headers": [["Location", "welcome.php"]]})
-}
-
-fn takelogin_error() -> Value {
-    json!({"method": "POST", "path": "takelogin.php", "status": 200, "body": ERROR_PAGE})
-}
-
-fn with_logged_out(mut site: Value, answer: Value) -> Value {
-    site["session"]["logged_out"] = answer;
-    site
-}
-
-fn with_total(mut site: Value, total: u64) -> Value {
-    site["total"] = json!(total);
-    site
-}
-
-fn with_route(mut site: Value, path: &str, route: Value) -> Value {
-    let routes = site["routes"].as_array_mut().expect("routes");
-    routes.retain(|r| r["path"] != path);
-    routes.push(route);
-    site
-}
-
-/// A public site in the shape of postman's: its main page holds a form token and a login link
-/// (and a form whose action and second field tell a `form` login from a `post` one);
-/// with `closed` its searches want a session cookie, which no route hands out.
-fn nomethod_site(closed: bool) -> Value {
-    let page = "<html><body><form action=\"takelogin.php\" method=\"post\"><input type=\"hidden\" name=\"formtoken\" value=\"tok1\"><input type=\"hidden\" name=\"extra\" value=\"e1\"></form><a href=\"login.php?view=Login\">Login</a></body></html>";
-    let mut site = json!({
-        "kind": "json",
-        "total": 5,
-        "routes": [
-            {"method": "GET", "path": "login.php", "body": page},
-            {"method": "GET", "path": "index.php", "body": page},
-        ],
-    });
-    if closed {
-        site["session"] = json!({"cookie": "sid=good1", "logged_out": {"status": 302, "headers": [["Location", "login.php?view=Main"]]}});
-    }
-    site
-}
-
-/// A site in the shape of the UNIT3D API family: a bearer token, 401 JSON without it.
-fn api_site(token: &str) -> Value {
-    json!({
-        "kind": "json",
-        "total": 5,
-        "session": {
-            "cookie": "unused=0",
-            "header": ["Authorization", format!("Bearer {token}")],
-            "logged_out": {"status": 401, "content_type": "application/json", "body": "{\"message\":\"Unauthenticated.\"}"},
-        },
-    })
-}
-
-/// An API site whose search needs a session cookie that its `get` login hands out.
-fn api_cookie_site(login_body: &str, login: bool) -> Value {
-    json!({
-        "kind": "json",
-        "total": 5,
-        "session": {
-            "cookie": "apisess=1",
-            "logged_out": {"status": 302, "headers": [["Location", "/login"]]},
-        },
-        "routes": [
-            {"method": "GET", "path": "api/torrents", "login": login, "content_type": "application/json", "body": login_body},
-        ],
-    })
-}
-
-/// A post-login site whose pages give `answer` without a session: the first search logs in (Prowlarr
-/// drops the session of the add-time test), the site then ends the session, and the second search
-/// shows whether `answer`, sent to a request that carries a cookie, makes Prowlarr log in again.
-fn relogin(name: &'static str, answer: Value) -> Scenario {
-    Scenario {
-        name,
-        def: "dredgrloginpost",
-        settings: vec![("username", "alice"), ("password", "pa ss&word")],
-        site: with_logged_out(cookie_site("sid=good1", takelogin_ok()), answer.clone()),
-        steps: vec![
-            Step::Add,
-            Step::Search("x"),
-            Step::Site(with_logged_out(cookie_site("sid=good2", takelogin_ok()), answer)),
-            Step::Search("after"),
-        ],
-    }
-}
-
-/// As [`relogin`], for the HTML search path of `dredgrloginhtml`: on an HTML path a logged-out
-/// answer can be a 200 page like any other, so these show what Prowlarr takes for "logged out".
-fn relogin_html(name: &'static str, answer: Value) -> Scenario {
-    let site = |cookie: &str| {
-        let mut s = with_logged_out(cookie_site(cookie, takelogin_ok()), answer.clone());
-        s["kind"] = json!("html");
-        s
-    };
-    Scenario {
-        name,
-        def: "dredgrloginhtml",
-        settings: vec![("username", "alice"), ("password", "pa ss&word")],
-        site: site("sid=good1"),
-        steps: vec![Step::Add, Step::Search("x"), Step::Site(site("sid=good2")), Step::Search("after")],
-    }
-}
-
-/// As [`relogin`], for the XML search path of `dredgrloginxml` (a `get` login with an API key,
-/// as the upstream XML definitions have): which answers to a request that carries a
-/// cookie make Prowlarr log in again on an XML path.
-fn relogin_xml(name: &'static str, answer: Value) -> Scenario {
-    let site = |cookie: &str| {
-        json!({
-            "kind": "xml",
-            "total": 3,
-            "session": {"cookie": cookie, "logged_out": answer},
-            "routes": [{"method": "GET", "path": "api/login", "login": true, "content_type": "text/html; charset=utf-8", "body": "<html><body><p>Welcome back.</p></body></html>"}],
-        })
-    };
-    Scenario {
-        name,
-        def: "dredgrloginxml",
-        settings: vec![("apikey", "KEY123")],
-        site: site("xmlsess=s1"),
-        steps: vec![Step::Add, Step::Search("x"), Step::Site(site("xmlsess=s2")), Step::Search("after")],
-    }
-}
-
-/// A grab from a site whose session ends between two grabs: the search logs in,
-/// the first grab carries its session, then the site ends it (`answer` is its logged-out answer,
-/// `takelogin` its login after that) and two more grabs follow: whether a grab logs in again, and
-/// what the app gets when it cannot. `json`: `dredgrloginpost` (JSON search, links under
-/// `download/`), else `dredgrloginhtml` (HTML search, `download.php?id=`).
-fn grab_relogin(name: &'static str, json: bool, answer: Value, takelogin: Value) -> Scenario {
-    let site = |cookie: &str, takelogin: Value| {
-        let mut s = with_logged_out(cookie_site(cookie, takelogin), answer.clone());
-        if !json {
-            s["kind"] = json!("html");
-        }
-        s
-    };
-    Scenario {
-        name,
-        def: if json { "dredgrloginpost" } else { "dredgrloginhtml" },
-        settings: vec![("username", "alice"), ("password", "pa ss&word")],
-        site: site("sid=good1", takelogin_ok()),
-        steps: vec![
-            Step::Add,
-            Step::Search("x"),
-            Step::Grab,
-            Step::Site(site("sid=good2", takelogin)),
-            Step::Grab,
-            Step::Grab,
-        ],
-    }
-}
-
-/// `dredgrloginhtml` with a valid session whose `download.php` gives `routes` (the routes after
-/// it as well): a grab the site answers with something else than the file while logged in.
-fn grab_answered(name: &'static str, routes: Vec<Value>) -> Scenario {
-    let mut site = cookie_site("sid=good1", takelogin_ok());
-    site["kind"] = json!("html");
-    for r in routes {
-        let path = r["path"].as_str().expect("path").to_string();
-        site = with_route(site, &path, r);
-    }
-    Scenario {
-        name,
-        def: "dredgrloginhtml",
-        settings: vec![("username", "alice"), ("password", "pa ss&word")],
-        site,
-        steps: vec![Step::Add, Step::Search("x"), Step::Grab],
-    }
-}
-
-/// A torrent file as the mock's start-of-file check takes it.
-const SMALL_TORRENT: &str = "d8:announce23:http://tracker.invalid/4:infod6:lengthi1e4:name4:file12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee";
-
-/// A Torznab error document, as Torznab sites answer a bad API key.
-const TORZNAB_AUTH_ERROR: &str =
-    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"100\" description=\"Incorrect user credentials\"/>\n";
-
-/// `dredgrloginhtml` with a session whose search page is `page` (for the query `query` only,
-/// when given; the mock's own pages with rows and a logout link otherwise): the first search
-/// logs in (no session yet), the second is asked with a good session and shows whether `page`
-/// itself makes Prowlarr log in again.
-fn html_session_page(name: &'static str, page: &str, query: Option<&str>) -> Scenario {
-    let mut site = with_route(
-        cookie_site("sid=good1", takelogin_ok()),
-        "browse.php",
-        json!({"method": "GET", "path": "browse.php", "query": query, "needs_session": true, "body": page}),
-    );
-    site["kind"] = json!("html");
-    Scenario {
-        name,
-        def: "dredgrloginhtml",
-        settings: vec![("username", "alice"), ("password", "pa ss&word")],
-        site,
-        steps: vec![Step::Add, Step::Search("x"), Step::Search("again")],
-    }
-}
-
-const EMPTY_RESULTS: &str =
-    "<html><body><table id=\"torrents\"><tbody></tbody></table><p>Nothing found</p></body></html>";
-
-/// `text` written in a legacy encoding, one character per byte, as the mock's `body_latin1`
-/// takes it: the engine's decoder (its tables measured through Prowlarr) inverted. Pages
-/// are written only with characters the encoding has.
-fn in_encoding(name: &str, text: &str) -> String {
-    let e = dredgr_engine::encoding::lookup(name).expect("a known encoding");
-    text.chars()
-        .map(|c| {
-            if c.is_ascii() {
-                return c;
-            }
-            (0x80..=0xFFu8)
-                .find(|&b| e.decode(&[b]).starts_with(c))
-                .map(char::from)
-                .unwrap_or_else(|| panic!("{c:?} is not in {name}"))
-        })
-        .collect()
-}
-
-/// The pages of a site in a legacy encoding, written as UTF-8 here.
-struct EncPages {
-    encoding: &'static str,
-    /// `login.php`: the form of `dredgrloginenc` (fields with text in the encoding).
-    landing: &'static str,
-    /// `index.php` and `welcome.php`: the login test's link.
-    index: &'static str,
-    /// `browse.php`: rows and the login test's link.
-    browse: &'static str,
-}
-
-const RU: EncPages = EncPages {
-    encoding: "windows-1251",
-    landing: "<html><head><title>Вход</title></head><body><div id=\"news\">Добро пожаловать</div>\
-<form id=\"loginform\" action=\"takelogin.php\" method=\"post\">\
-<label>Имя и пароль «ё»</label>\
-<input type=\"hidden\" name=\"tok\" value=\"ключ+1 ё&amp;€\">\
-<input type=\"hidden\" name=\"поле\" value=\"значение\">\
-<input type=\"hidden\" name=\"a b&amp;c+d=e%41\" value=\"1\">\
-<input type=\"text\" name=\"username\" value=\"\">\
-<input type=\"password\" name=\"password\">\
-<input type=\"checkbox\" name=\"remember\" value=\"да\" checked>\
-<input type=\"submit\" name=\"submit\" value=\"Войти\">\
-</form></body></html>",
-    index: "<html><head><title>Главная</title></head><body><a href=\"index.php\">Главная</a> <a href=\"logout.php\">Выход</a></body></html>",
-    browse: RU_BROWSE,
-};
-
-/// A results page of `dredgrloginenc`'s shape with two rows and `$link` before them.
-macro_rules! ru_browse {
-    ($link:literal) => {
-        concat!("<html><body>", $link, "<table id=\"torrents\"><tbody>\
-<tr class=\"torrent\"><td><a href=\"browse.php?cat=1\">Фильмы</a></td><td><a href=\"details.php?id=7\" title=\"Брат 1997 1080p\">Брат</a></td>\
-<td><a href=\"download.php?id=7\">DL</a></td><td class=\"files\">3</td><td class=\"added\"><span title=\"2024-05-06 07:08:09\">x</span></td>\
-<td class=\"size\">1.5 GB</td><td class=\"snatched\">4</td><td class=\"seeders\">5</td><td class=\"leechers\">6</td></tr>\
-<tr class=\"torrent\"><td><a href=\"browse.php?cat=2\">Сериалы</a></td><td><a href=\"details.php?id=8\" title=\"Улицы S01E01\">Улицы</a></td>\
-<td><a href=\"download.php?id=8\">DL</a></td><td class=\"files\">1</td><td class=\"added\"><span title=\"2024-05-07 07:08:09\">x</span></td>\
-<td class=\"size\">700 MB</td><td class=\"snatched\">0</td><td class=\"seeders\">1</td><td class=\"leechers\">2</td></tr>\
-</tbody></table>", "</body></html>")
-    };
-}
-const RU_BROWSE: &str = ru_browse!("<a href=\"logout.php\">Выход</a>");
-const RU_BROWSE_NOLOGOUT: &str = ru_browse!("<a href=\"login.php\">Вход</a>");
-const RU_ERROR: &str = "<html><body><div class=\"error\"><b>Неверный пароль:</b> <span class=\"reason\">Пользователь «Иван» не найден</span></div></body></html>";
-const RU_WARN: &str = "<html><body><p class=\"warn\">Доступ запрещён — 3 попытки</p></body></html>";
-
-const PL: EncPages = EncPages {
-    encoding: "ISO-8859-2",
-    landing: "<html><body><form action=\"takelogin.php\" method=\"post\"><input name=\"username\"><input type=\"password\" name=\"password\"></form></body></html>",
-    index: "<html><body><a href=\"index.php\">Strona główna</a> <a href=\"logout.php\">Wyloguj</a></body></html>",
-    browse: "<html><body><a href=\"logout.php\">Wyloguj się</a><table id=\"torrents\"><tbody>\
-<tr class=\"torrent\"><td><a href=\"browse.php?cat=1\">Filmy</a></td><td><a href=\"details.php?id=7\" title=\"Dług 1999 1080p\">Dług</a></td>\
-<td><a href=\"download.php?id=7\">DL</a></td><td class=\"files\">3</td><td class=\"added\"><span title=\"2024-05-06 07:08:09\">x</span></td>\
-<td class=\"size\">1.5 GB</td><td class=\"snatched\">4</td><td class=\"seeders\">5</td><td class=\"leechers\">6</td></tr>\
-</tbody></table></body></html>",
-};
-const PL_ERROR: &str = "<html><body><div class=\"error\">Błąd logowania: złe hasło dla \"Łukasz\"</div></body></html>";
-
-/// A site in a legacy encoding in [`cookie_site`]'s shape, every page written in the
-/// encoding and sent as `content_type`, and `browse.php` (the HTML search path) with rows.
-fn enc_site(p: &EncPages, content_type: &str, cookie: &str, takelogin: Value, browse: &str) -> Value {
-    let page = |path: &str, body: &str, needs_session: bool| json!({"method": "GET", "path": path, "needs_session": needs_session, "content_type": content_type, "body": in_encoding(p.encoding, body), "body_latin1": true});
-    let mut login = page("login.php", p.landing, false);
-    login["headers"] = json!([["Set-Cookie", "pre=1; path=/"]]);
-    json!({
-        "kind": "html",
-        "total": 5,
-        "session": {"cookie": cookie, "logged_out": {"status": 302, "headers": [["Location", "login.php?returnto=%2Findex.php"]]}},
-        "routes": [page("index.php", p.index, true), page("welcome.php", p.index, true), login, takelogin, page("browse.php", browse, true)],
-    })
-}
-
-/// The login's answer: a page in the site's encoding (an error page).
-fn enc_takelogin_page(p: &EncPages, content_type: &str, body: &str) -> Value {
-    json!({"method": "POST", "path": "takelogin.php", "status": 200, "content_type": content_type, "body": in_encoding(p.encoding, body), "body_latin1": true})
-}
-
-const CT_1251: &str = "text/html; charset=windows-1251";
-const CT_UTF8: &str = "text/html; charset=utf-8";
-const CT_8859_2: &str = "text/html; charset=iso-8859-2";
-
-pub(crate) fn scenarios() -> Vec<Scenario> {
-    use Step::*;
-    let post = |name, site, steps| Scenario {
-        name,
-        def: "dredgrloginpost",
-        settings: vec![("username", "alice"), ("password", "pa ss&word")],
-        site,
-        steps,
-    };
-    let enc_form = |name, site, steps| Scenario {
-        name,
-        def: "dredgrloginenc",
-        settings: vec![("username", "Иван"), ("password", "пароль Üß€ ½ 日 😀 &+")],
-        site,
-        steps,
-    };
-    let enc_post = |name, site, steps| Scenario {
-        name,
-        def: "dredgrloginencpost",
-        settings: vec![("username", "Łukasz Ёж"), ("password", "zażółć ½ € é 😀")],
-        site,
-        steps,
-    };
-    vec![
-        post("post-ok", cookie_site("sid=good1", takelogin_ok()), vec![Add, Search(""), Search("hello world"), Test, Site(cookie_site("sid=good2", takelogin_ok())), Search("after logout"), Search("again")]),
-        post(
-            "post-redirect-chain",
-            with_route(
-                with_route(cookie_site("sid=good1", takelogin_ok()), "takelogin.php", json!({"method": "POST", "path": "takelogin.php", "login": true, "status": 302, "headers": [["Location", "step1.php"]]})),
-                "step1.php",
-                json!({"method": "GET", "path": "step1.php", "status": 303, "headers": [["Location", "/site/postredirectchain/welcome.php"]]}),
-            ),
-            vec![Add],
-        ),
-        post(
-            "post-200-noerror",
-            with_route(cookie_site("sid=good1", takelogin_ok()), "takelogin.php", json!({"method": "POST", "path": "takelogin.php", "login": true, "status": 200, "body": "<html><body>Welcome back</body></html>"})),
-            vec![Add],
-        ),
-        post("post-error", cookie_site("sid=good1", takelogin_error()), vec![Add]),
-        post("post-500", cookie_site("sid=good1", json!({"method": "POST", "path": "takelogin.php", "status": 500, "body": "oops"})), vec![Add]),
-        post(
-            "post-testfail",
-            with_route(cookie_site("sid=good1", takelogin_ok()), "index.php", json!({"method": "GET", "path": "index.php", "needs_session": true, "body": NO_LOGOUT_LINK})),
-            vec![Add, Search("x")],
-        ),
-        post(
-            "post-testredirect",
-            with_route(cookie_site("sid=good1", takelogin_ok()), "index.php", json!({"method": "GET", "path": "index.php", "status": 302, "headers": [["Location", "login.php"]]})),
-            vec![Add],
-        ),
-        post(
-            "post-badredirect",
-            cookie_site("sid=good1", json!({"method": "POST", "path": "takelogin.php", "status": 302, "headers": [["Location", "login.php?failed=1"]]})),
-            vec![Add],
-        ),
-        relogin("relogin-302-elsewhere", json!({"status": 302, "headers": [["Location", "browse.php?page=1"]]})),
-        relogin("relogin-401", json!({"status": 401, "body": "no"})),
-        relogin("relogin-403", json!({"status": 403, "body": "no"})),
-        relogin("relogin-201", json!({"status": 201, "content_type": "application/json", "body": "{\"data\":[]}"})),
-        relogin("relogin-404", json!({"status": 404, "body": "no"})),
-        relogin("relogin-429", json!({"status": 429, "body": "slow down"})),
-        relogin("relogin-500", json!({"status": 500, "body": "oops"})),
-        relogin("relogin-200-loginpage", json!({"status": 200, "body": LOGIN_FORM})),
-        relogin("relogin-200-maintenance", json!({"status": 200, "body": "<html><body><p>Down for maintenance</p></body></html>"})),
-        relogin("relogin-200-badjson", json!({"status": 200, "content_type": "application/json", "body": "{\"error\":\"nope\"}"})),
-        relogin("relogin-200-html-as-json", json!({"status": 200, "content_type": "application/json", "body": "<html><body><p>Down for maintenance</p></body></html>"})),
-        relogin("relogin-200-text", json!({"status": 200, "content_type": "text/plain", "body": "Down for maintenance"})),
-        relogin("relogin-200-json-as-html", json!({"status": 200, "content_type": "text/html", "body": "{\"data\":[]}"})),
-        relogin("relogin-200-norows", json!({"status": 200, "content_type": "application/json", "body": "{\"data\":[]}"})),
-        relogin_html("html-relogin-302", json!({"status": 302, "headers": [["Location", "login.php?returnto=%2Fbrowse.php"]]})),
-        relogin_html("html-relogin-200-loginpage", json!({"status": 200, "body": LOGIN_FORM})),
-        relogin_html("html-relogin-200-loginpage-json", json!({"status": 200, "content_type": "application/json", "body": LOGIN_FORM})),
-        relogin_html("html-relogin-200-maintenance", json!({"status": 200, "body": "<html><body><p>Down for maintenance</p></body></html>"})),
-        relogin_html("html-relogin-200-norows", json!({"status": 200, "body": EMPTY_RESULTS})),
-        relogin_html("html-relogin-200-nologout", json!({"status": 200, "body": NO_LOGOUT_LINK})),
-        relogin_html("html-relogin-403", json!({"status": 403, "body": "no"})),
-        html_session_page("html-session-rows-nologout", ROWS_NO_LOGOUT, None),
-        html_session_page("html-session-norows-logout", NO_ROWS_LOGOUT, Some("search=again")),
-        relogin_html("html-relogin-500", json!({"status": 500, "body": "oops"})),
-        grab_relogin("grab-relogin-302", false, json!({"status": 302, "headers": [["Location", "login.php?returnto=%2Fdownload.php"]]}), takelogin_ok()),
-        grab_relogin("grab-relogin-200-loginpage", false, json!({"status": 200, "body": LOGIN_FORM}), takelogin_ok()),
-        grab_relogin("grab-relogin-403", false, json!({"status": 403, "body": "no"}), takelogin_ok()),
-        grab_relogin("grab-relogin-json-302", true, json!({"status": 302, "headers": [["Location", "login.php?returnto=%2Fdownload"]]}), takelogin_ok()),
-        grab_relogin("grab-login-refused", false, json!({"status": 302, "headers": [["Location", "login.php"]]}), takelogin_error()),
-        grab_answered(
-            "grab-redirect",
-            vec![
-                json!({"method": "GET", "path": "download.php", "needs_session": true, "status": 302, "headers": [["Location", "files/a.torrent"]]}),
-                json!({"method": "GET", "path": "files/a.torrent", "needs_session": true, "content_type": "application/x-bittorrent", "body": SMALL_TORRENT}),
-            ],
-        ),
-        grab_answered("grab-200-html", vec![json!({"method": "GET", "path": "download.php", "needs_session": true, "body": "<html><body><p>Torrent not found</p></body></html>"})]),
-        grab_answered("grab-404", vec![json!({"method": "GET", "path": "download.php", "needs_session": true, "status": 404, "body": "no such torrent"})]),
-        relogin_xml("xml-relogin-302", json!({"status": 302, "headers": [["Location", "/login"]]})),
-        relogin_xml("xml-relogin-401", json!({"status": 401, "content_type": "application/xml", "body": TORZNAB_AUTH_ERROR})),
-        relogin_xml("xml-relogin-200-error", json!({"status": 200, "content_type": "application/xml", "body": TORZNAB_AUTH_ERROR})),
-        relogin_xml("xml-relogin-200-html-wellformed", json!({"status": 200, "content_type": "text/html; charset=utf-8", "body": "<html><body><p>Down for maintenance</p></body></html>"})),
-        relogin_xml("xml-relogin-200-loginpage", json!({"status": 200, "content_type": "text/html; charset=utf-8", "body": LOGIN_FORM})),
-        relogin_xml("xml-relogin-200-loginpage-as-xml", json!({"status": 200, "content_type": "application/rss+xml", "body": LOGIN_FORM})),
-        relogin_xml("xml-relogin-200-text", json!({"status": 200, "content_type": "text/plain", "body": "Unauthorized"})),
-        Scenario {
-            name: "get-ok",
-            def: "dredgrloginget",
-            settings: vec![("apikey", "KEY123")],
-            site: api_site("KEY123"),
-            steps: vec![Add, Search(""), Search("hello world"), Test, Site(api_site("KEY456")), Search("after revoke"), Search("again")],
-        },
-        // Prowlarr sent abnormal-api's login path, which has a query and no inputs, with a
-        // trailing `?`.
-        Scenario {
-            name: "getq-inputs",
-            def: "dredgrlogingetq",
-            settings: vec![("apikey", "KEY123")],
-            site: api_cookie_site("{\"data\":[]}", true),
-            steps: vec![Add, Search("x")],
-        },
-        Scenario { name: "get-badkey", def: "dredgrloginget", settings: vec![("apikey", "WRONG")], site: api_site("KEY123"), steps: vec![Add] },
-        Scenario {
-            name: "get-relogin",
-            def: "dredgrloginget",
-            settings: vec![("apikey", "KEY123")],
-            site: api_cookie_site("{\"data\":[]}", true),
-            steps: vec![Add, Search("x")],
-        },
-        Scenario {
-            name: "get-errorbody",
-            def: "dredgrloginget",
-            settings: vec![("apikey", "KEY123")],
-            site: api_cookie_site("{\"message\":\"Unauthenticated.\"}", false),
-            steps: vec![Add],
-        },
-        Scenario {
-            name: "form-ok",
-            def: "dredgrloginform",
-            settings: vec![("username", "bob"), ("password", "s3cret")],
-            site: cookie_site("sid=good1", takelogin_ok()),
-            steps: vec![Add, Search(""), Search("hello world"), Site(cookie_site("sid=good2", takelogin_ok())), Search("after logout")],
-        },
-        Scenario {
-            name: "form-names",
-            def: "dredgrloginform",
-            settings: vec![("username", "bob"), ("password", "s3cret")],
-            site: with_route(cookie_site("sid=good1", takelogin_ok()), "login.php", json!({"method": "GET", "path": "login.php", "body": LOGIN_FORM_NAMES, "headers": [["Set-Cookie", "pre=1; path=/"]]})),
-            steps: vec![Add],
-        },
-        Scenario {
-            name: "form-error",
-            def: "dredgrloginform",
-            settings: vec![("username", "bob"), ("password", "wrong")],
-            site: cookie_site("sid=good1", takelogin_error()),
-            steps: vec![Add],
-        },
-        Scenario {
-            name: "cookie-ok",
-            def: "dredgrlogincookie",
-            settings: vec![("cookie", "sid=good1; theme=dark")],
-            site: cookie_site("sid=good1", takelogin_ok()),
-            steps: vec![Add, Search(""), Search("hello world"), Test, Site(cookie_site("sid=good2", takelogin_ok())), Search("after logout")],
-        },
-        enc_form("enc-form-ok", enc_site(&RU, CT_1251, "sid=good1", takelogin_ok(), RU.browse), vec![Add, Search(""), Search("тест"), Site(enc_site(&RU, CT_1251, "sid=good2", takelogin_ok(), RU.browse)), Search("после")]),
-        enc_form("enc-form-hdrutf8", enc_site(&RU, CT_UTF8, "sid=good1", takelogin_ok(), RU.browse), vec![Add, Search("тест")]),
-        enc_form("enc-form-nocharset", enc_site(&RU, "text/html", "sid=good1", takelogin_ok(), RU.browse), vec![Add]),
-        enc_form("enc-form-error", enc_site(&RU, CT_1251, "sid=good1", enc_takelogin_page(&RU, CT_1251, RU_ERROR), RU.browse), vec![Add]),
-        enc_form("enc-form-error-hdrutf8", enc_site(&RU, CT_UTF8, "sid=good1", enc_takelogin_page(&RU, CT_UTF8, RU_ERROR), RU.browse), vec![Add]),
-        enc_form("enc-form-error-plain", enc_site(&RU, CT_1251, "sid=good1", enc_takelogin_page(&RU, CT_1251, RU_WARN), RU.browse), vec![Add]),
-        enc_form("enc-session-nologout", enc_site(&RU, CT_1251, "sid=good1", takelogin_ok(), RU_BROWSE_NOLOGOUT), vec![Add, Search("x"), Search("again")]),
-        enc_post("enc-post-ok", enc_site(&PL, CT_8859_2, "sid=good1", takelogin_ok(), PL.browse), vec![Add, Search(""), Search("Łódź")]),
-        enc_post("enc-post-error", enc_site(&PL, CT_8859_2, "sid=good1", enc_takelogin_page(&PL, CT_8859_2, PL_ERROR), PL.browse), vec![Add]),
-        enc_post("enc-post-error-nocharset", enc_site(&PL, "text/html", "sid=good1", enc_takelogin_page(&PL, "text/html", PL_ERROR), PL.browse), vec![Add]),
-        Scenario {
-            name: "cookie-bad",
-            def: "dredgrlogincookie",
-            settings: vec![("cookie", "sid=stale")],
-            site: cookie_site("sid=good1", takelogin_ok()),
-            steps: vec![Add],
-        },
-        // `login.cookies`: fixed cookies of the definition, `JAVA=OK` upstream.
-        Scenario {
-            name: "cookies-form-ok",
-            def: "dredgrlogincookies",
-            settings: vec![("username", "bob"), ("password", "s3cret")],
-            site: html_cookie_site("sid=good1", takelogin_ok()),
-            steps: vec![Add, Search(""), Search("x"), Site(html_cookie_site("sid=good2", takelogin_ok())), Search("after logout")],
-        },
-        Scenario {
-            name: "cookies-site-sets",
-            def: "dredgrlogincookies",
-            settings: vec![("username", "bob"), ("password", "s3cret")],
-            site: with_route(
-                html_cookie_site(
-                    "sid=good1",
-                    json!({"method": "POST", "path": "takelogin.php", "login": true, "status": 302, "headers": [["Location", "welcome.php"], ["Set-Cookie", "lang=de; path=/"]]}),
-                ),
-                "login.php",
-                json!({"method": "GET", "path": "login.php", "body": LOGIN_FORM, "headers": [["Set-Cookie", "JAVA=NO; path=/"]]}),
-            ),
-            steps: vec![Add, Search("x"), Search("again")],
-        },
-        Scenario {
-            name: "cookies-post",
-            def: "dredgrlogincookiespost",
-            settings: vec![("username", "bob"), ("password", "s3cret")],
-            site: html_cookie_site("sid=good1", takelogin_ok()),
-            steps: vec![Add, Search("x"), Site(html_cookie_site("sid=good2", takelogin_ok())), Search("after logout")],
-        },
-        Scenario {
-            name: "cookies-tpl",
-            def: "dredgrlogincookiestpl",
-            settings: vec![("username", "bob"), ("password", "s3cret")],
-            site: html_cookie_site("sid=good1", takelogin_ok()),
-            steps: vec![Add, Search("x")],
-        },
-        Scenario {
-            name: "cookies-odd",
-            def: "dredgrlogincookiesodd",
-            settings: vec![("username", "bob"), ("password", "s3cret")],
-            site: html_cookie_site("sid=good1", takelogin_ok()),
-            steps: vec![Add],
-        },
-        Scenario {
-            name: "cookies-odd2",
-            def: "dredgrlogincookiesodd2",
-            settings: vec![("username", "bob"), ("password", "s3cret")],
-            site: html_cookie_site("sid=good1", takelogin_ok()),
-            steps: vec![Add],
-        },
-        Scenario {
-            name: "cookies-get",
-            def: "dredgrlogincookiesget",
-            settings: vec![("apikey", "KEY123")],
-            site: api_cookie_site("{\"data\":[]}", true),
-            steps: vec![Add, Search("x"), Search("again")],
-        },
-        // A login block without a method is upstream on postman, a public site.
-        Scenario { name: "nomethod-open", def: "dredgrloginnomethod", settings: vec![], site: nomethod_site(false), steps: vec![Add, Search(""), Search("x"), Test] },
-        Scenario { name: "nomethod-closed", def: "dredgrloginnomethod", settings: vec![], site: nomethod_site(true), steps: vec![Add, Search("x"), Test] },
-        Scenario {
-            name: "cookies-cookie-method",
-            def: "dredgrlogincookiesck",
-            settings: vec![("cookie", "sid=good1; theme=dark")],
-            site: cookie_site("sid=good1", takelogin_ok()),
-            steps: vec![Add, Search("x"), Test],
-        },
-        // `login.selectors` (the keys of `inputs` are CSS selectors) is upstream on
-        // speedmasterhd, spiritofrevolution and extremebits.
-        sel("sel-ok", sel_page("<input type=\"checkbox\" name=\"keep\" value=\"1\">", SEL_EXTRA, ""), takelogin_ok(), true),
-        sel("sel-keep-checked", sel_page("<input type=\"checkbox\" name=\"keep\" value=\"1\" checked>", SEL_EXTRA, ""), takelogin_ok(), false),
-        sel("sel-outside", sel_page(SEL_KEEP, "", "<form id=\"other\"><input type=\"hidden\" id=\"extra\" name=\"ex\" value=\"orig\"></form>"), takelogin_ok(), false),
-        sel("sel-select", sel_page(SEL_KEEP, "<select id=\"extra\" name=\"ex\"><option value=\"a\" selected>A</option></select>", ""), takelogin_ok(), false),
-        sel("sel-textarea", sel_page(SEL_KEEP, "<textarea id=\"extra\" name=\"ex\">orig</textarea>", ""), takelogin_ok(), false),
-        sel("sel-div", sel_page(SEL_KEEP, "<div id=\"extra\" name=\"ex\">orig</div>", ""), takelogin_ok(), false),
-        sel("sel-samename", sel_page(SEL_KEEP, "<input type=\"hidden\" id=\"extra\" name=\"csrf\" value=\"orig\">", ""), takelogin_ok(), false),
-        sel("sel-multi", sel_page(SEL_KEEP, "<input type=\"hidden\" id=\"extra\" name=\"ex1\" value=\"o1\"><input type=\"hidden\" id=\"extra\" name=\"ex2\" value=\"o2\">", ""), takelogin_ok(), false),
-        sel("sel-error", sel_page(SEL_KEEP, SEL_EXTRA, ""), takelogin_error(), false),
-        sel("sel-dupfield", sel_page(SEL_KEEP, "<input type=\"hidden\" name=\"dup\" value=\"d1\">\
-<input type=\"hidden\" id=\"extra\" name=\"ex\" value=\"orig\"><input type=\"hidden\" name=\"dup\" value=\"d2\">", ""), takelogin_ok(), false),
-        sel("sel-emptyname", sel_page(SEL_KEEP, "<input type=\"hidden\" id=\"extra\" name=\"\" value=\"orig\">", ""), takelogin_ok(), false),
-        sel("sel-formkinds", sel_page(SEL_KEEP, "<input type=\"hidden\" id=\"extra\" name=\"ex\" value=\"orig\">\
-<input type=\"text\" name=\"dis\" value=\"dv\" disabled><button name=\"btn\" value=\"bv\">B</button>\
-<input type=\"checkbox\" name=\"cbnv\" checked><input type=\"radio\" name=\"r\" value=\"r1\" checked>\
-<input type=\"radio\" name=\"r\" value=\"r2\"><input type=\"image\" name=\"img\" src=\"x.png\">", ""), takelogin_ok(), false),
-        // Last of this definition: if Prowlarr fails on these inputs, the failure stays with it.
-        sel("sel-unnamed", sel_page(SEL_KEEP, "<input type=\"submit\" value=\"Go\"><input type=\"hidden\" name=\"\" value=\"e1\">\
-<input type=\"hidden\" id=\"extra\" name=\"ex\" value=\"orig\">", ""), takelogin_ok(), false),
-        Scenario { def: "dredgrloginselmiss", ..sel("sel-missing", sel_page(SEL_KEEP, "", ""), takelogin_ok(), false) },
-        Scenario {
-            name: "sel-post",
-            def: "dredgrloginselpost",
-            settings: vec![("username", "bob"), ("password", "s3cret")],
-            site: html_cookie_site("sid=good1", takelogin_ok()),
-            steps: vec![Add, Search("x")],
-        },
-        // In Prowlarr these two failures stay with the definition: every later login of another
-        // indexer of it fails the same way before asking for the login page. Each has its own.
-        Scenario { def: "dredgrloginselnoname", ..sel("sel-noname", sel_page(SEL_KEEP, "<input type=\"hidden\" id=\"extra\" value=\"orig\">", ""), takelogin_ok(), false) },
-        // `preprocessingfilters` (upstream amigosshare): the login's test selector finds the
-        // search page's `<script data-page="app">`, which the filters cut away.
-        Scenario {
-            name: "pre-cookie-test",
-            def: "dredgrloginpre",
-            settings: vec![("cookie", "sid=good1; theme=dark")],
-            site: pre_site(false),
-            steps: vec![Add, Search("x"), Search("again")],
-        },
-        Scenario {
-            name: "pre-cookie-nouser",
-            def: "dredgrloginpre",
-            settings: vec![("cookie", "sid=good1; theme=dark")],
-            site: pre_site(true),
-            steps: vec![Add, Search("x")],
-        },
-        Scenario {
-            name: "cap-ok",
-            def: "dredgrlogincaptcha",
-            settings: vec![("username", "bob"), ("password", "s3cret")],
-            site: cap_site("sid=good1", CAP_FORM, takelogin_ok()),
-            steps: vec![Captcha, Answer("XK7P2"), Add, Search("x")],
-        },
-        Scenario { name: "cap-none", steps: vec![Add], ..cap("cap-none", CAP_FORM) },
-        Scenario { name: "cap-blind", steps: vec![Answer("XK7P2"), Add], ..cap("cap-blind", CAP_FORM) },
-        Scenario { name: "cap-retry", steps: vec![Add, Answer("XK7P2"), Add], ..cap("cap-retry", CAP_FORM) },
-        // NexusPHP sites show their captcha only sometimes.
-        Scenario { name: "cap-noimg", steps: vec![Captcha, Add, Search("x")], ..cap("cap-noimg", &CAP_FORM.replace(CAP_IMG, "")) },
-        Scenario { name: "cap-noimg-noinput", steps: vec![Add], ..cap("cap-noimg-noinput", &CAP_FORM.replace(CAP_IMG, "").replace(CAP_INPUT, "")) },
-        Scenario { name: "cap-noinput", steps: vec![Captcha, Answer("XK7P2"), Add], ..cap("cap-noinput", &CAP_FORM.replace(CAP_INPUT, "")) },
-        Scenario {
-            name: "cap-error",
-            def: "dredgrlogincaptcha",
-            settings: vec![("username", "bob"), ("password", "s3cret")],
-            site: cap_site("sid=good1", CAP_FORM, takelogin_error()),
-            steps: vec![Captcha, Answer("WRONG"), Add, Add],
-        },
-        Scenario { name: "cap-test", steps: vec![Captcha, Answer("XK7P2"), Add, Test], ..cap("cap-test", CAP_FORM) },
-        Scenario { name: "cap-twice", steps: vec![Captcha, Captcha, Answer("XK7P2"), Add], ..cap("cap-twice", CAP_FORM) },
-        // As upstream on hellashut and pornolab: `login.selectors`, the captcha's input a
-        // selector, the image under a path of its own.
-        Scenario {
-            name: "cap-sel",
-            def: "dredgrlogincaptchasel",
-            settings: vec![("username", "bob"), ("password", "s3cret")],
-            site: cap_site("sid=good1", CAP_FORM_SEL, takelogin_ok()),
-            steps: vec![Captcha, Answer("XK7P2"), Add],
-        },
-        post(
-            "test-backoff",
-            cookie_site("sid=good1", takelogin_ok()),
-            vec![
-                Add,
-                Search("x"),
-                Site(with_route(cookie_site("sid=good1", takelogin_ok()), "api/torrents", json!({"path": "api/torrents", "status": 500, "content_type": "text/plain", "body": "broken"}))),
-                Search("fails"),
-                Search("held"),
-                Test,
-                Site(cookie_site("sid=good1", takelogin_ok())),
-                Search("still held"),
-                Test,
-                Search("after test"),
-            ],
-        ),
-        post(
-            "test-fails",
-            cookie_site("sid=good1", takelogin_ok()),
-            vec![
-                Add,
-                Search("x"),
-                Site(with_route(cookie_site("sid=good1", takelogin_ok()), "api/torrents", json!({"path": "api/torrents", "status": 500, "content_type": "text/plain", "body": "broken"}))),
-                Test,
-                Site(cookie_site("sid=good1", takelogin_ok())),
-                Search("after failed test"),
-            ],
-        ),
-        post("test-empty", cookie_site("sid=good1", takelogin_ok()), vec![Add, Search("x"), Site(with_total(cookie_site("sid=good1", takelogin_ok()), 0)), Test, Search("after empty test")]),
-    ]
-    .into_iter()
-    .chain(dl_scenarios())
-    .collect()
-}
-
-fn dl_page(body: &str) -> String {
-    format!("<html><head><title>Details</title></head><body>{body}</body></html>")
-}
-
-const DL_PRIMARY: &str = "<a class=\"primary\" href=\"/fake/get.php?id=1&amp;k=a b\">Get</a>";
-const DL_SECOND: &str = "<a class=\"second\" href=\"download.php?id=1\">Mirror</a>";
-const DL_SCRIPT: &str = "<script>var m = 'magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=Script+Name&tr=udp%3A%2F%2Ft.invalid%3A1';</script>";
-const DL_HASH: &str = "<a href=\"magnet:?xt=urn:btih:ABCDEF0123456789ABCDEF0123456789ABCDEF01&amp;dn=x\">Magnet</a>";
-const DL_TITLE: &str = "<h1 class=\"t\">  Mock: Release / One? &amp; \"Two\"  </h1>";
-
-/// A public HTML site (the mock's listing at `browse.php`) with these routes.
-fn dl_site(routes: Vec<Value>) -> Value {
-    json!({"kind": "html", "total": 3, "routes": routes})
-}
-
-fn dl_route(method: Option<&str>, path: &str, status: u16, content_type: &str, body: &str) -> Value {
-    let mut r = json!({"path": path, "status": status, "content_type": content_type, "body": body});
-    if let Some(m) = method {
-        r["method"] = json!(m);
-    }
-    r
-}
-
-fn dl_torrent(path: &str) -> Value {
-    dl_route(Some("GET"), path, 200, "application/x-bittorrent", SMALL_TORRENT)
-}
-
-/// `dredgrdlsel` (links `sub/details.php?id=N&hit=1`) with the details page holding `body`.
-fn dl_sel(name: &'static str, first: &'static str, body: &str) -> Scenario {
-    let mut details = dl_route(Some("GET"), "sub/details.php", 200, "text/html; charset=utf-8", &dl_page(body));
-    details["headers"] = json!([["Set-Cookie", "dlc=1; path=/"]]);
-    let routes = vec![details, dl_torrent("get.php"), dl_torrent("sub/get.php"), dl_torrent("sub/download.php")];
-    Scenario {
-        name,
-        def: "dredgrdlsel",
-        settings: vec![("first", first)],
-        site: dl_site(routes),
-        steps: vec![Step::Add, Step::Search(""), Step::Grab],
-    }
-}
-
-/// `dredgrdlsel` whose first link (`sub/get.php`) answers `route` and whose second is the file:
-/// what Prowlarr's check of a selected link accepts.
-fn dl_sel_test(name: &'static str, route: Value) -> Scenario {
-    let html = "text/html; charset=utf-8";
-    let routes = vec![
-        dl_route(Some("GET"), "sub/details.php", 200, html, &dl_page(&format!("{DL_PRIMARY}{DL_SECOND}"))),
-        route,
-        dl_torrent("sub/files/a.torrent"),
-        dl_torrent("sub/download.php"),
-    ];
-    Scenario {
-        name,
-        def: "dredgrdlsel",
-        settings: vec![("first", "primary")],
-        site: dl_site(routes),
-        steps: vec![Step::Add, Step::Search(""), Step::Grab],
-    }
-}
-
-/// `dredgrdllogin`: a login site whose `before` (`thanks.php`), details page and file
-/// need the session, the first two setting cookies of their own. `Site(Null)` in `steps` ends
-/// the session (the site's cookie becomes `sid=good2`); `logged_out` replaces the site's answer
-/// without a session (a 302 to the login page by default).
-fn dl_login(name: &'static str, steps: Vec<Step>, logged_out: Option<Value>) -> Scenario {
-    let html = "text/html; charset=utf-8";
-    let site = |cookie: &str| {
-        let mut s = cookie_site(cookie, takelogin_ok());
-        s["kind"] = json!("html");
-        if let Some(answer) = &logged_out {
-            s = with_logged_out(s, answer.clone());
-        }
-        let mut thanks = dl_route(Some("POST"), "thanks.php", 200, html, "<html><body>Thanks!</body></html>");
-        thanks["needs_session"] = json!(true);
-        thanks["headers"] = json!([["Set-Cookie", "thx=1; path=/"]]);
-        let mut details = dl_route(
-            Some("GET"),
-            "details.php",
-            200,
-            html,
-            &dl_page("<a class=\"primary\" href=\"get.php?id=1\">Get</a>"),
-        );
-        details["needs_session"] = json!(true);
-        details["headers"] = json!([["Set-Cookie", "dlc=1; path=/"]]);
-        let mut file = dl_torrent("get.php");
-        file["needs_session"] = json!(true);
-        for r in [thanks, details, file] {
-            let path = r["path"].as_str().expect("path").to_string();
-            s = with_route(s, &path, r);
-        }
-        s
-    };
-    let steps = steps
-        .into_iter()
-        .map(|st| if matches!(&st, Step::Site(v) if v.is_null()) { Step::Site(site("sid=good2")) } else { st })
-        .collect();
-    Scenario {
-        name,
-        def: "dredgrdllogin",
-        settings: vec![("username", "alice"), ("password", "pa ss&word")],
-        site: site("sid=good1"),
-        steps,
-    }
-}
-
-/// The download-block probes: what Prowlarr sends a site and answers the app when a
-/// definition's `download` block runs on a grab.
-fn dl_scenarios() -> Vec<Scenario> {
-    use Step::*;
-    let html = "text/html; charset=utf-8";
-    let steps = || vec![Add, Search(""), Grab];
-    let before_page = dl_page("<a href=\"download.php?id=1&amp;key=abc\">Download</a>");
-    let before = |name: &'static str, thanks: Value| Scenario {
-        name,
-        def: "dredgrdlbefore",
-        settings: vec![],
-        site: dl_site(vec![
-            dl_route(Some("GET"), "sub/details.php", 200, html, &before_page),
-            thanks.clone(),
-            {
-                let mut t = thanks;
-                t["path"] = json!("sub/thanks.php");
-                t
-            },
-            dl_torrent("sub/download.php"),
-        ]),
-        steps: steps(),
-    };
-    let hash = |name: &'static str, body: String| Scenario {
-        name,
-        def: "dredgrdlhash",
-        settings: vec![],
-        site: dl_site(vec![dl_route(Some("GET"), "details.php", 200, html, &body)]),
-        steps: steps(),
-    };
-    vec![
-        dl_sel("dl-sel-first", "primary", &format!("{DL_PRIMARY}{DL_SECOND}{DL_SCRIPT}")),
-        dl_sel("dl-sel-second", "missing", &format!("{DL_PRIMARY}{DL_SECOND}{DL_SCRIPT}")),
-        dl_sel("dl-sel-script", "missing", &format!("{DL_PRIMARY}{DL_SCRIPT}")),
-        dl_sel("dl-sel-none", "missing", DL_PRIMARY),
-        dl_sel("dl-sel-emptyhref", "primary", &format!("<a class=\"primary\" href=\"\">Get</a>{DL_SECOND}")),
-        dl_sel("dl-sel-noattr", "primary", &format!("<a class=\"primary\">Get</a>{DL_SECOND}")),
-        Scenario {
-            name: "dl-sel-404",
-            def: "dredgrdlsel",
-            settings: vec![("first", "primary")],
-            site: dl_site(vec![dl_route(Some("GET"), "sub/details.php", 404, html, "<html><body>gone</body></html>")]),
-            steps: steps(),
-        },
-        Scenario {
-            name: "dl-sel-filehtml",
-            def: "dredgrdlsel",
-            settings: vec![("first", "primary")],
-            site: dl_site(vec![
-                dl_route(Some("GET"), "sub/details.php", 200, html, &dl_page(DL_PRIMARY)),
-                dl_route(Some("GET"), "get.php", 200, html, "<html><body>Not a torrent</body></html>"),
-                dl_route(Some("GET"), "sub/get.php", 200, html, "<html><body>Not a torrent</body></html>"),
-            ]),
-            steps: steps(),
-        },
-        dl_sel_test("dl-sel-test404", dl_route(Some("GET"), "sub/get.php", 404, "text/plain", "no such torrent")),
-        dl_sel_test("dl-sel-testtext", dl_route(Some("GET"), "sub/get.php", 200, "text/plain", "hello")),
-        dl_sel_test("dl-sel-testoctet", dl_route(Some("GET"), "sub/get.php", 200, "application/octet-stream", "hello")),
-        dl_sel_test(
-            "dl-sel-testoctettorrent",
-            dl_route(Some("GET"), "sub/get.php", 200, "application/octet-stream", SMALL_TORRENT),
-        ),
-        dl_sel_test(
-            "dl-sel-testhtmltorrent",
-            dl_route(Some("GET"), "sub/get.php", 200, "text/html; charset=utf-8", SMALL_TORRENT),
-        ),
-        dl_sel_test(
-            "dl-sel-testtorrentbad",
-            dl_route(Some("GET"), "sub/get.php", 200, "application/x-bittorrent", "hello"),
-        ),
-        dl_sel_test(
-            "dl-sel-testbencode",
-            dl_route(Some("GET"), "sub/get.php", 200, "application/x-bittorrent", "d3:fooi1ee"),
-        ),
-        dl_sel_test(
-            "dl-sel-testredirect",
-            json!({"method": "GET", "path": "sub/get.php", "status": 302, "headers": [["Location", "files/a.torrent"]]}),
-        ),
-        Scenario { name: "dl-post", def: "dredgrdlpost", settings: vec![], site: dl_site(vec![]), steps: steps() },
-        before("dl-before", dl_route(Some("POST"), "thanks.php", 200, html, "<html><body>Thanks!</body></html>")),
-        before(
-            "dl-before-usebefore",
-            dl_route(
-                Some("POST"),
-                "thanks.php",
-                200,
-                html,
-                "<html><body><a class=\"fromthanks\" href=\"download.php?id=2\">Yours</a></body></html>",
-            ),
-        ),
-        before(
-            "dl-before-302",
-            json!({"method": "POST", "path": "thanks.php", "status": 302, "headers": [["Location", "sub/details.php?id=1&hit=1&thanked=1"]]}),
-        ),
-        before("dl-before-500", dl_route(Some("POST"), "thanks.php", 500, "text/plain", "oops")),
-        Scenario {
-            name: "dl-beforeget",
-            def: "dredgrdlbeforeget",
-            settings: vec![("abs", "false"), ("missing", "false")],
-            site: dl_site(vec![dl_route(Some("GET"), "ajax.php", 200, "application/json", "{\"ok\":true}")]),
-            steps: steps(),
-        },
-        Scenario {
-            name: "dl-beforeget-missing",
-            def: "dredgrdlbeforeget",
-            settings: vec![("abs", "false"), ("missing", "true")],
-            site: dl_site(vec![dl_route(Some("GET"), "ajax.php", 200, "application/json", "{\"ok\":true}")]),
-            steps: steps(),
-        },
-        Scenario {
-            name: "dl-beforeget-abs",
-            def: "dredgrdlbeforeget",
-            settings: vec![("abs", "true"), ("missing", "false")],
-            site: dl_site(vec![]),
-            steps: steps(),
-        },
-        hash("dl-hash", dl_page(&format!("{DL_TITLE}{DL_HASH}"))),
-        hash("dl-hash-chars", dl_page(&format!("<h1 class=\"t\">A+B (x) !*'~.-_ é日 #%25 ü,;=$@[]</h1>{DL_HASH}"))),
-        hash(
-            "dl-hash-lower",
-            dl_page(&format!(
-                "{DL_TITLE}<a href=\"magnet:?xt=urn:btih:abcdef0123456789abcdef0123456789abcdef01\">m</a>"
-            )),
-        ),
-        hash("dl-hash-notitle", dl_page(DL_HASH)),
-        hash("dl-hash-nohash", dl_page(DL_TITLE)),
-        Scenario {
-            name: "dl-post-500",
-            def: "dredgrdlpost",
-            settings: vec![],
-            site: dl_site(vec![dl_route(Some("POST"), "download.php", 500, "text/plain", "oops")]),
-            steps: steps(),
-        },
-        dl_login("dl-login", vec![Add, Search("x"), Grab, Search("again"), Grab], None),
-        dl_login("dl-login-away-302", vec![Add, Search("x"), Grab, Site(Value::Null), Grab, Grab], None),
-        dl_login(
-            "dl-login-away-200",
-            vec![Add, Search("x"), Grab, Site(Value::Null), Grab, Grab],
-            Some(json!({"status": 200, "body": LOGIN_FORM})),
-        ),
-        Scenario {
-            name: "dl-hashbefore",
-            def: "dredgrdlhashbefore",
-            settings: vec![],
-            site: dl_site(vec![
-                dl_route(
-                    Some("GET"),
-                    "api/json_info",
-                    200,
-                    "application/json",
-                    "[{\"name\": \"Json Name: Two\", \"hash\": \"fedcba9876543210fedcba9876543210fedcba98\"}]",
-                ),
-                dl_route(Some("GET"), "info/1", 200, html, &dl_page("<p>info</p>")),
-            ]),
-            steps: steps(),
-        },
-    ]
-}
-
-const CAP_GIF: &[u8] = b"GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff\x21\xf9\x04\x01\x00\x00\x00\x00\x2c\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02\x44\x01\x00\x3b";
-const CAP_IMG: &str = "<img class=\"captcha\" src=\"captcha.php?r=12&amp;s=a b\" alt=\"CAPTCHA\">";
-const CAP_INPUT: &str = "<input type=\"text\" name=\"code\" value=\"\">";
-/// The login form of `dredgrlogincaptcha`, with its captcha image and the field for the answer.
-const CAP_FORM: &str = "<html><body><form id=\"loginform\" action=\"takelogin.php\" method=\"post\">\
-<input type=\"hidden\" name=\"csrf\" value=\"tok123\">\
-<input type=\"text\" name=\"username\" value=\"\">\
-<input type=\"password\" name=\"password\">\
-<img class=\"captcha\" src=\"captcha.php?r=12&amp;s=a b\" alt=\"CAPTCHA\">\
-<input type=\"text\" name=\"code\" value=\"\">\
-<input type=\"submit\" name=\"submit\" value=\"Log in\">\
-</form></body></html>";
-/// The login form of `dredgrlogincaptchasel`: the image under `/cap/` from the site's root, the
-/// answer's field named per page (`cap_code_<id>`) and a hidden id beside it.
-const CAP_FORM_SEL: &str = "<html><body><form id=\"loginform\" action=\"takelogin.php\" method=\"post\">\
-<input type=\"text\" name=\"username\" value=\"\">\
-<input type=\"password\" name=\"password\">\
-<input type=\"hidden\" name=\"cap_sid\" value=\"S9\">\
-<img src=\"/site/capsel/cap/S9.gif\">\
-<input type=\"text\" name=\"cap_code_9f3\" value=\"\" size=\"6\">\
-<input type=\"submit\" name=\"submit\" value=\"Log in\">\
-</form></body></html>";
-
-/// A `dredgrlogincaptcha` scenario on [`cap_site`] with this login form (steps to be set).
-fn cap(name: &'static str, form: &str) -> Scenario {
-    Scenario {
-        name,
-        def: "dredgrlogincaptcha",
-        settings: vec![("username", "bob"), ("password", "s3cret")],
-        site: cap_site("sid=good1", form, takelogin_ok()),
-        steps: Vec::new(),
-    }
-}
-
-/// [`cookie_site`] whose login page is `form`, with its captcha image (which sets a cookie of its
-/// own) at `captcha.php` and `cap/S9.gif`.
-fn cap_site(cookie: &str, form: &str, takelogin: Value) -> Value {
-    let gif: String = CAP_GIF.iter().map(|&b| char::from(b)).collect();
-    let img = |path: &str| json!({"method": "GET", "path": path, "content_type": "image/gif", "body": gif, "body_latin1": true, "headers": [["Set-Cookie", "capsess=c7; path=/"]]});
-    let mut s = with_route(
-        cookie_site(cookie, takelogin),
-        "login.php",
-        json!({"method": "GET", "path": "login.php", "body": form, "headers": [["Set-Cookie", "pre=1; path=/"]]}),
-    );
-    s["routes"].as_array_mut().expect("routes").extend([img("captcha.php"), img("cap/S9.gif")]);
-    s
-}
-
-/// The site of `dredgrloginpre`: [`cookie_site`] whose login test page and search page are the
-/// Inertia page of `dredgrprobepre` (`rig/pages/probepre-main.html`); `no_user`: the search
-/// page's JSON has no user (the login test's `:contains` fails on it).
-fn pre_site(no_user: bool) -> Value {
-    let page = std::fs::read_to_string(rig::root().join("rig/pages/probepre-main.html")).expect("probe page");
-    let user = "\"auth\":{\"user\":{\"id\":42,\"name\":\"bob\",\"roles\":[\"member\"]}}";
-    assert!(page.contains(user), "probepre-main.html: no user");
-    let search = if no_user { page.replace(user, "\"auth\":{\"user\":null}") } else { page.clone() };
-    let mut s = cookie_site("sid=good1", takelogin_ok());
-    s["kind"] = json!("html");
-    s = with_route(s, "index.php", json!({"method": "GET", "path": "index.php", "needs_session": true, "body": page}));
-    with_route(s, "browse.php", json!({"method": "GET", "path": "browse.php", "needs_session": true, "body": search}))
-}
-
-const SEL_KEEP: &str = "<input type=\"checkbox\" name=\"keep\" value=\"1\">";
-const SEL_EXTRA: &str = "<input type=\"hidden\" id=\"extra\" name=\"ex\" value=\"orig\">";
-
-/// The login page of the `login.selectors` probe (`dredgrloginsel`): `keep` and `extra` go
-/// inside the login form, `outside` before it.
-fn sel_page(keep: &str, extra: &str, outside: &str) -> String {
-    format!(
-        "<html><body>{outside}<form id=\"searchform\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\
-<form id=\"loginform\" action=\"takelogin.php\" method=\"post\">\
-<input type=\"hidden\" name=\"csrf\" value=\"tok123\">\
-<input type=\"text\" id=\"username\" name=\"uname\" value=\"\">\
-<input type=\"password\" placeholder=\"Password\" name=\"pwd\">\
-{keep}\
-<input type=\"checkbox\" name=\"remember\" value=\"yes\" checked>\
-{extra}\
-<input type=\"hidden\" name=\"uufl\" value=\"F1\">\
-<input type=\"submit\" name=\"submit\" value=\"Log in\">\
-</form></body></html>"
-    )
-}
-
-/// A `login.selectors` scenario on `dredgrloginsel` with this login page; `full`: also searches,
-/// and after the session ends.
-fn sel(name: &'static str, page: String, takelogin: Value, full: bool) -> Scenario {
-    use Step::*;
-    let site = |cookie: &str| {
-        with_route(
-            html_cookie_site(cookie, takelogin.clone()),
-            "login.php",
-            json!({"method": "GET", "path": "login.php", "body": page, "headers": [["Set-Cookie", "pre=1; path=/"]]}),
-        )
-    };
-    let steps = if full { vec![Add, Search("x"), Site(site("sid=good2")), Search("after logout")] } else { vec![Add] };
-    Scenario {
-        name,
-        def: "dredgrloginsel",
-        settings: vec![("username", "bob"), ("password", "s3cret")],
-        site: site("sid=good1"),
-        steps,
-    }
-}
-
-/// [`cookie_site`] with an HTML search path.
-fn html_cookie_site(cookie: &str, takelogin: Value) -> Value {
-    let mut s = cookie_site(cookie, takelogin);
-    s["kind"] = json!("html");
-    s
 }
 
 fn site_name(s: &Scenario) -> String {
@@ -1287,7 +296,7 @@ pub fn run() -> bool {
     let schema =
         api(&prowlarr.key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
 
-    let golden_dir = rig::root().join(format!("verify/golden/prowlarr-{version}/login"));
+    let golden_dir = golden_dir();
     if only.is_empty() {
         let _ = std::fs::remove_dir_all(&golden_dir);
     }
@@ -1882,6 +891,8 @@ pub(crate) fn prowlarr_login_message(answer: &Value) -> Option<String> {
 mod tests {
     use super::*;
 
+    const CAP_GIF: &[u8] = b"GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff\x21\xf9\x04\x01\x00\x00\x00\x00\x2c\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02\x44\x01\x00\x3b";
+
     #[test]
     fn base64_as_prowlarr_writes_the_captcha() {
         assert_eq!(base64(CAP_GIF), "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==");
@@ -1907,8 +918,7 @@ mod tests {
             urls.values().map(|u| u.split('/').nth(2).expect("host")).collect();
         assert_eq!(hosts.len(), urls.len(), "two scenarios share a host");
         assert!(hosts.iter().all(|h| h.starts_with("127.5.")), "{hosts:?}");
-        let version = rig::pin("PROWLARR_VERSION");
-        let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/login"));
+        let dir = golden_dir();
         for (name, url) in &urls {
             let g: Value =
                 serde_json::from_str(&std::fs::read_to_string(dir.join(format!("{name}.json"))).expect("golden"))
@@ -1923,8 +933,7 @@ mod tests {
 
     #[test]
     fn recorded_logins_replay_without_differences() {
-        let version = rig::pin("PROWLARR_VERSION");
-        let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/login"));
+        let dir = golden_dir();
         let entries =
             std::fs::read_dir(&dir).unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask login`", dir.display()));
         let mut all = Vec::new();

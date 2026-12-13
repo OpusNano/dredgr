@@ -420,8 +420,7 @@ async fn replay(g: &Value) -> Vec<String> {
 
 #[tokio::test]
 async fn download_blocks_through_the_server_as_prowlarr() {
-    let version = rig::pin("PROWLARR_VERSION");
-    let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/login"));
+    let dir = crate::login::golden_dir();
     let mut names: Vec<_> = std::fs::read_dir(&dir)
         .expect("goldens")
         .map(|e| e.expect("entry").path())
@@ -439,8 +438,7 @@ async fn download_blocks_through_the_server_as_prowlarr() {
 
 #[tokio::test]
 async fn captchas_through_the_api_as_prowlarr() {
-    let version = rig::pin("PROWLARR_VERSION");
-    let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/login"));
+    let dir = crate::login::golden_dir();
     let mut names: Vec<_> = std::fs::read_dir(&dir)
         .expect("goldens")
         .map(|e| e.expect("entry").path())

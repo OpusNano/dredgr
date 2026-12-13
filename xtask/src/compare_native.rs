@@ -144,7 +144,7 @@ impl Phase {
     /// The table recorded against Prowlarr: the one stored in the newest Prowlarr golden
     /// ([`stored_table`]) with the tracker's own groups in it ([`with_own`]).
     pub fn groups(self, t: &Tracker) -> Vec<Group> {
-        with_own(stored_table(newest_golden("prowlarr"), &self.stem(t)), self.own(t))
+        with_own(stored_table(newest_golden("prowlarr", "native"), &self.stem(t)), self.own(t))
     }
 
     /// The tracker's own groups of the phase ([`Tracker::groups`]).
@@ -774,10 +774,10 @@ fn record_group(
     json!({"name": group.name, "host": host, "base": base, "settings": group.settings.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(), "steps": steps})
 }
 
-/// The newest golden folder of `tool` (`prowlarr`, `jackett`) by version,
-/// `verify/golden/<tool>-<version>/native`: the pinned one, or the one a new pin's recording
-/// starts from.
-pub fn newest_golden(tool: &str) -> Option<std::path::PathBuf> {
+/// The newest golden folder of `tool` (`prowlarr`, `jackett`) by version for `topic`
+/// (`native`, `login`), `verify/golden/<tool>-<version>/<topic>`: the pinned one, or the one a
+/// new pin's recording starts from.
+pub fn newest_golden(tool: &str, topic: &str) -> Option<std::path::PathBuf> {
     let root = rig::root().join("verify/golden");
     let version = |name: &str| -> Option<Vec<u64>> {
         name.strip_prefix(tool)?.strip_prefix('-')?.split('.').map(|n| n.parse().ok()).collect()
@@ -785,7 +785,7 @@ pub fn newest_golden(tool: &str) -> Option<std::path::PathBuf> {
     std::fs::read_dir(&root)
         .ok()?
         .filter_map(|e| e.ok()?.file_name().into_string().ok())
-        .filter_map(|name| Some((version(&name)?, root.join(name).join("native"))))
+        .filter_map(|name| Some((version(&name)?, root.join(name).join(topic))))
         .max()
         .map(|(_, dir)| dir)
 }
