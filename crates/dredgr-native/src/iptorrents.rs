@@ -181,10 +181,6 @@ impl IpTorrents {
         }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        vec![self.cookie.as_str()]
-    }
-
     /// The headers every request carries: the cookie and the agent it belongs to.
     pub(crate) fn headers(&self) -> Vec<(String, String)> {
         vec![("Cookie".into(), cookie_header(&self.cookie)), ("User-Agent".into(), self.agent.clone())]

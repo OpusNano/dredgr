@@ -47,7 +47,8 @@ const SETTINGS: &[Setting] = &[
         "Username",
         "Site Username (only member rank and above can use the API on this indexer)",
         true,
-    ),
+    )
+    .redacted(),
     Setting::PASSWORD,
     Setting::password("pid", "PID", "PID from My Account or My Profile page", true),
     Setting::FREELEECH_ONLY,
@@ -274,10 +275,6 @@ impl AvistaZ {
             freeleech: get("freeleechOnly") == "true",
             caps,
         }
-    }
-
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        vec![self.username.as_str(), self.password.as_str(), self.pid.as_str(), self.pid.trim()]
     }
 
     fn login_request(&self) -> Request {

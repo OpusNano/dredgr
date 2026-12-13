@@ -103,7 +103,7 @@ const LANGUAGES: &[(&str, &str)] = &[
 ];
 
 const SETTINGS: &[Setting] = &[
-    Setting::text("mamId", "Mam Id", "Mam Session Id (Created Under Preferences -> Security)", true),
+    Setting::text("mamId", "Mam Id", "Mam Session Id (Created Under Preferences -> Security)", true).redacted(),
     Setting::select("searchType", "Search Type", "Specify the desired search type", TYPES, "0"),
     Setting::checkbox("searchInDescription", "Search in description", "Search text in the description"),
     Setting::checkbox("searchInSeries", "Search in series", "Search text in the series"),
@@ -306,10 +306,6 @@ impl MyAnonamouse {
             wedge: get("useFreeleechWedge") == "true",
             caps,
         }
-    }
-
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        vec![self.mam_id.as_str()]
     }
 
     /// The search's address, or none when the site is not asked (a parameter or category the

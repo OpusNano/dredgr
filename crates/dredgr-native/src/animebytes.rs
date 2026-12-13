@@ -178,10 +178,6 @@ impl AnimeBytes {
         }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        vec![self.user.as_str(), self.passkey.as_str()]
-    }
-
     /// The search's address, or none when the site is not asked (an id or category the caps
     /// lack, observed `modes-a` `movie-imdb`, `cats-b` `unmapped`).
     pub fn search_url(&self, q: &Query) -> Option<String> {

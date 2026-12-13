@@ -89,10 +89,6 @@ impl TorrentsCsv {
         TorrentsCsv { base, caps }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        Vec::new()
-    }
-
     /// The term the API is asked for: cleaned, a TV search's episode added, trimmed; none when
     /// shorter than 3 (.NET's length).
     fn term(q: &Query) -> Option<String> {

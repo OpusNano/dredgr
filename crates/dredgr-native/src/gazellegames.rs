@@ -225,12 +225,6 @@ impl GazelleGames {
         })
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        let mut s = vec![self.key.as_str()];
-        s.retain(|x| !x.is_empty());
-        s
-    }
-
     /// The search's address; none when the site is not asked (a parameter the caps lack, a
     /// category the site lacks, an offset: observed `modes-b`, `cats-b`, `paging`).
     pub fn search_url(&self, q: &Query) -> Option<String> {

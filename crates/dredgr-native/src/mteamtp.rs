@@ -166,10 +166,6 @@ impl MTeamTp {
         Ok(MTeamTp { base, api, key, freeleech: get("freeleechOnly") == "true", caps })
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        vec![self.key.as_str()]
-    }
-
     /// The headers of a search (`json`: with its body's type) and of a token request.
     fn headers(&self, json: bool) -> Vec<(String, String)> {
         let mut h = vec![

@@ -102,10 +102,6 @@ impl NzbIndex {
         NzbIndex { base, key: get(API_KEY).trim().to_string(), caps }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        if self.key.is_empty() { Vec::new() } else { vec![self.key.as_str()] }
-    }
-
     /// The term the API is asked for: cleaned, a TV search's episode added, trimmed; none when
     /// blank.
     fn term(q: &Query) -> Option<String> {

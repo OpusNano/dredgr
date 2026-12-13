@@ -131,7 +131,6 @@ pub struct TorrentRss {
     default_size: i64,
     /// The feed URL's query (a passkey often hides there) and the cookie: kept out of logs.
     secret_query: String,
-    raw_cookie: String,
     pub(crate) caps: Caps,
 }
 
@@ -140,8 +139,7 @@ impl TorrentRss {
     /// its settings; refused: a cookie part without `=` (Prowlarr fails the add on it with
     /// .NET's "Index was outside the bounds of the array"), a default size that is not a number.
     pub(crate) fn new<'s>(feed: String, get: impl Fn(&str) -> &'s str) -> Result<TorrentRss, String> {
-        let raw_cookie = get("cookie").to_string();
-        let cookie = cookie_header(&raw_cookie)?;
+        let cookie = cookie_header(get("cookie"))?;
         let default_mb =
             match get("defaultReleaseSize").trim() {
                 "" => 0.0,
@@ -177,13 +175,12 @@ impl TorrentRss {
             allow_zero: get("allowZeroSize") == "true",
             default_size,
             secret_query,
-            raw_cookie,
             caps,
         })
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        [self.secret_query.as_str(), self.raw_cookie.as_str()].into_iter().filter(|s| !s.trim().is_empty()).collect()
+    pub(crate) fn derived_secrets(&self) -> Vec<&str> {
+        vec![self.secret_query.as_str()]
     }
 
     /// Whether the search is the feed's: no term and no id, season or episode (Prowlarr's

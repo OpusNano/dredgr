@@ -150,12 +150,6 @@ impl SpeedCd {
         }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        let mut s = vec![self.username.as_str(), self.password.as_str()];
-        s.retain(|x| !x.trim().is_empty());
-        s
-    }
-
     /// The site's address without its trailing slash (Prowlarr's requests' base).
     fn root(&self) -> &str {
         self.base.trim_end_matches('/')

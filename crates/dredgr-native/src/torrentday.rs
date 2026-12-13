@@ -148,10 +148,6 @@ impl TorrentDay {
         TorrentDay { base, cookie: get("cookie").to_string(), freeleech_only: get("freeLeechOnly") == "true", caps }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        vec![self.cookie.as_str()]
-    }
-
     /// The search's address, or none when the site is not asked (an id or category the caps
     /// lack).
     pub fn search_url(&self, q: &Query) -> Option<String> {

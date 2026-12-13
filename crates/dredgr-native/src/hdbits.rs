@@ -129,10 +129,6 @@ impl HdBits {
         }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        vec![self.passkey.as_str()]
-    }
-
     /// The search's body as Prowlarr's writer indents it, or none when the site is not asked
     /// (observed `modes-*`, `cats-*`: music and book, an id or category the caps lack).
     pub fn body(&self, q: &Query) -> Option<String> {

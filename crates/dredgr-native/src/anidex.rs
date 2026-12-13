@@ -144,10 +144,6 @@ impl Anidex {
         }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        Vec::new()
-    }
-
     /// The search's address; none when the site is not asked (a mode or parameter the caps
     /// lack: observed `modes-c`'s movie searches, `tv-imdb`, `music-artist`; a page past the
     /// first, `paging`).

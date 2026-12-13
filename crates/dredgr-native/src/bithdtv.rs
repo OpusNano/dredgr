@@ -94,10 +94,6 @@ impl BitHdtv {
         BitHdtv { base, cookie: get("cookie").to_string(), caps }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        vec![self.cookie.as_str()]
-    }
-
     /// The search's address; none when the site is not asked (a mode the caps lack, a category
     /// it does not have).
     pub fn search_url(&self, q: &Query) -> Option<String> {

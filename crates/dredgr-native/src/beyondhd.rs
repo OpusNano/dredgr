@@ -141,10 +141,6 @@ impl BeyondHd {
         }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        vec![self.api_key.as_str(), self.rss_key.as_str()]
-    }
-
     /// The search's address: the API key in the path as given, escaped, the end trimmed (observed
     /// `creds-spaces`: a leading space `%20`, a trailing one gone; `add-key-wide`: UTF-8 escaped).
     fn url(&self) -> String {

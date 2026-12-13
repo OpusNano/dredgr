@@ -164,10 +164,6 @@ impl Knaben {
         Knaben { base, caps }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        Vec::new()
-    }
-
     /// The term the API is asked for: cleaned, a TV search's episode added, trimmed.
     fn term(q: &Query) -> String {
         let words = term::sanitized(q.q.as_deref().unwrap_or(""));

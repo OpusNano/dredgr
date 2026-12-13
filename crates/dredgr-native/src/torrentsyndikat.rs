@@ -168,10 +168,6 @@ impl TorrentSyndikat {
         }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        vec![self.key.as_str()]
-    }
-
     /// The search's address; none when the site is not asked (a mode or id the caps lack: a
     /// show's IMDb id, TVDb id; a category the site does not have; a page past the first).
     pub fn search_url(&self, q: &Query) -> Option<String> {

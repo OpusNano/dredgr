@@ -89,10 +89,6 @@ impl Nebulance {
         Nebulance { base, key: get("apiKey").to_string(), caps }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        vec![self.key.as_str()]
-    }
-
     /// The search's address, or none when the site is not asked (observed `modes-*`: a movie,
     /// music or book search; an id or category the caps lack; a season without a term or id; a
     /// term of one or two characters).

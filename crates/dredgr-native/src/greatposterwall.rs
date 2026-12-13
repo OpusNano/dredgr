@@ -49,7 +49,7 @@ use crate::{Rows, Setting, Spec, push_pair, term};
 pub(crate) const TOKENS: &[(&str, &str)] = &[("0", "Never"), ("1", "Preferred"), ("2", "Required")];
 
 const SETTINGS: &[Setting] = &[
-    Setting::text("username", "Username", "Site Username", false),
+    Setting::text("username", "Username", "Site Username", false).redacted(),
     Setting::password("password", "Password", "Site Password", false),
     Setting::password(
         "cookie",
@@ -246,11 +246,10 @@ impl GreatPosterWall {
         if self.kind == Kind::AlphaRatio { crate::alpharatio::SPACING } else { SPACING }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        let mut s = vec![self.username.as_str(), self.password.as_str()];
+    pub(crate) fn derived_secrets(&self) -> Vec<&str> {
+        let mut s = Vec::new();
         s.extend(self.cookie.as_deref());
         s.extend(self.cookie_values.iter().map(String::as_str));
-        s.retain(|x| !x.trim().is_empty());
         s
     }
 

@@ -43,7 +43,7 @@ use crate::lenient::parse_int64;
 use crate::shape::{self, Field, List, Obj, Object, next, skip};
 use crate::{Rows, Setting, Spec, push_pair, term};
 
-const SETTINGS: &[Setting] = &[Setting::text("email", "Email", "Site Email", true), Setting::PASSWORD];
+const SETTINGS: &[Setting] = &[Setting::text("email", "Email", "Site Email", true).redacted(), Setting::PASSWORD];
 
 const DECLARED: &[&str] = &[
     "native-login-first",
@@ -211,10 +211,6 @@ impl SpeedApp {
             ..Caps::default()
         };
         SpeedApp { member, base, email: get("email").to_string(), password: get("password").to_string(), caps }
-    }
-
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        vec![self.email.as_str(), self.password.as_str()]
     }
 
     /// The login: the JSON object as Newtonsoft writes it (observed `add-email-odd`: the values

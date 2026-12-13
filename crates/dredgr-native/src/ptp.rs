@@ -31,7 +31,7 @@ use crate::shape::{self, Field, List, Obj, Object, next, skip};
 use crate::{Rows, Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting::text("apiUser", "API User", "The API user of your PassThePopcorn account", true),
+    Setting::text("apiUser", "API User", "The API user of your PassThePopcorn account", true).redacted(),
     Setting::password("apiKey", "API Key", "The API key of your PassThePopcorn account", true),
     Setting::FREELEECH_ONLY,
     Setting::checkbox(
@@ -105,10 +105,6 @@ impl Ptp {
             golden: get("goldenPopcornOnly") == "true",
             caps,
         }
-    }
-
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        vec![self.user.as_str(), self.key.as_str()]
     }
 
     fn headers(&self, json: bool) -> Vec<(String, String)> {

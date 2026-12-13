@@ -60,8 +60,10 @@ use dredgr_engine::search::{Method, Outcome, Query, Request, Response, SearchErr
 
 use crate::{Rows, Setting, Spec, push_pair, term};
 
-const SETTINGS: &[Setting] =
-    &[Setting::text("username", "E-mail", "The e-mail address the account logs in with", true), Setting::PASSWORD];
+const SETTINGS: &[Setting] = &[
+    Setting::text("username", "E-mail", "The e-mail address the account logs in with", true).redacted(),
+    Setting::PASSWORD,
+];
 
 pub const SPEC: Spec = Spec {
     id: "lostfilm",
@@ -169,12 +171,6 @@ impl LostFilm {
             ..Caps::default()
         };
         Ok(LostFilm { base, username, password: get("password").to_string(), caps })
-    }
-
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        let mut s = vec![self.username.as_str(), self.password.as_str()];
-        s.retain(|x| !x.trim().is_empty());
-        s
     }
 
     /// What `q` asks; none when the site is not asked (a mode, parameter or category the caps

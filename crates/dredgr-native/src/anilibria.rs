@@ -142,10 +142,6 @@ impl Anilibria {
         }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        Vec::new()
-    }
-
     /// The search's first address; none when the site is not asked (a mode, parameter or
     /// category the caps lack).
     pub fn search_url(&self, q: &Query) -> Option<String> {

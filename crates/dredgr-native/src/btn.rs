@@ -94,10 +94,6 @@ impl Btn {
         Btn { base, key: get("apiKey").to_string(), caps }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        vec![self.key.as_str()]
-    }
-
     /// The filters of a search's calls, one each (a season's two), or none when the site is not
     /// asked (observed `modes-*`).
     pub fn filters(&self, q: &Query) -> Vec<Filter> {

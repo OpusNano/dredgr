@@ -91,10 +91,6 @@ impl TorrentPotato {
         Ok(TorrentPotato { base, user, passkey, caps })
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        vec![self.passkey.as_str()]
-    }
-
     /// The search's address; none when the API is not asked (a mode or parameter the caps lack).
     pub fn search_url(&self, q: &Query) -> Option<String> {
         if self.caps.answers_empty(q) || self.caps.mode(q.kind).params.is_empty() {

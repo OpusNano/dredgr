@@ -71,8 +71,6 @@ const CATEGORIES: &[(&str, u32)] = &[("3000", 3000), ("3010", 3010), ("3040", 30
 #[derive(Debug)]
 pub struct Headphones {
     pub(crate) base: String,
-    user: String,
-    pass: String,
     authorization: String,
     /// Generic Newznab's request and reader, at the site's API with the application key.
     feed: newznab::Indexer,
@@ -89,20 +87,16 @@ impl Headphones {
             api_key: Some(APP_KEY.into()),
             additional: None,
         };
-        let (user, pass) = (get("username").to_string(), get("password").to_string());
-        let authorization = basic(&user, &pass);
-        Headphones { base, user, pass, authorization, feed: newznab::Indexer { settings, caps } }
+        let authorization = basic(get("username"), get("password"));
+        Headphones { base, authorization, feed: newznab::Indexer { settings, caps } }
     }
 
     pub(crate) fn caps(&self) -> &Caps {
         &self.feed.caps
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        [self.user.as_str(), self.pass.as_str(), self.authorization.as_str()]
-            .into_iter()
-            .filter(|s| !s.trim().is_empty())
-            .collect()
+    pub(crate) fn derived_secrets(&self) -> Vec<&str> {
+        vec![self.authorization.as_str()]
     }
 
     fn with_credentials(&self, mut r: Request) -> Request {

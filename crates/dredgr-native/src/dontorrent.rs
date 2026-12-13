@@ -217,10 +217,6 @@ impl DonTorrent {
         DonTorrent { base, caps, match_words: get("matchWords") != "false", kept: Kept::default() }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        Vec::new()
-    }
-
     /// What `q` asks; none when the site is not asked (a mode, parameter or category the caps
     /// lack, or a term too short to ask).
     fn plan(&self, q: &Query) -> Option<Plan> {

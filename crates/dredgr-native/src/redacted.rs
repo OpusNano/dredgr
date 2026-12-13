@@ -205,12 +205,6 @@ impl Redacted {
         Ok(Redacted { site, base, key, auth, tokens, freeload: site.freeload && get("freeloadOnly") == "true", caps })
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        let mut s = vec![self.key.as_str()];
-        s.retain(|x| !x.is_empty());
-        s
-    }
-
     /// The search's address; none when the site is not asked (a mode, parameter or category the
     /// caps lack: observed `modes-c`, `cats-b`).
     pub fn search_url(&self, q: &Query) -> Option<String> {

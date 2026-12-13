@@ -27,7 +27,7 @@ use crate::strict::{List, Row, Strict, Wrong, key};
 use crate::{Rows, Setting, Spec, push_pair, term};
 
 const SETTINGS: &[Setting] = &[
-    Setting::text("username", "Username", "The user name of your FileList account", true),
+    Setting::text("username", "Username", "The user name of your FileList account", true).redacted(),
     Setting::password("passkey", "Passkey", "The passkey of your FileList account (its profile page)", true),
     Setting::FREELEECH_ONLY,
 ];
@@ -134,10 +134,6 @@ impl FileList {
             freeleech_only: get("freeleechOnly") == "true",
             caps,
         }
-    }
-
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        vec![self.user.as_str(), self.passkey.as_str()]
     }
 
     fn authorization(&self) -> String {

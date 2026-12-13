@@ -132,12 +132,6 @@ impl Shazbat {
         Shazbat { base, username: get("username").to_string(), password: get("password").to_string(), shows, caps }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        let mut s = vec![self.username.as_str(), self.password.as_str()];
-        s.retain(|x| !x.trim().is_empty());
-        s
-    }
-
     /// The search's request without the session; none when the site is not asked (a parameter
     /// the caps lack, a movie, music or book search). A term cut to nothing is the latest
     /// releases.

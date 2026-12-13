@@ -184,10 +184,6 @@ impl TamilMv {
         }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        Vec::new()
-    }
-
     /// The site's address without its last `/`.
     fn root(&self) -> &str {
         self.base.trim_end_matches('/')

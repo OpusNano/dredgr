@@ -139,12 +139,6 @@ impl RevolutionTt {
         RevolutionTt { base, username: get("username").to_string(), password: get("password").to_string(), caps }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        let mut s = vec![self.username.as_str(), self.password.as_str()];
-        s.retain(|x| !x.trim().is_empty());
-        s
-    }
-
     /// The search's address; none when the site is not asked (a category it does not have).
     pub fn search_url(&self, q: &Query) -> Option<String> {
         if self.caps.answers_empty(q) {

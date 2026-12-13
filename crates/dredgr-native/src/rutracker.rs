@@ -129,12 +129,6 @@ impl RuTracker {
         }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        let mut s = vec![self.username.as_str(), self.password.as_str()];
-        s.retain(|x| !x.trim().is_empty());
-        s
-    }
-
     /// The search's addresses, one per 200 forums (one without forums when no category was
     /// asked); none when the site is not asked (a parameter the caps lack, categories the site
     /// has none of).

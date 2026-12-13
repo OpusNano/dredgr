@@ -87,10 +87,6 @@ impl SubsPlease {
         SubsPlease { base, caps }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        Vec::new()
-    }
-
     /// The term the API is asked for; none for the latest releases (no term: a TV search's
     /// season or episode alone too, observed `tv-season-only`, `tv-ep-no-q`).
     fn term(q: &Query) -> Option<String> {

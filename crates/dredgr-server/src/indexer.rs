@@ -1716,10 +1716,11 @@ fn native_ready(
     let mut caps = String::new();
     crate::torznab::write_torznab_caps(&mut caps, native.caps());
     let mut secrets = Vec::new();
-    for s in native.secrets().into_iter().filter(|s| s.len() >= SECRET_MIN) {
+    let found = native.secrets(settings);
+    for s in found.iter().copied().filter(|s| s.len() >= SECRET_MIN) {
         add_secret(&mut secrets, s);
     }
-    let hidden = crate::log::hide::hide(native.secrets());
+    let hidden = crate::log::hide::hide(found);
     let (sitelink, privacy, gap) =
         (native.base_url().to_string(), Some(native.spec().privacy), transport.tracker_spacing(native.spacing()));
     Ok(Arc::new(Ready {

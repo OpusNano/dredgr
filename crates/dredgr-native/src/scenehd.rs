@@ -102,10 +102,6 @@ impl SceneHd {
         SceneHd { base, passkey: get("passkey").to_string(), caps }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        vec![self.passkey.as_str()]
-    }
-
     /// The search's address; none when the site is not asked (a mode or id the caps lack, a
     /// category the site does not have).
     pub fn search_url(&self, q: &Query) -> Option<String> {

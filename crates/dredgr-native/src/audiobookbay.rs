@@ -123,10 +123,6 @@ impl AudioBookBay {
         AudioBookBay { base, caps }
     }
 
-    pub(crate) fn secrets(&self) -> Vec<&str> {
-        Vec::new()
-    }
-
     /// The address of the search's page 1 or 2; none when the site is not asked (a mode,
     /// parameter or category the caps lack).
     pub fn search_url(&self, q: &Query, page: u32) -> Option<String> {

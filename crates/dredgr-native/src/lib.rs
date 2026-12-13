@@ -143,11 +143,14 @@ pub struct Setting {
     /// The value an indexer that does not set it has, as text (`false`, `true` for a checkbox);
     /// empty for none.
     pub default: &'static str,
+    /// Kept out of logs and error answers though shown back (a user name); a password's value
+    /// always is.
+    pub redacted: bool,
 }
 
 impl Setting {
     const fn new(kind: SettingKind, name: &'static str, label: &'static str, help: &'static str) -> Self {
-        Self { name, label, kind, help, required: false, default: "" }
+        Self { name, label, kind, help, required: false, default: "", redacted: false }
     }
 
     /// A text setting; `required` refuses an add without a value.
@@ -196,8 +199,13 @@ impl Setting {
         Self { default, ..Self::new(SettingKind::Select(options), name, label, help) }
     }
 
+    /// This setting, kept out of logs and error answers though shown back.
+    pub const fn redacted(self) -> Self {
+        Self { redacted: true, ..self }
+    }
+
     /// The user name most trackers log in with, required.
-    pub const USERNAME: Self = Self::text("username", "Username", "Site Username", true);
+    pub const USERNAME: Self = Self::text("username", "Username", "Site Username", true).redacted();
     /// The password most trackers log in with, required.
     pub const PASSWORD: Self = Self::password("password", "Password", "Site Password", true);
     /// When to spend freeleech tokens, as Gazelle-family trackers ask.
@@ -217,6 +225,10 @@ impl Setting {
     /// ([`Native::secrets`]).
     pub fn secret(&self) -> bool {
         self.kind == SettingKind::Password
+    }
+
+    fn hidden(&self) -> bool {
+        self.redacted || self.secret()
     }
 }
 
@@ -1077,61 +1089,31 @@ impl Native {
         }
     }
 
-    /// The setting values never written to a log or an error answer (credentials, keys).
-    pub fn secrets(&self) -> Vec<&str> {
-        match self {
-            Native::Shazbat(t) => t.secrets(),
-            Native::GazelleGames(t) => t.secrets(),
-            Native::MyAnonamouse(t) => t.secrets(),
-            Native::Headphones(t) => t.secrets(),
-            Native::NzbIndex(t) => t.secrets(),
-            Native::TorrentsCsv(t) => t.secrets(),
-            Native::Knaben(t) => t.secrets(),
-            Native::TorrentPotato(t) => t.secrets(),
-            Native::Toloka(t) => t.secrets(),
-            Native::RuTracker(t) => t.secrets(),
-            Native::Anidub(t) => t.secrets(),
-            Native::LostFilm(t) => t.secrets(),
-            Native::Anilibria(t) => t.secrets(),
-            Native::AudioBookBay(t) => t.secrets(),
-            Native::MejorTorrent(t) => t.secrets(),
-            Native::DonTorrent(t) => t.secrets(),
-            Native::TamilMv(t) => t.secrets(),
-            Native::SubsPlease(t) => t.secrets(),
-            Native::Anidex(t) => t.secrets(),
-            Native::BakaBt(t) => t.secrets(),
-            Native::AvistaZ(t) => t.secrets(),
-            Native::Ptp(t) => t.secrets(),
-            Native::Btn(t) => t.secrets(),
-            Native::HdBits(t) => t.secrets(),
-            Native::BeyondHd(t) => t.secrets(),
-            Native::FileList(t) => t.secrets(),
-            Native::IpTorrents(t) => t.secrets(),
-            Native::TorrentDay(t) => t.secrets(),
-            Native::AnimeBytes(t) => t.secrets(),
-            Native::TorrentRss(t) => t.secrets(),
-            Native::Nebulance(t) => t.secrets(),
-            Native::MTeamTp(t) => t.secrets(),
-            Native::GreatPosterWall(t) => t.secrets(),
-            Native::Redacted(t) => t.secrets(),
-            Native::Simurg(t) => t.secrets(),
-            Native::Libble(t) => t.secrets(),
-            Native::HdTorrents(t) => t.secrets(),
-            Native::SpeedCd(t) => t.secrets(),
-            Native::XSpeeds(t) => t.secrets(),
-            Native::TorrentBytes(t) => t.secrets(),
-            Native::RevolutionTt(t) => t.secrets(),
-            Native::BitHdtv(t) => t.secrets(),
-            Native::PixelHd(t) => t.secrets(),
-            Native::SceneHd(t) => t.secrets(),
-            Native::TorrentSyndikat(t) => t.secrets(),
-            Native::SpeedApp(t) => t.secrets(),
-            Native::TorrentNetwork(t) => t.secrets(),
-            Native::NorBits(t) => t.secrets(),
-            Native::ImmortalSeed(t) => t.secrets(),
-            Native::PreToMe(t) => t.secrets(),
-            Native::Uniotaku(t) => t.secrets(),
+    /// The values never written to a log or an error answer: those of `settings` (the ones the
+    /// indexer was made with) that the tracker's declaration marks as secret, as given and
+    /// trimmed, and what the tracker derives from them. None is blank.
+    pub fn secrets<'a>(&'a self, settings: &'a [(String, String)]) -> Vec<&'a str> {
+        let declared = self
+            .spec()
+            .settings
+            .iter()
+            .filter(|d| d.hidden())
+            .filter_map(|d| settings.iter().find(|(k, _)| k == d.name).map(|(_, v)| v.as_str()));
+        let derived = match self {
+            Native::Headphones(t) => t.derived_secrets(),
+            Native::TorrentRss(t) => t.derived_secrets(),
+            Native::GreatPosterWall(t) => t.derived_secrets(),
+            _ => Vec::new(),
+        };
+        let mut all = Vec::new();
+        for v in declared.chain(derived) {
+            for v in [v, v.trim()] {
+                if !v.is_empty() && !all.contains(&v) {
+                    all.push(v);
+                }
+            }
         }
+        all
     }
 
     /// Start a search on `session` (the indexer's, which a login changes).
@@ -2096,5 +2078,19 @@ mod tests {
                 .all(session_is_cookies)
         );
         assert!(!session_is_cookies("hdbits"));
+    }
+
+    #[test]
+    fn secrets_follow_the_declared_settings() {
+        let settings: Vec<(String, String)> =
+            [("username", "alice"), ("password", " hunter2 "), ("userAgent", "agent")]
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .into();
+        let native = Native::new("bakabt", "https://x.test/", &settings[..2]).unwrap();
+        assert_eq!(native.secrets(&settings[..2]), ["alice", " hunter2 ", "hunter2"]);
+        let cookie = [("cookie".to_string(), "c=1".to_string()), ("userAgent".to_string(), "agent".to_string())];
+        let native = Native::new("pixelhd", "https://x.test/", &cookie).unwrap();
+        assert_eq!(native.secrets(&cookie), ["c=1"]);
+        assert!(native.secrets(&[]).is_empty());
     }
 }
