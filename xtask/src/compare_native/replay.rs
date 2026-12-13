@@ -21,7 +21,7 @@
 //!   with `forceSave` whose test would fail, and one whose test finds no releases, are saved.
 //! - **A file gone at the site** (EXPLAINED `grab-gone-404`): Prowlarr answers its 404 with 410,
 //!   dredgr with 404.
-//! - **The IMDb id `tt0000000` and a text year** ([`DIFFERENT`]): Prowlarr's API refuses them for
+//! - **The IMDb id `tt0000000` and a text year** (EXPLAINED `imdb-all-zero`, `year-not-a-number`): Prowlarr's API refuses them for
 //!   every indexer (400); dredgr's API takes them.
 
 use std::sync::{Arc, Mutex};
@@ -35,23 +35,11 @@ use dredgr_engine::date::{EuZone, Timestamp, Zone};
 use crate::compare::{Item, diff_items, feed_items};
 use crate::rig;
 
-/// Search cases whose answer differs from Prowlarr's on purpose: (group, case, why).
+/// Search cases whose answer differs from Prowlarr's on purpose: (group, case, EXPLAINED id).
 const DIFFERENT: &[(&str, &str, &str)] = &[
-    (
-        "modes-b",
-        "movie-imdb-0",
-        "Prowlarr's API refuses the IMDb id tt0000000 (400, every indexer); dredgr's searches the term (After v1)",
-    ),
-    (
-        "modes-d",
-        "music-year-text",
-        "Prowlarr's API refuses a year that is not a number (400, every indexer); dredgr's searches without it (Libble)",
-    ),
-    (
-        "modes-e",
-        "movie-imdb-zero",
-        "Prowlarr's API refuses the IMDb id tt0000000 (400, every indexer); dredgr's searches the term (Speed.CD)",
-    ),
+    ("modes-b", "movie-imdb-0", "imdb-all-zero"),
+    ("modes-d", "music-year-text", "year-not-a-number"),
+    ("modes-e", "movie-imdb-zero", "imdb-all-zero"),
 ];
 
 /// Searches answered with another status than Prowlarr's on purpose: (tracker, group, case,
@@ -2608,7 +2596,13 @@ async fn replay_group(
                     body: stable_body(&body, &state.links, ours_id as u32, &base, &theirs_base).into_bytes(),
                 });
                 if let Some((_, _, why)) = DIFFERENT.iter().find(|(g, c, _)| *g == table.name && c == case) {
-                    assert_eq!(s["status"], 400, "{label}: declared ({why}) but Prowlarr answered {}", s["status"]);
+                    assert_eq!(
+                        s["status"],
+                        400,
+                        "{label}: declared ({}) but Prowlarr answered {}",
+                        rig::explained_text(why),
+                        s["status"]
+                    );
                     continue;
                 }
                 if let Some((_, _, why)) = DIFFERENT_GROUPS.iter().find(|(tr, g, _)| *tr == t.name && *g == table.name)

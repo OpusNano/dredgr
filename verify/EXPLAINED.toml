@@ -2294,3 +2294,17 @@ jackett = "files it under movies (2000, Movies/Foreign 2010 and its quality's): 
 dredgr = "files it under TV (5000, TV/Foreign 5020 and its quality's), as a season pack `S01` or `EP (01-08)` is in both"
 reason = "Sonarr searches TV's categories: an episode filed under movies is dropped from its searches and its RSS."
 compared = "xtask compare_jackett::replay (DIFFERENT): every_group_answers_as_jackett; dredgr-native tamilmv::tests"
+
+[[difference]]
+what = "imdb-all-zero: a search by the IMDb id `tt0000000` (cases `movie-imdb-0`, `movie-imdb-zero`)"
+prowlarr = "its API refuses the id with 400, for every indexer"
+dredgr = "takes the id and searches the term, as for any other id"
+reason = "`tt0000000` is well-formed; no site has a release with it, so the search finds nothing and fails nothing."
+compared = "xtask compare_native::replay (DIFFERENT: `modes-b`, `modes-e`: Prowlarr's 400 is asserted, dredgr's answer is not compared)"
+
+[[difference]]
+what = "year-not-a-number: a music search whose `year` is text (case `music-year-text`)"
+prowlarr = "its API refuses the year with 400, for every indexer"
+dredgr = "searches without the year"
+reason = "A year that is not a number cannot match any release's year; the search still answers with what the term finds instead of failing."
+compared = "xtask compare_native::replay (DIFFERENT: `modes-d`: Prowlarr's 400 is asserted, dredgr's answer is not compared)"
