@@ -2115,6 +2115,11 @@ pub(crate) fn settings(g: &Group, spec: &dredgr_native::Spec) -> Vec<(String, St
 /// a finished search is shared, so an identical search waits out only this.
 pub(crate) const SPACING: Duration = Duration::from_millis(5);
 
+/// The replays' request deadline and every time limit of their transport: far past what a
+/// loaded machine adds to a request to the in-process site, so an answer never depends on load.
+/// No replayed site keeps a request waiting, so nothing waits this out.
+const PATIENCE: Duration = Duration::from_secs(600);
+
 /// A data directory's store as a new one's, made once a phase and copied for each group, so no
 /// group waits on the migrations' syncs. Named apart per call: both
 /// phases' tests run at once in one `cargo test` process, and one's must not remove the other's.
@@ -2145,7 +2150,7 @@ fn replay_threads() -> usize {
 
 /// dredgr's server in process for one group: a store of the group's own (a copy of the
 /// phase's template, named after it and the group), the API building the indexer with short
-/// spacing and no tracker spacing (replays only).
+/// spacing, no tracker spacing and [`PATIENCE`] for every time limit (replays only).
 pub(crate) struct Ours {
     pub state: Arc<dredgr_server::api::State>,
     store: dredgr_server::store::Store,
@@ -2166,7 +2171,14 @@ impl Ours {
         let store = dredgr_server::store::Store::open(&dir).expect("store");
         store.call(|c| c.pragma_update(None, "synchronous", "OFF")).await.expect("synchronous=OFF");
         let system = dredgr_server::api::System {
-            limits: dredgr_server::transport::Limits { spacing: SPACING, tracker_spacing: false, ..Default::default() },
+            limits: dredgr_server::transport::Limits {
+                connect: PATIENCE,
+                stall: PATIENCE,
+                learned_floor: PATIENCE,
+                fixed: None,
+                spacing: SPACING,
+                tracker_spacing: false,
+            },
             ..dredgr_server::api::System::stored(&store, &dir)
         };
         let berlin = dredgr_server::tz::LocalZone::from_tzif(
@@ -2174,8 +2186,7 @@ impl Ours {
             &std::fs::read("/usr/share/zoneinfo/Europe/Berlin").expect("Europe/Berlin zone file"),
         )
         .expect("zone");
-        let state =
-            Arc::new(State { zone: berlin, ..State::test(Duration::from_secs(20), Default::default(), system) });
+        let state = Arc::new(State { zone: berlin, ..State::test(PATIENCE, Default::default(), system) });
         if let Some(port) = proxy_port {
             // Names reach the site through the proxy, as Prowlarr's through the mock's; its
             // certificate is the replay's own, not checked.
@@ -2476,7 +2487,7 @@ async fn replay_group(
                     refused_on_purpose = status != 201;
                     if (theirs, status) != (*want_theirs, *want_ours) {
                         diffs.push(format!(
-                            "{label}: declared ({why}) but prowlarr {theirs} | dredgr {status}",
+                            "{label}: declared ({why}) but prowlarr {theirs} | dredgr {status}: {answer}",
                             why = rig::explained_text(why)
                         ));
                     }
@@ -2526,7 +2537,10 @@ async fn replay_group(
                 }
             }
             Step::Test => {
-                let (_, ours) = ids.unwrap_or_else(|| panic!("{label}: a test before the add: {diffs:?}"));
+                let Some((_, ours)) = ids else {
+                    diffs.push(format!("{label}: not run: dredgr saved no indexer at the add"));
+                    continue;
+                };
                 let (status, _, answer) = send("POST", format!("/dredgr/v1/indexers/{ours}/test"), None).await;
                 let answer: Value = serde_json::from_slice(&answer).expect("test answer");
                 let (theirs_ok, ok) = (s["status"] == 200, status == 200 && answer["ok"] == true);
@@ -2536,7 +2550,9 @@ async fn replay_group(
             }
             Step::Search { case, .. } => {
                 let Some((theirs_id, ours_id)) = ids else {
-                    assert!(refused_on_purpose, "{label}: a search before the add: {diffs:?}");
+                    if !refused_on_purpose {
+                        diffs.push(format!("{label}: not run: dredgr saved no indexer at the add"));
+                    }
                     continue;
                 };
                 let query = s["query"].as_str().expect("query").replace("{APIKEY}", "k").replacen(
@@ -2783,7 +2799,10 @@ async fn replay_group(
                 }
             }
             Step::Caps => {
-                let (_, ours_id) = ids.unwrap_or_else(|| panic!("{label}: caps before the add: {diffs:?}"));
+                let Some((_, ours_id)) = ids else {
+                    diffs.push(format!("{label}: not run: dredgr saved no indexer at the add"));
+                    continue;
+                };
                 let (status, retry_after, body) = ask(format!("/{ours_id}/api?t=caps&apikey=k")).await;
                 let ours = String::from_utf8(body).expect("UTF-8").replace(
                     &format!("<server title=\"{}\" />", dredgr_server::torznab::SERVER_TITLE),
@@ -2821,7 +2840,10 @@ async fn replay_group(
             }
             Step::Grab { item } => {
                 let links = super::links(&last_feed);
-                let link = links.get(*item).unwrap_or_else(|| panic!("{label}: no item {item} in dredgr's last feed"));
+                let Some(link) = links.get(*item) else {
+                    diffs.push(format!("{label}: not run: no item {item} in dredgr's last feed"));
+                    continue;
+                };
                 // A link Prowlarr's server does not serve, kept as written: declared, with
                 // what dredgr's grab of the item must answer.
                 if let Some(theirs) = s["link"].as_str() {
@@ -2894,7 +2916,10 @@ async fn replay_group(
             // the token its requests carry, compared with every step's.
             Step::Stored => {}
             Step::Past => {
-                let (_, ours) = ids.unwrap_or_else(|| panic!("{label}: past a back-off before the add: {diffs:?}"));
+                let Some((_, ours)) = ids else {
+                    diffs.push(format!("{label}: not run: dredgr saved no indexer at the add"));
+                    continue;
+                };
                 let ix = state.indexer(ours as u32).expect("the indexer");
                 let moved = match ix.disabled(state.now_ms()) {
                     Some((_, until)) => {
