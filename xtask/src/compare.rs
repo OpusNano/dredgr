@@ -44,6 +44,38 @@ struct Target {
     add_mock: Option<Value>,
 }
 
+impl Target {
+    /// An indexer of `def_name` on the mock site `site` at `127.0.<net>.<host>`, with no
+    /// settings or probe, whose site answers Prowlarr's test search as it answers the rest.
+    fn new(def_name: &'static str, site: impl Into<String>, net: u8, host: usize, mock: Value) -> Target {
+        let site = site.into();
+        let text = definition_text(def_name);
+        Target {
+            def_name,
+            url: format!("http://127.0.{net}.{host}:{}/site/{site}/", rig::MOCK_PORT),
+            site,
+            settings: Vec::new(),
+            probe: None,
+            prowlarr_id: 0,
+            add_error: None,
+            compiled: CompiledDefinition::compile(&text)
+                .unwrap_or_else(|d| panic!("{def_name} does not load in dredgr: {d:#?}")),
+            mock,
+            add_mock: None,
+        }
+    }
+
+    /// The same indexer with its setting `mode` set to `mode`.
+    fn mode(self, mode: &str) -> Target {
+        Target { settings: vec![("mode", mode.to_string())], ..self }
+    }
+
+    /// The same indexer, its site configured as `add_mock` while Prowlarr adds it.
+    fn adding(self, add_mock: Value) -> Target {
+        Target { add_mock: Some(add_mock), ..self }
+    }
+}
+
 const VALUE_PROBES: &[(&str, &str, &[&str])] = &[
     (
         "sizestr",
@@ -365,10 +397,23 @@ const NOLINK_PROBES: &[&str] = &[
     r#"{"dl": "", "ih": "9e3779b99e3779b99e3779b99e3779b99e3779b9", "dt": "details.php?id=1"}"#,
 ];
 
-/// The rows of [`NOLINK_PROBES`] again on twins of `dredgrprobenolink` (`type: private`) that
-/// differ only in `type`: whether Prowlarr makes a magnet link of an info hash depends on it
-/// and the rest should not.
-const NOLINK_TWINS: &[(&str, u8)] = &[("dredgrprobenolinkpub", 1), ("dredgrprobenolinksemi", 30)];
+/// Probes of one row per page: the definition, its rows, the route serving them, the row's
+/// category member, and the first mock host, `127.0.<net>.<host>`, one host per row. Each row
+/// gets `id` 1, and the category 1 where it has none. `dredgrprobenolinkpub` and
+/// `dredgrprobenolinksemi` read [`NOLINK_PROBES`] again: they differ from `dredgrprobenolink`
+/// (`type: private`) only in `type`, as whether Prowlarr makes a magnet link of an info hash
+/// depends on it and the rest should not.
+const ROW_PROBES: &[RowProbe] = &[
+    ("dredgrprobenolink", NOLINK_PROBES, "api/nolink", "category_id", 7, 40),
+    ("dredgrprobenolinkpub", NOLINK_PROBES, "api/nolink", "category_id", 9, 1),
+    ("dredgrprobenolinksemi", NOLINK_PROBES, "api/nolink", "category_id", 9, 30),
+    ("dredgrprobeqs", QS_PROBES, "api/qs", "category_id", 9, 60),
+    ("dredgrprobenolinkreq", NOLINK_REQ_PROBES, "api/nolink", "category_id", 7, 80),
+    ("dredgrprobedefault", DEFAULT_PROBES, "api/default", "category_id", 7, 110),
+    ("dredgrprobefilter", FILTER_PROBES, "api/filter", "ct", 8, 1),
+];
+
+type RowProbe = (&'static str, &'static [&'static str], &'static str, &'static str, u8, usize);
 
 /// Link values on `dredgrprobelinks`' one row, as the poster (`po`), download link (`dl`),
 /// details page (`dt`) or comments page (`cm`): which ones Prowlarr writes, refuses or fails the
@@ -1822,64 +1867,22 @@ pub(crate) fn diff_items(p: &Item, d: &Item, clock: &Clock<'_>, slack: i64) -> V
     out
 }
 
-pub fn run() -> bool {
-    rig::ensure_contained();
-    let _mock = rig::start_mock();
-    let version = rig::pin("PROWLARR_VERSION");
-    let load = |name: &str| {
-        let text = definition_text(name);
-        CompiledDefinition::compile(&text).unwrap_or_else(|d| panic!("{name} does not load in dredgr: {d:#?}"))
-    };
-    let mut targets = vec![Target {
-        def_name: "dredgrbenchjson",
-        site: "cmpbench".into(),
-        url: format!("http://127.0.3.1:{}/site/cmpbench/", rig::MOCK_PORT),
-        settings: Vec::new(),
-        probe: None,
-        prowlarr_id: 0,
-        add_error: None,
-        compiled: load("dredgrbenchjson"),
-        mock: json!({"kind": "json", "total": 30}),
-        add_mock: None,
-    }];
-    targets.push(Target {
-        def_name: "dredgrbenchjson",
-        site: "cmpfail".into(),
-        url: format!("http://127.0.3.2:{}/site/cmpfail/", rig::MOCK_PORT),
-        settings: Vec::new(),
-        probe: None,
-        prowlarr_id: 0,
-        add_error: None,
-        compiled: load("dredgrbenchjson"),
-        mock: json!({"kind": "json", "total": 30}),
-        add_mock: None,
-    });
-    targets.push(Target {
-        def_name: "dredgrbenchjson",
-        site: MAXAGE_SITE.into(),
-        url: format!("http://127.0.3.3:{}/site/{MAXAGE_SITE}/", rig::MOCK_PORT),
-        settings: Vec::new(),
-        probe: None,
-        prowlarr_id: 0,
-        add_error: None,
-        compiled: load("dredgrbenchjson"),
-        mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/torrents", "content_type": "application/json", "body": maxage_page(http::now_us() as i64 / 1_000_000)}]}),
-        add_mock: None,
-    });
+/// Every indexer `run` records, in the order Prowlarr adds them.
+fn targets() -> Vec<Target> {
+    let total = |kind: &str, total: u32| json!({"kind": kind, "total": total});
+    let mut targets = vec![
+        Target::new("dredgrbenchjson", "cmpbench", 3, 1, total("json", 30)),
+        Target::new("dredgrbenchjson", "cmpfail", 3, 2, total("json", 30)),
+        Target::new(
+            "dredgrbenchjson",
+            MAXAGE_SITE,
+            3,
+            3,
+            json_route("api/torrents", maxage_page(http::now_us() as i64 / 1_000_000)),
+        ),
+    ];
     for (i, mode) in ["main", "failfield"].into_iter().enumerate() {
-        let site = format!("probe{mode}");
-        targets.push(Target {
-            def_name: "dredgrprobejson",
-            url: format!("http://127.0.3.{}:{}/site/{site}/", 10 + i, rig::MOCK_PORT),
-            site,
-            settings: vec![("mode", mode.to_string())],
-            probe: None,
-            prowlarr_id: 0,
-            add_error: None,
-            compiled: load("dredgrprobejson"),
-            mock: json!({"kind": "json", "total": 12}),
-            add_mock: None,
-        });
+        targets.push(Target::new("dredgrprobejson", format!("probe{mode}"), 3, 10 + i, total("json", 12)).mode(mode));
     }
     for (i, (def_name, site)) in [
         ("dredgrfeedfull", "feedfull"),
@@ -1893,19 +1896,7 @@ pub fn run() -> bool {
     .into_iter()
     .enumerate()
     {
-        let site = site.to_string();
-        targets.push(Target {
-            def_name,
-            url: format!("http://127.0.3.{}:{}/site/{site}/", 20 + i, rig::MOCK_PORT),
-            site,
-            settings: Vec::new(),
-            probe: None,
-            prowlarr_id: 0,
-            add_error: None,
-            compiled: load(def_name),
-            mock: json!({"kind": "json", "total": 12}),
-            add_mock: None,
-        });
+        targets.push(Target::new(def_name, site, 3, 20 + i, total("json", 12)));
     }
     let hash_page = |mode: &str| {
         std::fs::read_to_string(rig::root().join(format!("rig/pages/feedhash-{mode}.json"))).expect("feedhash page")
@@ -1922,34 +1913,16 @@ pub fn run() -> bool {
         )
         .collect();
     for (i, mode) in HASH_MODES.into_iter().enumerate() {
-        let site = format!("feedhash{mode}");
-        targets.push(Target {
-            def_name: "dredgrfeedhash",
-            url: format!("http://127.0.3.{}:{}/site/{site}/", 60 + i, rig::MOCK_PORT),
-            site,
-            settings: vec![("mode", mode.to_string())],
-            probe: None,
-            prowlarr_id: 0,
-            add_error: None,
-            compiled: load("dredgrfeedhash"),
-            mock: json!({"kind": "json", "total": 0, "routes": hash_routes}),
-            add_mock: Some(json!({"kind": "json", "total": 0, "routes": hash_add_routes})),
-        });
+        let mock = json!({"kind": "json", "total": 0, "routes": hash_routes});
+        targets.push(
+            Target::new("dredgrfeedhash", format!("feedhash{mode}"), 3, 60 + i, mock)
+                .mode(mode)
+                .adding(json!({"kind": "json", "total": 0, "routes": hash_add_routes})),
+        );
     }
     for (i, mode) in ["plain", "odd"].into_iter().enumerate() {
-        let site = format!("result{mode}");
-        targets.push(Target {
-            def_name: "dredgrproberesult",
-            url: format!("http://127.0.3.{}:{}/site/{site}/", 70 + i, rig::MOCK_PORT),
-            site,
-            settings: vec![("mode", mode.to_string())],
-            probe: None,
-            prowlarr_id: 0,
-            add_error: None,
-            compiled: load("dredgrproberesult"),
-            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/result", "content_type": "application/json", "body": "{\"data\":[{\"id\":1,\"category_id\":1}]}"}]}),
-            add_mock: None,
-        });
+        let mock = json_route("api/result", "{\"data\":[{\"id\":1,\"category_id\":1}]}".into());
+        targets.push(Target::new("dredgrproberesult", format!("result{mode}"), 3, 70 + i, mock).mode(mode));
     }
     for (i, (site, rows)) in CATS_PROBES.iter().enumerate() {
         let rows: Vec<Value> = rows
@@ -1963,236 +1936,65 @@ pub fn run() -> bool {
                 r
             })
             .collect();
-        targets.push(Target {
-            def_name: "dredgrprobecats",
-            url: format!("http://127.0.3.{}:{}/site/{site}/", 80 + i, rig::MOCK_PORT),
-            site: site.to_string(),
-            settings: Vec::new(),
-            probe: None,
-            prowlarr_id: 0,
-            add_error: None,
-            compiled: load("dredgrprobecats"),
-            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/cats", "content_type": "application/json", "body": json!({"data": rows}).to_string()}]}),
-            add_mock: None,
-        });
+        let mock = json_route("api/cats", json!({"data": rows}).to_string());
+        targets.push(Target::new("dredgrprobecats", *site, 3, 80 + i, mock));
     }
     for (i, (member, link)) in MAGNET_PROBES.iter().enumerate() {
-        let site = format!("probemagnet{}", i + 1);
         let row = json!({"data": [{"id": 1, "category_id": 1, *member: link}]});
-        targets.push(Target {
-            def_name: "dredgrprobemagnet",
-            url: format!("http://127.0.7.{}:{}/site/{site}/", i + 1, rig::MOCK_PORT),
-            site,
-            settings: Vec::new(),
-            probe: None,
-            prowlarr_id: 0,
-            add_error: None,
-            compiled: load("dredgrprobemagnet"),
-            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/magnet", "content_type": "application/json", "body": row.to_string()}]}),
-            add_mock: None,
-        });
+        let mock = json_route("api/magnet", row.to_string());
+        targets.push(Target::new("dredgrprobemagnet", format!("probemagnet{}", i + 1), 7, i + 1, mock));
     }
-    for (i, extra) in NOLINK_PROBES.iter().enumerate() {
-        let site = format!("probenolink{}", i + 1);
-        let mut row: Value = serde_json::from_str(extra).expect("row");
-        row["id"] = json!(1);
-        row["category_id"] = json!(1);
-        let page = json!({"data": [row]});
-        targets.push(Target {
-            def_name: "dredgrprobenolink",
-            url: format!("http://127.0.7.{}:{}/site/{site}/", 40 + i, rig::MOCK_PORT),
-            site,
-            settings: Vec::new(),
-            probe: None,
-            prowlarr_id: 0,
-            add_error: None,
-            compiled: load("dredgrprobenolink"),
-            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/nolink", "content_type": "application/json", "body": page.to_string()}]}),
-            add_mock: None,
-        });
-    }
-    for (def_name, base) in NOLINK_TWINS {
-        for (i, extra) in NOLINK_PROBES.iter().enumerate() {
-            let site = format!("{}{}", def_name.trim_start_matches("dredgr"), i + 1);
-            let mut row: Value = serde_json::from_str(extra).expect("row");
-            row["id"] = json!(1);
-            row["category_id"] = json!(1);
-            let page = json!({"data": [row]});
-            targets.push(Target {
-                def_name,
-                url: format!("http://127.0.9.{}:{}/site/{site}/", *base as usize + i, rig::MOCK_PORT),
-                site,
-                settings: Vec::new(),
-                probe: None,
-                prowlarr_id: 0,
-                add_error: None,
-                compiled: load(def_name),
-                mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/nolink", "content_type": "application/json", "body": page.to_string()}]}),
-                add_mock: None,
-            });
+    let row_probes = |table: &[RowProbe]| {
+        let mut out = Vec::new();
+        for &(def_name, rows, path, category, net, first) in table {
+            for (i, extra) in rows.iter().enumerate() {
+                let mut row: Value = serde_json::from_str(extra).expect("row");
+                row["id"] = json!(1);
+                if row.get(category).is_none() {
+                    row[category] = json!(1);
+                }
+                let site = format!("{}{}", def_name.trim_start_matches("dredgr"), i + 1);
+                let mock = json_route(path, json!({"data": [row]}).to_string());
+                out.push(Target::new(def_name, site, net, first + i, mock));
+            }
         }
-    }
-    for (i, extra) in QS_PROBES.iter().enumerate() {
-        let site = format!("probeqs{}", i + 1);
-        let mut row: Value = serde_json::from_str(extra).expect("row");
-        row["id"] = json!(1);
-        row["category_id"] = json!(1);
-        let page = json!({"data": [row]});
-        targets.push(Target {
-            def_name: "dredgrprobeqs",
-            url: format!("http://127.0.9.{}:{}/site/{site}/", 60 + i, rig::MOCK_PORT),
-            site,
-            settings: Vec::new(),
-            probe: None,
-            prowlarr_id: 0,
-            add_error: None,
-            compiled: load("dredgrprobeqs"),
-            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/qs", "content_type": "application/json", "body": page.to_string()}]}),
-            add_mock: None,
-        });
-    }
+        out
+    };
+    // Prowlarr numbers indexers in the order they are added; the recordings keep this order.
+    let (before_links, after_links) = ROW_PROBES.split_at(4);
+    targets.extend(row_probes(before_links));
     for (i, (member, link)) in LINK_PROBES.iter().enumerate() {
-        let site = format!("probelinks{}", i + 1);
         let mut row = json!({"id": 1, "category_id": 1, *member: link});
         if *member != "dt" {
             row["dt"] = json!("details.php?id=1");
         }
-        targets.push(Target {
-            def_name: "dredgrprobelinks",
-            url: format!("http://127.0.9.{}:{}/site/{site}/", 100 + i, rig::MOCK_PORT),
-            site,
-            settings: Vec::new(),
-            probe: None,
-            prowlarr_id: 0,
-            add_error: None,
-            compiled: load("dredgrprobelinks"),
-            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/links", "content_type": "application/json", "body": json!({"data": [row]}).to_string()}]}),
-            add_mock: None,
-        });
+        let mock = json_route("api/links", json!({"data": [row]}).to_string());
+        targets.push(Target::new("dredgrprobelinks", format!("probelinks{}", i + 1), 9, 100 + i, mock));
     }
-    for (i, extra) in NOLINK_REQ_PROBES.iter().enumerate() {
-        let site = format!("probenolinkreq{}", i + 1);
-        let mut row: Value = serde_json::from_str(extra).expect("row");
-        row["id"] = json!(1);
-        row["category_id"] = json!(1);
-        let page = json!({"data": [row]});
-        targets.push(Target {
-            def_name: "dredgrprobenolinkreq",
-            url: format!("http://127.0.7.{}:{}/site/{site}/", 80 + i, rig::MOCK_PORT),
-            site,
-            settings: Vec::new(),
-            probe: None,
-            prowlarr_id: 0,
-            add_error: None,
-            compiled: load("dredgrprobenolinkreq"),
-            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/nolink", "content_type": "application/json", "body": page.to_string()}]}),
-            add_mock: None,
-        });
-    }
-    for (i, extra) in DEFAULT_PROBES.iter().enumerate() {
-        let site = format!("probedefault{}", i + 1);
-        let mut row: Value = serde_json::from_str(extra).expect("row");
-        row["id"] = json!(1);
-        row["category_id"] = json!(1);
-        let page = json!({"data": [row]});
-        targets.push(Target {
-            def_name: "dredgrprobedefault",
-            url: format!("http://127.0.7.{}:{}/site/{site}/", 110 + i, rig::MOCK_PORT),
-            site,
-            settings: Vec::new(),
-            probe: None,
-            prowlarr_id: 0,
-            add_error: None,
-            compiled: load("dredgrprobedefault"),
-            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/default", "content_type": "application/json", "body": page.to_string()}]}),
-            add_mock: None,
-        });
-    }
-    for (i, extra) in FILTER_PROBES.iter().enumerate() {
-        let site = format!("probefilter{}", i + 1);
-        let mut row: Value = serde_json::from_str(extra).expect("row");
-        row["id"] = json!(1);
-        if row.get("ct").is_none() {
-            row["ct"] = json!(1);
-        }
-        let page = json!({"data": [row]});
-        targets.push(Target {
-            def_name: "dredgrprobefilter",
-            url: format!("http://127.0.8.{}:{}/site/{site}/", 1 + i, rig::MOCK_PORT),
-            site,
-            settings: Vec::new(),
-            probe: None,
-            prowlarr_id: 0,
-            add_error: None,
-            compiled: load("dredgrprobefilter"),
-            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/filter", "content_type": "application/json", "body": page.to_string()}]}),
-            add_mock: None,
-        });
-    }
+    targets.extend(row_probes(after_links));
     for (i, (seeders, leechers)) in PEERS_PROBES.iter().enumerate() {
-        let site = format!("probepeers{}", i + 1);
         let page = json!({"data": [{"id": 1, "category_id": 1, "s": seeders, "l": leechers}]});
-        targets.push(Target {
-            def_name: "dredgrprobepeers",
-            url: format!("http://127.0.7.{}:{}/site/{site}/", 60 + i, rig::MOCK_PORT),
-            site,
-            settings: Vec::new(),
-            probe: None,
-            prowlarr_id: 0,
-            add_error: None,
-            compiled: load("dredgrprobepeers"),
-            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/peers", "content_type": "application/json", "body": page.to_string()}]}),
-            add_mock: None,
-        });
+        let mock = json_route("api/peers", page.to_string());
+        targets.push(Target::new("dredgrprobepeers", format!("probepeers{}", i + 1), 7, 60 + i, mock));
     }
     for (i, page) in NUMBER_PROBES.iter().enumerate() {
         let rows: Vec<String> =
             page.iter().enumerate().map(|(k, n)| format!("{{\"id\":{},\"n\":{n}}}", k + 1)).collect();
-        let site = format!("probenum{}", i + 1);
-        targets.push(Target {
-            def_name: "dredgrprobenum",
-            url: format!("http://127.0.3.{}:{}/site/{site}/", 30 + i, rig::MOCK_PORT),
-            site,
-            settings: Vec::new(),
-            probe: None,
-            prowlarr_id: 0,
-            add_error: None,
-            compiled: load("dredgrprobenum"),
-            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/numbers", "content_type": "application/json", "body": format!("{{\"data\":[{}]}}", rows.join(","))}]}),
-            add_mock: None,
-        });
+        let mock = json_route("api/numbers", format!("{{\"data\":[{}]}}", rows.join(",")));
+        targets.push(Target::new("dredgrprobenum", format!("probenum{}", i + 1), 3, 30 + i, mock));
     }
     let mut n = 0;
     for (setting, field, values) in VALUE_PROBES {
         for value in *values {
             n += 1;
-            let site = format!("value{n}");
             targets.push(Target {
-                def_name: "dredgrprobejson",
-                url: format!("http://127.0.4.{n}:{}/site/{site}/", rig::MOCK_PORT),
-                site,
                 settings: vec![(setting, value.to_string())],
                 probe: Some((setting, field)),
-                prowlarr_id: 0,
-                add_error: None,
-                compiled: load("dredgrprobejson"),
-                mock: json!({"kind": "json", "total": 12}),
-                add_mock: None,
+                ..Target::new("dredgrprobejson", format!("value{n}"), 4, n, total("json", 12))
             });
         }
     }
-    targets.push(Target {
-        def_name: "dredgrbenchhtml",
-        site: "cmpbenchhtml".into(),
-        url: format!("http://127.0.5.1:{}/site/cmpbenchhtml/", rig::MOCK_PORT),
-        settings: Vec::new(),
-        probe: None,
-        prowlarr_id: 0,
-        add_error: None,
-        compiled: load("dredgrbenchhtml"),
-        mock: json!({"kind": "html", "total": 30}),
-        add_mock: None,
-    });
+    targets.push(Target::new("dredgrbenchhtml", "cmpbenchhtml", 5, 1, total("html", 30)));
     let mut n = 10;
     for (def_name, modes) in HTML_PROBES {
         let short = def_name.trim_start_matches("dredgr");
@@ -2209,26 +2011,18 @@ pub fn run() -> bool {
             .collect();
         for &(mode, _) in *modes {
             n += 1;
-            let site = format!("{short}{mode}");
-            targets.push(Target {
-                def_name,
-                url: format!("http://127.0.5.{n}:{}/site/{site}/", rig::MOCK_PORT),
-                site,
-                settings: vec![("mode", mode.to_string())],
-                probe: None,
-                prowlarr_id: 0,
-                add_error: None,
-                compiled: load(def_name),
-                mock: json!({"kind": "html", "total": 0, "routes": routes}),
-                add_mock: Some(json!({"kind": "html", "total": 0, "routes": add_routes})),
-            });
+            let mock = json!({"kind": "html", "total": 0, "routes": routes});
+            targets.push(
+                Target::new(def_name, format!("{short}{mode}"), 5, n, mock)
+                    .mode(mode)
+                    .adding(json!({"kind": "html", "total": 0, "routes": add_routes})),
+            );
         }
     }
     let page = |name: &str| {
         std::fs::read_to_string(rig::root().join(format!("rig/pages/probepaths-{name}.html"))).expect("probe page")
     };
     for (k, (mode, pages)) in PATH_PROBES.iter().enumerate() {
-        let site = format!("paths{mode}");
         let routes: Vec<Value> = pages
             .iter()
             .enumerate()
@@ -2236,18 +2030,12 @@ pub fn run() -> bool {
             .collect();
         let add_routes: Vec<Value> =
             (1..=3).map(|i| json!({"path": format!("probe/{mode}-{i}.php"), "body": page("a")})).collect();
-        targets.push(Target {
-            def_name: "dredgrprobepaths",
-            url: format!("http://127.0.5.{}:{}/site/{site}/", 40 + k, rig::MOCK_PORT),
-            site,
-            settings: vec![("mode", mode.to_string())],
-            probe: None,
-            prowlarr_id: 0,
-            add_error: None,
-            compiled: load("dredgrprobepaths"),
-            mock: json!({"kind": "html", "total": 0, "routes": routes}),
-            add_mock: Some(json!({"kind": "html", "total": 0, "routes": add_routes})),
-        });
+        let mock = json!({"kind": "html", "total": 0, "routes": routes});
+        targets.push(
+            Target::new("dredgrprobepaths", format!("paths{mode}"), 5, 40 + k, mock)
+                .mode(mode)
+                .adding(json!({"kind": "html", "total": 0, "routes": add_routes})),
+        );
     }
     let xml_page = |name: &str| {
         std::fs::read_to_string(rig::root().join(format!("rig/pages/probexml-{name}.xml"))).expect("probe page")
@@ -2256,19 +2044,12 @@ pub fn run() -> bool {
     let xml_routes: Vec<Value> = XML_PROBE_MODES.iter().map(|m| xml_route(m, m)).collect();
     let xml_add_routes: Vec<Value> = XML_PROBE_MODES.iter().map(|m| xml_route(m, "main")).collect();
     for (k, mode) in XML_PROBE_MODES.iter().enumerate() {
-        let site = format!("probexml{mode}");
-        targets.push(Target {
-            def_name: "dredgrprobexml",
-            url: format!("http://127.0.7.{}:{}/site/{site}/", 10 + k, rig::MOCK_PORT),
-            site,
-            settings: vec![("mode", mode.to_string())],
-            probe: None,
-            prowlarr_id: 0,
-            add_error: None,
-            compiled: load("dredgrprobexml"),
-            mock: json!({"kind": "xml", "total": 0, "routes": xml_routes}),
-            add_mock: Some(json!({"kind": "xml", "total": 0, "routes": xml_add_routes})),
-        });
+        let mock = json!({"kind": "xml", "total": 0, "routes": xml_routes});
+        targets.push(
+            Target::new("dredgrprobexml", format!("probexml{mode}"), 7, 10 + k, mock)
+                .mode(mode)
+                .adding(json!({"kind": "xml", "total": 0, "routes": xml_add_routes})),
+        );
     }
     // COMPARE_ENC_FIT=1 adds mode `fit` to every legacy encoding (a 600 kB page, a 200 kB feed).
     let fit = std::env::var("COMPARE_ENC_FIT").is_ok_and(|v| v == "1");
@@ -2281,78 +2062,44 @@ pub fn run() -> bool {
                     if mode == "dec" { (dec_page(enc), "text/html") } else { enc_mode_page(mode) };
                 json!({"path": "", "content_type": content_type, "body": bytes.iter().map(|&b| char::from(b)).collect::<String>(), "body_latin1": true})
             };
-            targets.push(Target {
-                def_name,
-                url: format!("http://127.0.8.{}:{}/site/{site}/", 10 + 16 * j + k, rig::MOCK_PORT),
-                site,
-                settings: vec![("mode", mode.to_string())],
-                probe: None,
-                prowlarr_id: 0,
-                add_error: None,
-                compiled: load(def_name),
-                mock: json!({"kind": "html", "total": 0, "fallback": route(mode)}),
-                add_mock: Some(json!({"kind": "html", "total": 0, "fallback": route(modes[0])})),
-            });
+            let mock = json!({"kind": "html", "total": 0, "fallback": route(mode)});
+            targets.push(
+                Target::new(def_name, site, 8, 10 + 16 * j + k, mock)
+                    .mode(mode)
+                    .adding(json!({"kind": "html", "total": 0, "fallback": route(modes[0])})),
+            );
         }
     }
     for (k, (def_name, add_page, page, content_type)) in ONE_PAGE_PROBES.iter().enumerate() {
-        let body =
-            |page: &str| std::fs::read_to_string(rig::root().join(format!("rig/pages/{page}"))).expect("probe page");
-        let site = def_name.trim_start_matches("dredgr").to_string();
-        targets.push(Target {
-            def_name,
-            url: format!("http://127.0.9.{}:{}/site/{site}/", 10 + k, rig::MOCK_PORT),
-            site,
-            settings: Vec::new(),
-            probe: None,
-            prowlarr_id: 0,
-            add_error: None,
-            compiled: load(def_name),
-            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/pre", "content_type": content_type, "body": body(page)}, {"path": "api/nr", "content_type": content_type, "body": body(page)}]}),
-            add_mock: Some(json!({"kind": "json", "total": 0, "routes": [{"path": "api/pre", "content_type": content_type, "body": body(add_page)}, {"path": "api/nr", "content_type": content_type, "body": body(add_page)}]})),
-        });
+        let mock = |page: &str| {
+            let body = std::fs::read_to_string(rig::root().join(format!("rig/pages/{page}"))).expect("probe page");
+            json!({"kind": "json", "total": 0, "routes": [{"path": "api/pre", "content_type": content_type, "body": body}, {"path": "api/nr", "content_type": content_type, "body": body}]})
+        };
+        let site = def_name.trim_start_matches("dredgr");
+        targets.push(Target::new(def_name, site, 9, 10 + k, mock(page)).adding(mock(add_page)));
     }
     let andmatch_page = json!({"data": ANDMATCH_TITLES.iter().enumerate().map(|(i, t)| json!({"id": i + 1, "t": t})).collect::<Vec<_>>()});
     for (k, def_name) in ANDMATCH_PROBES.iter().enumerate() {
-        let site = def_name.trim_start_matches("dredgr").to_string();
-        targets.push(Target {
-            def_name,
-            url: format!("http://127.0.9.{}:{}/site/{site}/", 200 + k, rig::MOCK_PORT),
-            site,
-            settings: Vec::new(),
-            probe: None,
-            prowlarr_id: 0,
-            add_error: None,
-            compiled: load(def_name),
-            mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/andmatch", "content_type": "application/json", "body": andmatch_page.to_string()}]}),
-            add_mock: None,
-        });
+        let mock = json_route("api/andmatch", andmatch_page.to_string());
+        targets.push(Target::new(def_name, def_name.trim_start_matches("dredgr"), 9, 200 + k, mock));
     }
     let diacritics_page = json!({"data": DIACRITICS_PROBES.iter().enumerate().map(|(i, t)| json!({"id": i + 1, "di": t})).collect::<Vec<_>>()});
-    targets.push(Target {
-        def_name: "dredgrprobediacritics",
-        site: "probediacritics".into(),
-        url: format!("http://127.0.9.210:{}/site/probediacritics/", rig::MOCK_PORT),
-        settings: Vec::new(),
-        probe: None,
-        prowlarr_id: 0,
-        add_error: None,
-        compiled: load("dredgrprobediacritics"),
-        mock: json!({"kind": "json", "total": 0, "routes": [{"path": "api/diacritics", "content_type": "application/json", "body": diacritics_page.to_string()}]}),
-        add_mock: None,
-    });
-    targets.push(Target {
-        def_name: "dredgrprobepathenc",
-        site: "probepathenc".into(),
-        url: format!("http://127.0.5.50:{}/site/probepathenc/", rig::MOCK_PORT),
-        settings: Vec::new(),
-        probe: None,
-        prowlarr_id: 0,
-        add_error: None,
-        compiled: load("dredgrprobepathenc"),
-        mock: json!({"kind": "json", "total": 12}),
-        add_mock: None,
-    });
+    let mock = json_route("api/diacritics", diacritics_page.to_string());
+    targets.push(Target::new("dredgrprobediacritics", "probediacritics", 9, 210, mock));
+    targets.push(Target::new("dredgrprobepathenc", "probepathenc", 5, 50, total("json", 12)));
+    targets
+}
+
+/// A JSON mock site that answers `path` with `body`.
+fn json_route(path: &str, body: String) -> Value {
+    json!({"kind": "json", "total": 0, "routes": [{"path": path, "content_type": "application/json", "body": body}]})
+}
+
+pub fn run() -> bool {
+    rig::ensure_contained();
+    let _mock = rig::start_mock();
+    let version = rig::pin("PROWLARR_VERSION");
+    let mut targets = targets();
     // `COMPARE_ONLY=a,b`: only the definitions whose names start with one of these, nothing
     // written (goldens, feeds and contract probes stay as they are).
     let only: Option<Vec<String>> =
