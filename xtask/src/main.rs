@@ -98,27 +98,9 @@ fn main() -> std::process::ExitCode {
             baseline::run();
             std::process::ExitCode::SUCCESS
         }
-        "bench" if sub == "--ab" => {
-            if bench_ab::run(&std::env::args().skip(3).collect::<Vec<_>>()) {
-                std::process::ExitCode::SUCCESS
-            } else {
-                std::process::ExitCode::from(2)
-            }
-        }
-        "bench" => {
-            if baseline::bench(std::env::args().nth(2).as_deref().unwrap_or("")) {
-                std::process::ExitCode::SUCCESS
-            } else {
-                std::process::ExitCode::from(2)
-            }
-        }
-        "ab" => {
-            if baseline::ab(&std::env::args().skip(2).collect::<Vec<_>>()) {
-                std::process::ExitCode::SUCCESS
-            } else {
-                std::process::ExitCode::from(2)
-            }
-        }
+        "bench" if sub == "--ab" => exit(bench_ab::run(&std::env::args().skip(3).collect::<Vec<_>>()), 2),
+        "bench" => exit(baseline::bench(std::env::args().nth(2).as_deref().unwrap_or("")), 2),
+        "ab" => exit(baseline::ab(&std::env::args().skip(2).collect::<Vec<_>>()), 2),
         "arr" => {
             let ok = match (std::env::args().nth(2).as_deref(), std::env::args().nth(3).as_deref()) {
                 (None, _) => arr::run(),
@@ -133,7 +115,7 @@ fn main() -> std::process::ExitCode {
                     );
                 }
             };
-            if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+            exit(ok, 1)
         }
         "compare" => {
             let ok = match std::env::args().nth(2) {
@@ -149,106 +131,22 @@ fn main() -> std::process::ExitCode {
                     }
                 },
             };
-            if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+            exit(ok, 1)
         }
-        "corpus" => {
-            if corpus::run() {
-                std::process::ExitCode::SUCCESS
-            } else {
-                std::process::ExitCode::FAILURE
-            }
-        }
-        "login" => {
-            if login::run() {
-                std::process::ExitCode::SUCCESS
-            } else {
-                std::process::ExitCode::FAILURE
-            }
-        }
-        "defs" => {
-            if defs::run(std::env::args().skip(2).collect()) {
-                std::process::ExitCode::SUCCESS
-            } else {
-                std::process::ExitCode::FAILURE
-            }
-        }
-        "floor" => {
-            if floor::run(std::env::args().nth(2).and_then(|n| n.parse().ok())) {
-                std::process::ExitCode::SUCCESS
-            } else {
-                std::process::ExitCode::FAILURE
-            }
-        }
-        "decode" => {
-            if floor::decode(std::env::args().nth(2).and_then(|n| n.parse().ok())) {
-                std::process::ExitCode::SUCCESS
-            } else {
-                std::process::ExitCode::FAILURE
-            }
-        }
-        "floor-ab" => {
-            if floor::ab(&std::env::args().skip(2).collect::<Vec<_>>()) {
-                std::process::ExitCode::SUCCESS
-            } else {
-                std::process::ExitCode::FAILURE
-            }
-        }
-        "pgo" => {
-            if pgo::run(&std::env::args().skip(2).collect::<Vec<_>>()) {
-                std::process::ExitCode::SUCCESS
-            } else {
-                std::process::ExitCode::FAILURE
-            }
-        }
-        "package" => {
-            if package::run(&std::env::args().skip(2).collect::<Vec<_>>()) {
-                std::process::ExitCode::SUCCESS
-            } else {
-                std::process::ExitCode::FAILURE
-            }
-        }
-        "soak" => {
-            if soak::main(&std::env::args().skip(2).collect::<Vec<_>>()) {
-                std::process::ExitCode::SUCCESS
-            } else {
-                std::process::ExitCode::FAILURE
-            }
-        }
-        "golden-summary" => {
-            if golden_summary::run(&std::env::args().skip(2).collect::<Vec<_>>()) {
-                std::process::ExitCode::SUCCESS
-            } else {
-                std::process::ExitCode::from(2)
-            }
-        }
-        "feeds" => {
-            if feeds::run() {
-                std::process::ExitCode::SUCCESS
-            } else {
-                std::process::ExitCode::FAILURE
-            }
-        }
-        "cover" => {
-            if cover::run(&std::env::args().skip(2).collect::<Vec<_>>()) {
-                std::process::ExitCode::SUCCESS
-            } else {
-                std::process::ExitCode::FAILURE
-            }
-        }
-        "surface" => {
-            if surface::run() {
-                std::process::ExitCode::SUCCESS
-            } else {
-                std::process::ExitCode::FAILURE
-            }
-        }
-        "entities" => {
-            if entities::run() {
-                std::process::ExitCode::SUCCESS
-            } else {
-                std::process::ExitCode::FAILURE
-            }
-        }
+        "corpus" => exit(corpus::run(), 1),
+        "login" => exit(login::run(), 1),
+        "defs" => exit(defs::run(std::env::args().skip(2).collect()), 1),
+        "floor" => exit(floor::run(std::env::args().nth(2).and_then(|n| n.parse().ok())), 1),
+        "decode" => exit(floor::decode(std::env::args().nth(2).and_then(|n| n.parse().ok())), 1),
+        "floor-ab" => exit(floor::ab(&std::env::args().skip(2).collect::<Vec<_>>()), 1),
+        "pgo" => exit(pgo::run(&std::env::args().skip(2).collect::<Vec<_>>()), 1),
+        "package" => exit(package::run(&std::env::args().skip(2).collect::<Vec<_>>()), 1),
+        "soak" => exit(soak::main(&std::env::args().skip(2).collect::<Vec<_>>()), 1),
+        "golden-summary" => exit(golden_summary::run(&std::env::args().skip(2).collect::<Vec<_>>()), 2),
+        "feeds" => exit(feeds::run(), 1),
+        "cover" => exit(cover::run(&std::env::args().skip(2).collect::<Vec<_>>()), 1),
+        "surface" => exit(surface::run(), 1),
+        "entities" => exit(entities::run(), 1),
         _ => {
             eprintln!(
                 "usage: cargo xtask <task>\n\n\
@@ -309,6 +207,11 @@ fn main() -> std::process::ExitCode {
 }
 
 type Task = fn() -> bool;
+
+/// Success when the task went well, else exit status `code`.
+fn exit(ok: bool, code: u8) -> std::process::ExitCode {
+    if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::from(code) }
+}
 
 /// The topics of `cargo xtask compare <topic>`; without one it runs `compare::run`.
 const COMPARE_TOPICS: &[(&str, Task)] = &[

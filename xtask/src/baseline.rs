@@ -2116,148 +2116,180 @@ fn bench_note() -> String {
     )
 }
 
+/// Runs a scenario: the systems it measures, each with its build (dredgr's), and the run's date.
+type Scenario = fn(&[(System, Option<&Build>)], &str) -> Vec<Run>;
+
+/// A scenario run on a start of its own, by `cargo xtask bench <name>` alone. In its texts
+/// `{which}` stands for the target as given, `{ab}` for the second text of `ab`, and
+/// `{definitions}`, `{aged}` and `{age}` for C2_ONE_DEFINITION, S_AGED and S_AGE.
+struct Alone {
+    name: &'static str,
+    run: Scenario,
+    /// What the run adds to the bench's note.
+    note: &'static str,
+    /// What the run adds to the note when Prowlarr is measured (`<name>-prowlarr`); `None` where
+    /// the scenario is dredgr's alone.
+    prowlarr: Option<&'static str>,
+    /// `cargo xtask ab A B <name>`: what it measures, and what it adds to the note.
+    ab: Option<(&'static str, &'static str)>,
+}
+
+static ALONE: &[Alone] = &[
+    Alone { name: "a2", run: many_at_start, note: A2_ALONE, prowlarr: Some(A2_ALONE), ab: None },
+    Alone { name: "a3", run: cold_only, note: A3_ALONE, prowlarr: Some(A3_ALONE), ab: None },
+    Alone { name: "b3", run: passthrough_only, note: B3_ALONE, prowlarr: Some(B3_ALONE), ab: Some(B3_AB) },
+    Alone { name: "b6", run: native_only, note: B6_ALONE, prowlarr: Some(B6_ALONE), ab: Some(B6_AB) },
+    Alone { name: "b7", run: avistaz_only, note: B7_ALONE, prowlarr: Some(B7_ALONE), ab: Some(B7_AB) },
+    Alone { name: "b8", run: torrentday_only, note: B8_ALONE, prowlarr: Some(B8_ALONE), ab: Some(B8_AB) },
+    Alone { name: "b9", run: tamilmv_only, note: B9_ALONE, prowlarr: None, ab: Some(B9_AB) },
+    Alone { name: "c2", run: login_only, note: C2_ALONE, prowlarr: Some(C2_ALONE), ab: None },
+    Alone { name: "d5", run: retry_burst, note: D5_ALONE, prowlarr: Some(D5_ALONE), ab: None },
+    Alone { name: "d6", run: many_indexers, note: D6_ALONE, prowlarr: Some(D6_ALONE), ab: None },
+    Alone { name: "d7", run: one_core, note: D7_ALONE, prowlarr: Some(D7_ALONE), ab: None },
+    Alone { name: "d8", run: cert_failures, note: D8_ALONE, prowlarr: Some(D8_ALONE), ab: None },
+    Alone { name: "d8t", run: cert_exceptions, note: D8T_ALONE, prowlarr: Some(D8T_ALONE), ab: None },
+    Alone { name: "d8v", run: cert_validation, note: D8V_ALONE, prowlarr: Some(D8V_PROWLARR), ab: None },
+    Alone { name: "d9", run: encodings, note: D9_ALONE, prowlarr: Some(D9_ALONE), ab: None },
+    Alone { name: "e", run: aggregate_only, note: E_ALONE, prowlarr: Some(E_PROWLARR), ab: None },
+    Alone { name: "f2", run: paging_only, note: F2_ALONE, prowlarr: Some(F2_ALONE), ab: None },
+    Alone { name: "h1", run: grab_only, note: H1_ALONE, prowlarr: Some(H1_ALONE), ab: Some(H1_AB) },
+    Alone { name: "h1dl", run: grab_dl_only, note: H1DL_ALONE, prowlarr: Some(H1DL_ALONE), ab: None },
+    Alone { name: "px", run: proxy_speed, note: PX_ALONE, prowlarr: Some(PX_ALONE), ab: None },
+    Alone { name: "tls", run: tls_speed, note: TLS_ALONE, prowlarr: Some(TLS_ALONE), ab: None },
+    Alone { name: "z", run: compressed_speed, note: Z_ALONE, prowlarr: Some(Z_ALONE), ab: None },
+    Alone { name: "s", run: steady_only, note: S_ALONE, prowlarr: None, ab: Some(S_AB) },
+];
+
+const A2_ALONE: &str = "A2 and its G row only (`cargo xtask bench {which}`), on a start with 250 JSON and 250 HTML indexers, each of a definition of its own. dredgr's A0-500 and A2 starts reuse the store its first start wrote (nothing written); A0-500-fresh and A2-fresh start on an empty data directory each time (the store created, all 500 rows written).";
+const A3_ALONE: &str = "A0, A1, A3, A3-ping and A3-caps only (`cargo xtask bench {which}`): ten warm starts, then ten with the system's files dropped from the page cache, on the bench's 76 indexers.";
+const B3_ALONE: &str = "B3 and B3-paged only (`cargo xtask bench {which}`), on a start with 30 Generic Torznab indexers of the mock's Torznab site.";
+const B6_ALONE: &str = "B6 only (`cargo xtask bench {which}`), on a start with 30 native PassThePopcorn indexers of the mock's PTP-style site (`style` `ptp`: 100 torrents in 40 films), each at a host of its own; rounds of 30 every 4.5 s (the tracker's own limit is 4 s).";
+const B7_ALONE: &str = "B7 only (`cargo xtask bench {which}`), {ab}";
+const B8_ALONE: &str = "B8 only (`cargo xtask bench {which}`), {ab}";
+const B9_ALONE: &str = "B9 only (`cargo xtask bench {which}`), {ab}";
+const C2_ALONE: &str = "C2 only (`cargo xtask bench {which}`), on a start with three indexers of the login site (`rig/defs/dredgrbenchlogin.yml`), {definitions}.";
+const D5_ALONE: &str = "D5 only (`cargo xtask bench {which}`), on a start with one HTML site per case.";
+const D6_ALONE: &str = "D6 and its G rows only (`cargo xtask bench {which}`).";
+const D7_ALONE: &str = "D7 only (`cargo xtask bench {which}`).";
+const D8_ALONE: &str = "D8 only (`cargo xtask bench {which}`), on a start with one HTTPS site per certificate case (the mock's TLS listener; the rig CA through SSL_CERT_FILE).";
+const D8T_ALONE: &str = "D8t only (`cargo xtask bench {which}`), on a start with one HTTPS site per case, each of an HTML definition of its own whose `certificates` name the case's thumbprints (the mock's TLS listener; the rig CA through SSL_CERT_FILE).";
+const D8V_ALONE: &str = "D8v only (`cargo xtask bench {which}`): one start per certificate validation setting (`certificate_validation` in the configuration file), each with one HTTPS site per direct case, all of one HTML definition, each with a certificate the system's trust refuses (dredgr has no HTTP proxy: the proxied cases are Prowlarr's alone).";
+const D9_ALONE: &str = "D9 only (`cargo xtask bench {which}`), on a start with one JSON or HTML site per case, its pages and torrent files sent with the case's Content-Encoding whatever the request asked for.";
+const E_ALONE: &str = "E1, E2 and E1-hang only (`cargo xtask bench {which}`), on a start with 25 JSON and 25 HTML indexers, each of a definition of its own, dredgr at its default deadline (95 s): one aggregate search over all 50 (`/dredgr/v1/search`; E1 and E1-hang answered as JSON through Prowlarr's column's client, E2 as server-sent events through the lean client timing each piece).";
+const F2_ALONE: &str = "F2 only (`cargo xtask bench {which}`), on a start with three JSON and one HTML indexer.";
+const H1_ALONE: &str = "H1 only (`cargo xtask bench {which}`), on a start with the 30 JSON indexers alone.";
+const H1DL_ALONE: &str = "H1-dl and H1-dl-total only (`cargo xtask bench {which}`), on a start with 30 indexers of `dredgrbenchdl` (the bench JSON site, its links through a download block: before POST, the details page, a selector, the file), each grab of a round started 70 ms after the previous.";
+const PX_ALONE: &str = "The proxy rows only (`cargo xtask bench {which}`: B1-px-direct, B1-px-http, B1-px-socks5, the three interleaved in every round), on a start with 90 indexers of the bench JSON site over plain HTTP, 30 straight, 30 through the mock's HTTP proxy and 30 through its SOCKS5 proxy, both asking a user name and password; per-search probe on.";
+const TLS_ALONE: &str = "The TLS rows only (`cargo xtask bench {which}`: B1-tls, B2-tls, B1-tls-resumed, B1-tls-full, C1-tls, C3-tls, C3-tls-idle), on a start with the 30 JSON and 30 HTML indexers, every site over HTTPS on the mock's TLS listener (ECDSA P-256 certificates of the rig CA); per-search probe on.";
+const Z_ALONE: &str = "The compression rows only (`cargo xtask bench {which}`: B1 and B2 with the sites' pages plain, gzip (level 6) and br (quality 5, window 22), the three interleaved in every round; D1-z, a fan-out over sites of the three codings; G2-z), on a start with the 30 JSON and 30 HTML indexers over plain HTTP; per-search probe on in the B rows.";
+const S_ALONE: &str = "B2's steady state only (`cargo xtask bench {which}`): B2 in windows of 500 searches one after another (S_WINDOWS), on a start with the 30 HTML indexers over plain HTTP; per-search probe on.";
+const D8V_PROWLARR: &str = "D8v only (`cargo xtask bench {which}`), on a start with one HTTPS site per case and setting, all of one HTML definition, reached at the case's host directly or through the mock as the system's HTTP proxy (`CONNECT`), each with a certificate the system's trust refuses.";
+const E_PROWLARR: &str = "E1 and E1-hang only (`cargo xtask bench {which}`), on a start with 25 JSON and 25 HTML indexers, each of a definition of its own: one aggregate search over all 50 (Prowlarr: `/api/v1/search`).";
+const B3_AB: (&str, &str) = (B3_AB_WHAT, B3_AB_NOTE);
+const B3_AB_WHAT: &str =
+    "B3, B3-first, B3-paged and B3-restart, on a start with 30 Generic Torznab indexers each (`ab A B b3`)";
+const B3_AB_NOTE: &str = "B3: 30 Generic Torznab indexers of the mock's Torznab site per build.";
+const B6_AB: (&str, &str) = (B6_AB_WHAT, B6_AB_NOTE);
+const B6_AB_WHAT: &str = "B6 alone, on a start with 30 native PassThePopcorn indexers each (`ab A B b6`)";
+const B6_AB_NOTE: &str = "B6: 30 native PassThePopcorn indexers of the mock's PTP-style site (`style` `ptp`: 100 torrents in 40 films) per build, each at a host of its own; rounds every 4.5 s (the tracker's own limit is 4 s).";
+const B7_AB: (&str, &str) = (B7_AB_WHAT, B7_AB_NOTE);
+const B7_AB_WHAT: &str = "B7 alone, on a start with 30 native AvistaZ indexers each (`ab A B b7`)";
+const B7_AB_NOTE: &str = "on a start with 30 native AvistaZ indexers of the mock's AvistaZ-style site (`style` `avistaz`: its API's page of 50 torrents, a token login, the token required), each at a host of its own, each logged in by one search before the rows; rounds of 30 every 6.6 s (the tracker's own limit is 6.1 s).";
+const B8_AB: (&str, &str) = (B8_AB_WHAT, B8_AB_NOTE);
+const B8_AB_WHAT: &str = "B8 alone, on a start with 30 native TorrentDay indexers each (`ab A B b8`)";
+const B8_AB_NOTE: &str = "on a start with 30 native TorrentDay indexers of the mock's TorrentDay-style site (`style` `torrentday`: one answer of 100 torrents in the recorded rows' shape, the cookie required), each at a host of its own; rounds of 30 every 2.1 s (the tracker sets no limit of its own; 2 s is the default).";
+const B9_AB: (&str, &str) = (B9_AB_WHAT, B9_AB_NOTE);
+const B9_AB_WHAT: &str = "B9 alone, on a start with 30 native 1TamilMV indexers each (`ab A B b9`)";
+const B9_AB_NOTE: &str = "on a start with 30 native 1TamilMV indexers of the mock's 1TamilMV-style site (`style` `tamilmv`: the search API's 20 topics for every term, new ones for each term, a topic page of three releases), each at a host of its own, every request answered after 100 ms and up to 100 ms more; dredgr at its default deadline (95 s); rounds of 30 searches at once, an indexer resting 6 s between two of its searches; the whole search timed, its host spacing included.";
+const H1_AB: (&str, &str) = (H1_AB_WHAT, H1_AB_NOTE);
+const H1_AB_WHAT: &str = "H1 alone, on a start with 30 JSON indexers each (`ab A B h1`)";
+const H1_AB_NOTE: &str = "";
+const S_AB: (&str, &str) = (S_AB_WHAT, S_AB_NOTE);
+const S_AB_WHAT: &str = "B2 in windows of 500 searches on starts with 30 HTML indexers each, build {aged} aged first by {age} unmeasured HTML searches (`ab A B s`, S_AGED, S_AGE)";
+const S_AB_NOTE: &str = "";
+
+/// The scenario `cargo xtask bench <which>` runs alone, and the system it measures.
+fn alone(which: &str) -> Option<(&'static Alone, System)> {
+    let (name, system) = match which.strip_suffix("-prowlarr") {
+        Some(name) => (name, System::Prowlarr),
+        None => (which, System::Dredgr),
+    };
+    ALONE.iter().find(|a| a.name == name && (system == System::Dredgr || a.prowlarr.is_some())).map(|a| (a, system))
+}
+
+/// Runs `scenario` and prints the time it took, its start included.
+fn run_alone(scenario: &Alone, systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
+    let started = Instant::now();
+    let runs = (scenario.run)(systems, date);
+    eprintln!("  ({} with its start: {:.1} s)", scenario.name, started.elapsed().as_secs_f64());
+    runs
+}
+
+/// `text` with the stand-ins [`Alone`] names filled in.
+fn fill(text: &str, which: &str, scenario: &Alone) -> String {
+    let env = |k: &str, d: usize| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
+    let definitions = if one_login_definition() {
+        "all three of one definition in Prowlarr (C2_ONE_DEFINITION=1)"
+    } else {
+        "each of a definition of its own in Prowlarr"
+    };
+    text.replace("{which}", which)
+        .replace("{ab}", scenario.ab.map_or("", |(_, note)| note))
+        .replace("{definitions}", definitions)
+        .replace("{aged}", if env("S_AGED", 0) == 0 { "A" } else { "B" })
+        .replace("{age}", &env("S_AGE", 3000).to_string())
+}
+
 /// The systems `cargo xtask bench <which>` measures; `None` for a target it does not know.
 fn bench_systems(which: &str) -> Option<&'static [System]> {
-    Some(match which {
-        "" | "dredgr" | "d1" | "b" => &[System::Dredgr],
-        "a2" | "a3" | "b3" | "b6" | "b7" | "b8" | "b9" | "c2" | "d5" | "d6" | "d7" | "d8" | "d8t" | "d8v" | "d9"
-        | "e" | "f2" | "h1" | "h1dl" | "px" | "tls" | "z" | "s" => &[System::Dredgr],
-        "a2-prowlarr" | "a3-prowlarr" | "b3-prowlarr" | "b6-prowlarr" | "b7-prowlarr" | "b8-prowlarr"
-        | "c2-prowlarr" | "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "d8-prowlarr" | "d8t-prowlarr"
-        | "d8v-prowlarr" | "d9-prowlarr" | "e-prowlarr" | "f2-prowlarr" | "h1-prowlarr" | "h1dl-prowlarr"
-        | "px-prowlarr" | "tls-prowlarr" | "z-prowlarr" => &[System::Prowlarr],
-        "prowlarr" => &[System::Prowlarr],
-        "both" => &[System::Prowlarr, System::Dredgr],
-        _ => return None,
-    })
+    match which {
+        "" | "dredgr" | "d1" | "b" => Some(&[System::Dredgr]),
+        "prowlarr" => Some(&[System::Prowlarr]),
+        "both" => Some(&[System::Prowlarr, System::Dredgr]),
+        _ => alone(which).map(|(_, system)| -> &'static [System] {
+            if system == System::Dredgr { &[System::Dredgr] } else { &[System::Prowlarr] }
+        }),
+    }
 }
 
 /// `note` with what `cargo xtask bench <which>` adds to it: the rows it measures and their start.
 fn target_note(which: &str, note: String) -> String {
-    let b_only = which == "b";
-    let main_only = which == "d1";
-    let alone = (!matches!(which, "" | "dredgr" | "d1" | "b" | "prowlarr" | "both"))
-        .then(|| which.split('-').next().unwrap_or(which));
-    let note = if b_only {
-        format!("{note} B rows only (`cargo xtask bench b`), for working on the local overhead; G1 as usual.")
-    } else {
-        note
-    };
-    let note = if main_only {
-        format!(
+    match (which, alone(which)) {
+        ("b", _) => {
+            format!("{note} B rows only (`cargo xtask bench b`), for working on the local overhead; G1 as usual.")
+        }
+        ("d1", _) => format!(
             "{note} The main start alone (`cargo xtask bench d1`): its rows through D2, X, D4 and G2, without the restarts and the starts of their own."
-        )
-    } else {
-        note
-    };
-    match alone {
-        Some("a2") => format!(
-            "{note} A2 and its G row only (`cargo xtask bench {which}`), on a start with 250 JSON and 250 HTML indexers, each of a definition of its own. dredgr's A0-500 and A2 starts reuse the store its first start wrote (nothing written); A0-500-fresh and A2-fresh start on an empty data directory each time (the store created, all 500 rows written)."
         ),
-        Some("a3") => format!(
-            "{note} A0, A1, A3, A3-ping and A3-caps only (`cargo xtask bench {which}`): ten warm starts, then ten with the system's files dropped from the page cache, on the bench's 76 indexers."
-        ),
-        Some("b3") => format!(
-            "{note} B3 and B3-paged only (`cargo xtask bench {which}`), on a start with 30 Generic Torznab indexers of the mock's Torznab site."
-        ),
-        Some("b6") => format!(
-            "{note} B6 only (`cargo xtask bench {which}`), on a start with 30 native PassThePopcorn indexers of the mock's PTP-style site (`style` `ptp`: 100 torrents in 40 films), each at a host of its own; rounds of 30 every 4.5 s (the tracker's own limit is 4 s)."
-        ),
-        Some("b7") => format!("{note} B7 only (`cargo xtask bench {which}`), {B7_NOTE}"),
-        Some("b8") => format!("{note} B8 only (`cargo xtask bench {which}`), {B8_NOTE}"),
-        Some("b9") => format!("{note} B9 only (`cargo xtask bench {which}`), {B9_NOTE}"),
-        Some("c2") => format!(
-            "{note} C2 only (`cargo xtask bench {which}`), on a start with three indexers of the login site (`rig/defs/dredgrbenchlogin.yml`), {}.",
-            if one_login_definition() {
-                "all three of one definition in Prowlarr (C2_ONE_DEFINITION=1)"
-            } else {
-                "each of a definition of its own in Prowlarr"
-            }
-        ),
-        Some("d5") => format!("{note} D5 only (`cargo xtask bench {which}`), on a start with one HTML site per case."),
-        Some("d6") => format!("{note} D6 and its G rows only (`cargo xtask bench {which}`)."),
-        Some("d8") => format!(
-            "{note} D8 only (`cargo xtask bench {which}`), on a start with one HTTPS site per certificate case (the mock's TLS listener; the rig CA through SSL_CERT_FILE)."
-        ),
-        Some("d8t") => format!(
-            "{note} D8t only (`cargo xtask bench {which}`), on a start with one HTTPS site per case, each of an HTML definition of its own whose `certificates` name the case's thumbprints (the mock's TLS listener; the rig CA through SSL_CERT_FILE)."
-        ),
-        Some("d8v") if which == "d8v" => format!(
-            "{note} D8v only (`cargo xtask bench {which}`): one start per certificate validation setting (`certificate_validation` in the configuration file), each with one HTTPS site per direct case, all of one HTML definition, each with a certificate the system's trust refuses (dredgr has no HTTP proxy: the proxied cases are Prowlarr's alone)."
-        ),
-        Some("d8v") => format!(
-            "{note} D8v only (`cargo xtask bench {which}`), on a start with one HTTPS site per case and setting, all of one HTML definition, reached at the case's host directly or through the mock as the system's HTTP proxy (`CONNECT`), each with a certificate the system's trust refuses."
-        ),
-        Some("d9") => format!(
-            "{note} D9 only (`cargo xtask bench {which}`), on a start with one JSON or HTML site per case, its pages and torrent files sent with the case's Content-Encoding whatever the request asked for."
-        ),
-        Some("e") if which == "e" => format!(
-            "{note} E1, E2 and E1-hang only (`cargo xtask bench {which}`), on a start with 25 JSON and 25 HTML indexers, each of a definition of its own, dredgr at its default deadline (95 s): one aggregate search over all 50 (`/dredgr/v1/search`; E1 and E1-hang answered as JSON through Prowlarr's column's client, E2 as server-sent events through the lean client timing each piece)."
-        ),
-        Some("e") => format!(
-            "{note} E1 and E1-hang only (`cargo xtask bench {which}`), on a start with 25 JSON and 25 HTML indexers, each of a definition of its own: one aggregate search over all 50 (Prowlarr: `/api/v1/search`)."
-        ),
-        Some("f2") => {
-            format!("{note} F2 only (`cargo xtask bench {which}`), on a start with three JSON and one HTML indexer.")
-        }
-        Some("h1") => {
-            format!("{note} H1 only (`cargo xtask bench {which}`), on a start with the 30 JSON indexers alone.")
-        }
-        Some("h1dl") => format!(
-            "{note} H1-dl and H1-dl-total only (`cargo xtask bench {which}`), on a start with 30 indexers of `dredgrbenchdl` (the bench JSON site, its links through a download block: before POST, the details page, a selector, the file), each grab of a round started 70 ms after the previous."
-        ),
-        Some("px") => format!(
-            "{note} The proxy rows only (`cargo xtask bench {which}`: B1-px-direct, B1-px-http, B1-px-socks5, the three interleaved in every round), on a start with 90 indexers of the bench JSON site over plain HTTP, 30 straight, 30 through the mock's HTTP proxy and 30 through its SOCKS5 proxy, both asking a user name and password; per-search probe on."
-        ),
-        Some("tls") => format!(
-            "{note} The TLS rows only (`cargo xtask bench {which}`: B1-tls, B2-tls, B1-tls-resumed, B1-tls-full, C1-tls, C3-tls, C3-tls-idle), on a start with the 30 JSON and 30 HTML indexers, every site over HTTPS on the mock's TLS listener (ECDSA P-256 certificates of the rig CA); per-search probe on."
-        ),
-        Some("z") => format!(
-            "{note} The compression rows only (`cargo xtask bench {which}`: B1 and B2 with the sites' pages plain, gzip (level 6) and br (quality 5, window 22), the three interleaved in every round; D1-z, a fan-out over sites of the three codings; G2-z), on a start with the 30 JSON and 30 HTML indexers over plain HTTP; per-search probe on in the B rows."
-        ),
-        Some("s") => format!(
-            "{note} B2's steady state only (`cargo xtask bench {which}`): B2 in windows of 500 searches one after another (S_WINDOWS), on a start with the 30 HTML indexers over plain HTTP; per-search probe on."
-        ),
-        Some(_) => format!("{note} D7 only (`cargo xtask bench {which}`)."),
-        None => note,
+        (_, Some((a, System::Prowlarr))) => format!("{note} {}", fill(a.prowlarr.expect("run in Prowlarr"), which, a)),
+        (_, Some((a, System::Dredgr))) => format!("{note} {}", fill(a.note, which, a)),
+        (_, None) => note,
     }
 }
 
-/// `cargo xtask bench [dredgr|b|b3|c2|d5|d6|d7|f2|h1|prowlarr|both|c2-prowlarr|d5-prowlarr|...]`: dredgr alone by
+/// `cargo xtask bench [dredgr|b|d1|prowlarr|both|<scenario>|<scenario>-prowlarr]`: dredgr alone by
 /// default. Prowlarr's rows change only with its pin or the rig, so it is measured again only when
-/// asked; the summary compares dredgr with the latest Prowlarr rows in the log. `b3` and
-/// `b3-prowlarr`: only B3 (a start with 30 Generic Torznab indexers); `b6` and `b6-prowlarr`: only
-/// B6 (a start with 30 native PassThePopcorn indexers); `b7` and `b7-prowlarr`: only B7 (a start
-/// with 30 native AvistaZ indexers); `b8` and `b8-prowlarr`: only B8 (a start with 30 native
-/// TorrentDay indexers); `c2` and
-/// `c2-prowlarr`: only C2 (a start with three login sites); `d5` and
-/// `d5-prowlarr`: only D5 (a start with two sites answering 429); `d6` and
-/// `d6-prowlarr`: only D6 and its G rows (a start with 200 indexers); `d7` and `d7-prowlarr`: only
-/// D7 (a start on one core); `d8` and `d8-prowlarr`: only D8 (a start with five HTTPS sites,
-/// certificates the system must refuse); `d8t` and `d8t-prowlarr`: only D8t (the definitions'
-/// `certificates` exceptions, a start with one HTTPS site per case); `d8v` and `d8v-prowlarr`: only
-/// D8v (the certificate validation setting, per host kind; dredgr: the direct cases, a start per
-/// setting); `d9` and `d9-prowlarr`: only D9 (compressed answers, a start with one site per case); `h1` and `h1-prowlarr`: only H1 (a start with 30 JSON indexers); `h1dl` and `h1dl-prowlarr`: only H1-dl (a start with 30 download-block indexers);
-/// `px` and `px-prowlarr`: only the proxy rows (B1-px-direct, B1-px-http, B1-px-socks5; a start
-/// with 90 JSON indexers, 30 per route);
-/// `tls` and `tls-prowlarr`: only the HTTPS rows (B1-tls, B2-tls, B1-tls-resumed, B1-tls-full,
-/// C1-tls, C3-tls, C3-tls-idle; a start with 60 HTTPS sites);
-/// `z` and `z-prowlarr`: only the compression rows (B1 and B2 plain, gzip and br, D1-z, G2-z; a
-/// start with 30 JSON and 30 HTML indexers);
-/// `e`: only E1, E2 and E1-hang (a start with 50 indexers; dredgr at its default deadline);
-/// `e-prowlarr`: only E1 and E1-hang (Prowlarr's search API streams nothing).
+/// asked; the summary compares dredgr with the latest Prowlarr rows in the log. `b`: G1 and the B
+/// rows; `d1`: the main start alone; a scenario of [`ALONE`]: that scenario alone, on a start of its
+/// own (in Prowlarr with `-prowlarr` where it is measured there).
 /// BENCH_NO_LOG=1: rows printed, not appended. BENCH_ROWS_OUT=<file>: the rows also written there.
 pub fn bench(which: &str) -> bool {
     let Some(systems) = bench_systems(which) else {
+        let names: Vec<&str> = ALONE.iter().map(|a| a.name).collect();
+        let prowlarr: Vec<String> =
+            ALONE.iter().filter(|a| a.prowlarr.is_some()).map(|a| format!("{}-prowlarr", a.name)).collect();
         eprintln!(
-            "unknown bench target `{which}`: use dredgr (default), b (dredgr's B rows only), d1 (the main start alone), a2, a3, b3, b6, b7, b8, b9 (dredgr's alone), c2, d5, d6, d7, d8, d8t, d8v, d9, e, f2, h1, h1dl, px, tls, z, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, b6-prowlarr, b7-prowlarr, b8-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, d8v-prowlarr, d9-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr, h1dl-prowlarr, px-prowlarr, tls-prowlarr, s, z or z-prowlarr"
+            "unknown bench target `{which}`: use dredgr (default), b (dredgr's B rows only), d1 (the main start alone), prowlarr, both, a scenario alone ({}) or one in Prowlarr ({})",
+            names.join(", "),
+            prowlarr.join(", ")
         );
         return false;
     };
-    let b_only = which == "b";
-    let main_only = which == "d1";
-    let alone = (!matches!(which, "" | "dredgr" | "d1" | "b" | "prowlarr" | "both"))
-        .then(|| which.split('-').next().unwrap_or(which));
+    let part = match which {
+        "b" => Part::B,
+        "d1" => Part::Main,
+        _ => Part::All,
+    };
     rig::ensure_contained();
     let _mock = rig::start_mock();
     // A build other than target/release (DREDGR_BIN: a saved or profile-guided one) is named in
@@ -2276,45 +2308,11 @@ pub fn bench(which: &str) -> bool {
         let started = Instant::now();
         let build = Build { bin: rig::dredgr_bin(), tag: "" };
         let sut = [(system, (system == System::Dredgr).then_some(&build))];
-        let runs = if let Some(row) = alone {
-            match row {
-                "a2" => many_at_start(&sut, &chrono_free_date()),
-                "a3" => cold_only(&sut, &chrono_free_date()),
-                "b3" => passthrough_only(&sut, &chrono_free_date()),
-                "b6" => native_only(&sut, &chrono_free_date()),
-                "b7" => avistaz_only(&sut, &chrono_free_date()),
-                "b8" => torrentday_only(&sut, &chrono_free_date()),
-                "b9" => tamilmv_only(&sut, &chrono_free_date()),
-                "c2" => login_only(&sut, &chrono_free_date()),
-                "d5" => retry_burst(&sut, &chrono_free_date()),
-                "d6" => many_indexers(&sut, &chrono_free_date()),
-                "d8" => cert_failures(&sut, &chrono_free_date()),
-                "d8t" => cert_exceptions(&sut, &chrono_free_date()),
-                "d8v" => cert_validation(&sut, &chrono_free_date()),
-                "d9" => encodings(&sut, &chrono_free_date()),
-                "e" => aggregate_only(&sut, &chrono_free_date()),
-                "f2" => paging_only(&sut, &chrono_free_date()),
-                "h1" => grab_only(&sut, &chrono_free_date()),
-                "h1dl" => grab_dl_only(&sut, &chrono_free_date()),
-                "px" => proxy_speed(&sut, &chrono_free_date()),
-                "tls" => tls_speed(&sut, &chrono_free_date()),
-                "z" => compressed_speed(&sut, &chrono_free_date()),
-                "s" => steady_only(&sut, &chrono_free_date()),
-                _ => one_core(&sut, &chrono_free_date()),
-            }
+        let runs = if let Some((scenario, _)) = alone(which) {
+            run_alone(scenario, &sut, &chrono_free_date())
         } else {
-            let ctx = Ctx::setup(system, BENCH, sut[0].1, &chrono_free_date());
-            let runs = run_systems(
-                vec![ctx],
-                if b_only {
-                    Part::B
-                } else if main_only {
-                    Part::Main
-                } else {
-                    Part::All
-                },
-            );
-            if b_only || main_only { runs } else { with_own_starts(runs, &sut) }
+            let runs = run_systems(vec![Ctx::setup(system, BENCH, sut[0].1, &chrono_free_date())], part);
+            if part == Part::All { with_own_starts(runs, &sut) } else { runs }
         };
         let previous = crate::summary::load_log(&rig::bench_log());
         for run in &runs {
@@ -2354,50 +2352,42 @@ pub fn bench(which: &str) -> bool {
     true
 }
 
-/// The part `cargo xtask ab A B <mode>` measures; `None` for a mode it does not know.
-fn ab_part(mode: &str) -> Option<Part> {
-    Some(match mode {
-        "" => Part::All,
-        "b" => Part::B,
-        "d1" => Part::D1,
-        "quiet" => Part::Quiet,
-        "b3" => Part::B3,
-        "b6" => Part::B6,
-        "b7" => Part::B7,
-        "b8" => Part::B8,
-        "b9" => Part::B9,
-        "h1" => Part::H1,
-        "s" => Part::S,
-        _ => return None,
-    })
+/// What `cargo xtask ab A B [mode]` measures: a part of the bench's main start, or a scenario of
+/// [`ALONE`] on starts of its own.
+#[derive(Clone, Copy)]
+enum AbPart {
+    Main(Part),
+    Alone(&'static Alone),
+}
+
+/// The part `cargo xtask ab A B <mode>` measures (`""`: no mode given); `None` for a mode it does
+/// not know.
+fn ab_part(mode: &str) -> Option<AbPart> {
+    match mode {
+        "" => Some(AbPart::Main(Part::All)),
+        "b" => Some(AbPart::Main(Part::B)),
+        "d1" => Some(AbPart::Main(Part::D1)),
+        "quiet" => Some(AbPart::Main(Part::Quiet)),
+        _ => ALONE.iter().find(|a| a.name == mode && a.ab.is_some()).map(AbPart::Alone),
+    }
 }
 
 /// The note of `this` build's section of `cargo xtask ab`, measured alongside `other`.
-fn ab_note(part: Part, this: &Path, other: &Path) -> String {
-    let what = match part {
-        Part::All => "the bench scenarios".to_string(),
-        Part::B => "G1 and the B rows".to_string(),
-        Part::Main => unreachable!("not an A/B part"),
-        Part::B3 => {
-            "B3, B3-first, B3-paged and B3-restart, on a start with 30 Generic Torznab indexers each (`ab A B b3`)"
-                .to_string()
+fn ab_note(part: AbPart, this: &Path, other: &Path) -> String {
+    let (what, tail) = match part {
+        AbPart::Main(Part::All) => ("the bench scenarios".to_string(), ""),
+        AbPart::Main(Part::B) => ("G1 and the B rows".to_string(), ""),
+        AbPart::Main(Part::D1) => {
+            (format!("G1 and D1 alone, {} bursts each (`ab A B d1`, AB_BURSTS)", d1_bursts()), "")
         }
-        Part::B6 => "B6 alone, on a start with 30 native PassThePopcorn indexers each (`ab A B b6`)".to_string(),
-        Part::B7 => "B7 alone, on a start with 30 native AvistaZ indexers each (`ab A B b7`)".to_string(),
-        Part::B8 => "B8 alone, on a start with 30 native TorrentDay indexers each (`ab A B b8`)".to_string(),
-        Part::B9 => "B9 alone, on a start with 30 native 1TamilMV indexers each (`ab A B b9`)".to_string(),
-        Part::H1 => "H1 alone, on a start with 30 JSON indexers each (`ab A B h1`)".to_string(),
-        Part::S => {
-            let env = |k: &str, d: usize| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
-            format!(
-                "B2 in windows of 500 searches on starts with 30 HTML indexers each, build {} aged first by {} unmeasured HTML searches (`ab A B s`, S_AGED, S_AGE)",
-                if env("S_AGED", 0) == 0 { "A" } else { "B" },
-                env("S_AGE", 3000)
-            )
-        }
-        Part::D1 => format!("G1 and D1 alone, {} bursts each (`ab A B d1`, AB_BURSTS)", d1_bursts()),
-        Part::Quiet => {
-            format!("G1 and the searches after a quiet spell, {} rounds (`ab A B quiet`, AB_ROUNDS)", quiet_rounds())
+        AbPart::Main(Part::Quiet) => (
+            format!("G1 and the searches after a quiet spell, {} rounds (`ab A B quiet`, AB_ROUNDS)", quiet_rounds()),
+            "",
+        ),
+        AbPart::Main(Part::Main) => unreachable!("not an A/B part"),
+        AbPart::Alone(a) => {
+            let (what, tail) = a.ab.expect("an A/B scenario");
+            (fill(what, a.name, a), tail)
         }
     };
     let note = format!(
@@ -2407,27 +2397,14 @@ fn ab_note(part: Part, this: &Path, other: &Path) -> String {
         other.display(),
         bench_note().trim_start_matches("`cargo xtask bench`: the bench scenarios ")
     );
-    if part == Part::B3 {
-        format!("{note} B3: 30 Generic Torznab indexers of the mock's Torznab site per build.")
-    } else if part == Part::B6 {
-        format!(
-            "{note} B6: 30 native PassThePopcorn indexers of the mock's PTP-style site (`style` `ptp`: 100 torrents in 40 films) per build, each at a host of its own; rounds every 4.5 s (the tracker's own limit is 4 s)."
-        )
-    } else if part == Part::B7 {
-        format!("{note} {B7_NOTE}")
-    } else if part == Part::B8 {
-        format!("{note} {B8_NOTE}")
-    } else if part == Part::B9 {
-        format!("{note} {B9_NOTE}")
-    } else {
-        note
-    }
+    if tail.is_empty() { note } else { format!("{note} {tail}") }
 }
 
-/// `cargo xtask ab <binary A> <binary B> [b|b3|b6|b7|b8|d1|h1|quiet|s]`: both dredgr builds started side by side, every
-/// scenario alternating between them (`b`: G1 and the B rows only). Appends one section per
-/// build and prints them side by side. Measuring both in one pass gives them the same machine
-/// load, where two bench runs one after the other each meet their own.
+/// `cargo xtask ab <binary A> <binary B> [b|d1|quiet|<scenario>]`: both dredgr builds started side
+/// by side, every scenario alternating between them (`b`: G1 and the B rows only; a scenario of
+/// [`ALONE`] with an `ab` text: that scenario alone, on a start of its own per build). Appends one
+/// section per build and prints them side by side. Measuring both in one pass gives them the same
+/// machine load, where two bench runs one after the other each meet their own.
 pub fn ab(args: &[String]) -> bool {
     let part = match args {
         [_, _] => ab_part(""),
@@ -2435,43 +2412,25 @@ pub fn ab(args: &[String]) -> bool {
         _ => None,
     };
     let (Some(part), [a, b, ..]) = (part, args) else {
-        eprintln!("usage: cargo xtask ab <dredgr binary A> <dredgr binary B> [b|b3|b6|b7|b8|b9|d1|h1|quiet|s]");
+        let modes: Vec<&str> = ALONE.iter().filter(|a| a.ab.is_some()).map(|a| a.name).collect();
+        eprintln!("usage: cargo xtask ab <dredgr binary A> <dredgr binary B> [b|d1|quiet|{}]", modes.join("|"));
         return false;
     };
-    let bins = [a, b];
-    let b_only = part != Part::All;
     let bins: Vec<PathBuf> =
-        bins.iter().map(|b| std::fs::canonicalize(b).unwrap_or_else(|e| panic!("{b}: {e}"))).collect();
+        [a, b].iter().map(|b| std::fs::canonicalize(b).unwrap_or_else(|e| panic!("{b}: {e}"))).collect();
     rig::ensure_contained();
     let _mock = rig::start_mock();
     let started = Instant::now();
     let date = chrono_free_date();
     let builds = [Build { bin: bins[0].clone(), tag: "" }, Build { bin: bins[1].clone(), tag: "b" }];
-    // B3 and B6 have starts of their own (30 Generic Torznab or native indexers); their rounds
-    // alternate between the builds.
     let pair = [(System::Dredgr, Some(&builds[0])), (System::Dredgr, Some(&builds[1]))];
-    let runs = if part == Part::B3 {
-        passthrough_only(&pair, &date)
-    } else if part == Part::B6 {
-        native_only(&pair, &date)
-    } else if part == Part::B7 {
-        avistaz_only(&pair, &date)
-    } else if part == Part::B8 {
-        torrentday_only(&pair, &date)
-    } else if part == Part::B9 {
-        tamilmv_only(&pair, &date)
-    } else if part == Part::H1 {
-        grab_only(&pair, &date)
-    } else if part == Part::S {
-        steady_only(&pair, &date)
-    } else {
-        let cs: Vec<Ctx> = builds.iter().map(|b| Ctx::setup(System::Dredgr, BENCH, Some(b), &date)).collect();
-        run_systems(cs, part)
-    };
-    let runs = if b_only {
-        runs
-    } else {
-        with_own_starts(runs, &[(System::Dredgr, Some(&builds[0])), (System::Dredgr, Some(&builds[1]))])
+    let runs = match part {
+        AbPart::Alone(scenario) => run_alone(scenario, &pair, &date),
+        AbPart::Main(part) => {
+            let cs: Vec<Ctx> = builds.iter().map(|b| Ctx::setup(System::Dredgr, BENCH, Some(b), &date)).collect();
+            let runs = run_systems(cs, part);
+            if part == Part::All { with_own_starts(runs, &pair) } else { runs }
+        }
     };
     for (run, (b, other)) in runs.iter().zip([(&bins[0], &bins[1]), (&bins[1], &bins[0])]) {
         let note = ab_note(part, b, other);
@@ -2720,7 +2679,6 @@ fn all_indexers(c: &Ctx) -> Vec<Indexer> {
 }
 
 fn many_indexers(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, D6, b, date)).collect();
     let n = D6.json + D6.html;
     let settled = settle_rss(&cs);
@@ -2748,14 +2706,12 @@ fn many_indexers(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
             json!({"resident_at_end_mb": (rss as f64 / 1024.0).round()}),
         );
     }
-    eprintln!("  (D6 with its start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
 const A2: Profile = Profile { json: 250, html: 250, own_definitions: true, ..Profile::NONE };
 
 fn many_at_start(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    let started = Instant::now();
     let cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, A2, b, date)).collect();
     let n = A2.json + A2.html;
     let settled = settle_rss(&cs);
@@ -2805,12 +2761,10 @@ fn many_at_start(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
         );
     }
     drop(fresh);
-    eprintln!("  (A2 with its start: {:.1} s)", started.elapsed().as_secs_f64());
     runs
 }
 
 fn cold_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    let started = Instant::now();
     let cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, BENCH, b, date)).collect();
     let configured = BENCH.json + BENCH.html + BENCH.spare;
     let caps_path = format!("/{}/api?t=caps", cs[0].json[BENCH.json - 1].id);
@@ -2828,16 +2782,13 @@ fn cold_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     startup(&mut restarts, configured, &caps_path, 10, A1_ROWS);
     cold_startup(&mut restarts, configured, &caps_path, 10);
     drop(restarts);
-    eprintln!("  (A3 with its start: {:.1} s)", started.elapsed().as_secs_f64());
     runs
 }
 
 fn grab_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     const H1_ALONE: Profile = Profile { json: 30, ..Profile::NONE };
-    let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, H1_ALONE, b, date)).collect();
     grabs(&mut cs, H1_ROUNDS);
-    eprintln!("  (H1 with its start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
@@ -2863,14 +2814,12 @@ const H1_DL_SPACING_MS: f64 = 2000.0;
 
 fn grab_dl_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     const H1_DL: Profile = Profile { dl: 30, ..Profile::NONE };
-    let started = Instant::now();
     let mut runs = Vec::new();
     for &(s, b) in systems {
         let mut c = Ctx::setup(s, H1_DL, b, date);
         grabs_dl(&mut c, H1_DL_ROUNDS);
         runs.push(c.run);
     }
-    eprintln!("  (H1-dl with its start: {:.1} s)", started.elapsed().as_secs_f64());
     runs
 }
 
@@ -3186,10 +3135,8 @@ fn guids(body: &str) -> std::collections::HashSet<&str> {
 
 fn paging_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     const F2_ALONE: Profile = Profile { json: 3, html: 1, ..Profile::NONE };
-    let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, F2_ALONE, b, date)).collect();
     paging(&mut cs);
-    eprintln!("  (F2 with its start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
@@ -3200,7 +3147,6 @@ const B3: Profile = Profile { torznab: 30, ..Profile::NONE };
 const B3_PAGED_ROWS: usize = 150;
 
 fn passthrough_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, B3, b, date)).collect();
     for c in cs.iter_mut() {
         let ixs = c.torznab.clone();
@@ -3249,14 +3195,12 @@ fn passthrough_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run
             after.1,
         );
     }
-    eprintln!("  (B3 with its start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
 const B6: Profile = Profile { ptp: 30, ..Profile::NONE };
 
 fn native_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, B6, b, date)).collect();
     let bytes = {
         let ix = cs[0].ptp[0].clone();
@@ -3279,13 +3223,10 @@ fn native_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
         "ptp",
         500,
     );
-    eprintln!("  (B6 with its start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
 const B7: Profile = Profile { avistaz: 30, ..Profile::NONE };
-
-const B7_NOTE: &str = "on a start with 30 native AvistaZ indexers of the mock's AvistaZ-style site (`style` `avistaz`: its API's page of 50 torrents, a token login, the token required), each at a host of its own, each logged in by one search before the rows; rounds of 30 every 6.6 s (the tracker's own limit is 6.1 s).";
 
 /// One search of every AvistaZ indexer of each system, unmeasured, the first alone and the rest at
 /// once (dredgr's waits
@@ -3317,7 +3258,6 @@ fn log_in_first(cs: &mut [Ctx]) {
 }
 
 fn avistaz_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, B7, b, date)).collect();
     log_in_first(&mut cs);
     let bytes = {
@@ -3339,16 +3279,12 @@ fn avistaz_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
         "avistaz",
         500,
     );
-    eprintln!("  (B7 with its start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
 const B8: Profile = Profile { torrentday: 30, ..Profile::NONE };
 
-const B8_NOTE: &str = "on a start with 30 native TorrentDay indexers of the mock's TorrentDay-style site (`style` `torrentday`: one answer of 100 torrents in the recorded rows' shape, the cookie required), each at a host of its own; rounds of 30 every 2.1 s (the tracker sets no limit of its own; 2 s is the default).";
-
 fn torrentday_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, B8, b, date)).collect();
     let bytes = {
         let ix = cs[0].torrentday[0].clone();
@@ -3368,7 +3304,6 @@ fn torrentday_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run>
         "torrentday",
         500,
     );
-    eprintln!("  (B8 with its start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
@@ -3385,10 +3320,7 @@ const B9_ROUNDS: usize = 3;
 /// waits for the one before it.
 const B9_REST: Duration = Duration::from_secs(6);
 
-const B9_NOTE: &str = "on a start with 30 native 1TamilMV indexers of the mock's 1TamilMV-style site (`style` `tamilmv`: the search API's 20 topics for every term, new ones for each term, a topic page of three releases), each at a host of its own, every request answered after 100 ms and up to 100 ms more; dredgr at its default deadline (95 s); rounds of 30 searches at once, an indexer resting 6 s between two of its searches; the whole search timed, its host spacing included.";
-
 fn tamilmv_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, B9, b, date)).collect();
     let mut ms: Vec<Vec<f64>> = vec![Vec::new(); cs.len()];
     let mut requests: Vec<Vec<usize>> = vec![Vec::new(); cs.len()];
@@ -3462,7 +3394,6 @@ fn tamilmv_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
             extra,
         );
     }
-    eprintln!("  (B9 with its start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
@@ -3660,7 +3591,6 @@ fn aggregate_releases(
 }
 
 fn aggregate_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, E, b, date)).collect();
     let r1 = |x: f64| (x * 10.0).round() / 10.0;
     for c in cs.iter_mut() {
@@ -3778,7 +3708,6 @@ fn aggregate_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> 
             json!({"searches": each}),
         );
     }
-    eprintln!("  (E with its start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
@@ -4130,10 +4059,8 @@ fn login_economy(cs: &mut [Ctx]) {
 }
 
 fn login_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, C2, b, date)).collect();
     login_economy(&mut cs);
-    eprintln!("  (C2 with its start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
@@ -4173,7 +4100,6 @@ fn d5_cases() -> [(&'static str, String, Value); 2] {
 /// they waited, since the apps back off for the `Retry-After` they are given. dredgr runs with
 /// its default deadline here (`D5`), Prowlarr as always.
 fn retry_burst(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, D5, b, date)).collect();
     let fleet = Fleet::new(D5_BURST);
     for (n, (id, label, site)) in d5_cases().into_iter().enumerate() {
@@ -4235,7 +4161,6 @@ fn retry_burst(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
         }
     }
     drop(fleet);
-    eprintln!("  (D5 with its start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
@@ -4278,7 +4203,6 @@ fn handshakes_since(mark: u64) -> Vec<Value> {
 /// hold, per search, what the client was told, how long it waited, the handshakes and their
 /// failure reasons, and the requests that reached the site (none but in the control).
 fn cert_failures(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, D8, b, date)).collect();
     for (n, (id, label, cert)) in d8_cases().into_iter().enumerate() {
         for c in cs.iter_mut() {
@@ -4305,7 +4229,6 @@ fn cert_failures(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
             );
         }
     }
-    eprintln!("  (D8 with its start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
@@ -4464,7 +4387,6 @@ fn mock_thumbprints(name: &str, tls: &str) -> Vec<String> {
 }
 
 fn cert_exceptions(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    let started = Instant::now();
     let cases = d8t_cases();
     let mut listed = std::collections::BTreeMap::new();
     for (n, &(_, _, cert, which, served_as)) in cases.iter().enumerate() {
@@ -4531,7 +4453,6 @@ fn cert_exceptions(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run>
             );
         }
     }
-    eprintln!("  (D8t with its start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
@@ -4672,7 +4593,6 @@ fn titles(body: &str) -> Vec<String> {
 }
 
 fn encodings(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    let started = Instant::now();
     let cases = d9_cases();
     let json_cases = cases.iter().filter(|c| c.2 == "json").count();
     let profile = Profile { json: json_cases, html: cases.len() - json_cases, ..Profile::NONE };
@@ -4768,7 +4688,6 @@ fn encodings(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
             );
         }
     }
-    eprintln!("  (D9 with its start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
@@ -4785,7 +4704,6 @@ fn cert_validation(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run>
     if systems.iter().all(|&(s, _)| s == System::Dredgr) {
         return cert_validation_dredgr(systems, date);
     }
-    let started = Instant::now();
     let cases = d8v_cases();
     let html = cases.len() * D8V_SETTINGS.len();
     let profile = Profile { html, tls: true, ..Profile::NONE };
@@ -4839,12 +4757,10 @@ fn cert_validation(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run>
             }
         }
     }
-    eprintln!("  (D8v with its start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
 fn cert_validation_dredgr(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    let started = Instant::now();
     let cases: Vec<D8vCase> = d8v_cases().into_iter().filter(|c| !c.proxied).collect();
     let profile = Profile { html: cases.len(), tls: true, ..Profile::NONE };
     let mut runs = Vec::new();
@@ -4892,7 +4808,6 @@ fn cert_validation_dredgr(systems: &[(System, Option<&Build>)], date: &str) -> V
         }
         runs.extend(run);
     }
-    eprintln!("  (D8v, three starts: {:.1} s)", started.elapsed().as_secs_f64());
     runs
 }
 
@@ -4967,7 +4882,6 @@ fn configure_json_tls(c: &Ctx, config: &Value) {
 
 fn tls_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     assert_eq!(systems.len(), 1, "the TLS rows measure one system at a time");
-    let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, TLS, b, date)).collect();
     let plain = json!({"total": 100, "torrent_bytes": H1_TORRENT_BYTES});
     tls_overhead(
@@ -5076,7 +4990,6 @@ fn tls_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
         };
         c.run.value("C", "C3-tls-idle", &format!("TLS handshakes resumed per 100 after an idle period: the 60 sites each searched once, nothing for {} s (past dredgr's 90 s idle limit), each searched again", IDLE.as_secs()), "resumed", share, json!({"connections": used, "latency_p50_ms": p50}));
     }
-    eprintln!("  (TLS rows with their start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
@@ -5100,7 +5013,6 @@ fn z_site(ix: &Indexer, row: usize) {
 
 fn compressed_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     assert_eq!(systems.len(), 1, "the compression rows measure one system at a time");
-    let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, Z, b, date)).collect();
     for (b, kind, what) in [
         ("B1", "json", "JSON definition, 100 rows (46 kB plain)"),
@@ -5157,7 +5069,6 @@ fn compressed_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run
             json!({"resident_at_end_mb": (rss as f64 / 102.4).round() / 10.0}),
         );
     }
-    eprintln!("  (compression rows with their start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
@@ -5279,7 +5190,6 @@ fn px_use(c: &Ctx, group: usize, lmark: u64, pmark: u64) -> Value {
 
 fn proxy_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     assert_eq!(systems.len(), 1, "the proxy rows measure one system at a time");
-    let started = Instant::now();
     for (_, _, via) in PX_ROUTES {
         if let Some((addr, _, _)) = via {
             let creds = json!({"username": PX_CREDENTIALS.0, "password": PX_CREDENTIALS.1});
@@ -5320,14 +5230,12 @@ fn proxy_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
             note_memory(c, id);
         }
     }
-    eprintln!("  (proxy rows with their start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
 const D7: Profile = Profile { json: 30, html: 30, ..Profile::NONE };
 
 fn one_core(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
-    let started = Instant::now();
     let pin = rig::OneCore::take();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, D7, b, date)).collect();
     let mut checks = Vec::new();
@@ -5382,7 +5290,6 @@ fn one_core(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
         }
     }
     drop(pin);
-    eprintln!("  (D7 with its start: {:.1} s)", started.elapsed().as_secs_f64());
     cs.into_iter().map(|c| c.run).collect()
 }
 
@@ -5392,17 +5299,11 @@ fn one_core(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
 /// (`bench c2`).
 fn with_own_starts(mut runs: Vec<Run>, systems: &[(System, Option<&Build>)]) -> Vec<Run> {
     let date = runs[0].date.clone();
-    for (run, d5) in runs.iter_mut().zip(retry_burst(systems, &date)) {
-        run.rows.extend(d5.rows);
-    }
-    for (run, d6) in runs.iter_mut().zip(many_indexers(systems, &date)) {
-        run.rows.extend(d6.rows);
-    }
-    for (run, d7) in runs.iter_mut().zip(one_core(systems, &date)) {
-        run.rows.extend(d7.rows);
-    }
-    for (run, a2) in runs.iter_mut().zip(many_at_start(systems, &date)) {
-        run.rows.extend(a2.rows);
+    for name in ["d5", "d6", "d7", "a2"] {
+        let (scenario, _) = alone(name).expect("a scenario of its own");
+        for (run, own) in runs.iter_mut().zip(run_alone(scenario, systems, &date)) {
+            run.rows.extend(own.rows);
+        }
     }
     runs
 }
@@ -5414,13 +5315,6 @@ enum Part {
     B,
     D1,
     Quiet,
-    B3,
-    B6,
-    B7,
-    B8,
-    B9,
-    H1,
-    S,
 }
 
 /// The quiet spell before each round of `Part::Quiet`: dredgr trims after 90 s without a request,
