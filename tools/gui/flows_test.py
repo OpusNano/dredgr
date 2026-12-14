@@ -399,9 +399,16 @@ class Flows(unittest.TestCase):
         p.wait_for_selector("#ix-enable:not([aria-busy])")
         self.assertIn("Disabled", p.text_content("tr[data-id='9'] .c-status"))
         self.assertFalse(dredgr("GET", "indexers/9")[1]["enable"])
+        held = []
+        p.route("**/dredgr/v1/indexers/9", lambda r: held.append(r) if r.request.method == "PATCH" else r.continue_())
         p.click("#ix-enable")
+        while not held:
+            p.wait_for_timeout(20)
         self.assertEqual(p.get_attribute("#ix-enable", "aria-checked"), "true")
+        self.assertEqual(p.get_attribute("#ix-enable", "aria-busy"), "")
         self.assertIn("Enabling", p.text_content("tr[data-id='9'] .c-status"))
+        held[0].continue_()
+        p.unroute("**/dredgr/v1/indexers/9")
         p.wait_for_selector(".toast.tone-danger")
         self.assertEqual(p.get_attribute("#ix-enable", "aria-checked"), "false")
         self.assertEqual(p.get_attribute(".toast.tone-danger", "role"), "alert")
