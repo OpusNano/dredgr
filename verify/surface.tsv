@@ -126,7 +126,7 @@ tracker-setting	headphones	password	Password	Password	Site Password		required
 tracker-caps	headphones	7c25c6804dda
 tracker	nzbindex	NZBIndex	NzbIndex	en-US	https://nzbindex.com/
 tracker-setting	nzbindex	apiKey	Password	API Key	Site API Key (optional: searching works without one, but with a lower rate limit)		optional
-tracker-caps	nzbindex	4b909d5ff848
+tracker-caps	nzbindex	68c1884ef673
 tracker	shazbat	Shazbat	Shazbat	en-US	https://www.shazbat.tube/
 tracker-setting	shazbat	username	Text	Username	Site Username		required
 tracker-setting	shazbat	password	Password	Password	Site Password		required

@@ -15,11 +15,12 @@
 //!   its `errorMessage`. Each collection is a release in Other, in the site's order: its title
 //!   the first quoted part of its `name` less a file extension (none: left out), `collection/<id>`
 //!   its GUID and details, `api/download/<id>.nzb` its file, `posted` its date, `size`,
-//!   `fileCount` its files. No caps categories: a search for any category asks nothing.
+//!   `fileCount` its files. The caps map the site's one category, `1`, to Other: a search for
+//!   Other (or any list holding it) asks the site, one for any other category asks nothing.
 //! - Grab: the app is sent to the file's link (Prowlarr's 301, the site not asked; the server's,
 //!   `api::grab`).
 
-use dredgr_engine::categories::CategoryMap;
+use dredgr_engine::categories::{CategoryMap, Mapping};
 use dredgr_engine::date::{Clock, Timestamp};
 use dredgr_engine::definition::Privacy;
 use dredgr_engine::newznab::{Caps, Mode};
@@ -44,6 +45,7 @@ pub const SPEC: Spec = Spec {
         "native-add-empty",
         "rows-left-out",
         "nzbindex-limit-zero",
+        "nzbindex-other-category",
         "nzbindex-401-once",
         "nzbindex-negative-files",
         "nzbindex-combining-term",
@@ -88,7 +90,15 @@ impl NzbIndex {
             movie: q(),
             music: q(),
             book: q(),
-            map: CategoryMap { mappings: Vec::new() },
+            map: CategoryMap {
+                mappings: vec![Mapping {
+                    tracker: "1".into(),
+                    standard: OTHER,
+                    custom: None,
+                    desc: None,
+                    default: false,
+                }],
+            },
             ..Caps::default()
         };
         NzbIndex { base, key: get(API_KEY).trim().to_string(), caps }
@@ -282,5 +292,30 @@ fn boolean(v: Option<&Value>) -> Result<bool, String> {
             _ => Err(format!("{s:?} is not true or false")),
         },
         Some(other) => Err(format!("{other} is not true or false")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn asked(categories: &[u32]) -> Option<String> {
+        let t = NzbIndex::new("https://nzbindex.example/".into(), |_| "");
+        let q = Query { q: Some("thing".into()), categories: categories.to_vec(), ..Query::default() };
+        t.request(&q).map(|r| r.url)
+    }
+
+    /// Every release is in Other, so a search limited to Other, alone or with another
+    /// category, asks the site; one limited to categories it never answers, a child of Other
+    /// included, asks nothing.
+    #[test]
+    fn only_a_search_naming_other_asks_the_site() {
+        let search = Some("https://nzbindex.example/api/search?max=100&q=thing".to_string());
+        assert_eq!(asked(&[]), search);
+        assert_eq!(asked(&[OTHER]), search);
+        assert_eq!(asked(&[2000, OTHER]), search);
+        for none in [&[2000][..], &[5000], &[8010], &[100_001]] {
+            assert_eq!(asked(none), None, "{none:?}");
+        }
     }
 }

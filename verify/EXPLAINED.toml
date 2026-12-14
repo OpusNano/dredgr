@@ -148,6 +148,13 @@ reason = "The release is real and dated; every release the tracker shows reaches
 compared = "xtask compare_native::replay (MORE_ITEMS: `usenetdate-bad`)"
 
 [[difference]]
+what = "nzbindex-other-category: NZBIndex's caps, and a search naming the Other category (8000, alone or with others)"
+prowlarr = "3.1.0.5799 declares no category: the caps list none and a search for Other asks nothing and answers no release (verify/golden/.../native/nzbindex.json: `modes-a` caps, `cats` `other`, `movies-and-other`, `tv-other`), though every release it answers is in Other; later versions declare it (Prowlarr commit 91de7bf49c, \"Declare the Other category its releases carry\")"
+dredgr = "maps the site's one category to Other: the caps list it and such a search asks the site and answers its releases; a search for any other category still asks nothing"
+reason = "Every release NZBIndex answers is in Other, so an app limited to Other, or syncing the indexer with the categories its caps list, would otherwise get nothing (AGENTS.md: every release the tracker shows)."
+compared = "xtask compare_native::replay (ASKS_MORE: `cats` `other`, `movies-and-other`, `tv-other`; nzbindex caps normalised); dredgr-native nzbindex::tests"
+
+[[difference]]
 what = "nzbindex-limit-zero: an NZBIndex search whose limit is 0 (`limit=0`)"
 prowlarr = "asks nothing and fails the search (the page is the offset divided by the limit: a division by zero), backing the indexer off: the search and the next one answered 429 (verify/golden/.../native/nzbindex.json: `paging-zero`)"
 dredgr = "takes a limit of 0 as none: asks the site for its 100 (`max=100`), answers what it finds, no back-off"

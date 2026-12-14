@@ -319,6 +319,9 @@ const MORE_ITEMS: &[(&str, &str, &str, usize, &str)] = &[
 /// the items are compared in the Jackett replay (`compare_jackett::replay`), where Jackett asks
 /// as dredgr does.
 const ASKS_MORE: &[(&str, &str, &str, usize, &str)] = &[
+    ("nzbindex", "cats", "other", 6, "nzbindex-other-category"),
+    ("nzbindex", "cats", "movies-and-other", 6, "nzbindex-other-category"),
+    ("nzbindex", "cats", "tv-other", 6, "nzbindex-other-category"),
     ("mteamtp", "cats-b", "movie-xxx", 15, "mteamtp-adult-movie-search"),
     ("mteamtp", "cats-b", "movie-mixed", 20, "mteamtp-adult-movie-search"),
 ];
@@ -1901,6 +1904,13 @@ fn gazellegames_platforms(requests: &[String]) -> Vec<String> {
         .collect()
 }
 
+/// NZBIndex's caps with the Other category the recorded 3.1.0.5799 does not declare (EXPLAINED
+/// `nzbindex-other-category`) written as that version's empty list; any other list is left as
+/// it is, so the comparison still fails on it.
+fn nzbindex_caps(caps: &str) -> String {
+    caps.replace("  <categories>\n    <category id=\"8000\" name=\"Other\" />\n  </categories>", "  <categories />")
+}
+
 fn gazellegames_caps(caps: &str) -> String {
     let entries: Vec<String> = GAZELLEGAMES_ADDED_PLATFORMS
         .iter()
@@ -2832,6 +2842,8 @@ async fn replay_group(
                         &rutracker_caps(s["body"].as_str().expect("caps body")),
                         &rutracker_caps(&ours),
                     )
+                } else if t.name == "nzbindex" {
+                    crate::corpus::caps_compare(s["body"].as_str().expect("caps body"), &nzbindex_caps(&ours))
                 } else if t.name == "gazellegames" {
                     crate::corpus::caps_compare(
                         &gazellegames_caps(s["body"].as_str().expect("caps body")),

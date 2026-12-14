@@ -243,7 +243,7 @@ watch nebulance jackett NebulanceAPI.cs a0e629cc199923fbd82524182a4f57b6ebdda69d
 watch nebulance prowlarr Nebulance.cs d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
 watch norbits jackett NorBits.cs be1f04dc66c0c2e934059f84ecb8e0c1729d7d19
 watch norbits prowlarr NorBits.cs 7cb70716d040e1e5d00c060f05adb416805bae62
-watch nzbindex prowlarr NzbIndex.cs 464d6a22027473be9103f50730090193dd9b2755
+watch nzbindex prowlarr NzbIndex.cs 91de7bf49ca2af858bca5c589339221c2736f8f1
 watch orpheus jackett Orpheus.cs 4575ff29794159d93406e3ae8a305fe74cae13af
 watch orpheus prowlarr Orpheus.cs d8adf8a8090e0b3bbb5ed5ca6f19a4cf836c33ca
 watch pixelhd jackett PixelHD.cs abf6ce70339e08b3419d0d48efb9e91d44f809b5

@@ -5225,12 +5225,12 @@ nzbindex/array-body/5:after	15f6c69518fe
 nzbindex/bom/3:keyword	15f6c69518fe
 nzbindex/bom/5:after	15f6c69518fe
 nzbindex/cats/2:all	d21e506d97f1
-nzbindex/cats/3:other	80e0cb830dd3
+nzbindex/cats/3:other	d21e506d97f1
 nzbindex/cats/4:other-misc	80e0cb830dd3
 nzbindex/cats/5:movies	80e0cb830dd3
 nzbindex/cats/6:custom	80e0cb830dd3
-nzbindex/cats/7:movies-and-other	80e0cb830dd3
-nzbindex/cats/8:tv-other	80e0cb830dd3
+nzbindex/cats/7:movies-and-other	d21e506d97f1
+nzbindex/cats/8:tv-other	d21e506d97f1
 nzbindex/cats/9:tv-tv	80e0cb830dd3
 nzbindex/comment/3:keyword	73025342849a
 nzbindex/comment/5:after	f5557f183777
