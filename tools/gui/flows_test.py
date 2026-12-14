@@ -3360,7 +3360,8 @@ class Flows(unittest.TestCase):
         backup = scratch / name
         got.value.save_as(backup)
         p.wait_for_selector("#bk-status:not(:empty)")
-        self.assertTrue(p.text_content("#bk-status").startswith(f"Made {name} ("))
+        self.assertRegex(p.text_content("#bk-status"), rf"^Made, (\d+ KiB|[\d.]+ MiB|\d+ bytes?):{re.escape(name)}$")
+        self.assertEqual(p.get_attribute("#bk-status .bk-name", "title"), name)
         self.assertEqual(backup.read_bytes()[:2], b"PK")
 
         _, s = dredgr("GET", "settings")
