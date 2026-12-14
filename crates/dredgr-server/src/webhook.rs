@@ -35,7 +35,7 @@ pub async fn all(state: &State) -> Option<std::sync::Arc<[Webhook]>> {
     if let Some(known) = known_at(state, changes_before_read) {
         return Some(known);
     }
-    let store = state.system.store.as_ref().filter(|s| s.running())?;
+    let store = state.system.running_store()?;
     let read: std::sync::Arc<[Webhook]> = store.call(|c| crate::store::webhooks::all(c)).await.ok()?.into();
     let mut seen = state.system.health_seen.lock().expect("health seen lock");
     if seen.read.as_ref().is_none_or(|r| r.0 <= changes_before_read) {

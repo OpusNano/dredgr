@@ -423,7 +423,7 @@ fn proxies(state: &State, issues: &mut Vec<HealthIssue>) {
 }
 
 async fn apps(state: &State, issues: &mut Vec<HealthIssue>) {
-    let Some(store) = state.system.store.as_ref().filter(|s| s.running()) else { return };
+    let Some(store) = state.system.running_store() else { return };
     let Ok(all) = store.call(|c| crate::store::apps::apps(c)).await else { return };
     let all: Vec<_> = all.into_iter().filter(|a| a.level != crate::sync::Level::Disabled).collect();
     let now = crate::indexer::unix_now();

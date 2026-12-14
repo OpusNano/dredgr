@@ -99,7 +99,7 @@ fn count(n: usize) -> u32 {
 }
 
 pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
-    let store = super::indexers::store_of(&call)?;
+    let store = super::store_of(&call)?;
     let mut edit = call.state.system.edit.lock().await;
     let now = call.state.now();
     let sys = &call.state.system;

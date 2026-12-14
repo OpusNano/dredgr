@@ -66,14 +66,11 @@ async fn read<T: Send + 'static>(
     state: &State,
     work: impl FnOnce(&mut rusqlite::Connection) -> rusqlite::Result<T> + Send + 'static,
 ) -> Result<T, Box<Answer>> {
-    let store = match &state.system.store {
-        Some(s) if s.running() => s.clone(),
-        _ => {
-            return Err(Box::new(super::reply(
-                StatusCode::SERVICE_UNAVAILABLE,
-                &json!({ "message": "The store has stopped: the sync profiles cannot be read. dredgr's log says why; restart dredgr." }),
-            )));
-        }
+    let Some(store) = state.system.running_store().cloned() else {
+        return Err(Box::new(super::reply(
+            StatusCode::SERVICE_UNAVAILABLE,
+            &json!({ "message": "The store has stopped: the sync profiles cannot be read. dredgr's log says why; restart dredgr." }),
+        )));
     };
     store.call(work).await.map_err(|e| {
         crate::log!(Error, "reading the sync profiles: {e}");

@@ -228,10 +228,7 @@ async fn read<T: Send + 'static>(
     state: &State,
     work: impl FnOnce(&mut rusqlite::Connection) -> rusqlite::Result<T> + Send + 'static,
 ) -> Result<T, Failed> {
-    let store = match &state.system.store {
-        Some(s) if s.running() => s.clone(),
-        _ => return Err(Failed::Store("it has stopped".into())),
-    };
+    let store = state.system.running_store().cloned().ok_or_else(|| Failed::Store("it has stopped".into()))?;
     store.call(work).await.map_err(|e| Failed::Store(e.to_string()))
 }
 

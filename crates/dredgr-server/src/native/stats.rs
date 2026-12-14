@@ -93,7 +93,7 @@ pub(super) async fn stats(call: Call) -> Result<Stats, Problem> {
     if since.is_some_and(|s| s >= until) {
         return Err(Problem::new(StatusCode::BAD_REQUEST, "since: it must be before until (now when left out)."));
     }
-    let store = super::indexers::store_of(&call)?;
+    let store = super::store_of(&call)?;
     if let Some(saver) = &call.state.system.saver {
         saver.flush().await;
     }

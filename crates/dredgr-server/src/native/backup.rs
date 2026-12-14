@@ -47,7 +47,7 @@ impl Schema for BackupFile {
 }
 
 pub(super) async fn get_backup(call: Call) -> Result<BackupFile, Problem> {
-    let store = super::indexers::store_of(&call)?;
+    let store = super::store_of(&call)?;
     let sys = &call.state.system;
     let archive = {
         let _edit = sys.edit.lock().await;
@@ -136,7 +136,7 @@ fn failed(e: String) -> Problem {
 }
 
 pub(super) async fn make_backup(call: Call) -> Result<ScheduledBackup, Problem> {
-    super::indexers::store_of(&call)?;
+    super::store_of(&call)?;
     let (name, removed) = backup::scheduled::make_now(&call.state).await.map_err(failed)?;
     crate::log!(Info, "backup made on request: {name}");
     if !removed.is_empty() {
@@ -385,13 +385,13 @@ fn next(launch: &crate::config::Launch) -> Result<backup::Next, Refused> {
 }
 
 pub(super) async fn restore(call: Call) -> Result<Restarting, Problem> {
-    super::indexers::store_of(&call)?;
+    super::store_of(&call)?;
     let (report, sent) = restore_bytes(Arc::clone(&call.state), call.body.clone()).await?;
     Ok(Restarting { report, sent })
 }
 
 pub(super) async fn restore_scheduled_backup(call: Call) -> Result<Restarting, Problem> {
-    super::indexers::store_of(&call)?;
+    super::store_of(&call)?;
     let name = call.param("name");
     let Some(body) = read_listed(&call.state, name).await? else {
         return Err(Problem::new(StatusCode::NOT_FOUND, format!("No scheduled backup is named {name:?}.")));

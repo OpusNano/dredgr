@@ -227,7 +227,7 @@ fn tidy(dir: &Path) -> Result<(Listed, Vec<String>), String> {
 
 async fn write_one(state: &crate::api::State, dir: &Path, now_s: i64) -> Result<PathBuf, String> {
     let sys = &state.system;
-    let Some(store) = sys.store.as_ref().filter(|s| s.running()) else {
+    let Some(store) = sys.running_store() else {
         return Err("the store has stopped".into());
     };
     create_private_dir(dir).map_err(io(dir))?;

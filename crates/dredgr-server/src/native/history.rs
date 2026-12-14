@@ -137,7 +137,7 @@ pub(super) async fn list_history(call: Call) -> Result<History, Problem> {
             .filter(|n| (1..=LIMIT_MOST).contains(n))
             .ok_or_else(|| bad(format!("limit: {v:?} is not a whole number from 1 to {LIMIT_MOST}.")))?,
     };
-    let store = super::indexers::store_of(&call)?;
+    let store = super::store_of(&call)?;
     if let Some(saver) = &call.state.system.saver {
         saver.flush().await;
     }

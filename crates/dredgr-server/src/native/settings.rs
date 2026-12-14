@@ -319,15 +319,7 @@ pub(super) async fn apply(
     changes: Vec<(Name, Option<String>)>,
     user: Option<crate::auth::User>,
 ) -> Result<bool, Problem> {
-    let store = match &call.state.system.store {
-        Some(s) if s.running() => s.clone(),
-        _ => {
-            return Err(Problem::new(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "The store has stopped: nothing can be changed. dredgr's log says why; restart dredgr.",
-            ));
-        }
-    };
+    let store = super::store_of(call)?;
     let mut rows: Vec<(&'static str, Option<String>)> = changes.iter().map(|(n, v)| (n.key(), v.clone())).collect();
     if let Some(u) = &user {
         rows.extend(crate::store::settings::user_rows(Some((u.username.clone(), u.hash.text()))));
@@ -354,13 +346,7 @@ pub(super) async fn apply(
             tx.commit()
         })
         .await;
-    if let Err(e) = saved {
-        crate::log!(Error, "settings in the store: {e}");
-        return Err(Problem::new(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "The store refused the work; dredgr's log says why. Nothing was changed.",
-        ));
-    }
+    saved.map_err(|e| super::refused("settings", e))?;
     let names: Vec<&str> = changes.iter().filter(|(_, v)| v.is_some()).map(|(n, _)| n.key()).collect();
     let reset: Vec<&str> = changes.iter().filter(|(_, v)| v.is_none()).map(|(n, _)| n.key()).collect();
     let sys = &call.state.system;

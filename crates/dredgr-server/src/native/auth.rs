@@ -273,7 +273,7 @@ pub(super) fn refreshed(state: &State, headers: &HeaderMap, session: &Session) -
 }
 
 async fn open(call: &Call, remember: bool) -> Result<(Session, String), Problem> {
-    let store = super::indexers::store_of(call)?;
+    let store = super::store_of(call)?;
     let logins = &call.state.system.auth.logins;
     let opened = logins.open(call.state.now(), remember).map_err(|e| {
         crate::log!(Error, "a GUI login session could not be made: {e}");
@@ -393,7 +393,7 @@ async fn upgrade(call: &Call, checked: &Arc<crate::auth::Hash>, new: crate::auth
     let sys = &call.state.system;
     let _edit = sys.edit.lock().await;
     let Some(user) = sys.auth.user().filter(|u| Arc::ptr_eq(&u.hash, checked)) else { return };
-    let Ok(store) = super::indexers::store_of(call) else { return };
+    let Ok(store) = super::store_of(call) else { return };
     let rows = crate::store::settings::user_rows(Some((user.username.clone(), new.text())));
     match store.call(move |c| crate::store::settings::save(c, &rows)).await {
         Ok(()) => {

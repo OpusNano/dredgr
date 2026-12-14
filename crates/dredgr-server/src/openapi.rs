@@ -417,6 +417,7 @@ pub struct Operation {
     pub answer: fn(&mut Components) -> Value,
     #[cfg(test)]
     pub answer_type: &'static str,
+    /// The JSON body's schema; a route with one is documented with 413 and 415 besides `errors`.
     #[cfg(test)]
     pub body: Option<fn(&mut Components) -> Value>,
     #[cfg(test)]
@@ -457,6 +458,10 @@ pub fn document(operations: &[&Operation], server: &str, problem: fn(&mut Compon
         responses.insert(op.status.to_string(), success);
         if !op.public {
             responses.insert("401".into(), problem_answer("The API key is missing or wrong."));
+        }
+        if op.body.is_some() {
+            responses.insert("413".into(), problem_answer("The body is too large."));
+            responses.insert("415".into(), problem_answer("The body is not sent as JSON."));
         }
         for (status, why) in op.errors {
             responses.insert(status.to_string(), problem_answer(why));

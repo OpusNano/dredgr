@@ -97,7 +97,7 @@ pub(super) async fn restore(state: Arc<State>, id: &str) -> Answer {
         );
         return super::reply(StatusCode::NOT_FOUND, &json!({ "message": message }));
     }
-    if !state.system.store.as_ref().is_some_and(|s| s.running()) {
+    if state.system.running_store().is_none() {
         return super::reply(
             StatusCode::SERVICE_UNAVAILABLE,
             &json!({ "message": "The store has stopped: nothing can be changed. dredgr's log says why; restart dredgr." }),

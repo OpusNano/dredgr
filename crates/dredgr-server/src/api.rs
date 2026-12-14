@@ -171,6 +171,11 @@ pub struct System {
 }
 
 impl System {
+    /// The store while it runs; None when it has stopped or there is none.
+    pub fn running_store(&self) -> Option<&crate::store::Store> {
+        self.store.as_ref().filter(|s| s.running())
+    }
+
     pub fn events(&self) -> crate::events::Hub {
         self.saver.as_ref().map(|s| s.events().clone()).unwrap_or_default()
     }

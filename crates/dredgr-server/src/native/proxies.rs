@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use hyper::StatusCode;
 
-use super::{Call, NoContent, Problem, ProblemType};
+use super::{Call, NoContent, Problem, ProblemType, bad, id_of, missing, refused, taken, unknown_tag};
 use crate::config::Source;
 use crate::openapi::{DateTime, api_enum, api_input, api_object};
 use crate::proxy::{Configured, Kind, Proxies, Via};
@@ -273,10 +273,6 @@ pub(crate) fn bare_host(host: &str) -> &str {
         .unwrap_or(host)
 }
 
-fn bad(detail: impl Into<String>) -> Problem {
-    Problem::new(StatusCode::BAD_REQUEST, detail)
-}
-
 #[inline(never)]
 pub(crate) fn configure(input: ProxyInput, current: Option<&Configured>) -> Result<Configured, Problem> {
     let name = input.name.trim();
@@ -333,25 +329,8 @@ enum Op {
     Delete(u32),
 }
 
-fn failed(e: impl std::fmt::Display) -> Problem {
-    crate::log!(Error, "proxies in the store: {e}");
-    Problem::new(
-        StatusCode::INTERNAL_SERVER_ERROR,
-        "The store refused the work; dredgr's log says why. Nothing was changed.",
-    )
-}
-
-fn missing(raw: impl std::fmt::Display) -> Problem {
-    Problem::new(StatusCode::NOT_FOUND, format!("No proxy has the id {raw}."))
-}
-
-fn id_of(call: &Call) -> Result<u32, Problem> {
-    let raw = call.param("id");
-    raw.parse::<u32>().ok().filter(|_| !raw.starts_with('+')).ok_or_else(|| missing(raw))
-}
-
 async fn run(call: &Call, op: Op) -> Result<Option<(u32, Vec<Configured>)>, Problem> {
-    let store = super::indexers::store_of(call)?;
+    let store = super::store_of(call)?;
     let done = store
         .call(move |c| {
             use crate::store::proxies as stored;
@@ -368,15 +347,13 @@ async fn run(call: &Call, op: Op) -> Result<Option<(u32, Vec<Configured>)>, Prob
             })
         })
         .await
-        .map_err(failed)?;
+        .map_err(|e| refused("proxies", e))?;
     match done {
         Ok(all) => Ok(all),
-        Err(Error::NameTaken(other)) => {
-            Err(Problem::new(StatusCode::CONFLICT, format!("name: proxy {other} has this name.")))
-        }
-        Err(Error::UnknownTag(tag)) => Err(bad(format!("tags: no tag has the id {tag}; `/tags` lists them."))),
+        Err(Error::NameTaken(other)) => Err(taken("proxy", other)),
+        Err(Error::UnknownTag(tag)) => Err(unknown_tag(tag)),
         Err(Error::File(id)) => Err(from_file(id)),
-        Err(e) => Err(failed(e)),
+        Err(e) => Err(refused("proxies", e)),
     }
 }
 
@@ -442,8 +419,8 @@ pub(super) async fn list_proxies(call: Call) -> Result<Vec<Proxy>, Problem> {
 }
 
 pub(super) async fn get_proxy(call: Call) -> Result<Proxy, Problem> {
-    let id = id_of(&call)?;
-    shown(&call, |p| p.id == id).pop().ok_or_else(|| missing(id))
+    let id = id_of(&call, "proxy")?;
+    shown(&call, |p| p.id == id).pop().ok_or_else(|| missing("proxy", id))
 }
 
 pub(super) async fn create_proxy(call: Call, input: ProxyInput) -> Result<Proxy, Problem> {
@@ -464,9 +441,9 @@ async fn save(call: Call, input: ProxyInput, change: bool) -> Result<Proxy, Prob
         call.state.system.proxies.lock().expect("proxies lock").all().iter().find(|p| p.id == id).cloned()
     };
     let current = if change {
-        let id = id_of(&call)?;
+        let id = id_of(&call, "proxy")?;
         match held(&call, id) {
-            None => return Err(missing(id)),
+            None => return Err(missing("proxy", id)),
             Some(p) if p.source == Source::File => return Err(from_file(id)),
             Some(p) => Some(p),
         }
@@ -475,7 +452,7 @@ async fn save(call: Call, input: ProxyInput, change: bool) -> Result<Proxy, Prob
     };
     let p = configure(input, current.as_ref())?;
     if current.as_ref() == Some(&p) {
-        return shown(&call, |q| q.id == p.id).pop().ok_or_else(|| missing(p.id));
+        return shown(&call, |q| q.id == p.id).pop().ok_or_else(|| missing("proxy", p.id));
     }
     let edit = if force {
         edit
@@ -516,10 +493,10 @@ async fn save(call: Call, input: ProxyInput, change: bool) -> Result<Proxy, Prob
         }
         edit
     };
-    let (id, all) = run(&call, Op::Save(p.clone(), change)).await?.ok_or_else(|| missing(p.id))?;
+    let (id, all) = run(&call, Op::Save(p.clone(), change)).await?.ok_or_else(|| missing("proxy", p.id))?;
     rebind(&call, Proxies::new(all)).await;
     drop(edit);
-    let saved = shown(&call, |q| q.id == id).pop().ok_or_else(|| missing(id))?;
+    let saved = shown(&call, |q| q.id == id).pop().ok_or_else(|| missing("proxy", id))?;
     crate::log!(
         Info,
         "proxy {} ({}) {} through the API{}",
@@ -637,9 +614,9 @@ async fn test_solver(call: &Call, solver: &crate::solver::Solver) -> ProxyTest {
 }
 
 pub(super) async fn test_proxy(call: Call) -> Result<ProxyTest, Problem> {
-    let id = id_of(&call)?;
+    let id = id_of(&call, "proxy")?;
     let all = call.state.system.proxies.lock().expect("proxies lock").clone();
-    let p = all.all().iter().find(|p| p.id == id).cloned().ok_or_else(|| missing(id))?;
+    let p = all.all().iter().find(|p| p.id == id).cloned().ok_or_else(|| missing("proxy", id))?;
     let tested = test(&call, &p, &all).await;
     crate::log!(
         Info,
@@ -651,9 +628,9 @@ pub(super) async fn test_proxy(call: Call) -> Result<ProxyTest, Problem> {
 }
 
 pub(super) async fn delete_proxy(call: Call) -> Result<NoContent, Problem> {
-    let id = id_of(&call)?;
+    let id = id_of(&call, "proxy")?;
     let _edit = call.state.system.edit.lock().await;
-    let (_, all) = run(&call, Op::Delete(id)).await?.ok_or_else(|| missing(id))?;
+    let (_, all) = run(&call, Op::Delete(id)).await?.ok_or_else(|| missing("proxy", id))?;
     rebind(&call, Proxies::new(all)).await;
     crate::log!(Info, "proxy {id} deleted through the API");
     Ok(NoContent)

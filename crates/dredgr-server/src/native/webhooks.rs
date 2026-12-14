@@ -1,6 +1,4 @@
-use hyper::StatusCode;
-
-use super::{Call, NoContent, Problem, ProblemType};
+use super::{Call, NoContent, Problem, ProblemType, bad, id_of, missing, refused, taken, unknown_tag};
 use crate::openapi::{api_enum, api_input, api_object};
 use crate::store::webhooks::{self as stored, Error};
 
@@ -92,10 +90,6 @@ api_object! {
     }
 }
 
-fn bad(detail: impl Into<String>) -> Problem {
-    Problem::new(StatusCode::BAD_REQUEST, detail)
-}
-
 fn shown(w: stored::Webhook, seen: &[(u32, crate::proxy::Seen)]) -> Webhook {
     let status = super::proxies::reach_of(seen.iter().find(|s| s.0 == w.id).map(|s| s.1.clone()).unwrap_or_default());
     Webhook {
@@ -179,15 +173,7 @@ enum Op {
 }
 
 async fn run(call: &Call, op: Op) -> Result<Vec<stored::Webhook>, Problem> {
-    let store = match &call.state.system.store {
-        Some(s) if s.running() => s.clone(),
-        _ => {
-            return Err(Problem::new(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "The store has stopped: webhooks can be neither read nor changed. dredgr's log says why; restart dredgr.",
-            ));
-        }
-    };
+    let store = super::store_or(call, "webhooks can be neither read nor changed")?;
     let found = store
         .call(move |c| {
             Ok(match op {
@@ -200,14 +186,12 @@ async fn run(call: &Call, op: Op) -> Result<Vec<stored::Webhook>, Problem> {
             })
         })
         .await
-        .map_err(failed)?;
+        .map_err(|e| refused("webhooks", e))?;
     match found {
         Ok(w) => Ok(w),
-        Err(Error::NameTaken(other)) => {
-            Err(Problem::new(StatusCode::CONFLICT, format!("name: webhook {other} has this name.")))
-        }
-        Err(Error::UnknownTag(tag)) => Err(bad(format!("tags: no tag has the id {tag}; `/tags` lists them."))),
-        Err(e) => Err(failed(e)),
+        Err(Error::NameTaken(other)) => Err(taken("webhook", other)),
+        Err(Error::UnknownTag(tag)) => Err(unknown_tag(tag)),
+        Err(e) => Err(refused("webhooks", e)),
     }
 }
 
@@ -227,26 +211,9 @@ fn empty() -> stored::Webhook {
     }
 }
 
-fn failed(e: impl std::fmt::Display) -> Problem {
-    crate::log!(Error, "webhooks in the store: {e}");
-    Problem::new(
-        StatusCode::INTERNAL_SERVER_ERROR,
-        "The store refused the work; dredgr's log says why. Nothing was changed.",
-    )
-}
-
-fn id_of(call: &Call) -> Result<u32, Problem> {
-    let raw = call.param("id");
-    raw.parse::<u32>().ok().filter(|_| !raw.starts_with('+')).ok_or_else(|| missing(raw))
-}
-
-fn missing(raw: impl std::fmt::Display) -> Problem {
-    Problem::new(StatusCode::NOT_FOUND, format!("No webhook has the id {raw}."))
-}
-
 async fn current(call: &Call) -> Result<stored::Webhook, Problem> {
-    let id = id_of(call)?;
-    run(call, Op::One(id)).await?.pop().ok_or_else(|| missing(id))
+    let id = id_of(call, "webhook")?;
+    run(call, Op::One(id)).await?.pop().ok_or_else(|| missing("webhook", id))
 }
 
 pub(super) async fn list_webhooks(call: Call) -> Result<Vec<Webhook>, Problem> {
@@ -290,7 +257,7 @@ async fn save(call: Call, input: WebhookInput, change: bool) -> Result<Webhook, 
     let target_changed = was
         .as_ref()
         .is_some_and(|c| (&c.url, c.put, &c.username, &c.password) != (&w.url, w.put, &w.username, &w.password));
-    let saved = run(&call, Op::Save(w, change)).await?.pop().ok_or_else(|| missing(id))?;
+    let saved = run(&call, Op::Save(w, change)).await?.pop().ok_or_else(|| missing("webhook", id))?;
     if !force {
         crate::webhook::record(&call.state, saved.id, &Ok(()));
     } else if target_changed {
@@ -307,8 +274,8 @@ async fn save(call: Call, input: WebhookInput, change: bool) -> Result<Webhook, 
 }
 
 pub(super) async fn delete_webhook(call: Call) -> Result<NoContent, Problem> {
-    let id = id_of(&call)?;
-    run(&call, Op::Delete(id)).await?.pop().ok_or_else(|| missing(id))?;
+    let id = id_of(&call, "webhook")?;
+    run(&call, Op::Delete(id)).await?.pop().ok_or_else(|| missing("webhook", id))?;
     crate::webhook::forget(&call.state, id);
     crate::log!(Info, "webhook {id} deleted through the API");
     Ok(NoContent)

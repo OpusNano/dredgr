@@ -8,7 +8,7 @@
 
 use hyper::StatusCode;
 
-use super::{Call, NoContent, Problem, ProblemType};
+use super::{Call, NoContent, Problem, ProblemType, bad, id_of, missing, refused, stopped, taken, unknown_tag};
 use crate::openapi::{DateTime, api_enum, api_input, api_object};
 use crate::store::apps::{self as stored, Error};
 use crate::sync::{self, Profile};
@@ -250,6 +250,9 @@ impl From<sync::run::Report> for SyncReport {
     }
 }
 
+const ABOUT: &str = "apps or sync profiles";
+const CANNOT: &str = "apps and sync profiles can be neither read nor changed";
+
 fn kind_of(k: sync::AppKind) -> AppKind {
     match k {
         sync::AppKind::Sonarr => AppKind::Sonarr,
@@ -310,10 +313,6 @@ fn profile_of(p: stored::SyncProfile) -> SyncProfile {
         minimum_seeders: f.minimum_seeders,
         indexer_ids: p.indexers,
     }
-}
-
-fn bad(detail: impl Into<String>) -> Problem {
-    Problem::new(StatusCode::BAD_REQUEST, detail)
 }
 
 fn name_of(given: &str, what: &str) -> Result<String, Problem> {
@@ -429,16 +428,7 @@ enum Found {
 }
 
 async fn run(call: &Call, op: Op) -> Result<Result<Found, Error>, Problem> {
-    let store = match &call.state.system.store {
-        Some(s) if s.running() => s.clone(),
-        _ => {
-            return Err(Problem::new(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "The store has stopped: apps and sync profiles can be neither read nor changed. dredgr's log says why; restart dredgr.",
-            ));
-        }
-    };
-    store
+    super::store_or(call, CANNOT)?
         .call(move |c| {
             let apps = |r: rusqlite::Result<Vec<stored::App>>| r.map(Found::Apps).map_err(Error::from);
             let profiles = |r: rusqlite::Result<Vec<stored::SyncProfile>>| r.map(Found::Profiles).map_err(Error::from);
@@ -458,34 +448,15 @@ async fn run(call: &Call, op: Op) -> Result<Result<Found, Error>, Problem> {
             })
         })
         .await
-        .map_err(failed)
-}
-
-fn failed(e: impl std::fmt::Display) -> Problem {
-    crate::log!(Error, "apps or sync profiles in the store: {e}");
-    Problem::new(
-        StatusCode::INTERNAL_SERVER_ERROR,
-        "The store refused the work; dredgr's log says why. Nothing was changed.",
-    )
-}
-
-fn id_of(call: &Call, what: &str) -> Result<u32, Problem> {
-    let raw = call.param("id");
-    raw.parse::<u32>().ok().filter(|_| !raw.starts_with('+')).ok_or_else(|| missing(what, raw))
-}
-
-fn missing(what: &str, raw: impl std::fmt::Display) -> Problem {
-    Problem::new(StatusCode::NOT_FOUND, format!("No {what} has the id {raw}."))
+        .map_err(|e| refused(ABOUT, e))
 }
 
 fn answer(found: Result<Found, Error>, what: &str) -> Result<Found, Problem> {
     let ids = |ids: &[u32]| ids.iter().map(u32::to_string).collect::<Vec<_>>().join(", ");
     match found {
         Ok(f) => Ok(f),
-        Err(Error::NameTaken(other)) => {
-            Err(Problem::new(StatusCode::CONFLICT, format!("name: {what} {other} has this name.")))
-        }
-        Err(Error::UnknownTag(tag)) => Err(bad(format!("tags: no tag has the id {tag}; `/tags` lists them."))),
+        Err(Error::NameTaken(other)) => Err(taken(what, other)),
+        Err(Error::UnknownTag(tag)) => Err(unknown_tag(tag)),
         Err(Error::InUse(held)) => Err(Problem::new(
             StatusCode::CONFLICT,
             format!("Indexer(s) {} hold this profile: give them another first.", ids(&held)),
@@ -494,7 +465,7 @@ fn answer(found: Result<Found, Error>, what: &str) -> Result<Found, Problem> {
             StatusCode::CONFLICT,
             "The default profile (1) is never deleted: indexers that name no profile have it. Change it instead.",
         )),
-        Err(e) => Err(failed(e)),
+        Err(e) => Err(refused(ABOUT, e)),
     }
 }
 
@@ -620,13 +591,6 @@ pub(super) async fn delete_app(call: Call) -> Result<NoContent, Problem> {
     }
 }
 
-fn stopped() -> Problem {
-    Problem::new(
-        StatusCode::SERVICE_UNAVAILABLE,
-        "The store has stopped: apps and sync profiles can be neither read nor changed. dredgr's log says why; restart dredgr.",
-    )
-}
-
 pub(super) async fn test_app(call: Call) -> Result<AppTest, Problem> {
     let id = id_of(&call, "app")?;
     let test = match sync::run::test_stored(&call.state, id).await {
@@ -635,7 +599,7 @@ pub(super) async fn test_app(call: Call) -> Result<AppTest, Problem> {
         Err(sync::run::Failed::NoApp) => return Err(missing("app", id)),
         Err(sync::run::Failed::Store(e)) => {
             crate::log!(Error, "app {id} not tested: the store: {e}");
-            return Err(stopped());
+            return Err(stopped(CANNOT));
         }
     };
     crate::log!(Info, "app {id} tested through the API: {}", if test.ok { "works" } else { "does not work" });
@@ -647,7 +611,7 @@ pub(super) async fn test_apps(call: Call) -> Result<Vec<AppTested>, Problem> {
         Ok(t) => t,
         Err(e) => {
             crate::log!(Error, "the apps not tested: {e}");
-            return Err(stopped());
+            return Err(stopped(CANNOT));
         }
     };
     let failing = tested.iter().filter(|(_, o)| o.is_err()).count();
@@ -674,7 +638,7 @@ pub(super) async fn sync_app(call: Call) -> Result<SyncReport, Problem> {
         Err(sync::run::Failed::NoApp) => Err(missing("app", id)),
         Err(sync::run::Failed::Store(e)) => {
             crate::log!(Error, "app {id} not synced: the store: {e}");
-            Err(stopped())
+            Err(stopped(CANNOT))
         }
         Err(sync::run::Failed::App(why)) => {
             crate::log!(Warn, "app {id} not synced: {why}");
@@ -725,7 +689,7 @@ pub(super) async fn sync_targets(call: Call) -> Result<SyncTargets, Problem> {
         Ok(t) => Ok(SyncTargets(t.of)),
         Err(e) => {
             crate::log!(Error, "sync targets not read: {e:?}");
-            Err(stopped())
+            Err(stopped(CANNOT))
         }
     }
 }

@@ -155,14 +155,11 @@ pub(super) async fn indexer_stats(state: &State, query: Option<&str>) -> Result<
         return Ok(IndexerStatsResource::default());
     }
     let failed = |detail: &str| (500, json!({ "message": detail }));
-    let store = match &state.system.store {
-        Some(s) if s.running() => s.clone(),
-        _ => {
-            return Err((
-                503,
-                json!({ "message": "The store has stopped: the history cannot be read. dredgr's log says why; restart dredgr." }),
-            ));
-        }
+    let Some(store) = state.system.running_store().cloned() else {
+        return Err((
+            503,
+            json!({ "message": "The store has stopped: the history cannot be read. dredgr's log says why; restart dredgr." }),
+        ));
     };
     if let Some(saver) = &state.system.saver {
         saver.flush().await;

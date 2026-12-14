@@ -5,7 +5,7 @@
 
 use hyper::StatusCode;
 
-use super::{Call, NoContent, Problem};
+use super::{Call, NoContent, Problem, id_of, missing, refused};
 use crate::openapi::{api_input, api_object};
 use crate::store::tags::TagError;
 
@@ -49,34 +49,6 @@ fn tag_of(t: crate::store::tags::Tag) -> Tag {
     }
 }
 
-fn store_of(call: &Call) -> Result<crate::store::Store, Problem> {
-    match &call.state.system.store {
-        Some(s) if s.running() => Ok(s.clone()),
-        _ => Err(Problem::new(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "The store has stopped: tags can be neither read nor changed. dredgr's log says why; restart dredgr.",
-        )),
-    }
-}
-
-fn failed(e: impl std::fmt::Display) -> Problem {
-    crate::log!(Error, "tags in the store: {e}");
-    Problem::new(
-        StatusCode::INTERNAL_SERVER_ERROR,
-        "The store refused the work; dredgr's log says why. Nothing was changed.",
-    )
-}
-
-/// The tag id the path names; 404 when it cannot be one.
-fn id_of(call: &Call) -> Result<u32, Problem> {
-    let raw = call.param("id");
-    raw.parse::<u32>().ok().filter(|_| !raw.starts_with('+')).ok_or_else(|| missing(raw))
-}
-
-fn missing(raw: impl std::fmt::Display) -> Problem {
-    Problem::new(StatusCode::NOT_FOUND, format!("No tag has the id {raw}."))
-}
-
 fn label_of(input: &TagInput) -> Result<String, Problem> {
     crate::store::tags::label(&input.label)
         .map_err(|why| Problem::new(StatusCode::BAD_REQUEST, format!("label: {why} (not {:?}).", input.label)))
@@ -94,7 +66,7 @@ enum Op {
 /// tag is missing).
 async fn run(call: &Call, op: Op) -> Result<Result<Vec<crate::store::tags::Tag>, TagError>, Problem> {
     use crate::store::tags;
-    store_of(call)?
+    super::store_or(call, "tags can be neither read nor changed")?
         .call(move |c| {
             Ok(match op {
                 Op::List => tags::list(c).map_err(TagError::from),
@@ -107,7 +79,7 @@ async fn run(call: &Call, op: Op) -> Result<Result<Vec<crate::store::tags::Tag>,
             })
         })
         .await
-        .map_err(failed)
+        .map_err(|e| refused("tags", e))
 }
 
 fn deleted_stand_in(id: u32) -> crate::store::tags::Tag {
@@ -124,7 +96,7 @@ fn deleted_stand_in(id: u32) -> crate::store::tags::Tag {
 /// The one tag `op` found or made; 404 when there is none, 409 or 500 when the store refused.
 async fn one(call: &Call, id: u32, op: Op, label: &str) -> Result<Tag, Problem> {
     match run(call, op).await? {
-        Ok(mut found) => found.pop().map(tag_of).ok_or_else(|| missing(id)),
+        Ok(mut found) => found.pop().map(tag_of).ok_or_else(|| missing("tag", id)),
         Err(TagError::Taken(other)) => Err(Problem::new(
             StatusCode::CONFLICT,
             format!("label: tag {other} has the label {:?}.", label.to_ascii_lowercase()),
@@ -148,16 +120,16 @@ async fn one(call: &Call, id: u32, op: Op, label: &str) -> Result<Tag, Problem> 
                 format!("Tag {id} is held by {}: take it off them first.", held.join(" and ")),
             ))
         }
-        Err(e) => Err(failed(e)),
+        Err(e) => Err(refused("tags", e)),
     }
 }
 
 pub(super) async fn list_tags(call: Call) -> Result<Vec<Tag>, Problem> {
-    Ok(run(&call, Op::List).await?.map_err(failed)?.into_iter().map(tag_of).collect())
+    Ok(run(&call, Op::List).await?.map_err(|e| refused("tags", e))?.into_iter().map(tag_of).collect())
 }
 
 pub(super) async fn get_tag(call: Call) -> Result<Tag, Problem> {
-    let id = id_of(&call)?;
+    let id = id_of(&call, "tag")?;
     one(&call, id, Op::Get(id), "").await
 }
 
@@ -168,12 +140,12 @@ pub(super) async fn create_tag(call: Call, input: TagInput) -> Result<Tag, Probl
 }
 
 pub(super) async fn update_tag(call: Call, input: TagInput) -> Result<Tag, Problem> {
-    let id = id_of(&call)?;
+    let id = id_of(&call, "tag")?;
     let label = label_of(&input)?;
     one(&call, id, Op::Rename(id, label), &input.label).await
 }
 
 pub(super) async fn delete_tag(call: Call) -> Result<NoContent, Problem> {
-    let id = id_of(&call)?;
+    let id = id_of(&call, "tag")?;
     one(&call, id, Op::Delete(id), "").await.map(|_| NoContent)
 }

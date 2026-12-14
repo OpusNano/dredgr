@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use hyper::StatusCode;
 
-use super::{Call, NoContent, Problem, ProblemType};
+use super::{Call, NoContent, Problem, ProblemType, bad, store_of, unknown_tag};
 use crate::catalogue::Summary;
 use crate::config::{IndexerConfig, Source, TorznabConfig};
 use crate::openapi::{DateTime, api_enum, api_input, api_object};
@@ -952,10 +952,6 @@ api_input! {
     }
 }
 
-fn bad(detail: impl Into<String>) -> Problem {
-    Problem::new(StatusCode::BAD_REQUEST, detail)
-}
-
 /// The fixed request timeouts an indexer may have, in seconds.
 pub(crate) const REQUEST_TIMEOUT_S: std::ops::RangeInclusive<u64> = 1..=86_400;
 
@@ -1296,16 +1292,6 @@ fn kind_of(c: &IndexerConfig) -> IndexerKind {
     }
 }
 
-pub(super) fn store_of(call: &Call) -> Result<crate::store::Store, Problem> {
-    match &call.state.system.store {
-        Some(s) if s.running() => Ok(s.clone()),
-        _ => Err(Problem::new(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "The store has stopped: nothing can be changed. dredgr's log says why; restart dredgr.",
-        )),
-    }
-}
-
 fn store_failed(e: impl std::fmt::Display) -> Problem {
     crate::log!(Error, "changing an indexer in the store: {e}");
     Problem::new(
@@ -1606,9 +1592,7 @@ async fn save(call: &Call, body: Body, at: Option<&str>) -> Result<(Indexer, boo
         .await
         .map_err(store_failed)?
         .map_err(|e| match e {
-            crate::store::indexers::SyncError::UnknownTag(tag) => {
-                bad(format!("tags: no tag has the id {tag}; `/tags` lists them."))
-            }
+            crate::store::indexers::SyncError::UnknownTag(tag) => unknown_tag(tag),
             crate::store::indexers::SyncError::UnknownProfile(p) => {
                 bad(format!("syncProfileId: no sync profile has the id {p}; `/syncprofiles` lists them."))
             }

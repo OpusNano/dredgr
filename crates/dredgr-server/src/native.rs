@@ -251,8 +251,6 @@ pub static ROUTES: &[Route] = &[
         errors: [
             (400, "The body is not settings, or a value is not one the setting takes; the detail names it."),
             (409, "A setting given is set at start (the config file, a DREDGR_* environment variable or a flag); the detail names it."),
-            (413, "The body is too large."),
-            (415, "The body is not sent as JSON."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
@@ -285,8 +283,6 @@ pub static ROUTES: &[Route] = &[
             (400, "The body is not a login, or the method is not `forms` (or no user is set): the detail says which."),
             (401, "The username or password is wrong (`login-failed`)."),
             (403, "The request's `Origin` is another site's."),
-            (413, "The body is too large."),
-            (415, "The body is not sent as JSON."),
             (429, "Too many failed logins from this client (`too-many-logins`): nothing was checked; `Retry-After` gives the seconds to wait."),
             (500, "The password could not be checked, or no session could be made; dredgr's log says why."),
             (503, "dredgr's store has stopped: no session can be kept."),
@@ -310,8 +306,6 @@ pub static ROUTES: &[Route] = &[
             (400, "The body is not a login, or a value is refused (`basic`, a username or password out of bounds, `forms` without a user, a first user without a password); the detail names it."),
             (403, "Signed in with a login (or let in as local): `currentPassword` is missing or wrong."),
             (409, "The method, `required`, `allowedHosts` or `trustCgnatIpAddresses` is set at start (the config file, a DREDGR_* environment variable or a flag)."),
-            (413, "The body is too large."),
-            (415, "The body is not sent as JSON."),
             (429, "Too many wrong `currentPassword`s from this client (`too-many-logins`): `Retry-After` gives the seconds to wait."),
             (500, "The password could not be hashed."),
             (503, "dredgr's store has stopped: nothing can be changed."),
@@ -384,8 +378,6 @@ pub static ROUTES: &[Route] = &[
         errors: [
             (400, "The body is not an indexer, a value is not one the indexer takes, or a native tracker's test failed; the detail names it."),
             (409, "Another indexer has this name."),
-            (413, "The body is too large."),
-            (415, "The body is not sent as JSON."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
@@ -400,8 +392,6 @@ pub static ROUTES: &[Route] = &[
             (400, "The body is not an indexer, a value is not one the indexer takes, or a native tracker's test failed; the detail names it."),
             (404, "No indexer has this id."),
             (409, "The config file lists this indexer, another indexer has this name, or another request changed the indexer while a native tracker's test ran."),
-            (413, "The body is too large."),
-            (415, "The body is not sent as JSON."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
@@ -416,8 +406,6 @@ pub static ROUTES: &[Route] = &[
             (400, "The body is not a patch of an indexer, a value is not one the indexer takes, or its test failed; the detail names it."),
             (404, "No indexer has this id."),
             (409, "The config file lists this indexer, another indexer has this name, or other requests changed the indexer while this one tested or applied it."),
-            (413, "The body is too large."),
-            (415, "The body is not sent as JSON."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
@@ -441,8 +429,6 @@ pub static ROUTES: &[Route] = &[
         query: [("forceSave", bool, "Change the indexers without testing them. Left out: false.")],
         errors: [
             (400, "The body names no indexer, one twice, no change, a priority out of range, a tag both added and taken off, or a tag to add that does not exist; the detail names it."),
-            (413, "The body is too large."),
-            (415, "The body is not sent as JSON."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
@@ -453,8 +439,6 @@ pub static ROUTES: &[Route] = &[
         description: "Deletes each indexer the body names, as `DELETE /indexers/{id}` does, in one write to the store. Answers each indexer in the order named, deleted or why not (one the config file lists, an unknown id): those are left and the others deleted. When any was deleted, every app not disabled is synced once, in the background.",
         errors: [
             (400, "The body names no indexer, or one twice."),
-            (413, "The body is too large."),
-            (415, "The body is not sent as JSON."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
@@ -465,8 +449,6 @@ pub static ROUTES: &[Route] = &[
         description: "Tests each indexer the body names as `POST /indexers/{id}/test` does, several at once, and answers each in the order named: what its test found, or why it was not tested (an unknown id). Takes as long as the slowest sites do, each up to the search deadline.",
         errors: [
             (400, "The body names no indexer, or one twice."),
-            (413, "The body is too large."),
-            (415, "The body is not sent as JSON."),
         ],
     },
     route! {
@@ -484,8 +466,6 @@ pub static ROUTES: &[Route] = &[
         description: "Tests the indexer the body gives, as `POST /indexers` would before saving it, and saves nothing: the same search as `POST /indexers/{id}/test` sends, through the proxy its tags pick, and the same answer, also when the test fails (`ok` false and the reason). Its values are checked as for `POST /indexers`, except the name against the other indexers' and the tags and sync profile against those that exist. Tested whether `enable` is true or not. Nothing outlives the test: no session is kept and no back-off started (`disabledUntil` is null), and a captcha at the site's login is told in `reason` (`captcha` is null): only a saved indexer can answer one (save it with `forceSave`, then `POST /indexers/{id}/captcha`). Takes as long as the site does, up to the search deadline.",
         errors: [
             (400, "The body is not an indexer, or a value is not one the indexer takes; the detail names it."),
-            (413, "The body is too large."),
-            (415, "The body is not sent as JSON."),
         ],
     },
     route! {
@@ -514,8 +494,6 @@ pub static ROUTES: &[Route] = &[
             (400, "The body is not an answer, the answer is empty, or the indexer's login shows no captcha."),
             (404, "No indexer has this id."),
             (409, "The captcha `captchaId` names waits no more: another login met a new one, or it was answered. Nothing was sent; the detail says what to do."),
-            (413, "The body is too large."),
-            (415, "The body is not sent as JSON."),
         ],
     },
     route! {
@@ -642,8 +620,6 @@ pub static ROUTES: &[Route] = &[
         description: "Saves a tag of this label, in lower case, and answers with it; when a tag has the label already (in any letter case), answers with that one and adds none. A tag's id is never given again, even after it is deleted.",
         errors: [
             (400, "The body is not a tag, or the label is empty or holds something but letters, digits and `-`."),
-            (413, "The body is too large."),
-            (415, "The body is not sent as JSON."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
@@ -657,8 +633,6 @@ pub static ROUTES: &[Route] = &[
             (400, "The body is not a tag, or the label is empty or holds something but letters, digits and `-`."),
             (404, "No tag has this id."),
             (409, "Another tag has this label."),
-            (413, "The body is too large."),
-            (415, "The body is not sent as JSON."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
@@ -698,8 +672,6 @@ pub static ROUTES: &[Route] = &[
         errors: [
             (400, "The body is not a proxy, a value is not one the proxy takes, a tag does not exist, or the proxy's test failed; the detail names it."),
             (409, "Another proxy has this name."),
-            (413, "The body is too large."),
-            (415, "The body is not sent as JSON."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
@@ -714,8 +686,6 @@ pub static ROUTES: &[Route] = &[
             (400, "The body is not a proxy, a value is not one the proxy takes, a tag does not exist, or the proxy's test failed; the detail names it."),
             (404, "No proxy has this id."),
             (409, "Another proxy has this name, the config file lists the proxy, or the proxy was changed by another request during the test (send the change again)."),
-            (413, "The body is too large."),
-            (415, "The body is not sent as JSON."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
@@ -763,8 +733,6 @@ pub static ROUTES: &[Route] = &[
         errors: [
             (400, "The body is not an app, a value is not one the app takes, or the app's test failed; the detail names it."),
             (409, "Another app has this name."),
-            (413, "The body is too large."),
-            (415, "The body is not sent as JSON."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
@@ -779,8 +747,6 @@ pub static ROUTES: &[Route] = &[
             (400, "The body is not an app, a value is not one the app takes, or the app's test failed; the detail names it."),
             (404, "No app has this id."),
             (409, "Another app has this name, or the app was changed by another request during the test (send the change again)."),
-            (413, "The body is too large."),
-            (415, "The body is not sent as JSON."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
@@ -849,8 +815,6 @@ pub static ROUTES: &[Route] = &[
         errors: [
             (400, "The body is not a sync profile, or a value is not one it takes; the detail names it."),
             (409, "Another sync profile has this name."),
-            (413, "The body is too large."),
-            (415, "The body is not sent as JSON."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
@@ -864,8 +828,6 @@ pub static ROUTES: &[Route] = &[
             (400, "The body is not a sync profile, or a value is not one it takes; the detail names it."),
             (404, "No sync profile has this id."),
             (409, "Another sync profile has this name."),
-            (413, "The body is too large."),
-            (415, "The body is not sent as JSON."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
@@ -897,8 +859,6 @@ pub static ROUTES: &[Route] = &[
         errors: [
             (400, "The body is not a webhook, a value is not one it takes, or its test failed; the detail names it."),
             (409, "Another webhook has this name."),
-            (413, "The body is too large."),
-            (415, "The body is not sent as JSON."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
@@ -921,8 +881,6 @@ pub static ROUTES: &[Route] = &[
             (400, "The body is not a webhook, a value is not one it takes, or its test failed; the detail names it."),
             (404, "No webhook has this id."),
             (409, "Another webhook has this name."),
-            (413, "The body is too large."),
-            (415, "The body is not sent as JSON."),
             (503, "dredgr's store has stopped: nothing can be changed."),
         ],
     },
@@ -1167,6 +1125,54 @@ impl Problem {
         }
         r
     }
+}
+
+/// The store while it runs; 503 otherwise, saying nothing can be changed.
+fn store_of(call: &Call) -> Result<crate::store::Store, Problem> {
+    store_or(call, "nothing can be changed")
+}
+
+/// The store while it runs; 503 otherwise, saying what `cannot` be done.
+fn store_or(call: &Call, cannot: &str) -> Result<crate::store::Store, Problem> {
+    call.state.system.running_store().cloned().ok_or_else(|| stopped(cannot))
+}
+
+/// 503: the store has stopped, so what `cannot` be done.
+fn stopped(cannot: &str) -> Problem {
+    let detail = format!("The store has stopped: {cannot}. dredgr's log says why; restart dredgr.");
+    Problem::new(StatusCode::SERVICE_UNAVAILABLE, detail)
+}
+
+/// 500 for work the store refused, logged as `<about> in the store: <e>`.
+fn refused(about: &str, e: impl std::fmt::Display) -> Problem {
+    crate::log!(Error, "{about} in the store: {e}");
+    Problem::new(
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "The store refused the work; dredgr's log says why. Nothing was changed.",
+    )
+}
+
+fn bad(detail: impl Into<String>) -> Problem {
+    Problem::new(StatusCode::BAD_REQUEST, detail)
+}
+
+/// The path's `id`; 404 naming `what` when it cannot be one (a leading `+` included).
+fn id_of(call: &Call, what: &str) -> Result<u32, Problem> {
+    let raw = call.param("id");
+    raw.parse::<u32>().ok().filter(|_| !raw.starts_with('+')).ok_or_else(|| missing(what, raw))
+}
+
+fn missing(what: &str, raw: impl std::fmt::Display) -> Problem {
+    Problem::new(StatusCode::NOT_FOUND, format!("No {what} has the id {raw}."))
+}
+
+/// 409: another `what`, `other`, has the name given.
+fn taken(what: &str, other: impl std::fmt::Display) -> Problem {
+    Problem::new(StatusCode::CONFLICT, format!("name: {what} {other} has this name."))
+}
+
+fn unknown_tag(tag: impl std::fmt::Display) -> Problem {
+    bad(format!("tags: no tag has the id {tag}; `/tags` lists them."))
 }
 
 fn json_answer(status: StatusCode, content_type: &'static str, body: &impl Serialize) -> Answer {
