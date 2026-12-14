@@ -38,15 +38,12 @@ mod replay;
 /// Bumped when what a step records or how a group runs changes: every tracker is recorded again.
 const FORMAT: u32 = 1;
 
-/// The most Jacketts at once.
 const LANES: usize = 4;
 
-/// A native tracker as Jackett has it.
 pub struct Reference {
     /// The tracker's name in [`native::TRACKERS`] (one Prowlarr has too) or
     /// [`native::JACKETT_ONLY`].
     pub tracker: &'static str,
-    /// Jackett's indexer id (`/api/v2.0/indexers/<id>/...`).
     pub id: &'static str,
     /// A group's settings (Prowlarr's names, as the case table writes them) under Jackett's
     /// config item ids; the site's address is always Jackett's `sitelink`.
@@ -122,7 +119,6 @@ pub fn golden_dir() -> std::path::PathBuf {
     rig::root().join(format!("verify/golden/jackett-{}/native", rig::pin("JACKETT_VERSION")))
 }
 
-/// The digest of what a tracker's recording sends to Jackett and the mock.
 pub fn digest(r: &Reference) -> String {
     digest_of(r, &table(r))
 }
@@ -136,7 +132,6 @@ pub fn table(r: &Reference) -> Vec<Group> {
     )
 }
 
-/// [`digest`] of the table `groups` (a golden's stored one, [`native::stored_groups`]).
 pub fn digest_of(r: &Reference, groups: &[Group]) -> String {
     let t = tracker(r);
     let doc = json!({"format": FORMAT, "jackett": rig::pin("JACKETT_VERSION"), "name": t.name, "id": r.id, "settings": r.settings, "groups": groups});
@@ -178,7 +173,6 @@ fn config_for(form: &Value, r: &Reference, group: &Group, base: &str) -> Value {
     json!(items)
 }
 
-/// Jackett's answer as the golden keeps it: its address and key named.
 fn named(body: &str, j: &rig::Jackett) -> String {
     scrub_key(body, &j.key).replace(&j.url(""), "{JACKETT}")
 }
@@ -193,7 +187,6 @@ fn kept_error(body: &str) -> String {
     format!("<error code=\"{}\" description=\"{first}\" />", attr("code"))
 }
 
-/// One group's steps against a Jackett of its own, recorded.
 fn record_group(j: &rig::Jackett, r: &Reference, t: &Tracker, group: &Group, host: &str, bodies: &Path) -> Value {
     let site = native::site_name(t.name, group.name);
     let base = native::site_at(t, host);

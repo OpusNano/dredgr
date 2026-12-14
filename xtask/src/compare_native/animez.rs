@@ -63,7 +63,6 @@ mod tests {
             .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
-    /// The requests of a step as `METHOD path status`.
     fn requests(s: &Value) -> Vec<String> {
         s["upstream"]
             .as_array()

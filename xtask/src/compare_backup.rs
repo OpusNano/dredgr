@@ -37,7 +37,6 @@ pub(crate) fn mock_url(n: usize, name: &str) -> String {
     rig::Range::Backup.site_url(n + 1, name)
 }
 
-/// Set an item's field; a select field given a string takes the option of that name.
 fn set(item: &mut Value, name: &str, value: Value) {
     let fields = item["fields"].as_array_mut().expect("fields");
     let names: Vec<String> = fields.iter().filter_map(|f| f["name"].as_str().map(str::to_string)).collect();
@@ -54,7 +53,6 @@ fn set(item: &mut Value, name: &str, value: Value) {
     field["value"] = value;
 }
 
-/// POST `body`; Prowlarr's answer. Without `force`, Prowlarr tests the item first.
 fn post(path: &str, body: &Value, force: bool) -> Value {
     let q = if force { "?forceSave=true" } else { "" };
     let r = api(&rig::prowlarr_url(""), KEY, "POST", &format!("{path}{q}"), Some(&body.to_string()));
@@ -73,7 +71,6 @@ fn get(path: &str) -> Value {
     r.json()
 }
 
-/// Wait until Prowlarr has run no command for 3 s.
 fn idle() {
     let started = Instant::now();
     let mut quiet = Instant::now();
@@ -161,7 +158,6 @@ fn fake_proxy(port: u16) {
     });
 }
 
-/// The recording's definitions, their links rewritten to the mock, into `custom`.
 pub(crate) fn write_definitions(custom: &std::path::Path) {
     std::fs::create_dir_all(custom).expect("custom definitions dir");
     let sources = crate::corpus::sources();
@@ -174,7 +170,6 @@ pub(crate) fn write_definitions(custom: &std::path::Path) {
     }
 }
 
-/// A recording definition's text as installed: its links rewritten to its mock site.
 pub(crate) fn definition_text(n: usize, upstream: &str) -> String {
     let id = DEFINITIONS[n].0;
     crate::corpus::rewrite_links(upstream, &mock_url(n, id)).unwrap_or_else(|| panic!("{id}: no links"))
@@ -197,12 +192,10 @@ fn stored() -> Value {
     crate::compare::golden_json(GOLDEN, "backup")["scenario"].clone()
 }
 
-/// The names of the recording's mock sites.
 pub(crate) fn site_names() -> Vec<String> {
     stored()["sites"].as_object().expect("sites").keys().cloned().collect()
 }
 
-/// The recording's mock sites, set on the mock.
 pub(crate) fn put_sites() {
     put_scenario_sites(&stored());
 }
@@ -219,7 +212,6 @@ fn put_scenario_sites(scenario: &Value) {
     }
 }
 
-/// The step's item: picked from `schema` (or a `generic` preset), its keys `set`, its `fields`.
 fn item(step: &Value, schema: &Value) -> Value {
     let schema = schema.as_array().expect("schema");
     let mut item = match step["generic"].as_str() {
@@ -371,7 +363,6 @@ pub fn run() -> bool {
         .and_then(|b| b.iter().max_by_key(|b| b["id"].as_i64()))
         .unwrap_or_else(|| panic!("no backup listed: {backups}"));
     let path = newest["path"].as_str().expect("backup path");
-    // Backups are served to a signed-in user only (forms authentication, set above), not to the key.
     let login = crate::http::request(
         "POST",
         &rig::prowlarr_url("/login"),
@@ -440,7 +431,6 @@ mod replay {
         direct.or_else(|| find(settings.get("extraFieldData")?, name))
     }
 
-    /// Each field the API shows against the settings read; the differences.
     fn fields(what: &str, api: &Value, settings: &Value) -> Vec<String> {
         let mut out = Vec::new();
         for f in api["fields"].as_array().into_iter().flatten() {
@@ -690,7 +680,6 @@ pub(crate) mod plan_replay {
         field(item, name).map_or(&Value::Null, |f| &f["value"])
     }
 
-    /// A masked API value (`********`) is the backup's.
     fn shown(want: &Value, raw: &Value) -> Value {
         if want == "********" { raw.clone() } else { want.clone() }
     }

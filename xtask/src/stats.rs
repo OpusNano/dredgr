@@ -4,7 +4,6 @@ use std::io::Write as _;
 
 use serde::Serialize;
 
-/// Nearest-rank percentile of an unsorted sample; `p` in (0, 100].
 pub fn percentile(samples: &[f64], p: f64) -> f64 {
     assert!(!samples.is_empty(), "percentile of an empty sample");
     let mut sorted = samples.to_vec();
@@ -28,7 +27,6 @@ pub struct Row {
     pub p90: f64,
     pub p99: f64,
     pub max: f64,
-    /// Scenario-specific figures and notes (breakdowns, counts, checks).
     pub extra: serde_json::Value,
 }
 
@@ -38,10 +36,7 @@ pub struct Run {
     pub system: String,
     pub version: String,
     pub rows: Vec<Row>,
-    /// When set, every row records the CPU that processes outside the rig used since the row
-    /// before (`others_cpu_ms`, `others_cores`), and a busy machine is reported on the spot.
     pub load: Option<crate::rig::Load>,
-    /// The figures of the last measured window, for rows that share it.
     pub last_others: (u64, f64),
     /// Which build of an A/B run (`cargo xtask ab`) the rows belong to, in the printed lines; empty
     /// otherwise.
@@ -53,11 +48,9 @@ pub struct Run {
     pub last_work: crate::http::Work,
 }
 
-/// Other processes using more than this many cores on average make a row suspect.
 pub const OTHERS_WARN_CORES: f64 = 0.1;
 
 impl Run {
-    /// Record a latency distribution.
     pub fn dist(
         &mut self,
         area: &str,
@@ -127,7 +120,6 @@ impl Run {
         self.rows.push(row);
     }
 
-    /// Record a single figure (a count, a size) in the same table.
     pub fn value(&mut self, area: &str, id: &str, scenario: &str, unit: &str, value: f64, extra: serde_json::Value) {
         self.dist(area, id, scenario, unit, &[value], extra);
     }

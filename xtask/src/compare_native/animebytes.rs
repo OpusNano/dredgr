@@ -65,7 +65,6 @@ mod tests {
             .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
-    /// Each request's query after the credentials and the fixed sort.
     fn queries(s: &Value) -> Vec<String> {
         let head = format!("/scrape.php?username=dredgruser&torrent_pass={PASSKEY}&sort=grouptime&way=desc&");
         s["upstream"]

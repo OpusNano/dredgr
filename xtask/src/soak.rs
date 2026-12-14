@@ -40,10 +40,8 @@ use crate::baseline::{self, Profile};
 use crate::http::{self, Reply};
 use crate::rig;
 
-/// The namespace's name (`RIG_NS`).
 const NS: &str = "soak";
 
-/// dredgr's default deadline: the soak runs as a user's dredgr does.
 const DEADLINE_S: u64 = 95;
 
 /// Length of a cycle: the active phase, then the quiet window.
@@ -57,10 +55,8 @@ const _: () = assert!(
     "the quiet window outlasts the client limit and the pool's idle time"
 );
 
-/// How long a client waits for an answer: the deadline and a margin.
 const CLIENT_TIMEOUT_S: u64 = DEADLINE_S + 30;
 
-/// Quiet samples taken before this much time has passed are warm-up.
 const WARM_UP_S: u64 = 3600;
 
 /// The pass rule's memory tolerance: quiet RssAnon after warm-up may span at most this much.
@@ -102,12 +98,9 @@ const SHORT_HEAP_KB_PER_H: f64 = 1600.0;
 
 const API_KEY: &str = "soakkey0123456789abcdef";
 
-/// The heap probe's library in `bin_dir()` and the file it keeps current in `dir()`.
 const HEAPSHIM: &str = "libheapshim.so";
 const HEAP_FILE: &str = "heap.json";
 
-/// The soak's indexers: definitions of their own (JSON, HTML), one login site, Generic Torznab
-/// (`torznab`), Generic Newznab, and one whose port never accepts.
 const PROFILE: Profile = Profile {
     json: 6,
     html: 6,
@@ -125,7 +118,6 @@ const PROFILE: Profile = Profile {
     tamilmv: 0,
 };
 
-/// What the mock does to a site for a cycle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Fault {
     Healthy,
@@ -175,12 +167,10 @@ impl Fault {
         }
     }
 
-    /// Whether every search of a site in this state fails (rather than being answered).
     fn fails(self) -> bool {
         !matches!(self, Fault::Healthy | Fault::Slow | Fault::SlowBody | Fault::Garbage)
     }
 
-    /// The mock settings it adds to a site's own.
     fn apply(self, mut cfg: Value) -> Value {
         let o = cfg.as_object_mut().expect("site config object");
         let set = |o: &mut serde_json::Map<String, Value>, k: &str, v: Value| {
@@ -217,11 +207,8 @@ impl Fault {
 struct Ix {
     id: u32,
     site: String,
-    /// `json`, `html`, `login`, `torznab`, `newznab`, `never`.
     kind: &'static str,
-    /// Never faulted: every answer must be the site's full feed.
     control: bool,
-    /// The mock configuration of its healthy site.
     site_cfg: Value,
 }
 
@@ -251,7 +238,6 @@ fn read_pid(path: &Path) -> u32 {
     std::fs::read_to_string(path).ok().and_then(|s| s.trim().parse().ok()).unwrap_or(0)
 }
 
-/// The soak's driver, if one runs.
 fn running() -> Option<u32> {
     let pid = read_pid(&dir().join("run.pid"));
     pid_alive(pid).then_some(pid)
@@ -336,7 +322,6 @@ fn prepare(detached: bool) -> bool {
     true
 }
 
-/// Run the copied program's `inner` inside the soak namespace, in the foreground or detached.
 fn launch(detached: bool, default_minutes: u64) -> bool {
     launch_with(detached, default_minutes, None, false)
 }
@@ -387,14 +372,12 @@ fn launch_with(detached: bool, default_minutes: u64, minutes: Option<u64>, short
     false
 }
 
-/// Whether this process runs in the soak's namespace (not the rig's).
 fn in_soak_namespace() -> bool {
     let holder = read_pid(&rig::root().join(format!(".rig/ns-{NS}.pid")));
     let theirs = std::fs::read_link(format!("/proc/{holder}/ns/net")).ok();
     rig::contained() && theirs.is_some() && theirs == std::fs::read_link("/proc/self/ns/net").ok()
 }
 
-/// Idle while a timed measurement holds the lock; seconds idled.
 fn wait_quiet() -> u64 {
     let path = rig::quiet_lock_path();
     let mut idled = 0;
@@ -422,7 +405,6 @@ fn lock_held() -> bool {
     matches!(file.try_lock(), Err(std::fs::TryLockError::WouldBlock))
 }
 
-/// What `/proc` says of a process: memory in kB, descriptors, threads, CPU in ms.
 fn proc_sample(pid: u32) -> Value {
     let status = std::fs::read_to_string(format!("/proc/{pid}/status")).unwrap_or_default();
     let field = |name: &str| {
@@ -468,7 +450,6 @@ fn scraped(base: &str) -> Value {
     json!({"uses": uses, "store_cache_kb": cache.map(|b| b / 1024)})
 }
 
-/// The summed `dredgr_indexer_requests_total` and `dredgr_store_cache_bytes` of a scrape's text.
 fn metrics_read(text: &str) -> (Option<u64>, Option<u64>) {
     let mut uses = None;
     let mut cache = None;
@@ -485,7 +466,6 @@ fn metrics_read(text: &str) -> (Option<u64>, Option<u64>) {
     (if metrics_answered { Some(uses.unwrap_or(0)) } else { uses }, cache)
 }
 
-/// Appends lines to a file of the soak.
 struct Lines(Mutex<std::fs::File>);
 
 impl Lines {
@@ -509,13 +489,11 @@ struct Shared {
     cycle: AtomicU64,
     quiet: AtomicBool,
     unexpected: AtomicU64,
-    /// Answers by class this cycle (`<kind>:<class>`).
     classes: Mutex<BTreeMap<String, u64>>,
     /// Item counts of control sites' feeds, by indexer and request shape: the first answer sets
     /// it, every later one must have it (the Newznab site's count is whatever its fixed feed
     /// gives).
     counts: Mutex<HashMap<(u32, &'static str), usize>>,
-    /// Download links from control sites' feeds, for the grabs.
     links: Mutex<Vec<(u32, String)>>,
     events: Lines,
     idled_s: AtomicU64,
@@ -546,7 +524,6 @@ fn items(body: &str) -> usize {
     body.matches("<item>").count()
 }
 
-/// How a feed request was answered.
 fn class_of(r: &Result<Reply, String>) -> &'static str {
     match r {
         Err(_) => "dropped",
@@ -568,14 +545,12 @@ fn class_of(r: &Result<Reply, String>) -> &'static str {
     }
 }
 
-/// The request shapes of the apps' feed requests.
 #[derive(Clone, Copy)]
 enum Ask {
     Rss,
     Search,
     Tv,
     Movie,
-    /// The second page as the apps ask for it.
     Page2,
     Caps,
 }
@@ -609,7 +584,6 @@ impl Ask {
     }
 }
 
-/// One feed request of an app, its answer classed and checked against the site's state.
 fn ask(sh: &Shared, ix: &Ix, what: Ask, fault: Fault) {
     let r = http::get(&sh.url(ix.id, &what.params(ix.generic())), CLIENT_TIMEOUT_S);
     let class = class_of(&r);
@@ -667,7 +641,6 @@ fn ask(sh: &Shared, ix: &Ix, what: Ask, fault: Fault) {
     }
 }
 
-/// The download links of a feed (`<enclosure url="...">`), unescaped.
 fn enclosures(body: &str) -> Vec<String> {
     body.split("<enclosure url=\"")
         .skip(1)
@@ -676,7 +649,6 @@ fn enclosures(body: &str) -> Vec<String> {
         .collect()
 }
 
-/// A grab through a link from a control site's feed: the torrent, whole.
 fn grab(sh: &Shared) {
     let link = {
         let links = sh.links.lock().expect("links");
@@ -692,7 +664,6 @@ fn grab(sh: &Shared) {
     }
 }
 
-/// Requests an app gets wrong: each must have its own answer.
 fn bad_request(sh: &Shared, n: u64) {
     let id = sh.ixs[0].id;
     let (name, url, want): (&str, String, u16) = match n % 5 {
@@ -709,7 +680,6 @@ fn bad_request(sh: &Shared, n: u64) {
     }
 }
 
-/// A client that asks for a search and hangs up before the answer.
 fn hang_up(sh: &Shared, ix: &Ix) {
     let addr = sh.base.trim_start_matches("http://");
     let Ok(mut s) = TcpStream::connect(addr) else {
@@ -788,7 +758,6 @@ fn fault_of(i: usize, c: u64) -> Fault {
     if !k.is_multiple_of(3) { Fault::Healthy } else { FAULTS[(k / 3 + i) % FAULTS.len()] }
 }
 
-/// The indexers and their sites; the dredgr configuration and definitions written.
 fn setup_indexers() -> (Vec<Ix>, PathBuf) {
     let defs = dir().join("defs");
     std::fs::create_dir_all(&defs).expect("defs dir");
@@ -852,7 +821,6 @@ fn setup_indexers() -> (Vec<Ix>, PathBuf) {
     (ixs, path)
 }
 
-/// The soak itself, inside its namespace.
 fn inner() -> bool {
     if !in_soak_namespace() {
         eprintln!("soak: `inner` runs only inside the soak namespace (`cargo xtask soak run` or `start`)");
@@ -1082,7 +1050,6 @@ fn cycle(sh: &Arc<Shared>, c: u64) -> (BTreeMap<String, &'static str>, Vec<f64>)
 /// resumes where it stopped.
 struct Plan {
     t0: Instant,
-    /// The time idled so far; held while one thread idles, so a lock hold counts once.
     shift: Mutex<Duration>,
 }
 
@@ -1095,7 +1062,6 @@ impl Plan {
         *self.shift.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// When the action planned at `s` seconds is due.
     fn at(&self, s: f64) -> Instant {
         self.t0 + Duration::from_secs_f64(s) + self.shift()
     }
@@ -1176,7 +1142,6 @@ fn stop() -> bool {
     down.is_ok_and(|s| s.success())
 }
 
-/// Least-squares slope of y over x.
 fn slope(points: &[(f64, f64)]) -> f64 {
     let n = points.len() as f64;
     if n < 2.0 {
@@ -1241,7 +1206,6 @@ fn log(from: PathBuf) -> bool {
     true
 }
 
-/// The smallest and largest of a field over samples.
 fn span(v: &[&Value], who: &str, f: &str) -> Option<(u64, u64)> {
     let xs: Vec<u64> = v.iter().filter_map(|s| s[who][f].as_u64()).collect();
     Some((*xs.iter().min()?, *xs.iter().max()?))
@@ -1251,22 +1215,17 @@ fn span(v: &[&Value], who: &str, f: &str) -> Option<(u64, u64)> {
 #[derive(Debug)]
 struct Memory {
     judged_h: f64,
-    /// Uses at the first warm sample and the most at any later one.
     uses: Option<(u64, u64)>,
-    /// Every warm sample carries its uses.
     uses_counted: bool,
     /// Every warm sample carries the store's page cache: the rules judge the memory
     /// without it, and it against [`STORE_CACHE_LIMIT_KB`].
     store_measured: bool,
-    /// The store's page cache over the warm samples, in kB.
     store_kb: Option<(u64, u64)>,
     /// What the uses gained after warm-up hold ([`LISTS_B_PER_USE`] with the store measured,
     /// else [`FILL_B_PER_USE`]), in kB.
     fill_kb: u64,
     heap_tolerance_kb: u64,
-    /// The bytes in use over the warm samples as judged: less the store's cache when measured.
     heap_kb: Option<(u64, u64)>,
-    /// RssAnon over the warm samples as judged, the same way.
     anon_kb: Option<(u64, u64)>,
     heap_measured: bool,
     anon_ok: bool,
@@ -1353,12 +1312,10 @@ fn short_memory(mem: &Memory) -> ShortMemory {
     }
 }
 
-/// A span as `least..most`.
 fn range(s: Option<(u64, u64)>) -> String {
     s.map_or_else(|| "-".into(), |(a, b)| format!("{a}..{b}"))
 }
 
-/// The verdict over the samples so far, printed and written to `report.json`.
 fn report(print: bool) -> bool {
     let state: Value = std::fs::read_to_string(dir().join("state.json"))
         .ok()
@@ -1513,7 +1470,6 @@ mod tests {
         assert_eq!(plan.at(1.0), plan.t0 + ms(1300));
     }
 
-    /// Every faulted site goes through every fault, and is healthy two cycles in three.
     #[test]
     fn every_site_meets_every_fault() {
         for i in 0..12 {
@@ -1563,7 +1519,6 @@ mod tests {
         assert!(!m.heap_ok && m.anon_ok, "the leak is ~620 kB in 5 h, within RssAnon's 2 MB: {m:?}");
     }
 
-    /// Without the stored uses (older soaks) the fill is not allowed.
     #[test]
     fn no_fill_without_the_counted_uses() {
         let heap = |h: f64| 3700.0 + h * 2000.0 * FILL_B_PER_USE as f64 / 1024.0;
@@ -1591,7 +1546,6 @@ mod tests {
         assert!(m.heap_ok, "{m:?}");
     }
 
-    /// The uses and the store's cache read from a scrape as dredgr writes it.
     #[test]
     fn uses_and_the_store_cache_from_the_metrics() {
         let text = "# TYPE dredgr_indexer_requests_total counter\ndredgr_indexer_requests_total{indexer=\"1\",event=\"query\",outcome=\"success\"} 40\ndredgr_indexer_requests_total{indexer=\"1\",event=\"query\",outcome=\"failure\"} 2\ndredgr_indexer_requests_total{indexer=\"3\",event=\"grab\",outcome=\"success\"} 5\ndredgr_indexer_request_duration_seconds_count{indexer=\"1\",event=\"query\"} 42\ndredgr_store_cache_bytes 413696\n";
@@ -1682,7 +1636,6 @@ mod tests {
         assert!(!short_memory(&judge(&samples)).heap_ok, "a sample without the bytes in use");
     }
 
-    /// Every warm sample must carry the bytes in use.
     #[test]
     fn a_sample_without_the_heap_fails() {
         let mut r = run(6.0, |h| (h * 1000.0) as u64, |_| 3700.0);

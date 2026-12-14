@@ -3,12 +3,6 @@
 //! send, health issues and their end (VIP checks, an indexer failing and working again), inside
 //! Prowlarr's start-up grace and after it, to three receivers: every event by POST, errors only
 //! by PUT with a user and password, one that answers 500.
-//!
-//! Written to `verify/golden/<prowlarr>/webhook/webhook.json`: each step with what each
-//! receiver got (method, path, the headers a receiver reads, the body as JSON), dates as offsets
-//! from the recording's first day (`{D+3}`). Nothing leaves loopback; the run happens inside the
-//! rig namespace (indexers and receivers are sites of the mock). Replayed by `dredgr_server`
-//! `webhook::tests`.
 
 use std::time::Duration;
 
@@ -28,7 +22,6 @@ const DEBOUNCE: Duration = Duration::from_secs(8);
 
 struct Run {
     key: String,
-    /// The receivers' mock sites.
     names: Vec<String>,
     day0: i64,
     since: u64,
@@ -36,7 +29,6 @@ struct Run {
 }
 
 impl Run {
-    /// What each receiver got since the last step, after `wait`.
     fn step(&mut self, label: &str, wait: Duration, extra: Value) {
         std::thread::sleep(wait);
         let mut got = serde_json::Map::new();

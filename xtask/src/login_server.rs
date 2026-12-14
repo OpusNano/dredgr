@@ -20,14 +20,11 @@ use crate::compare::golden_body_bytes;
 use crate::compare_options::replay::limits;
 use crate::rig;
 
-/// The local site: the current step's recorded requests with their answers, which of them
-/// dredgr's requests took, and what dredgr asked.
 #[derive(Default)]
 struct Site {
     recorded: Mutex<Vec<Value>>,
     taken: Mutex<Vec<bool>>,
     asked: Mutex<Vec<(String, String)>>,
-    /// Every request of the step with its body, and whether the kept session answered it.
     sent: Mutex<Vec<(String, String, String, bool)>>,
     /// The site's session cookie and the answers it gave with it, from any step (the captcha
     /// replay only): a request carrying it that the step's recording sends to the login (Prowlarr
@@ -43,7 +40,6 @@ impl Site {
         self.sent.lock().unwrap().clear();
     }
 
-    /// [`Site::answer`], or the kept session's answer (see `kept`).
     fn answer_with(&self, method: &str, uri: &str, cookie: &str, body: &str) -> (u16, Vec<(String, String)>, Vec<u8>) {
         let mut answer = self.answer(method, uri);
         let mut by_session = false;
@@ -130,13 +126,11 @@ async fn ask(state: &Arc<State>, uri: &str) -> Got {
     Got { status, location, body }
 }
 
-/// Whether `ours` is `theirs` with some left out, in order.
 fn subsequence(ours: &[(String, String)], theirs: &[(String, String)]) -> bool {
     let mut it = theirs.iter();
     ours.iter().all(|o| it.any(|t| t == o))
 }
 
-/// dredgr's server with the recording's indexer (id 1) on the local site at `addr`.
 fn state_for(g: &Value, addr: std::net::SocketAddr) -> Arc<State> {
     let name = g["scenario"].as_str().expect("scenario");
     let path = g["url"].as_str().expect("url").splitn(4, '/').nth(3).expect("a path");
@@ -160,7 +154,6 @@ fn state_for(g: &Value, addr: std::net::SocketAddr) -> Arc<State> {
     ))
 }
 
-/// A call to dredgr's own API (`/dredgr/v1<path>`) with its key: the status and the JSON answer.
 async fn call(state: &Arc<State>, method: &str, path: &str, body: Option<Value>) -> (u16, Value) {
     let req = hyper::Request::builder()
         .method(method)
@@ -330,7 +323,6 @@ async fn replay_captcha(g: &Value) -> Vec<String> {
     diffs
 }
 
-/// One recording through the server; its differences.
 async fn replay(g: &Value) -> Vec<String> {
     let name = g["scenario"].as_str().expect("scenario");
     let site = Arc::new(Site::default());

@@ -61,8 +61,6 @@ pub(crate) struct Profile {
     pub(crate) html: usize,
     pub(crate) spare: usize,
     pub(crate) spare_kind: &'static str,
-    /// Indexers of the bench HTML site behind a login (`dredgrbenchlogin`), created
-    /// after the spares.
     pub(crate) login: usize,
     /// dredgr's answer deadline: the bench's short one, or its default (95 s) where a
     /// row's requests may queue at one site for longer than the bench's (D5).
@@ -70,23 +68,11 @@ pub(crate) struct Profile {
     /// Every JSON and HTML indexer of a definition of its own (`dredgrbenchjson1`, ...), as a
     /// user's indexers are, rather than all of one kind sharing one (A2).
     pub(crate) own_definitions: bool,
-    /// Generic Torznab indexers of the mock's Torznab site, created last.
     pub(crate) torznab: usize,
-    /// Every site reached over HTTPS, on the mock's TLS listener.
     pub(crate) tls: bool,
-    /// Indexers of the bench JSON site whose links go through a `download` block
-    /// (`dredgrbenchdl`, row H1-dl), created after the Torznab ones.
     pub(crate) dl: usize,
-    /// Native PassThePopcorn indexers of the mock's PTP-style site, created last; each
-    /// site at a host of its own (`ptp_host`), as the tracker's base URL is a host.
     pub(crate) ptp: usize,
-    /// Native AvistaZ indexers of the mock's AvistaZ-style site, created after the PTP
-    /// ones; each site at a host of its own (`native_host`), as the tracker's paths start at its
-    /// root.
     pub(crate) avistaz: usize,
-    /// Native TorrentDay indexers of the mock's TorrentDay-style site, created after the
-    /// AvistaZ ones; each site at a host of its own (`native_host`), as the tracker's paths start
-    /// at its root.
     pub(crate) torrentday: usize,
     /// Native 1TamilMV indexers of the mock's 1TamilMV-style site, created after the TorrentDay
     /// ones; each site at a host of its own (`native_host`). dredgr's alone: Prowlarr has no such
@@ -113,9 +99,7 @@ impl Profile {
     };
 }
 
-/// The baseline of 2026-11-10: 30 JSON, 30 HTML and 16 spare HTML indexers.
 const BASELINE: Profile = Profile { json: 30, html: 30, spare: 16, ..Profile::NONE };
-/// `cargo xtask bench`: the baseline's indexers.
 const BENCH: Profile = BASELINE;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -129,18 +113,14 @@ struct Indexer {
     id: u64,
     site: String,
     kind: &'static str,
-    /// The site whose pages it serves (a second build's sites serve the first build's pages).
     pages_of: Option<String>,
 }
 
-/// A dredgr build under test. The second build of an A/B run has the tag `b`: its sites, port,
-/// data directory and log are told apart by it.
 struct Build {
     bin: PathBuf,
     tag: &'static str,
 }
 
-/// One system under test and the rows measured on it.
 struct Ctx {
     sut: Sut,
     run: Run,
@@ -160,15 +140,10 @@ struct Ctx {
     /// system: [`HOST_SPACING`], or a tracker's own longer limit (PTP's 4 s, row B6; AvistaZ's
     /// 6.1 s).
     spacing: Duration,
-    /// Starts the same system again (startup scenario), with its output in `log_name`.
     restart: Box<dyn Fn() -> Sut>,
     log_name: String,
-    /// dredgr's binary, for its install size.
     bin: Option<PathBuf>,
-    /// The system's own files and directories (program, configuration, data, definitions), to
-    /// drop from the page cache before a cold start (A3).
     own: Vec<PathBuf>,
-    /// `host:port` it listens on.
     listen: String,
     /// The mock's `encoding` for the site at each place of a fan-out (row Z): none,
     /// `gzip` or `br`; not set: every site plain.
@@ -184,7 +159,6 @@ pub(crate) fn set_site(site: &str, config: Value) {
     assert_eq!(r.status, 200, "mock rejected site config for {site}: {}", r.body);
 }
 
-/// Configure an indexer's site; its kind and the pages it serves are added.
 fn configure(ix: &Indexer, mut config: Value) {
     if config.get("kind").is_none() {
         config["kind"] = json!(mock_kind(ix.kind));
@@ -205,13 +179,9 @@ pub(crate) fn mock_log_since(mark: u64) -> Vec<Value> {
     mock("GET", &format!("/__mock/log?since={mark}"), None).json().as_array().cloned().expect("log is an array")
 }
 
-/// The mock's kind of site for an indexer kind: a Generic Torznab indexer's site is the mock's
-/// Torznab site (`xml`).
 fn mock_kind(kind: &str) -> &str {
     match kind {
         "torznab" => "xml",
-        // The download-block sites serve the bench JSON pages, their details pages and `before`;
-        // the PTP sites JSON in PTP's shape (`style`).
         "dl" | "ptp" | "avistaz" | "torrentday" | "tamilmv" => "json",
         _ => kind,
     }
@@ -221,8 +191,6 @@ pub(crate) fn site_name(kind: &str, i: usize, tag: &str) -> String {
     format!("{kind}{i}{tag}")
 }
 
-/// The loopback network of a kind's sites: one address per site, `127.0.<net>.<i>` (Prowlarr's
-/// request spacing is per host).
 fn site_net(kind: &str) -> u8 {
     match kind {
         "json" => 1,
@@ -244,8 +212,6 @@ fn native_host(kind: &str, i: usize, tag: &str) -> String {
     format!("127.0.{}.{i}", if tag.is_empty() { site_net(kind) } else { site_net(kind) + 1 })
 }
 
-/// The account the PTP indexers are configured with: dredgr's names, Prowlarr's schema names
-/// (the mock asks for neither).
 pub(crate) const PTP_SETTINGS: [(&str, &str, &str); 2] =
     [("apiUser", "aPIUser", "benchuser"), ("apiKey", "aPIKey", "benchapikey")];
 
@@ -254,8 +220,6 @@ pub(crate) const PTP_SETTINGS: [(&str, &str, &str); 2] =
 /// of the system's time before its request.
 const PTP_SPACING: Duration = Duration::from_millis(4500);
 
-/// The account the AvistaZ indexers are configured with: dredgr's names are Prowlarr's schema
-/// names; the mock's login takes any and hands out [`AVISTAZ_TOKEN`].
 pub(crate) const AVISTAZ_SETTINGS: [(&str, &str); 3] =
     [("username", "benchuser"), ("password", "benchpass"), ("pid", "benchpid")];
 const AVISTAZ_TOKEN: &str = "benchtoken";
@@ -264,9 +228,6 @@ const AVISTAZ_TOKEN: &str = "benchtoken";
 /// `RateLimit` for the family) and room for jitter.
 const AVISTAZ_SPACING: Duration = Duration::from_millis(6600);
 
-/// The mock configuration of an AvistaZ site at `host`: its login route handing out the token,
-/// the token as the session every search needs (401 without, as the site), 50 torrents (the
-/// tracker's page; neither system pages).
 fn avistaz_site(host: &str) -> Value {
     let auth = json!({"method": "POST", "path": "api/v1/jackett/auth", "status": 200, "content_type": "application/json", "body": json!({"token": AVISTAZ_TOKEN, "expires_in": 3600}).to_string()});
     json!({"style": "avistaz", "host": host, "total": 50, "torrent_bytes": H1_TORRENT_BYTES, "routes": [auth],
@@ -280,16 +241,11 @@ fn avistaz_site(host: &str) -> Value {
 pub(crate) const TORRENTDAY_COOKIE: &str = "uid=1234567; pass=dredgr-bench-fake-0000-0001";
 const TORRENTDAY_PASS: &str = "pass=dredgr-bench-fake-0000-0001";
 
-/// The mock configuration of a TorrentDay site at `host`: the cookie every request needs (a
-/// redirect to `login.php` without, as the site), 100 torrents in one answer (the tracker does
-/// not page).
 fn torrentday_site(host: &str) -> Value {
     json!({"style": "torrentday", "host": host, "total": 100, "torrent_bytes": H1_TORRENT_BYTES,
         "session": {"cookie": TORRENTDAY_PASS, "logged_out": {"status": 302, "content_type": "text/html; charset=utf-8", "headers": [["Location", "/login.php"]], "body": ""}}})
 }
 
-/// The mock configuration of a 1TamilMV site at `host`: [`B9_TOPICS`] topics for every term, each
-/// request answered after [`B9_LATENCY_MS`] and up to [`B9_JITTER_MS`] more.
 fn tamilmv_site(host: &str) -> Value {
     json!({"style": "tamilmv", "host": host, "total": B9_TOPICS, "latency_ms": B9_LATENCY_MS, "jitter_ms": B9_JITTER_MS})
 }
@@ -312,10 +268,6 @@ pub(crate) fn site_url(kind: &str, i: usize, tag: &str, tls: bool) -> String {
     if kind == "torznab" { url.trim_end_matches('/').to_string() } else { url }
 }
 
-/// The sites of a profile, in the order indexers are created (and so of their ids): JSON, HTML,
-/// then the spares, which continue their kind's numbering, then the login sites, then the Torznab
-/// sites, then the download-block sites, then the PTP sites, then the AvistaZ sites, then the
-/// TorrentDay sites, then the 1TamilMV sites.
 fn sites(p: Profile) -> Vec<(&'static str, usize)> {
     let mut out: Vec<(&str, usize)> = (1..=p.json).map(|i| ("json", i)).collect();
     out.extend((1..=p.html).map(|i| ("html", i)));
@@ -331,11 +283,8 @@ fn sites(p: Profile) -> Vec<(&'static str, usize)> {
     out
 }
 
-/// The account the login sites' indexers are configured with (the mock takes any).
 pub(crate) const LOGIN_SETTINGS: [(&str, &str); 2] = [("username", "benchuser"), ("password", "bench pass&word")];
 
-/// A page of a logged-in user without rows: the login test's logout link, as on every page of
-/// the site.
 const LOGGED_IN_PAGE: &str = "<html><head><title>Index</title></head><body><a href=\"index.php\">Home</a> <a href=\"logout.php\">Logout</a></body></html>";
 
 /// The mock configuration of a login site (`dredgrbenchlogin`): the bench HTML pages with
@@ -358,15 +307,12 @@ pub(crate) fn login_site(cookie: &str, total: usize) -> Value {
     })
 }
 
-/// Whether the sites of `kind` get a definition each in this profile.
 fn own_definition(p: Profile, kind: &str) -> bool {
     // The login sites get a definition each (`dredgrbenchlogin1`, ...), unless
     // C2_ONE_DEFINITION=1: Prowlarr mixes up indexers of one definition.
     if kind == "login" { !one_login_definition() } else { p.own_definitions }
 }
 
-/// The bench definitions of a profile as (file name, text), with one link per site: one file per
-/// kind, or one per site where the profile gives each its own (`own_definition`).
 pub(crate) fn definition_files(p: Profile) -> Vec<(String, String)> {
     let all = sites(p);
     let mut out_files = Vec::new();
@@ -422,8 +368,6 @@ pub(crate) fn definition_files(p: Profile) -> Vec<(String, String)> {
     out_files
 }
 
-/// The `certificates` of HTML sites' own definitions, by site number: set
-/// before a start, read by `definition_files`. A site absent here gets none.
 static DEF_CERTIFICATES: std::sync::Mutex<std::collections::BTreeMap<usize, Vec<String>>> =
     std::sync::Mutex::new(std::collections::BTreeMap::new());
 
@@ -433,12 +377,8 @@ static DEF_CERTIFICATES: std::sync::Mutex<std::collections::BTreeMap<usize, Vec<
 static SITE_NAMES: std::sync::Mutex<std::collections::BTreeMap<usize, String>> =
     std::sync::Mutex::new(std::collections::BTreeMap::new());
 
-/// Service settings merged into dredgr's configuration file (its certificate
-/// validation setting); set before a start, read by `write_dredgr_config`.
 static DREDGR_SERVICE: std::sync::Mutex<Option<Value>> = std::sync::Mutex::new(None);
 
-/// Prowlarr's host settings (`/api/v1/config/host`) changed right after its start, before the
-/// indexers are added (its proxy); set before a start, read by `Ctx::setup`.
 static PROWLARR_HOST: std::sync::Mutex<Option<Value>> = std::sync::Mutex::new(None);
 
 /// Prowlarr's host settings (Settings, General) with `changes` merged in, put back whole and read
@@ -457,7 +397,6 @@ fn prowlarr_host_settings(p: &Sut, changes: &Value) -> Value {
     now
 }
 
-/// Write the bench definitions into Prowlarr's custom definitions folder.
 /// Prowlarr's own files: its install (with the .NET runtime it bundles) and its data directory
 /// (database, configuration, custom definitions).
 fn prowlarr_own() -> Vec<PathBuf> {
@@ -475,14 +414,10 @@ fn install_definitions(p: Profile) {
     }
 }
 
-/// C2_ONE_DEFINITION=1: the login sites share one definition in Prowlarr, as the other bench
-/// sites do.
 fn one_login_definition() -> bool {
     std::env::var("C2_ONE_DEFINITION").is_ok_and(|v| v == "1")
 }
 
-/// The definition a bench indexer is added with in Prowlarr: its kind's, or its own
-/// (`own_definition`), named after its site's number.
 fn prowlarr_definition(p: Profile, ix: &Indexer) -> String {
     if own_definition(p, ix.kind) {
         let rest = ix.site.strip_prefix(ix.kind).expect("site named after its kind");
@@ -503,8 +438,6 @@ fn api(p: &Sut, method: &str, path: &str, body: Option<&str>) -> Reply {
     .unwrap_or_else(|e| panic!("Prowlarr {method} {path}: {e}"))
 }
 
-/// Prowlarr's Generic Torznab item from its indexer schema: the preset of that name, where the
-/// schema lists presets, else the item of that name.
 fn generic_torznab(schema: &[Value]) -> Value {
     let candidates: Vec<&Value> = schema.iter().filter(|i| i["implementation"] == "Torznab").collect();
     candidates
@@ -570,15 +503,11 @@ fn add_indexer(p: &Sut, profile: Profile, schema: &[Value], ix: &Indexer, url: &
     r.json()["id"].as_u64().expect("indexer id")
 }
 
-/// Search terms unique over the whole run (both builds of an A/B run): the mock's log entries are
-/// found by them.
 pub(crate) fn token(prefix: &str) -> String {
     static NEXT: AtomicU64 = AtomicU64::new(1);
     format!("{prefix}{}q", NEXT.fetch_add(1, Ordering::Relaxed))
 }
 
-/// The order in which `n` systems take their turns in round `round`: rotated every round, so
-/// that no build always goes first (after the longest idle) or always follows the other.
 fn turns(n: usize, round: usize) -> impl Iterator<Item = usize> {
     (0..n).map(move |k| (k + round) % n)
 }
@@ -590,8 +519,6 @@ fn sleep_until(t: Instant) {
     }
 }
 
-/// A started system as `Ctx::setup` gets it: the running system, how to start it again, its log
-/// file, dredgr's binary, its own files and its `host:port`.
 type Started = (Sut, Box<dyn Fn() -> Sut>, String, Option<PathBuf>, Vec<PathBuf>, String);
 
 impl Ctx {
@@ -779,12 +706,10 @@ impl Ctx {
         }
     }
 
-    /// When this indexer's host may be hit again without queueing inside the system.
     fn free_at(&self, ix: &Indexer) -> Instant {
         self.last_hit.get(&ix.id).map_or_else(Instant::now, |t| *t + self.spacing)
     }
 
-    /// Sleep until this indexer's host may be hit again, and count it as hit now.
     fn wait_turn(&mut self, ix: &Indexer) {
         sleep_until(self.free_at(ix));
         self.last_hit.insert(ix.id, Instant::now());
@@ -811,7 +736,6 @@ impl Ctx {
     }
 }
 
-/// The items a search of a kind's indexers gives: the sites' 100, AvistaZ's page of 50.
 fn items_of(kind: &str) -> usize {
     if kind == "avistaz" { 50 } else { 100 }
 }
@@ -820,7 +744,6 @@ fn items(body: &str) -> usize {
     body.matches("<item>").count()
 }
 
-/// Upstream time (mock service time) and the split of the rest, for one client request.
 #[derive(Clone, Copy)]
 struct Split {
     total: f64,
@@ -855,7 +778,6 @@ fn entry_for<'a>(log: &'a [Value], token: &str) -> &'a Value {
 fn rig_floor(ctx: &mut Ctx, samples: usize) {
     let per_round = ctx.json.len().max(1);
     let url = rig::mock_url("/__mock/blob/149530");
-    // One unmeasured request opens the connection.
     assert_eq!(http::get(&url, 10).expect("blob").body.len(), 149_530);
     let mut ms = Vec::with_capacity(samples);
     let start = Instant::now() + HOST_SPACING;
@@ -883,14 +805,11 @@ fn rig_floor(ctx: &mut Ctx, samples: usize) {
     );
 }
 
-/// The samples of rounds split into the first of each round (after about 2 s of idle, as an
-/// app's single search meets the machine) and the others (right after another search).
 fn rounds_split(samples: &[f64], per_round: usize) -> Value {
     let firsts: Vec<bool> = (0..samples.len()).map(|i| i % per_round == 0).collect();
     rounds_split_by(samples, &firsts)
 }
 
-/// `rounds_split` with each sample marked first of its round or not.
 fn rounds_split_by(samples: &[f64], firsts: &[bool]) -> Value {
     let first: Vec<f64> = samples.iter().zip(firsts).filter(|(_, f)| **f).map(|(v, _)| *v).collect();
     let rest: Vec<f64> = samples.iter().zip(firsts).filter(|(_, f)| !**f).map(|(v, _)| *v).collect();
@@ -912,19 +831,14 @@ fn overhead(cs: &mut [Ctx], id: &str, label: &str, kind: &str, samples: usize) {
     overhead_probed(cs, id, label, kind, samples, std::env::var("BENCH_PROBE").is_ok_and(|v| v == "1"));
 }
 
-/// `overhead`, with or without the per-search probe.
 fn overhead_probed(cs: &mut [Ctx], id: &str, label: &str, kind: &str, samples: usize, probe: bool) {
     overhead_rows(cs, &[(id, label)], kind, samples, probe, None);
 }
 
-/// How a site serves each of several interleaved rows: called with an indexer and the row its
-/// next search belongs to, before the round.
 type RowSite = fn(&Indexer, usize);
 
-/// How several interleaved rows differ.
 #[derive(Clone, Copy)]
 enum Interleave {
-    /// Each indexer's site is set for the row of its next search (`RowSite`).
     Sites(RowSite),
     /// The kind's indexers are one group a row, of equal size, in the rows' order: place i of a
     /// round searches the i-th indexer of its row's group (row PX, where a row is the route the
@@ -958,7 +872,6 @@ fn overhead_rows(
     let spacing = cs[0].spacing;
     let offset = spacing / cs.len() as u32;
     let cpu_before: Vec<u64> = cs.iter().map(|c| rig::cpu_us(c.sut.proc.pid())).collect();
-    // Per system and row: (token, reply without its body, first of its round, probe, body length).
     type Sample = (String, Reply, bool, Option<[u64; 3]>, usize);
     let mut taken: Vec<Vec<Vec<Sample>>> =
         cs.iter().map(|_| rows.iter().map(|_| Vec::with_capacity(samples)).collect()).collect();
@@ -1057,8 +970,6 @@ fn overhead_rows(
                 });
             }
             extra["rest_p50"] = split_rounds["rest_p50"].clone();
-            // The slowest 1%: which search of the row, the first of its round or not, and
-            // when, in seconds from the row's first search (the idle sweep runs every 15 s).
             let t0 = samples.iter().map(|s| s.1.sent_us).min().unwrap_or(0);
             let at = samples.iter().enumerate().map(|(i, (_, r, first, _, _))| json!({"search": i, "first_of_round": first, "at_s": ((r.sent_us - t0) as f64 / 1e5).round() / 10.0}));
             extra["tail"] = slowest(
@@ -1069,9 +980,6 @@ fn overhead_rows(
     }
 }
 
-/// The items of a feed as (release id, download link): the id from the item's details link
-/// (`.../details/<id>`, the bench JSON definition's; `...details.php?id=<id>`,
-/// `dredgrbenchdl`'s), the link from its enclosure, unescaped.
 fn grab_links(body: &str) -> Vec<(u64, String)> {
     body.split("<item>")
         .skip(1)
@@ -1120,7 +1028,6 @@ fn grabs(cs: &mut [Ctx], rounds: usize) {
     }
     let mark = log_mark();
     let cpu_before: Vec<u64> = cs.iter().map(|c| rig::cpu_us(c.sut.proc.pid())).collect();
-    // Per system: (site, release id, reply).
     let mut replies: Vec<Vec<(String, u64, Reply)>> =
         cs.iter().map(|_| Vec::with_capacity(rounds * per_round)).collect();
     let start = Instant::now() + HOST_SPACING;
@@ -1219,7 +1126,6 @@ fn stage_times(extra: &mut Value, timings: &[Option<&str>], splits: &[Split], p9
     }
 }
 
-/// `pre;dur=0.012, hop;dur=0.004, ...` into stage name and milliseconds.
 fn server_timing(v: &str) -> HashMap<String, f64> {
     v.split(',')
         .filter_map(|part| {
@@ -1247,15 +1153,10 @@ fn caps(c: &mut Ctx) {
     c.run.dist("B", "B4", "t=caps", "ms", &samples, Value::Null);
 }
 
-/// What one system does in the upstream-economy scenario.
 struct Economy {
-    /// C1: connection reuse on one indexer.
     c1: Indexer,
-    /// C3: latency when a new connection costs 150 ms.
     c3: Indexer,
-    /// F1: three apps ask for one RSS feed at once.
     f1: Indexer,
-    /// C5: how the host spacing is counted when a request takes 3 s.
     c5: Indexer,
     c3_ms: Vec<f64>,
     f1_ms: Vec<f64>,
@@ -1390,24 +1291,19 @@ fn upstream_economy(cs: &mut [Ctx]) {
     }
 }
 
-/// What one system's bursts of a fan-out scenario added up to.
 struct FanOut {
     indexers: Vec<Indexer>,
     hung: Vec<bool>,
     fleet: Fleet,
     overheads: Vec<f64>,
     healthy: Vec<(Option<String>, Split)>,
-    /// Each healthy sample's burst (counted from the first measured one), place and kind, in
-    /// `healthy`'s order: where the tail comes from.
     origin: Vec<(usize, usize, &'static str)>,
     by_kind: BTreeMap<&'static str, Vec<f64>>,
     walls: Vec<f64>,
     hung_outcomes: HashMap<String, usize>,
     healthy_failures: HashMap<String, usize>,
     healthy_after_hung_gave_up: usize,
-    /// CPU of the system under test, the mock and the bench client over the bursts, us.
     cpu: [u64; 3],
-    /// The system's CPU in each burst, us.
     sut_bursts: Vec<u64>,
     /// Each burst's minor faults of the system, the mock's and the client's CPU in us, the
     /// machine's steal time in ms, the system's threads' times put on a core and their time
@@ -1417,9 +1313,7 @@ struct FanOut {
     sut_user: u64,
     sut_sys: u64,
     sut_faults: u64,
-    /// Overheads of the warm-up bursts, kept out of the row.
     warm: Vec<f64>,
-    /// The system's resident memory after each burst, warm-up included, kB.
     rss: Vec<u64>,
     /// The coding of the site at each place (`Ctx::coding_of`), and the overheads and stage
     /// times (`Server-Timing`) of its healthy answers by coding.
@@ -1427,10 +1321,8 @@ struct FanOut {
     by_coding: BTreeMap<&'static str, Vec<(f64, Option<String>)>>,
 }
 
-/// How a fan-out's sites answer: latency and jitter in ms, by the indexer's place in the burst.
 type Latency = fn(usize) -> (u64, u64);
 
-/// D1 and D2: every site at 200 ms, no jitter.
 fn flat_200(_: usize) -> (u64, u64) {
     (200, 0)
 }
@@ -1600,8 +1492,6 @@ fn fan_out(
                     continue;
                 }
                 f.overheads.push(s.total - s.upstream);
-                // Overheads per kind of indexer: in a mixed burst, whether the cheap JSON
-                // searches wait behind the HTML ones.
                 f.by_kind.entry(ix.kind).or_default().push(s.total - s.upstream);
                 if let Some(coding) = f.coding_of {
                     f.by_coding
@@ -1636,12 +1526,8 @@ fn fan_out(
                 // split into user and kernel time: the kernel's share is the sockets,
                 // which no engine work changes.
                 "cpu_ms_per_burst": {"system": per_burst_us(f.cpu[0]), "system_user": per_burst(f.sut_user), "system_kernel": per_burst(f.sut_sys), "mock": per_burst_us(f.cpu[1]), "client": per_burst_us(f.cpu[2])},
-                // Each burst's CPU of the system under test, in order: whether the mean
-                // hides a costly first burst.
                 "system_cpu_ms_bursts": f.sut_bursts.iter().map(|&us| (us as f64 / 100.0).round() / 10.0).collect::<Vec<_>>(),
-                // Pages the system had mapped fresh per search, healthy ones and hung alike.
                 "minor_faults_per_search": (f.sut_faults as f64 / (bursts * f.indexers.len()).max(1) as f64 * 10.0).round() / 10.0,
-                // Resident memory after each burst, warm-up first: where the peak is reached.
                 "system_rss_mb_bursts": f.rss.iter().map(|&kb| (kb as f64 / 102.4).round() / 10.0).collect::<Vec<_>>(),
         });
         if f.hung.iter().any(|h| *h) {
@@ -1663,7 +1549,6 @@ fn fan_out(
                 .collect::<serde_json::Map<_, _>>()
                 .into();
         }
-        // Overheads and the median of each server stage by the site's coding (row Z).
         if !f.by_coding.is_empty() {
             let r = |v: f64| (v * 100.0).round() / 100.0;
             let by: serde_json::Map<String, Value> = f
@@ -1711,15 +1596,11 @@ fn fan_out(
     }
 }
 
-/// The machine's steal time (a virtual machine's cores taken by the host), all cores, in ms (10 ms
-/// ticks).
 fn steal_ms() -> u64 {
     let stat = std::fs::read_to_string("/proc/stat").unwrap_or_default();
     stat.lines().next().and_then(|l| l.split_whitespace().nth(8)).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0) * 10
 }
 
-/// A process's threads summed from their `schedstat`: times put on a core, and nanoseconds spent
-/// runnable but waiting for one.
 fn sched_of(pid: u32) -> (u64, u64) {
     let Ok(dir) = std::fs::read_dir(format!("/proc/{pid}/task")) else { return (0, 0) };
     dir.flatten().filter_map(|t| std::fs::read_to_string(t.path().join("schedstat")).ok()).fold((0, 0), |(n, w), s| {
@@ -1728,8 +1609,6 @@ fn sched_of(pid: u32) -> (u64, u64) {
     })
 }
 
-/// Where a fan-out's tail comes from: each measured burst's slowest overhead, and the
-/// slowest 1% of the samples (`slowest`) with their burst, place and kind.
 fn tail(extra: &mut Value, f: &FanOut, bursts: usize) {
     let mut max = vec![0.0f64; bursts];
     for ((_, s), (b, _, _)) in f.healthy.iter().zip(&f.origin) {
@@ -1778,7 +1657,6 @@ fn slowest(mut samples: Vec<(Split, Option<&str>, Value)>) -> Value {
     json!(worst)
 }
 
-/// Client threads that live across bursts: each takes one URL per burst and answers it.
 struct Fleet {
     jobs: Vec<std::sync::mpsc::Sender<(String, u64)>>,
     done: std::sync::mpsc::Receiver<(usize, Result<Reply, String>)>,
@@ -1805,7 +1683,6 @@ impl Fleet {
         Fleet { jobs, done, threads }
     }
 
-    /// One request per thread, all at once; the answers in the order of `urls`.
     fn run(&self, urls: Vec<(String, u64)>) -> Vec<Result<Reply, String>> {
         assert_eq!(urls.len(), self.jobs.len());
         for (tx, job) in self.jobs.iter().zip(urls) {
@@ -1829,12 +1706,8 @@ impl Drop for Fleet {
     }
 }
 
-/// First answer, second answer, and the indexer status in between, for one failure probe.
 type ProbeOutcome = (Result<Reply, String>, Result<Reply, String>, Value);
 
-/// One case of the failure matrix: label, site configuration, client timeout of the first
-/// request in seconds, and whether it is one of the long ones (it waits on a hang limit or the
-/// deadline, idle all the while).
 type Case = (&'static str, Value, u64, bool);
 
 fn failure_cases(kind: &str) -> Vec<Case> {
@@ -1865,7 +1738,6 @@ fn failure_cases(kind: &str) -> Vec<Case> {
     cases
 }
 
-/// A failure probe on its way: which system and case, and the thread asking.
 struct Probe {
     ctx: usize,
     case: usize,
@@ -1873,10 +1745,6 @@ struct Probe {
     outcome: JoinHandle<ProbeOutcome>,
 }
 
-/// Start the failure matrix's long or short cases on every system, each case on its own spare
-/// indexer and host, all side by side. The long ones run in the background from right after the
-/// idle memory (G1) on, through B0 and part of B1: they only wait, on idle connections, so the
-/// rows measured meanwhile do not see them beyond a timer firing and one answer each.
 fn start_probes(cs: &mut [Ctx], long: bool) -> Vec<Probe> {
     let mut probes = Vec::new();
     for (k, c) in cs.iter_mut().enumerate() {
@@ -1911,8 +1779,6 @@ fn start_probes(cs: &mut [Ctx], long: bool) -> Vec<Probe> {
     probes
 }
 
-/// X: what the client sees for each upstream failure, and what the system does upstream. Waits
-/// for every probe, then records the rows in the matrix's order; then D4.
 fn finish_probes(cs: &mut [Ctx], probes: Vec<Probe>, mark: u64) {
     let mut done: Vec<(usize, usize, String, ProbeOutcome)> =
         probes.into_iter().map(|p| (p.ctx, p.case, p.first_token, p.outcome.join().expect("probe thread"))).collect();
@@ -1993,22 +1859,16 @@ fn finish_probes(cs: &mut [Ctx], probes: Vec<Probe>, mark: u64) {
     }
 }
 
-/// The warm starts with the bench's indexers: process start to `/ping` (A0) and to the first
-/// successful `t=caps` (A1).
 const A1_ROWS: StartRows<'static> = StartRows { ping: "A0", caps: "A1", all_ids: &[], fresh_store: false };
 
-/// A system to start again and again: its rows, how to start it, and the file its output goes to.
 struct Restart<'a> {
     run: &'a mut Run,
     start: &'a dyn Fn() -> Sut,
     log_name: &'a str,
-    /// Its own files and directories and its `host:port`, for the cold starts (A3).
     own: &'a [PathBuf],
     listen: &'a str,
 }
 
-/// The rows of a startup scenario, process start to `/ping` (`ping`) and to the first
-/// successful `t=caps` (`caps`): A0 and A1 with the bench's indexers, A0-500 and A2 with 500.
 struct StartRows<'a> {
     ping: &'a str,
     caps: &'a str,
@@ -2021,7 +1881,6 @@ struct StartRows<'a> {
     fresh_store: bool,
 }
 
-/// One `Restart` per system from the parts of its `Ctx`.
 fn restarts_of<'a>(
     runs: &'a mut [Run],
     starts: &'a [Box<dyn Fn() -> Sut>],
@@ -2036,7 +1895,6 @@ fn restarts_of<'a>(
         .collect()
 }
 
-/// Ask for `t=caps` every 5 ms until it answers; what the polls saw on the way, for outliers.
 fn first_caps(p: &Sut, first_caps_path: &str, started: Instant) -> Vec<String> {
     let url = format!("{}{first_caps_path}&apikey={}", p.base, p.key);
     let mut seen: Vec<String> = Vec::new();
@@ -2054,16 +1912,12 @@ fn first_caps(p: &Sut, first_caps_path: &str, started: Instant) -> Vec<String> {
     }
 }
 
-/// A0 and A1 (or A0-500 and A2): start each system `iterations` times (alternating between
-/// systems) and time `/ping` and the first successful `t=caps`. The extras count the requests
-/// that reached the mock during each start (from process start until the last caps answered).
 fn startup(systems: &mut [Restart], configured: usize, first_caps_path: &str, iterations: usize, rows: StartRows) {
     struct Times {
         to_ping: Vec<f64>,
         to_caps: Vec<f64>,
         to_all_caps: Vec<f64>,
         upstream: Vec<usize>,
-        // What the caps poll saw over time in the slowest iteration, to explain outliers.
         slowest: (f64, Vec<String>),
     }
     let mut times: Vec<Times> = systems
@@ -2143,14 +1997,6 @@ fn startup(systems: &mut [Restart], configured: usize, first_caps_path: &str, it
     }
 }
 
-/// A3: a start with a cold page cache. Each system is started once warm to learn the files it
-/// maps or holds open (shared libraries among them); then, `iterations` times, alternating
-/// between systems, those files and its own directories are dropped from the page cache
-/// (`rig::evict`: no privileges, so pages another running process maps stay cached, as on a
-/// machine that has just booted) and the start is timed: exec to the first accepted TCP
-/// connection (A3; polled every millisecond), to `/ping` (A3-ping) and to the first successful
-/// `t=caps` (A3-caps). The extras say how cold each start was: what was dropped, what stayed
-/// cached, and what the process read from the disk until its first caps.
 fn cold_startup(systems: &mut [Restart], configured: usize, first_caps_path: &str, iterations: usize) {
     #[derive(Default)]
     struct Times {
@@ -2258,7 +2104,6 @@ pub fn run() {
     }
 }
 
-/// The bench's note; the machine's core count read at run time.
 fn bench_note() -> String {
     format!(
         "`cargo xtask bench`: the bench scenarios against `dredgr-mock` on loopback inside the rig namespace. \
@@ -2298,7 +2143,6 @@ fn bench_note() -> String {
 pub fn bench(which: &str) -> bool {
     let mut b_only = false;
     let main_only = which == "d1";
-    // A row of its own start alone: D6 or D7.
     let mut alone: Option<&str> = None;
     let systems: &[System] = match which {
         "" | "dredgr" | "d1" => &[System::Dredgr],
@@ -2710,7 +2554,6 @@ fn write_dredgr_config(all: &[(&str, usize)], profile: Profile, tag: &str, old: 
         "api_key": "benchkey0123456789abcdef",
         "deadline_s": DREDGR_BENCH_DEADLINE_S,
         "data_dir": data,
-        // No download of the upstream definitions in the rig.
         "definitions_url": "",
         "indexers": indexers,
     });
@@ -2728,15 +2571,12 @@ fn write_dredgr_config(all: &[(&str, usize)], profile: Profile, tag: &str, old: 
     path
 }
 
-/// dredgr's data directory in a bench start, from its own files as `Ctx::setup` lists them (the
-/// binary, then the directory of its configuration file).
 fn dredgr_data_dir(own: &[PathBuf]) -> PathBuf {
     let dir = &own[1];
     assert!(dir.join("dredgr.json").is_file(), "{} holds no dredgr configuration", dir.display());
     dir.join("data")
 }
 
-/// The 25 JSON and 25 HTML indexers of the mixed fan-out rows.
 fn mixed(c: &Ctx) -> Vec<Indexer> {
     c.json.iter().take(25).chain(c.html.iter().take(25)).cloned().collect()
 }
@@ -2801,9 +2641,6 @@ pub fn train_native(kind: &str) {
     }
 }
 
-/// The start-up trace of `cargo xtask pgo` (`pgo train startup`): dredgr started with the
-/// bench's indexers and left idle until its memory settles, as for G1, then stopped. The
-/// functions it ran are laid out together in the profile-guided build (`pgo.rs`).
 pub fn train_startup() {
     rig::ensure_contained();
     let _mock = rig::start_mock();
@@ -2816,7 +2653,6 @@ pub fn train_startup() {
     drop(cs);
 }
 
-/// Wall time per scenario, printed as the run goes, to see where a bench's minutes go.
 struct Lap(Instant);
 
 impl Lap {
@@ -2826,10 +2662,6 @@ impl Lap {
     }
 }
 
-/// Resident memory (kB) of each system once it has settled (two readings 1 s apart within 1%), at
-/// most 30 s after setup, and the seconds that took: dredgr settles in a second or two, Prowlarr
-/// takes longer. With them, the resident memory by kind then (`rig::rss_parts_kb`) for the row's
-/// extras.
 fn settle_rss(cs: &[Ctx]) -> Vec<(u64, u64, Value)> {
     eprintln!("waiting for resident memory to settle (at most 30 s)...");
     let settle_start = Instant::now();
@@ -2853,7 +2685,6 @@ fn settle_rss(cs: &[Ctx]) -> Vec<(u64, u64, Value)> {
     settled.into_iter().map(|s| s.expect("settled")).collect()
 }
 
-/// D6's indexers: 100 JSON and 100 HTML ones, on their own start of the system.
 const D6: Profile = Profile { json: 100, html: 100, ..Profile::NONE };
 
 /// D6's latency mix: F3's, 60 ms to 1.5 s with 10% jitter, spread over the 200
@@ -2867,11 +2698,6 @@ fn all_indexers(c: &Ctx) -> Vec<Indexer> {
     c.json.iter().chain(&c.html).cloned().collect()
 }
 
-/// D6: each system started again with 200 indexers, its idle memory once
-/// settled (`G1-200`), one warm-up burst (the first contact with every site; in the row's extras)
-/// and six measured bursts to all 200 at the mixed latencies, then its peak memory over that
-/// start (`G2-200`). One run per system, which the caller appends or merges into the system's
-/// main run.
 fn many_indexers(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, D6, b, date)).collect();
@@ -2905,17 +2731,8 @@ fn many_indexers(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     cs.into_iter().map(|c| c.run).collect()
 }
 
-/// A2's indexers: 250 JSON and 250 HTML ones, each of a definition of its own, as a user's 500
-/// indexers would be (every site numbered 1 to 250 per kind keeps a loopback address of its own).
 const A2: Profile = Profile { json: 250, html: 250, own_definitions: true, ..Profile::NONE };
 
-/// A2: each system set up with 500 indexers, its idle memory once settled
-/// (`G1-500`), then started again ten times: process start to `/ping` (`A0-500`) and to the
-/// first successful `t=caps` of the last indexer created (`A2`), and in A2's extras the time
-/// until all 500 have answered `t=caps`, asked one after the other. No search is sent, so no
-/// indexer is in back-off when caps is asked. These starts reuse the store the setup start wrote
-/// (nothing written); dredgr is then started ten times more on an empty data directory
-/// (`A0-500-fresh`, `A2-fresh`: the store created and all 500 rows written).
 fn many_at_start(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     let started = Instant::now();
     let cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, A2, b, date)).collect();
@@ -2971,13 +2788,10 @@ fn many_at_start(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     runs
 }
 
-/// `cargo xtask bench a3` (`a3-prowlarr`): the startup rows alone on the bench's indexers, warm
-/// (A0, A1) and then cold (A3), so the two are measured in one run.
 fn cold_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     let started = Instant::now();
     let cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, BENCH, b, date)).collect();
     let configured = BENCH.json + BENCH.html + BENCH.spare;
-    // The last JSON indexer, as in `run_systems`.
     let caps_path = format!("/{}/api?t=caps", cs[0].json[BENCH.json - 1].id);
     let (mut runs, mut starts, mut logs, mut owns) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for c in cs {
@@ -2997,8 +2811,6 @@ fn cold_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     runs
 }
 
-/// `cargo xtask bench h1` (`h1-prowlarr`): H1 alone, on a start with the bench's 30 JSON
-/// indexers only (H1 grabs from those), for a quick look or Prowlarr's baseline column.
 fn grab_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     const H1_ALONE: Profile = Profile { json: 30, ..Profile::NONE };
     let started = Instant::now();
@@ -3008,9 +2820,6 @@ fn grab_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     cs.into_iter().map(|c| c.run).collect()
 }
 
-/// The mock configuration of a download-block site (`dredgrbenchdl`, row H1-dl): the bench JSON
-/// pages with their details pages (the mock's) and 50 kB torrents, and the `before` request's
-/// page.
 pub(crate) fn dl_site() -> Value {
     json!({
         "total": 100,
@@ -3019,7 +2828,6 @@ pub(crate) fn dl_site() -> Value {
     })
 }
 
-/// H1-dl's rounds: each round one grab per download-block indexer.
 const H1_DL_ROUNDS: usize = 10;
 
 /// Between the starts of two grabs of an H1-dl round: a grab's requests are 2 s apart (the host
@@ -3032,8 +2840,6 @@ const H1_DL_STAGGER: Duration = Duration::from_millis(70);
 /// requests.
 const H1_DL_SPACING_MS: f64 = 2000.0;
 
-/// `cargo xtask bench h1dl` (`h1dl-prowlarr`): H1-dl alone, on a start with 30 indexers of
-/// `dredgrbenchdl` (the bench JSON site, links through a `download` block).
 fn grab_dl_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     const H1_DL: Profile = Profile { dl: 30, ..Profile::NONE };
     let started = Instant::now();
@@ -3047,7 +2853,6 @@ fn grab_dl_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     runs
 }
 
-/// What the site saw of one grab: its requests in order of arrival.
 fn grab_requests<'a>(log: &'a [Value], site: &str, id: u64) -> Vec<&'a Value> {
     let ours = |e: &&Value| {
         if e["site"] != site {
@@ -3069,16 +2874,6 @@ fn grab_requests<'a>(log: &'a [Value], site: &str, id: u64) -> Vec<&'a Value> {
     found
 }
 
-/// H1-dl: a grab through a definition's `download` block: the link from the system's own
-/// feed; the system POSTs `before` (`thanks.php`), reads the release's details page (~25 kB, the
-/// mock's), picks the file's link with the block's selector and hands the 50 kB torrent to the
-/// client. Mock latency 0. Each grab's requests keep the host spacing (2 s) in both systems, so a
-/// grab takes about 4 s whatever the system does; two rows: H1-dl, the overhead beyond the site's
-/// time and the spacing (the client's wait until the first request, after the last answer, and
-/// between two requests whatever exceeds the spacing, or, for two requests sent less than 90% of
-/// the spacing apart, the time from one's answer to the next), as H1's overhead; H1-dl-total, the
-/// grab as the app waits for it. 10 rounds of one grab per indexer, started 70 ms apart; every
-/// torrent must arrive whole, and the site must see `before`, then the page, then the file.
 fn grabs_dl(c: &mut Ctx, rounds: usize) {
     let mut links: Vec<Vec<(u64, String)>> = Vec::new();
     for ix in c.dl.clone() {
@@ -3091,7 +2886,6 @@ fn grabs_dl(c: &mut Ctx, rounds: usize) {
     }
     let mark = log_mark();
     let cpu_before = rig::cpu_us(c.sut.proc.pid());
-    // (site, release id, reply)
     let mut replies: Vec<(String, u64, Reply)> = Vec::with_capacity(rounds * c.dl.len());
     for round in 0..rounds {
         let start =
@@ -3251,15 +3045,6 @@ const F2_ROUNDS: usize = 5;
 const APP_PAGE: usize = 100;
 const APP_SPACING: Duration = Duration::from_secs(2);
 
-/// F2, paging as the apps page: a site gives 150 TV releases (and 75 movies)
-/// for every search, which the apps ask with `cat=5000`; the
-/// client asks the first page as Sonarr does (`offset=0&limit=100`) and, since that page held at
-/// least 100 items, the next one (`offset=100&limit=100`) 2 s after the first was sent (the
-/// apps' spacing per indexer). Three cases on indexers of their own: a JSON and an HTML search,
-/// and an RSS request (no terms; Sonarr asks its second page when the first does not reach the
-/// last release it saw). The row's value is upstream requests per paged search (both pages;
-/// target 1, Prowlarr's); the extras hold what each page carried (items, distinct guids, status)
-/// and how long each took.
 fn paging(cs: &mut [Ctx]) {
     fn search(t: &str) -> String {
         format!("t=tvsearch&cat=5000&extended=1&q={t}")
@@ -3301,11 +3086,6 @@ impl PagedCase {
     }
 }
 
-/// Paging as the apps page: each case's site gives `site_rows` rows; every round asks
-/// each case's first page (`offset=0&limit=100`) and, 2 s after it was sent, the second
-/// (`offset=100`). The row's value is upstream requests per paged search (both pages); the extras
-/// hold what each page carried (items, distinct guids, status) and how long each took. The sites
-/// serve the bench's usual 100 rows again afterwards.
 fn paged_searches(
     cs: &mut [Ctx],
     mut cases: Vec<Vec<PagedCase>>,
@@ -3383,7 +3163,6 @@ fn guids(body: &str) -> std::collections::HashSet<&str> {
         .collect()
 }
 
-/// F2 alone (`cargo xtask bench f2`): two JSON and one HTML indexer.
 fn paging_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     const F2_ALONE: Profile = Profile { json: 3, html: 1, ..Profile::NONE };
     let started = Instant::now();
@@ -3393,28 +3172,12 @@ fn paging_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     cs.into_iter().map(|c| c.run).collect()
 }
 
-/// B3's indexers: 30 Generic Torznab indexers of the mock's Torznab site, a round of 30 like B1's.
 const B3: Profile = Profile { torznab: 30, ..Profile::NONE };
 
 /// The items B3's paged case's sites hold: more than the apps' page of 100, so the second page
 /// must come from the site.
 const B3_PAGED_ROWS: usize = 150;
 
-/// B3, Torznab passthrough, alone (`cargo xtask bench b3`): Generic Torznab
-/// indexers of the mock's Torznab site (100 items a search, every field the feed has).
-/// 1. B3-first: the first search of each indexer, one after the other: both systems fetch the
-///    site's caps first (dredgr at its first search; Prowlarr again after its start
-///    although it fetched them when the indexer was added), so this is the time to a first answer
-///    after a start.
-/// 2. B3: local overhead per search as B1 measures it (`overhead`, rounds of 30 every host
-///    spacing, `t=search&q=<token>`).
-/// 3. B3-paged: paging as the apps page (`paged_searches`) on three of them, whose sites now hold
-///    150 items: a search and an RSS request (no terms). The site pages itself, so the second page
-///    is a request of its own: 2 upstream requests per paged search, 100 then 50
-///    items, none on both. Without `cat`: the mock's Torznab site ignores it, so the apps'
-///    `cat=5000` would only make both systems drop its movies (the category rule, which the
-///    recorded replay covers: `tzfull-cat-parent`), not test paging.
-/// 4. B3-restart: the system restarted, then B3-first's search on ten indexers.
 fn passthrough_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, B3, b, date)).collect();
@@ -3469,15 +3232,8 @@ fn passthrough_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run
     cs.into_iter().map(|c| c.run).collect()
 }
 
-/// B6's indexers: 30 native PassThePopcorn indexers of the mock's PTP-style site, a round of 30
-/// like B1's, every indexer searched at most every [`PTP_SPACING`].
 const B6: Profile = Profile { ptp: 30, ..Profile::NONE };
 
-/// Row B6: the local overhead of a native tracker's search, PassThePopcorn's JSON
-/// API as the mock plays it (`sites::json_page_ptp`: 100 torrents in 40 films, the fields Prowlarr
-/// reads), measured as B1 (rounds of 30, one search per indexer each, client time minus the
-/// mock's service time) but with a round every 4.5 s, the tracker's own limit between two
-/// requests (4 s) with room, so that no search waits inside either system.
 fn native_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, B6, b, date)).collect();
@@ -3506,8 +3262,6 @@ fn native_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     cs.into_iter().map(|c| c.run).collect()
 }
 
-/// B7's indexers: 30 native AvistaZ indexers of the mock's AvistaZ-style site, a round of 30
-/// like B6's, every indexer searched at most every [`AVISTAZ_SPACING`].
 const B7: Profile = Profile { avistaz: 30, ..Profile::NONE };
 
 const B7_NOTE: &str = "on a start with 30 native AvistaZ indexers of the mock's AvistaZ-style site (`style` `avistaz`: its API's page of 50 torrents, a token login, the token required), each at a host of its own, each logged in by one search before the rows; rounds of 30 every 6.6 s (the tracker's own limit is 6.1 s).";
@@ -3541,9 +3295,6 @@ fn log_in_first(cs: &mut [Ctx]) {
     }
 }
 
-/// Row B7: the local overhead of an AvistaZ-family search (`sites::json_page_avistaz`:
-/// the API's page of 50 torrents, the fields Prowlarr reads), measured as B6 with a round every
-/// 6.6 s, the tracker's own limit (6.1 s) with room.
 fn avistaz_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, B7, b, date)).collect();
@@ -3571,15 +3322,10 @@ fn avistaz_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     cs.into_iter().map(|c| c.run).collect()
 }
 
-/// B8's indexers: 30 native TorrentDay indexers of the mock's TorrentDay-style site, a round of 30
-/// like B6's, every indexer searched at most every [`HOST_SPACING`] (TorrentDay sets no limit of
-/// its own; Prowlarr's default and dredgr's are 2 s).
 const B8: Profile = Profile { torrentday: 30, ..Profile::NONE };
 
 const B8_NOTE: &str = "on a start with 30 native TorrentDay indexers of the mock's TorrentDay-style site (`style` `torrentday`: one answer of 100 torrents in the recorded rows' shape, the cookie required), each at a host of its own; rounds of 30 every 2.1 s (the tracker sets no limit of its own; 2 s is the default).";
 
-/// Row B8: the local overhead of a TorrentDay search (`sites::json_page_torrentday`: the
-/// site's list of 100 torrents, the fields Prowlarr converts), measured as B6.
 fn torrentday_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, B8, b, date)).collect();
@@ -3605,18 +3351,13 @@ fn torrentday_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run>
     cs.into_iter().map(|c| c.run).collect()
 }
 
-/// B9's indexers: 30 native 1TamilMV indexers of the mock's 1TamilMV-style site, dredgr at its
-/// default deadline (95 s), as a search that reads its topic pages one at a time takes longer than
-/// the bench's 35 s.
 const B9: Profile = Profile { default_deadline: true, tamilmv: 30, ..Profile::NONE };
 
 /// Topics the mock's search API answers for every term: the most the tracker reads per search
 /// (`MAX_TOPICS` in `dredgr_native::tamilmv`), each page holding three releases.
 const B9_TOPICS: usize = 20;
 const B9_LATENCY_MS: u64 = 100;
-/// A request's extra delay, in `[0, B9_JITTER_MS]` (the mock's `jitter_ms`).
 const B9_JITTER_MS: u64 = 100;
-/// Rounds of B9: one search of every indexer at once each.
 const B9_ROUNDS: usize = 3;
 /// How long an indexer rests between two of its searches: past the longest a search's last
 /// request keeps the site's host (five topic pages at the tracker's 1.1 s), so that no search
@@ -3625,11 +3366,6 @@ const B9_REST: Duration = Duration::from_secs(6);
 
 const B9_NOTE: &str = "on a start with 30 native 1TamilMV indexers of the mock's 1TamilMV-style site (`style` `tamilmv`: the search API's 20 topics for every term, new ones for each term, a topic page of three releases), each at a host of its own, every request answered after 100 ms and up to 100 ms more; dredgr at its default deadline (95 s); rounds of 30 searches at once, an indexer resting 6 s between two of its searches; the whole search timed, its host spacing included.";
 
-/// Row B9: how long a search takes that reads its pages several at a time, 1TamilMV's (the
-/// search API, then a page per topic): rounds of one search of every indexer at once, the
-/// builds in turns, each search's client time from its question to its answer (host spacing and
-/// the site's latency included, as a user waits for them). The extra holds the site's requests
-/// per search and how long from the first to the last.
 fn tamilmv_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, B9, b, date)).collect();
@@ -3709,12 +3445,8 @@ fn tamilmv_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     cs.into_iter().map(|c| c.run).collect()
 }
 
-/// E's indexers: D1's mix of 25 JSON and 25 HTML ones, each of a definition of its own as a
-/// user's are (Prowlarr mixes up indexers that share one); dredgr at its default
-/// deadline (95 s), the one a user's search is bounded by (E1-hang).
 const E: Profile = Profile { json: 25, html: 25, default_deadline: true, own_definitions: true, ..Profile::NONE };
 
-/// E1's measured aggregate searches, after one unmeasured one (the first contact with every site).
 const E1_SEARCHES: usize = 20;
 
 /// E1-hang's aggregate searches, and how long its client waits for one: Prowlarr's per-indexer
@@ -3722,7 +3454,6 @@ const E1_SEARCHES: usize = 20;
 const E1_HANG_SEARCHES: usize = 3;
 const E1_HANG_CLIENT_S: u64 = 200;
 
-/// E2's measured streamed searches, after E1's (the sites already known).
 const E2_SEARCHES: usize = 20;
 
 /// The URL of one aggregate search over these indexers, as a user's search page sends it, every
@@ -3734,7 +3465,6 @@ fn aggregate_url(c: &Ctx, ixs: &[Indexer], token: &str) -> String {
     format!("{}{path}?query={token}&type=search{ids}", c.sut.base)
 }
 
-/// The mock's log entries of one search's token.
 fn token_log(mark: u64, token: &str) -> Vec<Value> {
     mock_log_since(mark).into_iter().filter(|e| e["uri"].as_str().is_some_and(|u| u.contains(token))).collect()
 }
@@ -3755,11 +3485,8 @@ fn aggregate_search(c: &mut Ctx, ixs: &[Indexer], timeout_s: u64) -> (String, Re
     (token, reply, log)
 }
 
-/// A streamed search's reply and its events, each with when it came.
 type Streamed = Result<(Reply, Vec<SseEvent>), String>;
 
-/// One aggregate search as server-sent events (E2, dredgr only): the reply, every event with
-/// when it came, and the mock's log of its token.
 fn streamed_search(c: &mut Ctx, ixs: &[Indexer], timeout_s: u64) -> (Streamed, Vec<Value>) {
     for ix in ixs {
         c.wait_turn(ix);
@@ -3777,7 +3504,6 @@ fn streamed_search(c: &mut Ctx, ixs: &[Indexer], timeout_s: u64) -> (Streamed, V
     (reply, token_log(mark, &token))
 }
 
-/// One server-sent event and when its last byte came (Unix microseconds).
 struct SseEvent {
     name: String,
     data: Value,
@@ -3804,26 +3530,20 @@ fn sse_events(body: &str, arrivals: &[(usize, u64)]) -> Vec<SseEvent> {
     out
 }
 
-/// What one aggregate search did, against the client's reply and the mock's log of its token.
 struct AggregateSeen {
-    /// The reply arrived, 200, a JSON array.
     ok: Option<String>,
     items: usize,
-    /// Indexers with results in the reply, and the fewest and most results of one of them.
     indexers_with_results: usize,
     per_indexer: (usize, usize),
     distinct_guids: usize,
-    /// Upstream requests to the healthy sites, to the hung ones, and to sites outside the search.
     healthy_requests: usize,
     hung_requests: usize,
     elsewhere: usize,
-    /// Healthy sites asked other than exactly once.
     healthy_not_once: usize,
     /// dredgr's answer: how many indexers' parts had each status (`ok`, `timedOut`, `backoff`,
     /// ...); Prowlarr's names none. And the messages of parts not `ok`, each once.
     statuses: BTreeMap<String, usize>,
     messages: std::collections::BTreeSet<String>,
-    /// From the client's send: first and last upstream request received, last healthy answer sent.
     first_recv_ms: f64,
     last_recv_ms: f64,
     slowest_healthy_ms: f64,
@@ -3918,22 +3638,6 @@ fn aggregate_releases(
     Some(out)
 }
 
-/// E, aggregate search, alone (`cargo xtask bench e-prowlarr`): one
-/// search over all 50 indexers of `E`, their sites at D6's latency mix (60 ms to 1.5 s, 10%
-/// jitter; every latency on five sites), as a user's search page asks it.
-/// 1. E1: what the system adds to the slowest healthy indexer: the reply's arrival minus the
-///    last healthy site's answer (target: 20 ms at most). One unmeasured search first, then
-///    `E1_SEARCHES`, each when every site's host spacing has passed.
-/// 2. E1-hang: the same search with 10 of the 50 sites never answering: when the reply comes,
-///    with what, and whether later searches still wait for them (`E1_HANG_SEARCHES`).
-///
-/// 3. E2 (dredgr only; Prowlarr's search API answers once, with everything): the same search as
-///    server-sent events (`Accept: text/event-stream`), `E2_SEARCHES` of them after E1's: the
-///    first indexer's event minus the fastest site's answer (target: 5 ms at most); as extras
-///    every event against its own site's answer, and the `end` event against the slowest.
-///
-/// E1 and E2 are measured with every site healthy, E1-hang last: its hung sites leave their
-/// indexers in back-off.
 fn aggregate_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, E, b, date)).collect();
@@ -4057,8 +3761,6 @@ fn aggregate_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> 
     cs.into_iter().map(|c| c.run).collect()
 }
 
-/// E2 (see [`aggregate_only`]) on dredgr: `E2_SEARCHES` streamed searches over `ixs`, every site
-/// healthy.
 fn streamed_rows(c: &mut Ctx, ixs: &[Indexer]) {
     let r1 = |x: f64| (x * 10.0).round() / 10.0;
     let ms = |a: u64, b: u64| (a as f64 - b as f64) / 1000.0;
@@ -4067,7 +3769,6 @@ fn streamed_rows(c: &mut Ctx, ixs: &[Indexer]) {
     let (mut first_not_fastest, mut not_once, mut events_not_once, mut releases) = (0, 0, 0, Vec::new());
     for _ in 0..E2_SEARCHES {
         let (reply, log) = streamed_search(c, ixs, 100);
-        // Each site's answer (the mock's `resp_us`, the client's clock), by indexer id.
         let mut answered: HashMap<u64, u64> = HashMap::new();
         for ix in ixs {
             let mine: Vec<&Value> = log.iter().filter(|e| e["site"] == ix.site.as_str()).collect();
@@ -4139,9 +3840,6 @@ fn streamed_rows(c: &mut Ctx, ixs: &[Indexer]) {
     );
 }
 
-/// One search on each of these indexers, one after the other (each its host's first request in a
-/// host spacing): the client's times, and as extras each search's upstream requests (caps
-/// fetches among them).
 fn first_searches(c: &mut Ctx, ixs: &[Indexer]) -> (Vec<f64>, Value) {
     let (mut ms, mut upstream, mut caps) = (Vec::new(), Vec::new(), Vec::new());
     for ix in ixs {
@@ -4150,7 +3848,6 @@ fn first_searches(c: &mut Ctx, ixs: &[Indexer]) -> (Vec<f64>, Value) {
         let r = c.search(ix, &token("w"), 30).expect("first search");
         assert_eq!((r.status, items(&r.body)), (200, 100), "first search of {}: {:.300}", ix.site, r.body);
         ms.push(r.total_ms());
-        // The site's answers have been sent once the client has the feed, so the log is complete.
         let log = mock_log_since(mark);
         let mine: Vec<&Value> = log.iter().filter(|e| e["site"] == ix.site.as_str()).collect();
         upstream.push(mine.len());
@@ -4163,14 +3860,10 @@ fn first_searches(c: &mut Ctx, ixs: &[Indexer]) -> (Vec<f64>, Value) {
     )
 }
 
-/// The session cookie of the login sites when a run starts.
 const LOGIN_COOKIE: &str = "sid=bench1";
 
-/// C2's searches per case (logins and session checks per 100 searches).
 const C2_SEARCHES: usize = 100;
 
-/// C2-expired: different searches sent at once right after the site ended the session, and how
-/// many times.
 const C2_BURST: usize = 5;
 const C2_EXPIRY_ROUNDS: usize = 3;
 
@@ -4229,7 +3922,6 @@ impl LoginCounts {
     }
 }
 
-/// What the clients of some searches got: statuses, items per answer, times.
 fn client_summary(replies: &[Result<Reply, String>]) -> Value {
     let mut statuses: BTreeMap<String, usize> = BTreeMap::new();
     let mut items_seen: BTreeMap<String, usize> = BTreeMap::new();
@@ -4254,20 +3946,6 @@ fn client_summary(replies: &[Result<Reply, String>]) -> Value {
     })
 }
 
-/// C2, logins and session checks: three indexers of `dredgrbenchlogin` (an
-/// HTML site behind a `post` login whose pages all carry the login test's logout link), each on
-/// its own site, measured at the same time.
-///
-/// * `C2`: 100 searches, each 2.1 s after the last answer, with results; the session stays valid. Value: logins per
-///   100 searches (target 1: the first search's, as neither system has a session at start;
-///   Prowlarr's add-time test logged in before the run, counted in the extras of nothing).
-///   Extras: session checks (`index.php`), search requests, then the system is restarted and one
-///   more search shows whether the session outlived the restart.
-/// * `C2-empty`: the same, every search finding nothing (a logged-in page without rows): a
-///   search that finds nothing must not cost a login.
-/// * `C2-expired`: three times, the site ends the session (new cookie), then 5 different
-///   searches arrive at once. Value: logins per burst (target 1); extras: search requests, what
-///   the clients got.
 fn login_economy(cs: &mut [Ctx]) {
     struct Sys {
         base: String,
@@ -4430,7 +4108,6 @@ fn login_economy(cs: &mut [Ctx]) {
     }
 }
 
-/// C2 alone (`cargo xtask bench c2`): three login sites.
 fn login_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     let started = Instant::now();
     let mut cs: Vec<Ctx> = systems.iter().map(|&(s, b)| Ctx::setup(s, C2, b, date)).collect();
@@ -4439,10 +4116,8 @@ fn login_only(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     cs.into_iter().map(|c| c.run).collect()
 }
 
-/// D5's indexers: one HTML site per case (HTML like the failure matrix's spares).
 const D5: Profile = Profile { html: 2, default_deadline: true, ..Profile::NONE };
 
-/// D5's burst: 20 different searches to one indexer at once.
 const D5_BURST: usize = 20;
 
 /// The `Retry-After` of D5's sites, in seconds: the window inside which they must not be asked
@@ -4469,7 +4144,6 @@ fn d5_cases() -> [(&'static str, String, Value); 2] {
     ]
 }
 
-/// D5, 429 with `Retry-After`: each system started with one site per case.
 /// The site answers every request 429 with a `Retry-After` of 120 s (seconds, or an HTTP date).
 /// A burst of 20 different searches to its indexer, then, 3 s after the last answer, a second
 /// burst of 20, well inside the window. The row's value is the number of requests that reached
@@ -4485,7 +4159,6 @@ fn retry_burst(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
         for c in cs.iter_mut() {
             let ix = c.html[n].clone();
             configure(&ix, site.clone());
-            // Prowlarr tested the indexer against its site when it was added.
             sleep_until(Instant::now() + HOST_SPACING);
             let mark = log_mark();
             let burst = |c: &Ctx| -> Value {
@@ -4595,7 +4268,6 @@ fn cert_failures(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
             let TlsSearches { searches, handshakes, requests, .. } = tls_searches(c, &ix, &address, D8_SEARCHES);
             let mut extra = json!({"certificate": cert, "address": address, "searches": searches, "requests_reaching_site": requests});
             if c.sut.name == "prowlarr" {
-                // Its record of the indexer's failures: the back-off the apps meet next.
                 let status = api(&c.sut, "GET", "/api/v1/indexerstatus", None).json();
                 extra["indexer_status"] = status
                     .as_array()
@@ -4616,14 +4288,10 @@ fn cert_failures(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     cs.into_iter().map(|c| c.run).collect()
 }
 
-/// What `n` searches of one HTTPS indexer, `HOST_SPACING` apart, met.
 struct TlsSearches {
-    /// Per search: what the client was told, how long it waited, the handshakes and their
-    /// failure reasons, the requests that reached the site.
     searches: Vec<Value>,
     handshakes: usize,
     requests: usize,
-    /// Searches answered 200 with the site's 100 items.
     answered: usize,
 }
 
@@ -4637,7 +4305,6 @@ fn tls_searches(c: &Ctx, ix: &Indexer, address: &str, n: usize) -> TlsSearches {
         let t = Instant::now();
         let answer = c.search(ix, &token("t"), 120);
         let ms = (t.elapsed().as_secs_f64() * 10_000.0).round() / 10.0;
-        // Late handshakes of this search (a retry after the answer) belong to it too.
         std::thread::sleep(Duration::from_millis(200));
         let hs: Vec<Value> = handshakes_since(hmark).into_iter().filter(|h| h["name"] == address).collect();
         let reached = mock_log_since(lmark).iter().filter(|e| e["site"] == ix.site.as_str()).count();
@@ -4666,24 +4333,16 @@ fn tls_searches(c: &Ctx, ix: &Indexer, address: &str, n: usize) -> TlsSearches {
     out
 }
 
-/// D8t's indexers: one HTML site per case, each of a definition of its own, all over HTTPS.
 const D8T: Profile = Profile { html: 11, own_definitions: true, tls: true, ..Profile::NONE };
 
-/// D8t's searches per case, `HOST_SPACING` apart.
 const D8T_SEARCHES: usize = 3;
 
-/// Which thumbprint a D8t case's definition lists.
 #[derive(Clone, Copy)]
 enum Listed {
-    /// The site's own certificate's, as the upstream definitions do.
     Own,
-    /// The same, in capitals.
     OwnUpper,
-    /// Its issuer's (the CA in the chain the site sends).
     Issuer,
-    /// A certificate's the site does not send (one made for another address).
     Other,
-    /// Nothing: no `certificates` in the definition.
     Nothing,
 }
 
@@ -4772,27 +4431,17 @@ fn d8t_cases() -> [(&'static str, &'static str, &'static str, Listed, Option<&'s
     ]
 }
 
-/// D8t's sites reached by a name, from this site number on, and the name: the one name every
-/// machine resolves to loopback. One case at a time has the name as its mock `host`.
 const D8T_NAMED: (usize, &str) = (10, "localhost");
 
-/// The name a D8t site's connections are logged and certified under: its address, or its name.
 fn d8t_host(n: usize) -> String {
     if n + 1 >= D8T_NAMED.0 { D8T_NAMED.1.to_string() } else { format!("127.0.2.{}", n + 1) }
 }
 
-/// The thumbprints (site's first) of the certificate the mock serves `name` as `tls`.
 fn mock_thumbprints(name: &str, tls: &str) -> Vec<String> {
     let r = mock("GET", &format!("/__mock/cert?name={name}&tls={tls}"), None);
     r.json()["sha1"].as_array().expect("thumbprints").iter().map(|v| v.as_str().expect("hex").to_string()).collect()
 }
 
-/// D8t, the definitions' `certificates`: per case an HTML site
-/// over HTTPS and a definition of its own listing a thumbprint (`d8t_cases`). Each system is
-/// started with every site trusted (Prowlarr tests each while adding it), then each site's
-/// certificate is set to its case and the indexer searched `D8T_SEARCHES` times, `HOST_SPACING`
-/// apart. The row's value is the searches answered with the site's 100 items; the extras hold
-/// what each search met (as D8's) and the thumbprint listed.
 fn cert_exceptions(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     let started = Instant::now();
     let cases = d8t_cases();
@@ -4827,7 +4476,6 @@ fn cert_exceptions(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run>
             configure(&ix, site);
             sleep_until(Instant::now() + HOST_SPACING);
             let s = tls_searches(c, &ix, &address, D8T_SEARCHES);
-            // The name is the next case's host.
             configure(&ix, json!({"total": 100}));
             let mut extra = json!({
                 "certificate": cert,
@@ -4866,10 +4514,8 @@ fn cert_exceptions(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run>
     cs.into_iter().map(|c| c.run).collect()
 }
 
-/// Prowlarr's certificate validation settings (Settings, General), in the order D8v measures them.
 const D8V_SETTINGS: [&str; 3] = ["enabled", "disabledForLocalAddresses", "disabled"];
 
-/// D8v's searches per case and setting, `HOST_SPACING` apart.
 const D8V_SEARCHES: usize = 2;
 
 /// One D8v case: the row id's tail, a label, the host as written in the site's URL, the
@@ -4948,7 +4594,6 @@ fn d8v_cases() -> Vec<D8vCase> {
     out
 }
 
-/// The machine's own name, where it resolves to loopback addresses only and is not `localhost`.
 fn own_loopback_name() -> Option<String> {
     use std::net::ToSocketAddrs as _;
     let name = std::fs::read_to_string("/proc/sys/kernel/hostname").ok()?.trim().to_string();
@@ -4957,8 +4602,6 @@ fn own_loopback_name() -> Option<String> {
         .then_some(name)
 }
 
-/// The name the mock's handshake log gives a host: its server name, or the address without
-/// brackets.
 fn handshake_name(host: &str) -> String {
     host.trim_start_matches('[').trim_end_matches(']').to_string()
 }
@@ -4998,10 +4641,8 @@ fn d9_cases() -> [(&'static str, &'static str, &'static str, Option<&'static str
     ]
 }
 
-/// D9's searches per case, `HOST_SPACING` apart (the second shows a back-off after a failure).
 const D9_SEARCHES: usize = 2;
 
-/// The `<title>`s of a feed's items, in order.
 fn titles(body: &str) -> Vec<String> {
     body.split("<item>")
         .skip(1)
@@ -5009,13 +4650,6 @@ fn titles(body: &str) -> Vec<String> {
         .collect()
 }
 
-/// D9, compressed answers: one site per case, its pages
-/// and torrent files sent with the case's `Content-Encoding` whatever the request asked for
-/// (`encode.rs` in the mock). Per case `D9_SEARCHES` searches `HOST_SPACING` apart, then a grab
-/// of the first item when a search gave links. The row's value is the searches answered with the
-/// control's 100 titles, in order; the extras hold per search what the client was told, the
-/// requests that reached the site and the `Accept-Encoding` they carried, and the grab's outcome
-/// (status, size, whether the bytes are the plain torrent).
 fn encodings(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     let started = Instant::now();
     let cases = d9_cases();
@@ -5117,7 +4751,6 @@ fn encodings(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     cs.into_iter().map(|c| c.run).collect()
 }
 
-/// The download links of a feed's items, unescaped, in order.
 fn grab_links_any(body: &str) -> Vec<String> {
     body.split("<item>")
         .skip(1)
@@ -5127,15 +4760,6 @@ fn grab_links_any(body: &str) -> Vec<String> {
         .collect()
 }
 
-/// D8v, Prowlarr's certificate validation setting: which hosts
-/// a certificate the system's trust refuses passes at, per setting. One start with one HTML site
-/// per case and setting (all of one definition), every one trusted while added; Prowlarr's HTTP
-/// proxy is the mock (`proxyBypassLocalAddresses` off, so every request goes through it), set
-/// before the indexers are added. Per setting: the setting put, then each case's site gets its
-/// host and certificate (no session resumption) and is searched `D8V_SEARCHES` times, the
-/// direct cases with the proxy off, the proxied ones with it on. Value: searches answered with
-/// the site's 100 items; the extras hold each search's handshakes (and how many came through the
-/// proxy) and the setting as read back.
 fn cert_validation(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     if systems.iter().all(|&(s, _)| s == System::Dredgr) {
         return cert_validation_dredgr(systems, date);
@@ -5170,7 +4794,6 @@ fn cert_validation(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run>
                 configure(&ix, json!({"total": 100, "host": name, "tls": case.cert, "tls_resume": false}));
                 sleep_until(Instant::now() + HOST_SPACING);
                 let s = tls_searches(c, &ix, &name, D8V_SEARCHES);
-                // The host is the next case's (two cases share `localhost`).
                 configure(&ix, json!({"total": 100}));
                 let status = api(&c.sut, "GET", "/api/v1/indexerstatus", None).json();
                 let shown =
@@ -5199,13 +4822,6 @@ fn cert_validation(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run>
     cs.into_iter().map(|c| c.run).collect()
 }
 
-/// dredgr's D8v: its certificate validation setting (`certificate_validation` in
-/// its configuration file, read at start) per host kind. dredgr has no HTTP proxy, so only the
-/// direct cases run (the proxied ones are Prowlarr's; dredgr's local rule judges the address the
-/// connection reached, tested on addresses in `tls::tests`). One start per setting, one HTML
-/// site per direct case; otherwise as Prowlarr's: each site gets its host and certificate (no
-/// session resumption) and is searched `D8V_SEARCHES` times. The rows of the three starts make
-/// one run.
 fn cert_validation_dredgr(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     let started = Instant::now();
     let cases: Vec<D8vCase> = d8v_cases().into_iter().filter(|c| !c.proxied).collect();
@@ -5259,19 +4875,13 @@ fn cert_validation_dredgr(systems: &[(System, Option<&Build>)], date: &str) -> V
     runs
 }
 
-/// The bench's 30 JSON and 30 HTML indexers with every site over HTTPS (row group `tls`).
 const TLS: Profile = Profile { json: 30, html: 30, tls: true, ..Profile::NONE };
 
-/// The address an indexer's site is reached at (`site_url`): the name its TLS handshakes are
-/// logged under, since no server name is sent for an address.
 fn site_address(ix: &Indexer) -> String {
     let i: String = ix.site[ix.kind.len()..].chars().take_while(char::is_ascii_digit).collect();
     format!("127.0.{}.{i}", site_net(ix.kind))
 }
 
-/// What searches cost these indexers' sites in connections and TLS handshakes since the marks:
-/// requests, requests that came on a new connection, whether all came over HTTPS, and the
-/// handshakes (full, resumed, failed) with the versions agreed.
 fn connection_use(ixs: &[Indexer], hmark: u64, lmark: u64) -> Value {
     let names: std::collections::HashSet<String> = ixs.iter().map(site_address).collect();
     let sites: std::collections::HashSet<&str> = ixs.iter().map(|ix| ix.site.as_str()).collect();
@@ -5296,7 +4906,6 @@ fn connection_use(ixs: &[Indexer], hmark: u64, lmark: u64) -> Value {
     })
 }
 
-/// One unmeasured search per indexer of the kind, each in its turn.
 fn warm_up(c: &mut Ctx, kind: &str) {
     for ix in c.of(kind).to_vec() {
         c.wait_turn(&ix);
@@ -5305,10 +4914,6 @@ fn warm_up(c: &mut Ctx, kind: &str) {
     }
 }
 
-/// A B row over HTTPS (`overhead` with the per-search probe, so the CPU of one search is exact):
-/// with `warm`, one unmeasured search per indexer first (the connections it opened or the
-/// sessions it left recorded as `warm_up_connections`). Each row also records the connections and
-/// handshakes of its own searches and the system's resident memory after them.
 fn tls_overhead(cs: &mut [Ctx], id: &str, label: &str, kind: &str, samples: usize, warm: bool) {
     let warm_use = warm.then(|| {
         let (h, l) = (handshake_mark(), log_mark());
@@ -5331,8 +4936,6 @@ fn tls_overhead(cs: &mut [Ctx], id: &str, label: &str, kind: &str, samples: usiz
     }
 }
 
-/// Every JSON site of the context set to `config` (with its address as `host`, which the mock's
-/// TLS settings go by).
 fn configure_json_tls(c: &Ctx, config: &Value) {
     for ix in &c.json {
         let mut cfg = config.clone();
@@ -5341,20 +4944,6 @@ fn configure_json_tls(c: &Ctx, config: &Value) {
     }
 }
 
-/// Speed over HTTPS (B and C rows): one system started with the
-/// bench's 30 JSON and 30 HTML indexers, every site on the mock's TLS listener.
-/// - `B1-tls`, `B2-tls`: B1 and B2 over HTTPS after one unmeasured search per indexer, connections
-///   kept where the system keeps them.
-/// - `B1-tls-resumed`: every answer says `Connection: close`, so each search opens a connection
-///   and resumes the TLS session of the last one (if the system offers it).
-/// - `B1-tls-full`: the same, the sites resuming no session: a full handshake per search.
-///   Against B1-tls the CPU per search of these two is what a resumed and a full handshake cost.
-/// - `C1-tls`, `C3-tls`: C1 and C3 over HTTPS on one JSON indexer whose new connections cost
-///   150 ms, 10 searches 2.1 s apart.
-/// - `C3-tls-idle`: every site searched once, 95 s of nothing, every site again: the second
-///   pass's handshakes resumed per 100 (Prowlarr resumes none).
-///
-/// One system at a time: handshakes are told apart by the sites' addresses only.
 fn tls_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     assert_eq!(systems.len(), 1, "the TLS rows measure one system at a time");
     let started = Instant::now();
@@ -5470,11 +5059,8 @@ fn tls_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     cs.into_iter().map(|c| c.run).collect()
 }
 
-/// Row Z's indexers: the bench's 30 JSON and 30 HTML ones over plain HTTP.
 const Z: Profile = Profile { json: 30, html: 30, ..Profile::NONE };
 
-/// The system's resident memory now and its peak so far (VmHWM), MB to one decimal, into a row's
-/// extras.
 fn note_memory(c: &mut Ctx, id: &str) {
     let (rss, peak) = rig::memory_kb(c.sut.proc.pid());
     let mb = |kb: u64| (kb as f64 / 102.4).round() / 10.0;
@@ -5487,24 +5073,10 @@ fn note_memory(c: &mut Ctx, id: &str) {
 const Z_CODINGS: [(Option<&str>, &str, &str); 3] =
     [(None, "plain", "plain (the control)"), (Some("gzip"), "gz", "gzip"), (Some("br"), "br", "br")];
 
-/// A Z site for its row of `Z_CODINGS`.
 fn z_site(ix: &Indexer, row: usize) {
     configure(ix, json!({"total": 100, "torrent_bytes": H1_TORRENT_BYTES, "encoding": Z_CODINGS[row].0}));
 }
 
-/// What decoding compressed answers costs a search: one system started with the
-/// bench's 30 JSON and 30 HTML indexers, each row measured three ways in the same start, the
-/// sites' pages plain (the control), gzip (level 6) and br (quality 5, window 22), sent
-/// compressed whatever the request asked (the mock's `encoding`):
-/// - `B1-plain`, `B1-gz`, `B1-br` and `B2-plain`, `B2-gz`, `B2-br`: B1 and B2 (local overhead,
-///   rounds of 30, the per-search probe on: CPU per search exact), the three codings interleaved
-///   in every round (`overhead_rows`), after one unmeasured search per indexer.
-/// - `D1-z`: D1's fan-out (25 JSON and 25 HTML indexers at 200 ms, ten bursts), the sites plain,
-///   gzip and br by turns (place mod 3), so every burst decodes 33 answers at once; overheads and
-///   stage medians by coding in `overhead_by_coding`. For memory (a brotli decoder's ring buffer
-///   may be up to the stream's window) as much as time.
-/// - `G2-z`: the peak resident memory of the start through all of them; every row carries the
-///   resident memory after it and the peak so far.
 fn compressed_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     assert_eq!(systems.len(), 1, "the compression rows measure one system at a time");
     let started = Instant::now();
@@ -5568,8 +5140,6 @@ fn compressed_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run
     cs.into_iter().map(|c| c.run).collect()
 }
 
-/// Row PX's indexers: 90 of the bench JSON site, three groups of 30 (direct, through the HTTP
-/// proxy, through the SOCKS5 proxy), over plain HTTP.
 const PX: Profile = Profile { json: 90, ..Profile::NONE };
 
 /// A route of row PX: the row id's suffix, how the label names it, and the proxy (address, Prowlarr's
@@ -5585,10 +5155,8 @@ const PX_ROUTES: [PxRoute; 3] = [
     ("socks5", "through a SOCKS5 proxy with a user name and password", Some(("127.0.21.42", "Socks5", "socks5"))),
 ];
 
-/// The credentials both of row PX's proxies require.
 const PX_CREDENTIALS: (&str, &str) = ("pxuser", "pxpass1");
 
-/// The group of 30 a PX indexer belongs to, by its place among the JSON indexers (0-based).
 fn px_group(place: usize) -> usize {
     place / (PX.json / PX_ROUTES.len())
 }
@@ -5643,7 +5211,6 @@ fn px_prowlarr_proxies(c: &Ctx) {
     }
 }
 
-/// The mock proxy log's entries from sequence number `since`.
 fn proxy_log_since(since: u64) -> Vec<Value> {
     mock("GET", &format!("/__mock/proxylog?since={since}"), None)
         .json()
@@ -5656,10 +5223,6 @@ fn proxy_mark() -> u64 {
     mock("GET", "/__mock/stats", None).json()["proxy_entries"].as_u64().expect("proxy entries")
 }
 
-/// What one PX group's searches cost since the marks: the site requests (all of them carried by
-/// the group's route, checked), how many came on a new connection to the site, and the proxy's
-/// log entries by kind and outcome (a tunnel per new connection; an HTTP proxy one per request,
-/// and one more per 407 asked).
 fn px_use(c: &Ctx, group: usize, lmark: u64, pmark: u64) -> Value {
     let sites: std::collections::HashSet<&str> =
         c.json.iter().enumerate().filter(|(p, _)| px_group(*p) == group).map(|(_, ix)| ix.site.as_str()).collect();
@@ -5693,15 +5256,6 @@ fn px_use(c: &Ctx, group: usize, lmark: u64, pmark: u64) -> Value {
     })
 }
 
-/// What a proxy costs a search: one system started with 90 indexers of the bench
-/// JSON site over plain HTTP, 30 reached straight, 30 through an HTTP proxy, 30 through a SOCKS5
-/// proxy, both proxies the mock's (`proxy.rs`, serving the sites itself: the hop costs the
-/// proxy's protocol, not a second connection) and both asking a user name and password:
-/// - `B1-px-direct`, `B1-px-http`, `B1-px-socks5`: B1 (local overhead, the site's service time
-///   taken off, so the proxy's hop counts as the system's) on each route, the three interleaved
-///   in every round (`Interleave::Groups`), after one unmeasured search per indexer; per-search
-///   probe on. Each row records its site requests (every one checked to have come by its route),
-///   their new connections and the proxy's log by kind and outcome.
 fn proxy_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     assert_eq!(systems.len(), 1, "the proxy rows measure one system at a time");
     let started = Instant::now();
@@ -5749,16 +5303,8 @@ fn proxy_speed(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     cs.into_iter().map(|c| c.run).collect()
 }
 
-/// D7's indexers: the bench's 30 JSON and 30 HTML ones (B2 in rounds of 30 and D1's 25 + 25, as in
-/// the main start), without the failure probes' spares.
 const D7: Profile = Profile { json: 30, html: 30, ..Profile::NONE };
 
-/// D7, the slow machine: each system started again on one core of its own
-/// (`rig::OneCore`: the system runs on one core from its first instruction, the bench client and
-/// the mock on the others), then B2 and D1 as in the main start, as rows `D7-B2`, `D7-D1` and
-/// `D7-D1w`. Each row records the busy time of that core not charged to the system (other
-/// processes, interrupts), the system's allowed cores, and for dredgr its runtime's worker
-/// threads, which it sizes from the cores it may use.
 fn one_core(systems: &[(System, Option<&Build>)], date: &str) -> Vec<Run> {
     let started = Instant::now();
     let pin = rig::OneCore::take();
@@ -5840,42 +5386,19 @@ fn with_own_starts(mut runs: Vec<Run>, systems: &[(System, Option<&Build>)]) -> 
     runs
 }
 
-/// Which scenarios [`run_systems`] runs.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Part {
     All,
-    /// The main start's rows through D2, X and D4 and G2, without the restarts (A0, A1, A3) and
-    /// the rows of their own starts (`cargo xtask bench d1`: D1 and B1 in their usual places).
     Main,
-    /// G1 and the B rows.
     B,
-    /// G1 and D1 alone, with two bursts of warm-up and `AB_BURSTS` bursts (default 40), for an
-    /// A/B of the fan-out alone (`cargo xtask ab A B d1`).
     D1,
-    /// G1, then `AB_ROUNDS` rounds (default 10) of a JSON and an HTML search after
-    /// [`QUIET_WAIT`] with nothing asked (`cargo xtask ab A B quiet`: the search after the idle
-    /// sweep's trim).
     Quiet,
-    /// B3's rows, on their own start (`cargo xtask ab A B b3`): never passed to
-    /// [`run_systems`].
     B3,
-    /// B6 alone, on its own start (`cargo xtask ab A B b6`): never passed to
-    /// [`run_systems`].
     B6,
-    /// B7 alone, on its own start (`cargo xtask ab A B b7`): never passed to
-    /// [`run_systems`].
     B7,
-    /// B8 alone, on its own start (`cargo xtask ab A B b8`): never passed to
-    /// [`run_systems`].
     B8,
-    /// B9 alone, on its own start (`cargo xtask ab A B b9`): never passed to
-    /// [`run_systems`].
     B9,
-    /// H1 alone, on its own start with the 30 JSON indexers (`cargo xtask ab A B h1`):
-    /// never passed to [`run_systems`].
     H1,
-    /// B2 in windows, one start aged first (`cargo xtask ab A B s`): never passed to
-    /// [`run_systems`].
     S,
 }
 
@@ -5897,7 +5420,6 @@ fn quiet_rounds() -> usize {
 fn after_quiet(cs: &mut [Ctx], rounds: usize) {
     let mark = log_mark();
     let read_probe = |pid: u32| [rig::cpu_us(pid), rig::minor_faults(pid), rig::scheduled_ins(pid)];
-    // Per system, per row (JSON, HTML): (token, reply, probe).
     type Sample = (String, Reply, [u64; 3]);
     let mut taken: Vec<[Vec<Sample>; 2]> = cs.iter().map(|_| [Vec::new(), Vec::new()]).collect();
     let mut anon: Vec<Vec<u64>> = cs.iter().map(|_| Vec::new()).collect();
@@ -5917,7 +5439,6 @@ fn after_quiet(cs: &mut [Ctx], rounds: usize) {
                 let after = read_probe(pid);
                 assert_eq!(reply.status, 200, "quiet {kind}: status {} body {:.200}", reply.status, reply.body);
                 assert_eq!(items(&reply.body), 100, "quiet {kind}: expected 100 items");
-                // Freed at once, as in `overhead_rows`.
                 let reply = Reply { body: String::new(), ..reply };
                 taken[n][row].push((token, reply, [after[0] - before[0], after[1] - before[1], after[2] - before[2]]));
             }
@@ -5952,8 +5473,6 @@ fn d1_bursts() -> usize {
     std::env::var("AB_BURSTS").ok().and_then(|n| n.parse().ok()).unwrap_or(40)
 }
 
-/// All scenarios on the given systems, or with `part` G1 and the B rows only (a quick look at
-/// the local overhead). The systems share every scenario, alternating within it.
 fn run_systems(mut cs: Vec<Ctx>, part: Part) -> Vec<Run> {
     let b_only = part == Part::B;
     let profile = cs[0].profile;
@@ -5998,7 +5517,6 @@ fn run_systems(mut cs: Vec<Ctx>, part: Part) -> Vec<Run> {
         return cs.into_iter().map(|c| c.run).collect();
     }
 
-    // The failure matrix's long cases wait in the background from here on (see `start_probes`).
     let x_mark = log_mark();
     let mut probes = if b_only { Vec::new() } else { start_probes(&mut cs, true) };
     for c in cs.iter_mut() {
@@ -6145,7 +5663,6 @@ fn du_mb(path: &std::path::Path) -> f64 {
     (walk(path) as f64 / 1_048_576.0 * 10.0).round() / 10.0
 }
 
-/// Today's date in UTC as `YYYY-MM-DD HH:MM`, without a date library.
 fn chrono_free_date() -> String {
     let out = std::process::Command::new("date").args(["-u", "+%Y-%m-%d %H:%M UTC"]).output().expect("date");
     String::from_utf8_lossy(&out.stdout).trim().to_string()

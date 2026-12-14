@@ -15,10 +15,8 @@ mod replay {
 
     use crate::feeds::Answers;
 
-    /// Set (to anything) to print each answer as it is kept, to see what a changed line holds.
     const SHOW_VAR: &str = "DREDGR_SHOW_ANSWERS";
 
-    /// The unix second the server's clock is held at.
     const NOW: i64 = 1_767_225_600;
 
     /// The requests, played in this order, one per line: `<area> <METHOD> <path>[ ua=<user
@@ -442,13 +440,10 @@ mod replay {
         "torznab GET /24/api?t=search&q=x&maxage=0&apikey=k",
     ];
 
-    /// The log files the server reads `/logs` from: the older one, then the one written now.
     const LOG_OLDER: &str =
         "2026-11-18T12:34:56.789Z INFO  started\n2026-11-18T12:34:57.000Z WARN  a search failed:\n  the site said no\n";
     const LOG_NEWER: &str = "2026-11-18T12:35:00.001Z DEBUG GET /x\n2026-11-18T12:35:01.000Z ERROR the store\n";
 
-    /// The JSON keys whose values differ from run to run or from machine to machine: the
-    /// version, build and host, wall-clock times the held clock does not drive, and durations.
     const MASKED: &[&str] = &[
         "version",
         "os",
@@ -470,7 +465,6 @@ mod replay {
         "averageGrabResponseTime",
     ];
 
-    /// `text` with the value of each [`MASKED`] key that is not null written as `"[masked]"`.
     fn masked(text: &str) -> String {
         let mut out = String::with_capacity(text.len());
         let mut rest = text;
@@ -502,9 +496,6 @@ mod replay {
         out
     }
 
-    /// The answer with what differs from run to run replaced: the sites' address (also inside
-    /// the sealed download links of indexers 1 and 2, opened), the data folder, the checkout's
-    /// folder (where the definitions are read) and the [`MASKED`] values.
     fn stable(body: &[u8], site: &str, data: &str, root: &str, key: &dredgr_server::links::LinkKey) -> Vec<u8> {
         let open = |text: String, id| crate::compare_native::replay::stable_body(&text, key, id, site, "{site}");
         let text = open(open(String::from_utf8_lossy(body).into_owned(), 1), 2);

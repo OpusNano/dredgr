@@ -102,20 +102,12 @@ mod torrentsyndikat;
 mod uniotaku;
 mod xspeeds;
 
-/// Bumped when what a step records or how a group runs changes: every tracker is then recorded
-/// again.
 const FORMAT: u32 = 2;
 
 pub struct Tracker {
-    /// The golden's name and what `compare native <name>` picks (`avistaz`).
     pub name: &'static str,
-    /// Prowlarr's schema implementation (`AvistaZ`).
     pub implementation: &'static str,
-    /// The tracker's own groups of the first phase: each takes the place of the stored group of
-    /// its name or follows them ([`Phase::groups`]); a corrected case starts from a stored group
-    /// ([`stored_table`]).
     pub groups: fn() -> Vec<Group>,
-    /// The same of the second phase, on the stepped clock; their names start `c-`.
     pub clocked: fn() -> Vec<Group>,
     /// Request headers that are the tracker's protocol beyond those every golden keeps, kept
     /// too (IPTorrents' `cookie` and `user-agent`, both settings).
@@ -133,7 +125,6 @@ pub struct Tracker {
     pub api_host: bool,
 }
 
-/// The harness's two phases: the cases at once, and the clocked groups one after another.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Phase {
     Cases,
@@ -147,7 +138,6 @@ impl Phase {
         with_own(stored_table(newest_golden("prowlarr", "native"), &self.stem(t)), self.own(t))
     }
 
-    /// The tracker's own groups of the phase ([`Tracker::groups`]).
     pub fn own(self, t: &Tracker) -> Vec<Group> {
         match self {
             Phase::Cases => (t.groups)(),
@@ -155,7 +145,6 @@ impl Phase {
         }
     }
 
-    /// The golden's stem (`avistaz`, `avistaz-clock`), also its bodies' folder.
     pub fn stem(self, t: &Tracker) -> String {
         match self {
             Phase::Cases => t.name.to_string(),
@@ -260,7 +249,6 @@ fn recorded() -> impl Iterator<Item = &'static Tracker> {
     TRACKERS.iter().chain(RECORDED_ONLY)
 }
 
-/// The schema item of a tracker's implementation (its preset where it has several).
 fn schema_item<'a>(schema: &'a [Value], t: &Tracker) -> &'a Value {
     let mut of = schema.iter().filter(|i| i["implementation"] == t.implementation).peekable();
     let first = of.peek().copied().unwrap_or_else(|| panic!("no {} in Prowlarr's schema", t.implementation));
@@ -274,11 +262,9 @@ fn schema_item<'a>(schema: &'a [Value], t: &Tracker) -> &'a Value {
     }
 }
 
-/// A group of steps on one host and one indexer, run in order.
 #[derive(Serialize)]
 pub struct Group {
     pub name: &'static str,
-    /// Schema fields set on the add beyond `baseUrl` (which is the group's).
     pub settings: Vec<(&'static str, Value)>,
     pub steps: Vec<Step>,
 }
@@ -325,7 +311,6 @@ pub fn digest(t: &Tracker, phase: Phase) -> String {
     digest_of(t, phase, &phase.groups(t))
 }
 
-/// [`digest`] of the table `groups` (a golden's stored one, [`stored_groups`]).
 pub fn digest_of(t: &Tracker, phase: Phase, groups: &[Group]) -> String {
     let mut doc = json!({"format": FORMAT, "prowlarr": rig::pin("PROWLARR_VERSION"), "name": t.name, "implementation": t.implementation, "groups": groups});
     if phase == Phase::Clocked {
@@ -340,11 +325,8 @@ pub fn digest_of(t: &Tracker, phase: Phase, groups: &[Group]) -> String {
     hex(&dredgr_engine::sha1::sha1(doc.to_string().as_bytes()))
 }
 
-/// Bumped when what a clocked step records or how the clocked phase runs changes.
 const CLOCK_FORMAT: u32 = 1;
 
-/// Each group's host: a hash of `<tracker>/<group>` in the phase's network; for a tracker
-/// whose API is at another host ([`Tracker::api_host`]), that host's name.
 pub fn hosts(tables: &[(&Tracker, Vec<Group>)], phase: Phase) -> BTreeMap<String, String> {
     let (named, numbered): (Vec<_>, Vec<_>) = tables.iter().partition(|(t, _)| t.api_host);
     let names: Vec<String> =
@@ -361,8 +343,6 @@ pub fn hosts(tables: &[(&Tracker, Vec<Group>)], phase: Phase) -> BTreeMap<String
     hosts
 }
 
-/// A group's base URL (what the indexer is added at) from its host: `http://<host>:<port>/`,
-/// or for a tracker whose API is at another host, `https://kp.<the API host past api.>/`.
 pub fn site_at(t: &Tracker, host: &str) -> String {
     if let Some(f) = FIXED_API.iter().find(|f| f.1 == host) {
         return f.2.to_string();
@@ -398,8 +378,6 @@ pub(crate) fn site_name(tracker: &str, group: &str) -> String {
     format!("nt-{tracker}-{group}")
 }
 
-/// A body kept in the tracker's folder (`<tracker>/<sha1>`); the document keeps that path,
-/// relative to `native/`.
 pub(crate) fn keep(bodies: &Path, bytes: &[u8]) -> String {
     let name = hex(&dredgr_engine::sha1::sha1(bytes));
     let path = bodies.join(&name);
@@ -410,14 +388,10 @@ pub(crate) fn keep(bodies: &Path, bytes: &[u8]) -> String {
     format!("{folder}/{name}")
 }
 
-/// A site step as the golden keeps it: the model, its text before [`with_base`], kept as a
-/// body in the tracker's folder ([`keep`]) and named by the step's `site`.
 pub(crate) fn site_step(bodies: &Path, model: &Value) -> Value {
     json!({"step": "site", "site": keep(bodies, model.to_string().as_bytes())})
 }
 
-/// A case table as its golden stores it (`cases`): the groups as they serialize, each site
-/// model kept as a body ([`site_step`]).
 pub(crate) fn cases_doc(groups: &[impl Serialize], bodies: &Path) -> Value {
     let mut cases = serde_json::to_value(groups).expect("a table serializes");
     for g in cases.as_array_mut().expect("groups") {
@@ -502,7 +476,6 @@ pub(crate) fn fill_cases(dir: &Path, stem: &str, digest: &str, groups: &[Group])
     std::fs::write(&path, serde_json::to_string_pretty(&doc).expect("json") + "\n").expect("write golden");
 }
 
-/// The bytes of a logged body (`body` or `resp_body`, one character a byte when flagged).
 fn logged_bytes(entry: &Value, key: &str) -> Vec<u8> {
     let text = entry[key].as_str().unwrap_or("");
     if entry[format!("{key}_latin1")] == true {
@@ -593,7 +566,6 @@ fn item_for(schema: &Value, group: &Group, name: &str, base: &str) -> Value {
     item
 }
 
-/// The download links of a feed's items, in order.
 pub(crate) fn links(feed: &str) -> Vec<String> {
     feed.split("<item>")
         .skip(1)
@@ -616,7 +588,6 @@ fn status(key: &str, id: u64, clock: &rig::Clock) -> Value {
     })
 }
 
-/// The settle after a clocked step before Prowlarr's status is read (as `compare ladder`'s).
 const CLOCK_SETTLE: Duration = Duration::from_millis(1500);
 
 /// One group's steps against Prowlarr, recorded; on the stepped `clock` in the second phase.
@@ -790,7 +761,6 @@ pub fn newest_golden(tool: &str, topic: &str) -> Option<std::path::PathBuf> {
         .map(|(_, dir)| dir)
 }
 
-/// The table stored in `<dir>/<stem>.json` ([`stored_groups`]); none without the golden.
 pub fn stored_table(dir: Option<std::path::PathBuf>, stem: &str) -> Vec<Group> {
     match dir {
         Some(dir) if dir.join(format!("{stem}.json")).exists() => stored_groups(&dir, stem),
@@ -798,7 +768,6 @@ pub fn stored_table(dir: Option<std::path::PathBuf>, stem: &str) -> Vec<Group> {
     }
 }
 
-/// The table `stored` with each of `own` in place of the group of its name, or after them.
 pub fn with_own(mut stored: Vec<Group>, own: Vec<Group>) -> Vec<Group> {
     for g in own {
         match stored.iter_mut().find(|s| s.name == g.name) {
@@ -809,7 +778,6 @@ pub fn with_own(mut stored: Vec<Group>, own: Vec<Group>) -> Vec<Group> {
     stored
 }
 
-/// The pinned Prowlarr's native goldens: `verify/golden/prowlarr-<version>/native`.
 pub fn golden_dir() -> std::path::PathBuf {
     rig::root().join(format!("verify/golden/prowlarr-{}/native", rig::pin("PROWLARR_VERSION")))
 }
@@ -930,7 +898,6 @@ fn kept_session(db: &Path, id: u64) -> Value {
     kept
 }
 
-/// One phase of the trackers `due`, in a Prowlarr of its own, written to their goldens.
 fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
     // Read before the bodies' folders are emptied: the stored tables' models are among them.
     let tables: Vec<(&Tracker, Vec<Group>)> = due.iter().map(|t| (*t, phase.groups(t))).collect();
@@ -1029,8 +996,6 @@ fn record_phase(phase: Phase, due: &[&Tracker], dir: &Path, version: &str) {
     }
 }
 
-/// Runs `f` on every item, the results in the items' order: the items `alone` one at a time,
-/// after the rest have run `threads` at a time.
 fn par_map_apart<T: Sync, R: Send>(
     items: &[T],
     threads: usize,

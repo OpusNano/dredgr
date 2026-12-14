@@ -14,7 +14,6 @@ pub fn load_log(path: &std::path::Path) -> Vec<Value> {
         .collect()
 }
 
-/// The last row of a system with this id; the X rows share an id and are told apart by scenario.
 fn last<'a>(log: &'a [Value], system: &str, id: &str, scenario: &str) -> Option<&'a Value> {
     let key = scenario_key(scenario);
     log.iter().rev().find(|r| {
@@ -24,7 +23,6 @@ fn last<'a>(log: &'a [Value], system: &str, id: &str, scenario: &str) -> Option<
     })
 }
 
-/// A scenario without its bracketed notes (the bench deadline of the "never answers" case).
 fn scenario_key(s: &str) -> &str {
     s.split(" (").next().unwrap_or(s)
 }

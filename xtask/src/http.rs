@@ -54,12 +54,10 @@ impl Work {
 
 static WORK: Mutex<BTreeMap<String, Work>> = Mutex::new(BTreeMap::new());
 
-/// The measuring client's work towards this `host:port` so far.
 pub fn work_of(authority: &str) -> Work {
     WORK.lock().expect("work lock").get(authority).copied().unwrap_or_default()
 }
 
-/// Count one request of the lean client, after its answer was read (outside the time it took).
 fn count(url: &str, result: &Result<(Reply, Vec<u8>), String>) {
     let authority = url.strip_prefix("http://").unwrap_or(url).split(['/', '?']).next().unwrap_or("");
     let mut work = WORK.lock().expect("work lock");
@@ -131,7 +129,6 @@ pub fn request_bytes(
     Ok((Reply { status, headers, body: String::new(), sent_us, done_us: now_us() }, bytes))
 }
 
-/// A GET whose body is bytes (a torrent file): status and body length.
 pub fn get_len(url: &str, timeout_s: u64) -> Result<(u16, usize), String> {
     let resp = match agent().get(url).timeout(Duration::from_secs(timeout_s)).call() {
         Ok(resp) => resp,
@@ -150,7 +147,6 @@ pub fn get(url: &str, timeout_s: u64) -> Result<Reply, String> {
     lean::get(url, Duration::from_secs(timeout_s), true).map(|(reply, _)| reply)
 }
 
-/// The same for a body of bytes (a torrent file): the reply, its `body` left empty, and the body.
 pub fn get_bytes(url: &str, timeout_s: u64) -> Result<(Reply, Vec<u8>), String> {
     lean::get(url, Duration::from_secs(timeout_s), false)
 }
@@ -273,8 +269,6 @@ mod lean {
         Ok(reply)
     }
 
-    /// Read once into `buf` within the deadline (for heads and chunked bodies); 0 means the
-    /// peer closed.
     fn fill(stream: &mut TcpStream, buf: &mut Vec<u8>, deadline: Instant) -> Result<usize, String> {
         set_deadline(stream, deadline)?;
         let mut tmp = [0u8; 64 * 1024];
@@ -365,8 +359,6 @@ mod lean {
         Ok(((Reply { status, headers, body, sent_us, done_us: now_us() }, bytes), keep))
     }
 
-    /// A chunked body, decoded; with `arrivals`, the decoded length after each chunk and when the
-    /// read that completed it returned (the head's read for chunks that came with the head).
     fn read_chunked(
         stream: &mut TcpStream,
         mut raw: Vec<u8>,
@@ -395,7 +387,6 @@ mod lean {
                 .map_err(|_| format!("bad chunk size {size_text:?}"))?;
             let data = line_end + 2;
             if size == 0 {
-                // Trailers, then the empty line.
                 loop {
                     if let Some(i) = raw[data..].windows(2).position(|w| w == b"\r\n") {
                         if i == 0 {
@@ -427,8 +418,6 @@ mod lean {
     mod tests {
         use std::io::{Read as _, Write as _};
 
-        /// A one-shot server: answers each request on one connection with the next canned
-        /// answer; returns its address.
         fn serve(answers: Vec<&'static [u8]>) -> String {
             let l = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
             let addr = l.local_addr().expect("addr").to_string();
@@ -464,8 +453,6 @@ mod lean {
             assert_eq!((c.status, c.body.as_str()), (401, ""));
         }
 
-        /// Each chunk's arrival is the time of the read that completed it: a chunk sent 200 ms
-        /// after the first comes 200 ms later, and the lengths are the decoded body's.
         #[test]
         fn pieces_are_timed_as_they_come() {
             let l = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");

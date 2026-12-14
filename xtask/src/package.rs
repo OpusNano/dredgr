@@ -105,7 +105,6 @@ impl Arch {
         Arch::read(&output(Command::new("readelf").args(["-h", "-A"]).arg(bin))?)
     }
 
-    /// The package's name for it.
     fn name(self) -> &'static str {
         match self {
             Arch::X86_64 => "x86_64",
@@ -114,7 +113,6 @@ impl Arch {
         }
     }
 
-    /// Rust's name (`std::env::consts::ARCH`) and qemu's (`qemu-<this>`).
     fn rust(self) -> &'static str {
         match self {
             Arch::Armv7 => "arm",
@@ -122,7 +120,6 @@ impl Arch {
         }
     }
 
-    /// The GNU system name: the cross binutils' prefix and the cross glibc's folder in `/usr`.
     fn gnu(self) -> &'static str {
         match self {
             Arch::X86_64 => "x86_64-linux-gnu",
@@ -131,12 +128,10 @@ impl Arch {
         }
     }
 
-    /// Not this machine's: taken apart by the cross binutils, run by qemu.
     fn foreign(self) -> bool {
         self.rust() != std::env::consts::ARCH
     }
 
-    /// `objcopy`, `strip`, `nm`, `addr2line` that read this processor's code.
     fn tool(self, name: &str) -> Command {
         if self.foreign() { Command::new(format!("{}-{name}", self.gnu())) } else { Command::new(name) }
     }
@@ -158,12 +153,9 @@ fn launcher(bin: &Path) -> Result<Command, String> {
     Ok(cmd)
 }
 
-/// How the binary gets its C library, read from the binary ([`link_kind`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Link {
-    /// Linked against the system's glibc at start (the shipped build).
     Glibc,
-    /// Static, with musl's C library inside.
     Musl,
 }
 
@@ -176,15 +168,11 @@ impl Link {
     }
 }
 
-/// The package's platform name: `x86_64-linux-gnu`, `aarch64-linux-musl`, ...; 32-bit ARM's
-/// says its calling convention as its toolchains do: `armv7-linux-gnueabihf`, `-musleabihf`.
 fn triple(arch: Arch, link: Link) -> String {
     let eabi = if arch == Arch::Armv7 { "eabihf" } else { "" };
     format!("{}-linux-{}{eabi}", arch.name(), link.abi())
 }
 
-/// The users' guides the package carries in `docs/`, from `docs/user/`: exactly
-/// that folder's files, linking only to each other (`tests::the_user_docs_are_the_folder`).
 pub const USER_DOCS: [&str; 5] = ["README.md", "install.md", "switching.md", "configuration.md", "api.md"];
 
 /// The targets `cargo xt package <target>` builds itself: the plain release
@@ -254,8 +242,6 @@ pub fn run(args: &[String]) -> bool {
     }
 }
 
-/// A clean tree, its commit set as `DREDGR_COMMIT` for the build to come (`option_env!` puts
-/// it into `dredgr --version`, and the package is named after it).
 fn committed(root: &Path) -> bool {
     let dirty = Command::new("git")
         .args(["status", "--porcelain"])
@@ -346,8 +332,6 @@ fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
     Ok(lines)
 }
 
-/// The systems a release is packaged for, as its archives name them (`tools/release/dist.sh`
-/// wants the same).
 const SYSTEMS: [&str; 9] = [
     "x86_64-linux-gnu",
     "x86_64-linux-musl",
@@ -360,7 +344,6 @@ const SYSTEMS: [&str; 9] = [
     macos::SYSTEMS[1],
 ];
 
-/// `SHA256SUMS` in `out` of every archive there of the release `label`.
 fn sums(out: &Path, label: &str) -> Result<(), String> {
     let archives = same_release(out, label)?;
     // macOS has `shasum` (the same lines), not always `sha256sum`.
@@ -375,8 +358,6 @@ fn sums(out: &Path, label: &str) -> Result<(), String> {
     std::fs::write(out.join("SHA256SUMS"), format!("{sums}\n")).map_err(|e| format!("SHA256SUMS: {e}"))
 }
 
-/// The archives in `out` of the release `label` (`dredgr-<label>-<system>[.debug].tar.gz`, or
-/// `.zip` for Windows), sorted: another commit's are left out of its `SHA256SUMS`.
 fn same_release(out: &Path, label: &str) -> Result<Vec<String>, String> {
     let names = std::fs::read_dir(out)
         .map_err(|e| format!("{}: {e}", out.display()))?
@@ -397,7 +378,6 @@ fn of_release(names: impl Iterator<Item = String>, label: &str) -> Vec<String> {
     found
 }
 
-/// What makes the package right, read from the files themselves.
 fn check(arch: Arch, shipped: &Path, debug: &Path, version_line: &str) -> Result<(Link, Vec<String>), String> {
     let mut lines = vec![format!("built for {}", arch.name())];
     let sections = output(Command::new("readelf").args(["-S", "-W"]).arg(shipped))?;
@@ -499,8 +479,6 @@ fn link_kind(headers: &str, needed: &[String], bytes: &[u8]) -> Result<Link, Str
     Ok(Link::Musl)
 }
 
-/// Inside the rig: the packaged binary started with no config file (variables only, as in a
-/// container), asked, and stopped.
 fn smoke(bin: &Path) -> bool {
     // On macOS (the release's runners) no namespace: a start with no indexer on loopback.
     if cfg!(target_os = "linux") {
@@ -618,12 +596,10 @@ fn section_names(readelf: &str) -> Vec<String> {
         .collect()
 }
 
-/// `Build ID: <hex>` from `readelf -n`.
 fn build_id(readelf: &str) -> Option<String> {
     readelf.lines().find_map(|l| l.trim().strip_prefix("Build ID: ").map(|s| s.trim().to_string()))
 }
 
-/// The `(NEEDED)` libraries from `readelf -d`.
 fn needed(readelf: &str) -> Vec<String> {
     readelf
         .lines()
@@ -756,7 +732,6 @@ mod tests {
         assert_eq!(newest_glibc("no versions"), None);
     }
 
-    /// The package's kind from the binary: the interpreter, the libraries, glibc's NSS inside.
     #[test]
     fn the_link_is_read_from_the_binary() {
         let dynamic = "Elf file type is DYN (Position-Independent Executable file)\n  INTERP         0x000318 0x0000000000000318\n      [Requesting program interpreter: /lib64/ld-linux-x86-64.so.2]\n";
@@ -783,7 +758,6 @@ mod tests {
         );
     }
 
-    /// One `SHA256SUMS` for every system's package of a release, none of another commit's.
     #[test]
     fn the_sums_list_every_system_of_the_release() {
         let names = [

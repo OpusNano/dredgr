@@ -45,7 +45,6 @@ pub(crate) fn status_of(key: &str, id: u64) -> Value {
     all.as_array().and_then(|a| a.iter().find(|s| s["indexerId"].as_u64() == Some(id)).cloned()).unwrap_or(Value::Null)
 }
 
-/// The site's requests since `since` in the mock's log: (seq after the last, entries).
 pub(crate) fn upstream(site: &str, since: u64) -> (u64, Vec<Value>) {
     let log = mock("GET", &format!("/__mock/log?site={site}&since={since}"), None)
         .json()
@@ -75,8 +74,6 @@ pub(crate) mod replay {
     use dredgr_server::indexer::{Failure, Indexer, UnixMs};
     use serde_json::Value;
 
-    /// Held by every replay that sets the process-wide grace (`start_grace`), so tests running
-    /// at once do not move each other's.
     pub(crate) static GRACE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     /// Where the simulated Prowlarr started, in unix seconds: long before any real clock reading,
@@ -143,10 +140,8 @@ pub(crate) mod replay {
         }
     }
 
-    /// One step of a recording: what it was, Prowlarr's answer, the back-off.
     type Rung = (String, i64, Option<i64>);
 
-    /// What each step did in a recording, per indexer.
     fn rungs(name: &str) -> Vec<(String, Vec<Rung>)> {
         let g = golden(name);
         g.as_object()

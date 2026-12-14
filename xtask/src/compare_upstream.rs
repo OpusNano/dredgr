@@ -31,18 +31,12 @@ use serde_json::{Value, json};
 use crate::compare::{api, mock, mock_seq};
 use crate::rig;
 
-/// The mock's site name for `indexers.prowlarr.com`.
 const UPSTREAM: &str = "upstream";
 pub const HOST: &str = "indexers.prowlarr.com";
-/// The mock proxy Prowlarr's global proxy points at.
-/// The zip entries' time, 2026-11-17 04:34:24 in MS-DOS form (local time): a file whose
-/// modification time is this came from the archive with its time kept.
 const DOS_DATE: u16 = ((2026 - 1980) << 9) | (11 << 5) | 17;
 const DOS_TIME: u16 = (4 << 11) | (34 << 5) | (24 / 2);
-/// `Last-Modified` of each version.
 const LAST_MODIFIED: [&str; 3] = ["", "Tue, 17 Nov 2026 04:34:25 GMT", "Wed, 18 Nov 2026 04:34:25 GMT"];
 
-/// A test definition for the mock site of its name; `v` is sent as a search input when given.
 pub fn definition(id: &str, v: Option<u32>) -> String {
     let input = v.map(|v| format!("    v: \"{v}\"\n")).unwrap_or_default();
     format!(
@@ -58,7 +52,6 @@ pub fn definition(id: &str, v: Option<u32>) -> String {
     )
 }
 
-/// The package of version `v` (file name, text), in the archive's order.
 pub fn package(v: u32) -> Vec<(String, String)> {
     let mut files = vec![("dfa".to_string(), definition("dfa", Some(v)))];
     if v == 1 {
@@ -71,7 +64,6 @@ pub fn package(v: u32) -> Vec<(String, String)> {
     files
 }
 
-/// What the index of version `v` lists: the package and `dfd`.
 pub fn index_files(v: u32) -> Vec<(String, String)> {
     let mut files = package(v);
     files.push(("dfd".into(), definition("dfd", None)));
@@ -79,15 +71,12 @@ pub fn index_files(v: u32) -> Vec<(String, String)> {
     files
 }
 
-/// Git's blob SHA-1 of a file, as the real index's `sha`.
 pub fn blob_sha(bytes: &[u8]) -> String {
     let mut b = format!("blob {}\0", bytes.len()).into_bytes();
     b.extend_from_slice(bytes);
     dredgr_engine::sha1::sha1(&b).iter().map(|x| format!("{x:02x}")).collect()
 }
 
-/// A zip archive of these files, stored (not deflated), every entry at [`DOS_DATE`] and
-/// [`DOS_TIME`].
 pub fn zip(files: &[(String, String)]) -> Vec<u8> {
     let mut out = Vec::new();
     let mut central = Vec::new();
@@ -137,8 +126,6 @@ pub fn zip(files: &[(String, String)]) -> Vec<u8> {
     out
 }
 
-/// One index entry, in the real index's shape (its fields as recorded from
-/// `https://indexers.prowlarr.com/master/12`).
 fn index_entry(file: &str, text: &str) -> Value {
     json!({
         "id": file, "file": file, "implementation": "cardigann", "name": format!("{file} name"), "protocol": "torrent",
@@ -149,7 +136,6 @@ fn index_entry(file: &str, text: &str) -> Value {
     })
 }
 
-/// The mock site playing `indexers.prowlarr.com` at version `v`; every route answers `status`.
 fn upstream_site(v: u32, status: u16) -> Value {
     let lm = LAST_MODIFIED[v as usize];
     let index: Vec<Value> = index_files(v).iter().map(|(f, t)| index_entry(f, t)).collect();
@@ -196,8 +182,6 @@ fn files(dir: &Path) -> Value {
     Value::Object(out)
 }
 
-/// What the golden keeps of a mock log entry: upstream requests whole but for the agent, trace
-/// and host; site requests as their URI.
 fn kept(e: &Value) -> Value {
     let headers: Vec<&Value> = e["headers"]
         .as_array()
@@ -231,7 +215,6 @@ struct Run {
     data: std::path::PathBuf,
     clock: rig::Clock,
     start: i64,
-    /// Indexer ids by definition.
     ids: Vec<(String, u64)>,
     steps: Vec<Value>,
 }
@@ -241,7 +224,6 @@ impl Run {
         api(&self.key, method, path, body.map(Value::to_string).as_deref())
     }
 
-    /// The test definitions Prowlarr's list offers.
     fn listed(&self) -> Vec<String> {
         let schema = self.prowlarr("GET", "/api/v1/indexer/schema", None).json();
         let mut names: Vec<String> = schema
@@ -256,7 +238,6 @@ impl Run {
         names
     }
 
-    /// Run a command and wait until Prowlarr says it ended.
     fn command(&self, name: &str) -> Value {
         let c = self.prowlarr("POST", "/api/v1/command", Some(&json!({"name": name}))).json();
         let id = c["id"].as_u64().unwrap_or_else(|| panic!("command {name}: {c}"));
@@ -271,7 +252,6 @@ impl Run {
         }
     }
 
-    /// A search of every indexer (`q` the step's word), one after another.
     fn search_all(&self, q: &str) -> Vec<Value> {
         self.ids
             .iter()
@@ -290,7 +270,6 @@ impl Run {
             .collect()
     }
 
-    /// Record a step: `act` runs, the log settles, and what Prowlarr sent and holds is kept.
     fn step(&mut self, label: &str, list: bool, act: impl FnOnce(&mut Run) -> Value) {
         let from = mock_seq();
         let did = act(self);
@@ -513,8 +492,6 @@ mod tests {
         );
     }
 
-    /// The folder: changed files overwritten, new ones added, a dropped one kept; a failing
-    /// source changes nothing.
     #[test]
     fn the_folder_keeps_what_the_package_drops() {
         let g = golden();
@@ -552,7 +529,6 @@ mod tests {
         assert_eq!(listed("restart"), index(2));
     }
 
-    /// The `v` a step's search of `dfa` sent: which file the running indexer used.
     fn dfa_version(s: &Value) -> u32 {
         let uri = s["sites"]
             .as_array()
@@ -634,7 +610,6 @@ mod replay {
     use super::{LAST_MODIFIED, index_files, package, zip};
     use crate::rig;
 
-    /// Answers a request head (`GET /path?query HTTP/1.1` and headers): status, headers, body.
     type Answer = Arc<dyn Fn(&str) -> (u16, Vec<(String, String)>, Vec<u8>) + Send + Sync>;
 
     async fn serve(answer: Answer) -> String {
@@ -660,7 +635,6 @@ mod replay {
         asked: Mutex<Vec<String>>,
     }
 
-    /// A site of the test definitions: the JSON page, the `uri` of each request kept.
     #[derive(Default)]
     struct Site {
         asked: Mutex<Vec<String>>,
@@ -701,7 +675,6 @@ mod replay {
         Arc::new(State::test(Duration::from_secs(30), indexers, system))
     }
 
-    /// The ids the definition list offers.
     async fn listed(state: &Arc<State>) -> Vec<String> {
         let (status, all) = native(state, "GET", "/definitions", None).await;
         assert_eq!(status, 200);

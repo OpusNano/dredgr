@@ -169,9 +169,6 @@ pub fn run() -> bool {
     true
 }
 
-/// Replays of `verify/golden/<prowlarr>/test/` through dredgr's server, in process. The test
-/// action on definition indexers is replayed by `login`'s replay (its requests, through the
-/// engine), the back-off around it here and in `dredgr-server`'s own tests.
 #[cfg(test)]
 mod replay {
     use std::collections::BTreeSet;
@@ -197,8 +194,6 @@ mod replay {
         ))
     }
 
-    /// A dredgr with a store and no indexer, its requests 20 ms apart: indexers are added
-    /// through the API, tested before they are saved.
     async fn stored_state(tag: &str) -> (Arc<State>, dredgr_server::store::Store, std::path::PathBuf) {
         let dir = std::env::temp_dir().join(format!("dredgr-compare-test-{}-{tag}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -225,7 +220,6 @@ mod replay {
         ask_with(state, method, uri, None).await
     }
 
-    /// [`ask`] with a JSON body.
     async fn ask_with(state: &Arc<State>, method: &str, uri: &str, json: Option<&Value>) -> Got {
         let mut req = hyper::Request::builder().method(method).uri(uri).header("host", "localhost:9696");
         if json.is_some() {
@@ -242,7 +236,6 @@ mod replay {
         Got { status, content_type, body }
     }
 
-    /// A feed or caps with the server's name and the release dates made comparable.
     fn normalized(body: &str) -> String {
         let body = body
             .replace("<server title=\"Prowlarr\" />", "<server title=\"dredgr\" />")
@@ -295,8 +288,6 @@ mod replay {
         assert_eq!(indexers.last().expect("last")["count"], 0, "Prowlarr asked no site for id 0");
     }
 
-    /// A local Generic Torznab site: caps from `rig/pages/<caps_page>`, every other request the
-    /// answer `mode` names (`ok`: `tz-small.xml`, `failing`: 500, `empty`: an empty channel).
     #[derive(Default)]
     struct Site {
         caps: String,

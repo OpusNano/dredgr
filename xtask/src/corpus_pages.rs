@@ -19,10 +19,8 @@ use serde_json::{Value, json};
 
 use crate::corpus_search::Page;
 
-/// Rows on a page when no `case` asks for more, and the most there will be.
 const MIN_ROWS: usize = 4;
 const MAX_ROWS: usize = 8;
-/// How many pages the generator tries before it gives up.
 const MAX_TRIES: usize = 60;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -31,29 +29,21 @@ enum Step {
     Index(usize),
 }
 
-/// One path the fields select, and the values it may hold.
 #[derive(Debug)]
 struct Slot {
-    /// Read from the outer object (`..name`), not from the row.
     parent: bool,
     path: Vec<Step>,
-    /// The fields that read it.
     fields: Vec<String>,
-    /// Every field reading it is optional or has a default: the last row leaves it out.
     optional: bool,
-    /// Each candidate holds one value per row.
     candidates: Vec<Vec<Value>>,
     choice: usize,
 }
 
-/// The page that came out, and how it was found.
 #[derive(Debug)]
 pub(crate) struct Generated {
     pub page: Page,
     pub rows: usize,
-    /// Rows on the page.
     pub planned: usize,
-    /// Pages tried, the accepted one included.
     pub tries: usize,
 }
 
@@ -156,7 +146,6 @@ pub(crate) fn reads_of(def: &Definition, name: &str) -> Vec<String> {
     out
 }
 
-/// Moves every matching slot to its next candidate; false when none could move.
 fn advance(slots: &mut [Slot], pick: impl Fn(&Slot) -> bool) -> bool {
     let mut moved = false;
     for s in slots.iter_mut().filter(|s| pick(s)) {
@@ -184,7 +173,6 @@ pub(crate) fn advance_by<'a>(
     moved
 }
 
-/// The field a row error names (`row 0: field date: ...`), or `no title`.
 pub(crate) fn field_of(why: &str) -> Option<String> {
     let rest = why.split_once(": ").map_or(why, |(_, r)| r);
     if let Some(f) = rest.strip_prefix("field ") {
@@ -255,7 +243,6 @@ fn path_of(selector: &str) -> Result<(bool, Vec<Step>, Contains), String> {
     Ok((parent, steps, contains))
 }
 
-/// The steps of a plain path (`$`, `a.b`, `files[0].name`).
 fn steps_of(path: &str, selector: &str) -> Result<Vec<Step>, String> {
     let path = path.trim();
     let path = path.strip_prefix('$').unwrap_or(path).trim_start_matches('.');
@@ -391,7 +378,6 @@ pub(crate) enum Role {
     Other,
 }
 
-/// A field name without leading `_` and lower-cased.
 fn role_name(field: &str) -> String {
     field.trim_start_matches('_').to_ascii_lowercase()
 }
@@ -732,7 +718,6 @@ pub(crate) fn candidates(
     c
 }
 
-/// A release's info hash: 40 hexadecimal digits, different per row.
 fn hash(i: usize) -> String {
     let seed = format!("{:08x}", 0x9e37_79b9u32.wrapping_mul(i as u32 + 1));
     seed.repeat(5)
@@ -740,15 +725,10 @@ fn hash(i: usize) -> String {
 
 #[derive(Clone, Copy, Debug)]
 enum DateShape {
-    /// ISO 8601 in UTC with fractions, as Laravel writes it (`2026-07-15T21:30:00.000000Z`).
     Iso,
-    /// The `dateparse` layout written out, without its zone (a filter appends one) or with it.
     Layout(bool),
-    /// Seconds since 1970, as a number.
     Unix,
-    /// `2026-07-15 21:30:00`.
     Plain,
-    /// `Wed, 15 Jul 2026 21:30:00 +0000`.
     Rfc,
     /// `3 hours ago`.
     Ago,
@@ -903,7 +883,6 @@ pub(crate) fn dotnet_format(layout: &str, (y, mo, d, h, mi, s): (i64, u32, u32, 
     out
 }
 
-/// The page: rows at their path, each row's slot values in place.
 fn build(
     rows: &[Step],
     attribute: Option<&[Step]>,
@@ -952,7 +931,6 @@ fn build(
     page.to_string()
 }
 
-/// Puts `v` at `path` under `root`, making objects and arrays on the way.
 fn put(root: &mut Value, path: &[Step], v: Value) {
     match path.split_first() {
         None => *root = v,

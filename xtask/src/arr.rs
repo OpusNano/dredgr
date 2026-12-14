@@ -27,7 +27,6 @@ use crate::baseline::{log_mark, mock_log_since, set_site};
 use crate::http::{self, Reply};
 use crate::rig::{self, Arr, Sut};
 
-/// One mock site and the indexer both managers have for it (same id in both).
 pub(crate) struct Site {
     pub kind: &'static str,
     pub name: String,
@@ -138,14 +137,11 @@ pub(crate) fn start_prowlarr_with(sites: &[Site], extra: &[(&str, &str)]) -> Sut
 pub(crate) struct Added {
     pub manager: &'static str,
     pub status: u16,
-    /// The app's id for the new indexer, when it was added.
     pub id: Option<u64>,
     pub took: Duration,
     pub message: String,
 }
 
-/// Add a Torznab indexer to the app, pointing at this manager's indexer for the site. The app
-/// runs its Test on add; a 201 means it passed.
 pub(crate) fn add_to_app(app: &Arr, schema: &[Value], manager: &Sut, s: &Site, categories: Option<&[u32]>) -> Added {
     let mut item =
         schema.iter().find(|i| i["implementation"] == "Torznab").expect("Torznab in the app's schema").clone();
@@ -181,7 +177,6 @@ pub(crate) fn add_to_app(app: &Arr, schema: &[Value], manager: &Sut, s: &Site, c
     Added { manager: manager.name, id, status: r.status, took, message }
 }
 
-/// Run an app command (`RssSync`) and wait for it to finish; its wall time and final status.
 pub(crate) fn command(app: &Arr, name: &str) -> (Duration, String) {
     let started = Instant::now();
     let r = api(&app.url(""), &app.key, "POST", "/api/v3/command", Some(&json!({"name": name}).to_string()));
@@ -198,7 +193,6 @@ pub(crate) fn command(app: &Arr, name: &str) -> (Duration, String) {
     }
 }
 
-/// A place in the app's debug log: the file (its inode) and the byte.
 #[derive(Clone, Copy)]
 pub(crate) struct LogMark {
     ino: u64,
@@ -260,9 +254,7 @@ pub(crate) fn indexer_failures(app: &Arr) -> Vec<String> {
 pub(crate) struct Sync {
     pub status: String,
     pub took: Duration,
-    /// "Found N reports" in the app's log: the releases it parsed from every indexer's answer.
     pub found: Option<u64>,
-    /// Requests the app sent to the manager ("Downloading Feed" lines, API key removed by the app).
     pub requests: Vec<String>,
     pub site_hits: usize,
 }
@@ -281,8 +273,6 @@ pub(crate) fn rss_sync(app: &Arr) -> Sync {
     Sync { status, took, found, requests, site_hits }
 }
 
-/// The app's Torrent Blackhole download client, writing grabbed torrents into `folder` (its watch
-/// folder, for finished downloads, stays empty). The app tests it on add.
 pub(crate) fn add_blackhole(app: &Arr, folder: &Path) {
     let watch = folder.with_extension("watch");
     for d in [folder, &watch] {
@@ -310,7 +300,6 @@ pub(crate) fn add_blackhole(app: &Arr, folder: &Path) {
     assert_eq!(r.status, 201, "{}: adding the Torrent Blackhole failed: {} {:.400}", app.name, r.status, r.body);
 }
 
-/// The mock's release id in a release's details link (`.../details/7` or `details.php?id=7`).
 pub(crate) fn release_id(info_url: &str) -> Option<u64> {
     let tail = info_url
         .rsplit_once("details/")
@@ -439,7 +428,6 @@ pub(crate) fn grabs(app: &Arr, m: &Sut, sites: &[Site], app_ids: &[u64], folder:
     out
 }
 
-/// The Generic Torznab site of the magnet grab: indexer 3 in both managers, prefer magnet on.
 fn magnet_site() -> Site {
     let name = "arrmagnet".to_string();
     Site { kind: "magnet", url: rig::Range::Arr.site_url(3, &name), name, id: 3 }
@@ -447,8 +435,6 @@ fn magnet_site() -> Site {
 
 const MAGNET: &str = "magnet:?xt=urn:btih:0202020202020202020202020202020202020202&dn=Mock.Release.0002.S01E02";
 
-/// The magnet site's page: one release in the TV and the movie category, with a file (also
-/// served) and a magnet.
 fn magnet_page(url: &str) -> String {
     format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>
@@ -463,7 +449,6 @@ fn magnet_page(url: &str) -> String {
     )
 }
 
-/// Indexer 3 in both managers: the magnet site, prefer magnet on.
 fn add_magnet_indexer(dredgr: &Sut, prowlarr: &Sut, s: &Site) {
     use crate::compare_newznab::{RSS, answer, page};
     let routes = json!([{"path": "api", "query": "t=caps", "content_type": "application/xml", "body": page("tzcaps-all.xml")}, {"path": "dl/2.torrent", "content_type": "application/x-bittorrent", "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee"}]);
@@ -556,7 +541,6 @@ fn magnet_grab(app: &Arr, m: &Sut, schema: &[Value], s: &Site, own: &[u32], fold
     problems.is_empty()
 }
 
-/// The size of every torrent the mock serves here ("50 kB").
 pub(crate) const GRAB_BYTES: usize = 51_200;
 
 pub fn run() -> bool {

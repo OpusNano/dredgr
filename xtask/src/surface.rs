@@ -53,7 +53,6 @@ fn definition_keys(source: &str) -> Vec<&str> {
     keys
 }
 
-/// `route: "<name>", ... op: "<method path>"` of each screen of the GUI.
 fn gui_screens(source: &str) -> Vec<(&str, &str)> {
     source
         .lines()
@@ -116,7 +115,6 @@ pub(crate) fn build() -> String {
     out
 }
 
-/// `cargo xt surface`: rewrites `verify/surface.tsv`.
 pub fn run() -> bool {
     let path = rig::root().join(FILE);
     match std::fs::write(&path, build()) {

@@ -58,14 +58,11 @@ fn magnet() -> String {
     format!("magnet:?xt=urn:btih:{HASH}&dn=The.Show.S01E02.1080p&tr=udp%3A%2F%2Ftracker.example.org%3A1337%2Fannounce")
 }
 
-/// One grab planned on a definition's L3 page.
 #[derive(Clone, Debug)]
 pub(crate) struct Plan {
     /// The release's place on the page (and in both feeds: L3 compares them in order).
     pub item: usize,
-    /// Its link, as dredgr reads it.
     pub link: String,
-    /// The mock routes that answer the grab.
     pub routes: Vec<Value>,
     /// What dredgr's engine got locally: `file`, the magnet link, or `failure: <why>`.
     pub expect: String,
@@ -151,7 +148,6 @@ pub(crate) fn plan(
     Ok(Plan { item, link, routes, expect })
 }
 
-/// What one selector's element holds.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Role {
     Link,

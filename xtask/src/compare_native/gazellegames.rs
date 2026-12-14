@@ -31,7 +31,6 @@ mod tests {
 
     const KEY: &str = "dredgr-ggn-key-fake-0001";
 
-    /// The passkey the site gives the user, and the one after a reset.
     const PASSKEY: &str = "dredgr-ggn-pass-fake-0001";
 
     fn golden(phase: Phase) -> Value {

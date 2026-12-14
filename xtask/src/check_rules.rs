@@ -10,7 +10,6 @@ use std::path::{Component, Path, PathBuf};
 
 use crate::rig;
 
-/// Every package of the workspace: its name and its folder relative to the workspace.
 fn packages() -> Vec<(String, PathBuf)> {
     let root = rig::root();
     let out = std::process::Command::new("cargo")
@@ -43,7 +42,6 @@ fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// `path` without `.` and `..`; None when it leaves the workspace.
 fn normal(path: &Path) -> Option<PathBuf> {
     let mut out = PathBuf::new();
     for c in path.components() {
@@ -60,7 +58,6 @@ fn normal(path: &Path) -> Option<PathBuf> {
     Some(out)
 }
 
-/// The string literals of `line` that begin right after `prefix`.
 fn after<'l>(line: &'l str, prefix: &str) -> Vec<&'l str> {
     line.match_indices(prefix).filter_map(|(i, _)| line[i + prefix.len()..].split('"').next()).collect()
 }
@@ -101,7 +98,6 @@ fn named(file: &Path, pkg_dir: &Path) -> Vec<PathBuf> {
     out
 }
 
-/// What `tools/check.sh --crates-for` says of each path: the crates tested, `ALL`, or none.
 fn crates_for(paths: &[String]) -> BTreeMap<String, String> {
     let root = rig::root();
     let out = std::process::Command::new("bash")

@@ -1372,7 +1372,6 @@ const DIFFERENT_ADDS: &[(&str, &str, u64, u16, &str)] = &[
     ("alpharatio", "bad-creds", 400, 201, "native-add-empty"),
 ];
 
-/// A request the local site got.
 #[derive(Clone, Debug)]
 pub(crate) struct Asked {
     pub method: String,
@@ -1383,7 +1382,6 @@ pub(crate) struct Asked {
     answer: String,
 }
 
-/// The local site: the model it plays now and what it was asked.
 #[derive(Default)]
 pub(crate) struct Site {
     pub model: Mutex<Value>,
@@ -1415,7 +1413,6 @@ impl Site {
             let (name, want) = (h[0].as_str().unwrap_or(""), h[1].as_str().unwrap_or(""));
             headers.iter().any(|(k, v)| k.eq_ignore_ascii_case(name) && v == want)
         });
-        // The session cookie among the request's cookies (IPTorrents' `pass`), as the mock checks.
         let cookie_held = session["cookie"]
             .as_str()
             .is_some_and(|want| headers.iter().any(|(k, v)| k == "cookie" && v.split(';').any(|c| c.trim() == want)));
@@ -1427,7 +1424,6 @@ impl Site {
                 .flatten()
                 .map(|kv| (kv[0].as_str().unwrap_or("").to_string(), kv[1].as_str().unwrap_or("").to_string()))
                 .collect();
-            // A login route hands out the session's cookie, as the mock's (GreatPosterWall's form).
             if r["login"] == true
                 && let Some(cookie) = session["cookie"].as_str()
             {
@@ -1609,7 +1605,6 @@ async fn conversation<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin>(m
             let (method, target) =
                 (first.first().copied().unwrap_or("").to_string(), first.get(1).copied().unwrap_or("").to_string());
             let (status, ct, data, extra) = site.answer(&method, &target, &headers, &body);
-            // Public application keys named as the goldens name them.
             let target = super::named_app_keys(&target).into_owned();
             site.asked.lock().unwrap().push(Asked {
                 method,
@@ -1650,7 +1645,6 @@ const CLOCK_SLACK: i64 = 15;
 /// seconds: Prowlarr read it a moment after the step's `at`, with its fraction of a second.
 const AT_SLACK: i64 = 3;
 
-/// A `Retry-After` in seconds among a recorded answer's headers.
 fn their_retry_after(s: &Value) -> Option<i64> {
     s["headers"].as_array()?.iter().find(|kv| kv[0] == "retry-after")?[1].as_str()?.trim().parse().ok()
 }
@@ -1834,7 +1828,6 @@ const RUTRACKER_MOVED_FORUMS: &[&str] = &[
     "2345", "2346", "2350", "2393", "2406", "2455", "2545", "2546",
 ];
 
-/// Forums the site only renamed in the same change: their caps entries' names differ.
 const RUTRACKER_RENAMED_FORUMS: &[&str] = &[
     "119", "136", "252", "599", "660", "773", "774", "1163", "1164", "1343", "1389", "1397", "1491", "1551", "1648",
     "1668", "1755", "1757", "1772", "1842", "1852", "1884", "1885", "1890", "1893", "1950", "1987", "1997", "2086",
@@ -1892,7 +1885,6 @@ fn rutracker_caps(caps: &str) -> String {
 /// `gazellegames-switch-2`), as a search asks them (`artistcheck[]=`) and as the caps name them.
 const GAZELLEGAMES_ADDED_PLATFORMS: &[(&str, &str)] = &[("Switch+2", "Switch 2")];
 
-/// A step's GazelleGames requests without the added platforms' `artistcheck[]`.
 fn gazellegames_platforms(requests: &[String]) -> Vec<String> {
     requests
         .iter()
@@ -1909,7 +1901,6 @@ fn gazellegames_platforms(requests: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// A GazelleGames caps document without the added platforms' entries.
 fn gazellegames_caps(caps: &str) -> String {
     let entries: Vec<String> = GAZELLEGAMES_ADDED_PLATFORMS
         .iter()
@@ -2041,7 +2032,6 @@ fn anidub_dance<'a>(upstream: impl Iterator<Item = (&'a str, &'a str, u16, &'a s
     out
 }
 
-/// A JSON-RPC call's text without its `id`'s value (`"id": "0ba718c4"`).
 fn without_call_id(body: &str) -> String {
     match body.rfind("\"id\": \"") {
         Some(i) => {
@@ -2091,7 +2081,6 @@ fn their_upstream(t: &Tracker, step: &Step, s: &Value) -> Vec<Value> {
     theirs
 }
 
-/// The `message` of a JSON answer of the site, if it has one.
 fn site_message(body: &str) -> Option<String> {
     serde_json::from_str::<Value>(body).ok()?.get("message")?.as_str().map(str::to_string)
 }
@@ -2138,7 +2127,6 @@ pub(crate) async fn template_store() -> std::path::PathBuf {
     dir
 }
 
-/// A copy of the template's files in `to`, a new data directory.
 fn copy_store(template: &std::path::Path, to: &std::path::Path) {
     std::fs::create_dir_all(to).expect("data dir");
     for e in std::fs::read_dir(template).expect("template") {
@@ -2169,7 +2157,6 @@ impl Ours {
     /// host (`proxy_port`: the site's proxy) reaches names through that proxy.
     pub(crate) async fn open(name: &str, template: &std::path::Path, proxy_port: Option<u16>) -> Ours {
         use dredgr_server::api::State;
-        // Named after the phase's template, so the phases' groups never share a directory.
         let dir = template.with_file_name(format!(
             "{}-{name}",
             template.file_name().and_then(|f| f.to_str()).expect("template name")
@@ -2177,7 +2164,6 @@ impl Ours {
         let _ = std::fs::remove_dir_all(&dir);
         copy_store(template, &dir);
         let store = dredgr_server::store::Store::open(&dir).expect("store");
-        // No syncs: nothing here must outlast a power cut, and every group's syncs queue on one disk.
         store.call(|c| c.pragma_update(None, "synchronous", "OFF")).await.expect("synchronous=OFF");
         let system = dredgr_server::api::System {
             limits: dredgr_server::transport::Limits { spacing: SPACING, tracker_spacing: false, ..Default::default() },
@@ -2260,7 +2246,6 @@ impl Ours {
         )
     }
 
-    /// The store closed and its directory removed.
     pub(crate) async fn close(self) {
         self.store.close().await;
         let _ = std::fs::remove_dir_all(&self.dir);
@@ -2274,7 +2259,6 @@ struct ZoneDates {
     moved: bool,
 }
 
-/// dredgr's answer to one search step, its site's address put back as recorded.
 pub(crate) struct Answer {
     /// `<tracker>/<group>/<step number>:<case>`.
     pub case: String,
@@ -2416,8 +2400,6 @@ async fn replay_group(
             s["step"].as_str().unwrap_or(""),
             s["case"].as_str().map(|c| format!(":{c}")).unwrap_or_default()
         );
-        // Steps Prowlarr never ran: after a forced add it refused too (Torrent RSS), a grab of an
-        // item its last feed lacked.
         if s["skipped"] == true || s["missing"] == true {
             continue;
         }
@@ -2430,7 +2412,6 @@ async fn replay_group(
         {
             state.system.clock.set(at - 2);
         }
-        // An add whose outcome differs on purpose: its requests are not compared.
         let mut declared_add = false;
         match step {
             Step::Site { site: model } => {
@@ -2555,7 +2536,6 @@ async fn replay_group(
             }
             Step::Search { case, .. } => {
                 let Some((theirs_id, ours_id)) = ids else {
-                    // After an add dredgr refuses on purpose (DIFFERENT_ADDS), nothing to ask.
                     assert!(refused_on_purpose, "{label}: a search before the add: {diffs:?}");
                     continue;
                 };
@@ -2824,13 +2804,11 @@ async fn replay_group(
                         diffs.push(format!("{label}: not Prowlarr's back-off document: {ours}"));
                     }
                 } else if let Err(first) = if t.name == "rutracker" {
-                    // EXPLAINED `rutracker-categories-2026-11`.
                     crate::corpus::caps_compare(
                         &rutracker_caps(s["body"].as_str().expect("caps body")),
                         &rutracker_caps(&ours),
                     )
                 } else if t.name == "gazellegames" {
-                    // EXPLAINED `gazellegames-switch-2`.
                     crate::corpus::caps_compare(
                         &gazellegames_caps(s["body"].as_str().expect("caps body")),
                         &gazellegames_caps(&ours),
@@ -2886,7 +2864,6 @@ async fn replay_group(
                 let theirs_retry = their_retry_after(s);
                 // A file gone at the site: Prowlarr's 410, dredgr's 404 (EXPLAINED `grab-gone-404`).
                 let gone_declared = s["status"] == 410 && status == 404;
-                // A magnet handed out in a back-off: nothing asked, nothing more to compare.
                 let magnet_in_backoff =
                     s["status"] == 429 && status == 301 && MAGNET_GRABS_IN_BACKOFF.iter().any(|(tr, _)| *tr == t.name);
                 if magnet_in_backoff {
@@ -2931,8 +2908,6 @@ async fn replay_group(
                 }
             }
         }
-        // The back-off after the step: whether the indexer is in one, and how long the one it
-        // got at its last failure is.
         if let (true, Some((_, ours)), Some(theirs)) = (clocked, ids, s.get("indexer_status")) {
             let st = state.indexer(ours as u32).expect("the indexer").status(state.now_ms());
             let ours_backoff = st.disabled_until.zip(st.last_failure.as_ref().map(|l| l.0)).map(|(u, f)| u - f);
@@ -3019,7 +2994,6 @@ async fn replay_group(
             ),
             t.name != "uniotaku",
         );
-        // BakaBT's login is a page and a form, its redirects followed.
         let (theirs, ours) = if t.name == "bakabt" {
             (
                 login_dance(
@@ -3038,7 +3012,6 @@ async fn replay_group(
         } else {
             (theirs, ours)
         };
-        // Shazbat's login is a form whose redirects are followed.
         let (theirs, ours) = if t.name == "shazbat" {
             (
                 form_dance(
@@ -3058,7 +3031,6 @@ async fn replay_group(
         } else {
             (theirs, ours)
         };
-        // Toloka's login is a form whose redirects are followed.
         let (theirs, ours) = if t.name == "toloka" {
             (
                 form_dance(
@@ -3077,7 +3049,6 @@ async fn replay_group(
         } else {
             (theirs, ours)
         };
-        // RuTracker's login is a form whose redirects are followed.
         let (theirs, ours) = if t.name == "rutracker" {
             (
                 rutracker_dance(
@@ -3095,16 +3066,13 @@ async fn replay_group(
         } else {
             (theirs, ours)
         };
-        // RuTracker's forums as the site has them now (EXPLAINED `rutracker-categories-2026-11`).
         let (theirs, ours) =
             if t.name == "rutracker" { (rutracker_forums(&theirs), rutracker_forums(&ours)) } else { (theirs, ours) };
-        // GazelleGames' platforms as the site has them now (EXPLAINED `gazellegames-switch-2`).
         let (theirs, ours) = if t.name == "gazellegames" {
             (gazellegames_platforms(&theirs), gazellegames_platforms(&ours))
         } else {
             (theirs, ours)
         };
-        // Anidub's login is the front page and a form.
         let (theirs, ours) = if t.name == "anidub" {
             (
                 anidub_dance(
@@ -3279,7 +3247,6 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>, Vec<Answer>, Vec<(St
     type Lane = Vec<(&'static Tracker, Group, Value, &'static str)>;
     let mut lanes: Vec<Lane> = Vec::new();
     let mut groups = 0;
-    // `REPLAY_ONLY=<tracker>` replays that tracker alone.
     let only = std::env::var("REPLAY_ONLY").ok();
     for t in super::TRACKERS.iter().filter(|t| {
         super::golden_dir().join(format!("{}.json", phase.stem(t))).exists()
@@ -3331,9 +3298,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>, Vec<Answer>, Vec<(St
             "speedcd" => "checkpoint/API|checkpoint/",
             // The landing page, then the form (a GET of the first is the login's page).
             "xspeeds" | "revolutiontt" => "login.php|takelogin.php",
-            // The form alone.
             "torrentbytes" => "takelogin.php",
-            // The JSON login, and where `login-redirect` sends it.
             "speedapp" | "retroflix" => "api/login|api/login2",
             // The home page (the empty path), the login page, then the form.
             "norbits" => "|login.php|takelogin.php",
@@ -3343,7 +3308,6 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>, Vec<Answer>, Vec<(St
             "pretome" => "login.php|takelogin.php",
             // The form (and the login page Prowlarr reaches by following a search's redirect).
             "uniotaku" => "account-login.php",
-            // No login: a path no request has.
             "ptp" | "btn" | "hdbits" | "beyondhd" | "filelist" | "iptorrents" | "torrentday" | "animebytes"
             | "torrentrss" | "nebulance" | "mteamtp" | "redacted" | "orpheus" | "bithdtv" | "pixelhd" | "scenehd"
             | "torrentsyndikat" => "-",

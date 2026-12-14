@@ -55,14 +55,12 @@ const GOLDEN: &str = "proxy/proxy.json";
 /// never leaves the rig's namespace): (host, path, the answer's body).
 pub const PING: (&str, &str, &str) = ("prowlarr.servarr.com", "v1/ping", "{}");
 
-/// The session cookie of the login site behind a proxy.
 pub const LOGIN_COOKIE: &str = "sid=proxy1";
 
 fn text<'v>(v: &'v Value, key: &str) -> &'v str {
     v[key].as_str().unwrap_or("")
 }
 
-/// `s` with `{port}` and `{tls}` replaced by the mock's HTTP and HTTPS ports.
 fn ports(s: &str) -> String {
     s.replace("{port}", &rig::MOCK_PORT.to_string()).replace("{tls}", &rig::MOCK_TLS_PORT.to_string())
 }
@@ -71,7 +69,6 @@ fn short(s: &str) -> String {
     s.chars().take(600).collect()
 }
 
-/// A logged URI without scheme and host (absolute-form requests through HTTP proxies).
 fn path_of(uri: &str) -> String {
     match uri.split_once("://") {
         Some((_, rest)) => rest.find('/').map_or("/".to_string(), |i| rest[i..].to_string()),
@@ -79,9 +76,6 @@ fn path_of(uri: &str) -> String {
     }
 }
 
-/// The mock's next sequence numbers in its request log and its proxy log: what it logs from
-/// now on has these or later ones. Steps read their traffic from the shared logs by these,
-/// which are never cleared.
 #[derive(Clone, Copy, Debug)]
 struct Mark {
     log: u64,
@@ -98,22 +92,13 @@ fn mark() -> Mark {
     }
 }
 
-/// Whose traffic a step records from its window.
 #[derive(Clone, Debug)]
 enum Scope {
-    /// Everything: the step ran alone.
     All,
-    /// One site's requests (by the site's name) and the proxy entries that carried them:
-    /// tunnels by their inner connection, HTTP-proxy requests by their URI, tunnels that were
-    /// never granted by their target (`host:port`).
     Site { name: String, authority: String },
-    /// The proxy test's page fetched through one proxy (its address, without port), and that
-    /// proxy's entries aimed at the page's host.
     Ping(String),
 }
 
-/// A step whose traffic is read once the run is over: the mock's entries from `from` up to
-/// `to` that its scope claims and no earlier step claimed.
 struct Pending {
     label: String,
     value: Value,
@@ -126,13 +111,11 @@ impl Pending {
     }
 }
 
-/// `host:port` of a site's base URL.
 fn authority_of(base: &str) -> String {
     let rest = base.split_once("://").map_or(base, |(_, r)| r);
     rest.split('/').next().unwrap_or("").to_string()
 }
 
-/// The proxy address an entry or `via` names, without the port.
 fn ip_of(addr: &str) -> &str {
     addr.rsplit_once(':').map_or(addr, |(ip, _)| ip)
 }
@@ -141,7 +124,6 @@ fn is_tunnel(kind: &str) -> bool {
     matches!(kind, "connect" | "socks4" | "socks4a" | "socks5")
 }
 
-/// A site's requests from one window, as the golden holds them.
 fn site_traffic(key: &str, log: &[&Value]) -> Vec<Value> {
     log.iter()
         .map(|e| {
@@ -173,8 +155,6 @@ fn proxy_traffic(key: &str, log: &[&Value]) -> Vec<Value> {
         .collect()
 }
 
-/// Which of the not yet claimed entries in a step's window its scope claims: (request log,
-/// proxy log), each in the order logged.
 fn claim<'a>(scope: &Scope, sites: &[&'a Value], proxies: &[&'a Value]) -> (Vec<&'a Value>, Vec<&'a Value>) {
     match scope {
         Scope::All => (sites.to_vec(), proxies.to_vec()),
@@ -292,7 +272,6 @@ fn print_step(label: &str, t: &Value) {
     );
 }
 
-/// Steps that ran side by side: their window, and how many steps were recorded when it ended.
 struct Phase {
     name: String,
     from: Mark,
@@ -300,7 +279,6 @@ struct Phase {
     after: usize,
 }
 
-/// One search (and grab) of a phase run side by side: (label, site, indexer id, grab).
 type Action = (String, String, u64, bool);
 
 struct Run {
@@ -308,12 +286,10 @@ struct Run {
     first: Mark,
     steps: Vec<Pending>,
     phases: Vec<Phase>,
-    /// Every site's `host:port`, for `Scope::Site`.
     authority: std::collections::BTreeMap<String, String>,
 }
 
 impl Run {
-    /// A step that ran alone, from `from` on: everything until it settled is its traffic.
     fn alone(&mut self, label: &str, v: Value, from: Mark) {
         std::thread::sleep(SETTLE);
         self.steps.push(Pending { label: label.into(), value: v, window: Some((Scope::All, from, mark())) });
@@ -331,9 +307,6 @@ impl Run {
         self.steps.extend(steps);
     }
 
-    /// Searches side by side, one site's one after another: each site's steps read only
-    /// that site's requests and the proxy entries that carried them. `leading`: a step per site
-    /// recorded before the phase (its add), which ends where the site's first search begins.
     fn side_by_side(
         &mut self,
         phase: &str,
@@ -399,8 +372,6 @@ impl Run {
     }
 }
 
-/// A search and a grab of the first release from `from` on: answers, each step's window, and
-/// where the last one ended.
 fn search(key: &str, label: &str, scope: &Scope, id: u64, grab: bool, from: Mark) -> (Vec<Pending>, Mark) {
     let r = get(key, &format!("/{id}/api?t=search&q=x"));
     let links = item_links(&r.body);
@@ -546,11 +517,8 @@ struct Recording<'s> {
     pschema: Vec<Value>,
     ischema: Vec<Value>,
     aschema: Vec<Value>,
-    /// Each proxy's tag, named after it.
     tags: BTreeMap<String, u64>,
-    /// The proxies Prowlarr holds, in the order they were added.
     proxy_ids: Vec<(String, u64)>,
-    /// The indexers' ids by site.
     ids: BTreeMap<String, u64>,
 }
 
@@ -852,13 +820,11 @@ mod tests {
         crate::compare::golden_json(super::GOLDEN, "proxy")
     }
 
-    /// The recorded scenario's proxy whose `field` is `value`.
     fn proxy<'d>(doc: &'d Value, field: &str, value: &str) -> &'d Value {
         let proxies = doc["scenario"]["proxies"].as_array().expect("the scenario's proxies");
         proxies.iter().find(|p| p[field] == value).unwrap_or_else(|| panic!("no proxy with {field} {value}"))
     }
 
-    /// The proxies the scenario adds with their own tag, first to last.
     fn tagged(doc: &Value) -> Vec<&Value> {
         let run = doc["scenario"]["run"].as_array().expect("the scenario's steps");
         run.iter()
@@ -867,13 +833,10 @@ mod tests {
             .collect()
     }
 
-    /// The global proxy as the host settings hold it.
     #[derive(Clone, Debug, Default)]
     struct Global {
-        /// `http`, `socks4` or `socks5`.
         kind: String,
         addr: String,
-        /// The username and password the global proxy was given.
         creds: (String, String),
         bypass: Vec<String>,
         bypass_local: bool,
@@ -886,12 +849,8 @@ mod tests {
         tags: Vec<u64>,
     }
 
-    /// The rule read from the recording, and the alternatives it must tell apart.
     #[derive(Clone, Copy, Debug, PartialEq)]
     enum Rule {
-        /// The indexer's proxy (the lowest id of the proxies sharing a tag with it; a proxy
-        /// without tags carries nothing), else the global proxy unless the host is bypassed
-        /// (its list, `*` any run, or a local address when that is on), else direct.
         Prowlarr,
         /// dredgr's own: the indexer's proxy by `dredgr_server::proxy::Proxies::carrying`, the
         /// global proxy as the recorded host settings become dredgr's `globalProxy` setting
@@ -907,7 +866,6 @@ mod tests {
         NoLocalBypass,
     }
 
-    /// `*` stands for any run of characters; case does not matter.
     fn wildcard(pattern: &str, host: &str) -> bool {
         let (p, h) = (pattern.to_ascii_lowercase(), host.to_ascii_lowercase());
         let parts: Vec<&str> = p.split('*').collect();
@@ -929,12 +887,10 @@ mod tests {
         true
     }
 
-    /// A local address: loopback, or a name without a dot (only these two kinds recorded).
     fn local(host: &str) -> bool {
         host.parse::<std::net::IpAddr>().map_or(!host.contains('.'), |ip| ip.is_loopback())
     }
 
-    /// The recorded host settings read as dredgr's `globalProxy` setting (`settings::Values::set`).
     fn dredgr_global(global: Option<&Global>) -> Option<dredgr_server::proxy::Global> {
         let mut values = dredgr_server::settings::Values::default();
         if let Some(g) = global {
@@ -946,7 +902,6 @@ mod tests {
         values.global_proxy
     }
 
-    /// The global proxy a `global: ...` step left set.
     fn global_of(doc: &Value, step: &Value) -> Option<Global> {
         let k = &step["kept"];
         (k["proxyEnabled"] == true).then(|| Global {
@@ -967,8 +922,6 @@ mod tests {
         })
     }
 
-    /// dredgr's route for a request to `host` (as logged: a port) of an indexer holding `tags`:
-    /// the proxy's address, without port; `None` is direct.
     fn dredgr_route(tags: &[u64], proxies: &[Proxy], global: Option<&Global>, host: &str, tls: bool) -> Option<String> {
         use dredgr_server::proxy::{Configured, Kind, Proxies, Proxy as Wire};
         let id = |n: u64| u32::try_from(n).unwrap_or(u32::MAX);
@@ -998,8 +951,6 @@ mod tests {
         transport.route_of(&url).expect("a URL").map(|p| p.host.clone())
     }
 
-    /// Which proxy (its address, without port) carries a request of an indexer holding `tags`
-    /// (in the indexer's order) to `host`; `None` is direct.
     fn route(rule: Rule, tags: &[u64], proxies: &[Proxy], global: Option<&Global>, host: &str) -> Option<String> {
         let shares = |p: &Proxy| {
             if rule == Rule::UntaggedForAll && p.tags.is_empty() {
@@ -1027,8 +978,6 @@ mod tests {
         }
     }
 
-    /// Every indexer request in the recording against `rule`: (step, site, path, recorded via,
-    /// the rule's) for each that differs, and how many were compared.
     fn mismatches(rule: Rule, doc: &Value) -> (Vec<String>, usize) {
         let steps = doc["steps"].as_array().expect("steps");
         let ids = steps.iter().find(|s| s["step"] == "ids").expect("the ids step");
@@ -1187,8 +1136,6 @@ mod tests {
         assert_eq!((compared, proxied), (6, 3), "the recorded app tests");
     }
 
-    /// Each alternative rule meets a request the recording routes otherwise: the recording
-    /// pins the rule down.
     #[test]
     fn the_recording_tells_the_alternatives_apart() {
         let doc = golden();

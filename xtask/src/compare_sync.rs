@@ -35,7 +35,6 @@ const SETTLE_LIMIT: Duration = Duration::from_secs(120);
 
 pub(crate) const PROWLARR_URL: &str = "http://127.0.0.1:9696";
 
-/// Every request Prowlarr sent the apps, in order.
 pub(crate) type Log = Arc<Mutex<Vec<Value>>>;
 
 /// The version a proxy says its app is (its answers' `X-Application-Version`), when set.
@@ -98,7 +97,6 @@ impl Proxy {
     }
 }
 
-/// One request as the proxy read it: method, target, headers, body.
 type Request = (String, String, Vec<(String, String)>, Vec<u8>);
 
 /// One request read from `reader`; `None` at the end of the connection.
@@ -300,7 +298,6 @@ pub(crate) fn layout(v: &Value, depth: usize, out: &mut String) {
     }
 }
 
-/// An app's indexer entry as recorded (see `Run::entries`).
 pub(crate) fn entry(e: &Value) -> Value {
     let mut out = serde_json::Map::new();
     for (k, v) in e.as_object().expect("entry") {
@@ -441,7 +438,6 @@ pub(crate) fn record(topic: &str, golden: &str, range: rig::Range) -> bool {
     true
 }
 
-/// The Torznab and Newznab entries of an app's indexer schema, each field as name and value.
 fn indexer_schema(app: &Arr) -> Value {
     let schema = api(&app.url(""), &app.key, "GET", &format!("{}/indexer/schema", app.api()), None).json();
     let kept = schema
@@ -454,7 +450,6 @@ fn indexer_schema(app: &Arr) -> Value {
     Value::Array(kept)
 }
 
-/// `item` with the action's (or indexer's) `set` keys and `fields` values.
 fn apply(item: &mut Value, change: &Value) {
     for (k, v) in change["set"].as_object().into_iter().flatten() {
         item[k] = v.clone();
@@ -464,16 +459,13 @@ fn apply(item: &mut Value, change: &Value) {
     }
 }
 
-/// A recording of [`record`] under way.
 struct Run<'s> {
     scenario: &'s Value,
     key: String,
     apps: Vec<Arr>,
     log: Log,
     range: rig::Range,
-    /// Prowlarr's id of the scenario's first indexer.
     first_id: u64,
-    /// Prowlarr's indexer schema.
     schema: Vec<Value>,
     app_schema: Value,
     /// The answers of the actions named by `as`.
@@ -494,14 +486,12 @@ impl<'s> Run<'s> {
         self.apps.iter().find(|a| a.name == name).unwrap_or_else(|| panic!("no app {name}"))
     }
 
-    /// The app's indexer entries as recorded (see [`entry`]).
     fn entries(&self, name: &str) -> Value {
         let app = self.app(name);
         let list = api(&app.url(""), &app.key, "GET", &format!("{}/indexer", app.api()), None).json();
         Value::Array(list.as_array().expect("indexer list").iter().map(entry).collect())
     }
 
-    /// The scenario's indexer of the site `site` and its place among them.
     fn indexer(&self, site: &str) -> (usize, &'s Value) {
         let all = self.scenario["indexers"].as_array().expect("indexers");
         all.iter().enumerate().find(|(_, i)| i["site"] == site).unwrap_or_else(|| panic!("no indexer {site}"))
@@ -708,7 +698,6 @@ pub(crate) mod replay {
 
     use crate::rig;
 
-    /// A golden of the pinned Prowlarr's `sync/` folder.
     pub(crate) fn golden(file: &str, command: &str) -> Value {
         crate::compare::golden_json(&format!("sync/{file}"), command)
     }
@@ -777,7 +766,6 @@ pub(crate) mod replay {
         }
     }
 
-    /// Named values, sorted by name.
     type Named = Vec<(String, Value)>;
 
     /// An entry as compared: its top-level values (`fields` apart) and its fields by name.
@@ -891,7 +879,6 @@ pub(crate) mod replay {
                 .unwrap_or_else(|| panic!("site {id}"))
         }
 
-        /// The golden's site `id` added, as the run adds it.
         pub(crate) fn add(&mut self, id: u64) {
             let s = self.site(id);
             let mut ix = Indexer {
@@ -916,7 +903,6 @@ pub(crate) mod replay {
             self.indexers.iter_mut().find(|i| i.id == id).unwrap_or_else(|| panic!("indexer {id}"))
         }
 
-        /// The site's categories as dredgr reads them.
         pub(crate) fn categories(&self, id: u64) -> Vec<u32> {
             categories(self.site(id))
         }

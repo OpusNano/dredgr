@@ -25,16 +25,12 @@ use crate::rig;
 /// checking them.
 pub(crate) const WRITE_VAR: &str = "DREDGR_WRITE_FEEDS";
 
-/// The directory of the lists, from the checkout's root.
 pub(crate) const DIR: &str = "verify/feeds";
 
-/// The directory of the request lists, from the checkout's root.
 const REQUESTS_DIR: &str = "verify/requests";
 
-/// The directory of the lists of dredgr's own API answers (`answers`), from the checkout's root.
 const ANSWERS_DIR: &str = "verify/answers";
 
-/// The replay tests that keep a list.
 const TESTS: &[&str] = &[
     "compare::replay::golden_answers_replay_without_differences",
     "corpus::replay::corpus_requests_equal_prowlarrs",
@@ -84,7 +80,6 @@ pub(crate) fn digest(status: u16, content_type: &str, body: &[u8]) -> String {
 #[cfg(test)]
 const LINK_KEY: [u8; dredgr_server::links::KEY_LEN] = [7; dredgr_server::links::KEY_LEN];
 
-/// One replay's answers, by case.
 #[cfg(test)]
 pub(crate) struct Answers {
     dir: &'static str,

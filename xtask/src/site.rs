@@ -40,7 +40,6 @@ pub(crate) fn reply<K: AsRef<str>, V: AsRef<str>>(
     out
 }
 
-/// A plain answer with no extra headers.
 pub(crate) fn plain(status: u16, body: impl AsRef<[u8]>) -> Vec<u8> {
     reply(status, std::iter::empty::<(&str, &str)>(), body)
 }

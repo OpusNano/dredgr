@@ -36,11 +36,9 @@ struct Site {
     site: Value,
     settings: Vec<(&'static str, String)>,
     items: Option<usize>,
-    /// Its downloads are served (the mock's generated torrents).
     downloads: bool,
 }
 
-/// The kinds of search an app sends, as in `compare`'s matrix (a subset).
 const QUERIES: &[&[(&str, &str)]] = &[
     &[("t", "search")],
     &[("t", "search"), ("q", "mock show")],
@@ -158,7 +156,6 @@ pub fn shapes() {
         "listen": format!("127.0.0.1:{}", rig::DREDGR_PORT),
         "api_key": "trainkey0123456789abcdef",
         "data_dir": dir.join("data"),
-        // No download of the upstream definitions in the rig.
         "definitions_url": "",
         "indexers": indexers,
     });
@@ -241,14 +238,11 @@ pub fn shapes() {
         sites.len(),
         start.elapsed().as_secs_f64()
     );
-    // Dropping `sut` stops dredgr with SIGTERM; it exits through `exit`, which writes the profile.
 }
 
-/// One definition of the corpus with its L3 page, as its golden document records it.
 pub(crate) struct CorpusPage {
     pub id: String,
     pub golden: Value,
-    /// The L3 case (`l3-rss`): its params, page and Prowlarr's item count.
     pub case: Value,
 }
 
@@ -339,7 +333,6 @@ pub fn corpus() -> bool {
         "listen": format!("127.0.0.1:{}", rig::DREDGR_PORT),
         "api_key": "trainkey0123456789abcdef",
         "data_dir": dir.join("data"),
-        // No download of the upstream definitions in the rig.
         "definitions_url": "",
         "indexers": indexers,
     });
@@ -405,7 +398,6 @@ pub fn corpus() -> bool {
     for f in &failures {
         eprintln!("  {f}");
     }
-    // Dropping `sut` stops dredgr with SIGTERM; it exits through `exit`, which writes the profile.
     failures.is_empty()
 }
 

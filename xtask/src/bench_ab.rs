@@ -156,7 +156,6 @@ pub fn run(args: &[String]) -> bool {
     true
 }
 
-/// The full commit a revision names.
 fn commit_of(rev: &str) -> Option<String> {
     let out = Command::new("git")
         .args(["rev-parse", "--verify", "--quiet", &format!("{rev}^{{commit}}")])
@@ -175,8 +174,6 @@ fn ab_dir() -> PathBuf {
     rig::root().join(".scratch/ab")
 }
 
-/// Where a commit's build is kept: the release profile's under `.scratch/ab/bin/`, the
-/// profile-guided one trained on `set` in `xtask pgo`'s cache.
 fn bin_of(commit: &str, set: Option<&str>) -> Option<PathBuf> {
     let Some(set) = set else {
         return Some(ab_dir().join("bin").join(&commit[..12]).join("dredgr"));
@@ -188,8 +185,6 @@ fn bin_of(commit: &str, set: Option<&str>) -> Option<PathBuf> {
     key.map(|k| crate::pgo::cached_bin(&k))
 }
 
-/// Build a revision's dredgr (the release profile, or with a training `set` the profile-guided
-/// build) in a worktree of its own, unless built before.
 fn build(rev: &str, commit: &str, set: Option<&str>) -> bool {
     let Some(bin) = bin_of(commit, set) else { return false };
     if bin.exists() {
@@ -249,7 +244,6 @@ fn read_rows(path: &Path) -> Vec<Value> {
     std::fs::read_to_string(path).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect()
 }
 
-/// The middle value (the mean of the two middle ones for an even count), and the least and most.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Spread {
     pub median: f64,
@@ -270,15 +264,11 @@ pub fn spread(samples: &[f64]) -> Option<Spread> {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Verdict {
-    /// Fewer than two rounds on a side: no run-to-run range to judge by.
     TooFew,
-    /// The medians' gap is within the larger side's range (max - min over the rounds).
     NoDifference,
-    /// B's median against A's, in percent, the gap outside both ranges.
     Differs(f64),
 }
 
-/// The verdict on one row: A's and B's p50 over the rounds.
 pub fn verdict(a: &[f64], b: &[f64]) -> Verdict {
     let (Some(sa), Some(sb)) = (spread(a), spread(b)) else { return Verdict::TooFew };
     if a.len() < 2 || b.len() < 2 {
@@ -303,7 +293,6 @@ impl std::fmt::Display for Verdict {
     }
 }
 
-/// Per row (in the bench's order) and side: the rounds' p50, and the work over the rounds.
 fn compare(out: &Path, rounds: usize) -> Vec<Value> {
     let mut order: Vec<(String, String)> = Vec::new();
     let mut by: BTreeMap<(String, String), [Side; 2]> = BTreeMap::new();
@@ -355,7 +344,6 @@ struct Side {
     answered: Vec<u64>,
     errors: u64,
     bytes: Vec<u64>,
-    /// Rounds in which processes outside the rig used more than `OTHERS_WARN_CORES`.
     busy: u32,
 }
 

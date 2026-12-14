@@ -83,7 +83,6 @@ fn relative(root: &Path, path: &Path) -> String {
     path.strip_prefix(root).unwrap_or(path).display().to_string()
 }
 
-/// Steps or cases by kind: how many, and how many of each status (`error` when none came).
 #[derive(Default)]
 struct Kinds(BTreeMap<String, BTreeMap<String, u64>>);
 
@@ -228,7 +227,6 @@ fn differences(toml: &str) -> Vec<BTreeMap<String, String>> {
     out
 }
 
-/// An entry's name: its `what` up to the colon (`gazellegames-passkey`).
 fn key_of(d: &BTreeMap<String, String>) -> String {
     d.get("what").and_then(|w| w.split_once(':')).map_or_else(String::new, |(k, _)| k.to_string())
 }
@@ -255,7 +253,6 @@ fn short(text: &str) -> String {
     format!("{:?}", format!("{cut}…"))
 }
 
-/// The summary as a few lines per file.
 fn terse(s: &Value) -> String {
     let mut out = String::new();
     let n = |v: &Value| v.as_u64().unwrap_or(0);

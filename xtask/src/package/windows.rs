@@ -23,10 +23,8 @@ use std::process::Command;
 
 use super::{USER_DOCS, label, mkdir, output, run_tool};
 
-/// The Rust target `cargo xt package` builds for Windows.
 pub const TARGET: &str = "x86_64-pc-windows-gnu";
 
-/// The package's platform name.
 pub const SYSTEM: &str = "x86_64-windows";
 
 /// The DLLs the program may import: Windows' own, present on every Windows 10 and later (as
@@ -43,7 +41,6 @@ const DLLS: [&str; 9] = [
     "ws2_32.dll",
 ];
 
-/// A Windows program: the DOS header's `MZ`.
 pub fn is_windows(bin: &Path) -> bool {
     use std::io::Read;
     let mut head = [0u8; 2];
@@ -68,7 +65,6 @@ fn wine(root: &Path, exe: &Path) -> Command {
 }
 
 pub fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
-    // Wine prints with CRLF.
     let version_line = output(wine(root, bin).arg("--version"))?.trim_end().to_string();
     let label = label(&version_line).ok_or_else(|| format!("{} --version said {version_line:?}", bin.display()))?;
     let out = root.join("target/package");
@@ -143,7 +139,6 @@ pub fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
     Ok(lines)
 }
 
-/// What makes the Windows package right, read from the files themselves.
 fn check(root: &Path, shipped: &Path, debug: &Path, version_line: &str) -> Result<Vec<String>, String> {
     let headers = output(tool("objdump").arg("-p").arg(shipped))?;
     if !headers.contains("file format pei-x86-64") {
@@ -205,13 +200,11 @@ fn check(root: &Path, shipped: &Path, debug: &Path, version_line: &str) -> Resul
     Ok(lines)
 }
 
-/// The `Subsystem` of `objdump -p`'s optional header.
 fn subsystem(objdump: &str) -> Option<u32> {
     let line = objdump.lines().find(|l| l.starts_with("Subsystem"))?;
     u32::from_str_radix(line.split_whitespace().nth(1)?, 16).ok()
 }
 
-/// The imported DLLs of `objdump -p`, each once, in their order.
 fn dlls(objdump: &str) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     for name in objdump.lines().filter_map(|l| l.trim().strip_prefix("DLL Name: ")) {
@@ -222,7 +215,6 @@ fn dlls(objdump: &str) -> Vec<String> {
     found
 }
 
-/// Section names from `objdump -h`: the word after each entry's index.
 fn sections(objdump: &str) -> Vec<String> {
     objdump
         .lines()

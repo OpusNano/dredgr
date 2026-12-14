@@ -24,7 +24,6 @@ fn header(r: &http::Reply, name: &str) -> Option<String> {
     r.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.clone())
 }
 
-/// Run a command through the command API and wait for it to end.
 fn command(key: &str, name: &str) -> Value {
     let c = api(key, "POST", "/api/v1/command", Some(&json!({ "name": name }).to_string())).json();
     let id = c["id"].as_u64().unwrap_or_else(|| panic!("{name}: {c}"));

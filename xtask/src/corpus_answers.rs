@@ -14,7 +14,6 @@ use serde_json::Value;
 
 use crate::corpus_search::{answer_digest, request_of, site_log};
 
-/// The digest of a record part's answers: each case's name and its answers' digests, in order.
 pub(crate) fn digest<'a>(cases: impl IntoIterator<Item = (&'a str, &'a [String])>) -> String {
     let mut i = crate::corpus::Inputs::new();
     for (case, answers) in cases {
@@ -62,7 +61,6 @@ pub(crate) fn replay(site: &str, authority: &str, cases: &[Value]) -> Result<Str
     Ok(digest(parts))
 }
 
-/// A recorded upstream entry's request, in [`request_of`]'s form.
 fn request_of_recorded(u: &Value) -> Value {
     serde_json::json!({"method": u["method"], "uri": u["uri"], "body": u["body"], "headers": u["headers"]})
 }
@@ -87,8 +85,6 @@ pub(crate) fn raw_request(authority: &str, u: &Value) -> Result<Vec<u8>, String>
     Ok(out)
 }
 
-/// One request on a connection of its own, read up to the end of the answer (the mock logs an
-/// answer before it sends it).
 fn send(authority: &str, request: &[u8]) -> Result<(), String> {
     let mut s = TcpStream::connect(authority).map_err(|e| format!("{authority}: {e}"))?;
     s.set_read_timeout(Some(Duration::from_secs(10))).map_err(|e| e.to_string())?;
@@ -129,8 +125,6 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    /// A recorded request goes out as it came in: `host` first, the headers in their order, the
-    /// body's bytes (a legacy-encoded one too).
     #[test]
     fn a_recorded_request_is_sent_as_it_came() {
         let u = json!({"method": "POST", "uri": "/login.php?x=1", "headers": [["user-agent", "UA"], ["content-length", "3"], ["cookie", "a=1; b=2"]], "body": {"latin1": "a\u{e9}b"}, "status": 200});
@@ -141,7 +135,6 @@ mod tests {
         assert!(raw_request("h:1", &chunked).is_err());
     }
 
-    /// The digest covers every case's name and every answer in its place.
     #[test]
     fn the_digest_follows_each_answer_and_its_case() {
         let (a, b) = (["1".to_string(), "2".to_string()], ["3".to_string()]);
@@ -154,8 +147,6 @@ mod tests {
         assert_ne!(base, digest([("rss", &moved[..]), ("search", &rest[..])]), "an answer moved to the next case");
     }
 
-    /// An answer's digest changes with its status, any header and its body, and ignores what
-    /// the log says about the request.
     #[test]
     fn an_answer_digest_covers_the_whole_answer() {
         let e = json!({"seq": 1, "method": "GET", "uri": "/", "status": 200, "resp_headers": [["content-type", "text/html"], ["x-a", "1"]], "resp_body": "<p>"});

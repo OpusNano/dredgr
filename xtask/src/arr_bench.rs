@@ -33,9 +33,7 @@ use crate::rig::{self, Arr, Sut};
 use crate::stats::{OTHERS_WARN_CORES, Run, percentile};
 
 const SITES: usize = 20;
-/// Site latencies in ms; sites 2k and 2k+1 (one JSON, one HTML) get entry k.
 pub(crate) const LATENCY_MS: [u64; SITES / 2] = [60, 100, 150, 220, 300, 400, 550, 750, 1000, 1500];
-/// Releases a site holds, by site number modulo 5 (all below 100: one page per search).
 const TOTALS: [usize; 5] = [5, 15, 30, 60, 90];
 const WARM_SEARCHES: usize = 3;
 const WARM_RSS: usize = 2;
@@ -63,7 +61,6 @@ struct Side<'a> {
     sut: &'a Sut,
     tag: u64,
     app_ids: Vec<u64>,
-    /// `episodeId=1` or `movieId=2`.
     search_query: String,
 }
 
@@ -144,13 +141,10 @@ fn sqlite(db: &Path, sql: &str) {
     assert!(out.status.success(), "sqlite3 {}: {}", db.display(), String::from_utf8_lossy(&out.stderr));
 }
 
-/// A fresh app on `dir` with the rows of `seed_sql`: started once so that it migrates its
-/// database, stopped, seeded, started again on the same data directory.
 pub(crate) fn start_seeded(name: &'static str, dir: &Path) -> Arr {
     start_seeded_with(name, dir, "")
 }
 
-/// [`start_seeded`], then `extra` (SQL) run on the seeded database before the app starts again.
 pub(crate) fn start_seeded_with(name: &'static str, dir: &Path, extra: &str) -> Arr {
     let first = rig::start_arr(name, dir, true);
     eprintln!(
@@ -168,8 +162,6 @@ pub(crate) fn start_seeded_with(name: &'static str, dir: &Path, extra: &str) -> 
     app
 }
 
-/// Add one Torznab indexer per site to the app, pointing at the manager, tagged with its tag.
-/// Saved without the app's Test (`forceSave`): the warm-up searches fetch caps and pages.
 fn add_indexers(app: &Arr, schema: &[Value], m: &Sut, tag: u64, sites: &[Site], cats: &[u32]) -> Vec<u64> {
     let template = schema.iter().find(|i| i["implementation"] == "Torznab").expect("Torznab in the app's schema");
     sites
@@ -202,7 +194,6 @@ fn add_indexers(app: &Arr, schema: &[Value], m: &Sut, tag: u64, sites: &[Site], 
         .collect()
 }
 
-/// Sleep until `SAME_MANAGER_GAP` after this manager's last operation and `ANY_GAP` after any.
 fn wait_turn(last_end: Option<Instant>, last_any: Option<Instant>) {
     let mut at = Instant::now();
     if let Some(t) = last_end {
@@ -239,13 +230,10 @@ fn site_span(mark: u64, sites: &[Site]) -> (usize, Option<Value>, f64, u64, u64)
     (entries.len(), misrouted, slowest as f64 / 1e3, first, last)
 }
 
-/// One timed operation: wall time (ms), releases or reports, site requests, slowest site (ms),
-/// before the first site request and after the last site answer (ms).
 #[derive(Clone, Copy)]
 struct Sample {
     ms: f64,
     items: usize,
-    /// The app's answer held every release the sites hold in its category, each site's in full.
     complete: bool,
     site_requests: usize,
     slowest_site: f64,
@@ -421,7 +409,6 @@ fn extra(samples: &[Sample], others: (u64, f64), more: Value) -> Value {
     e
 }
 
-/// Rows of one app for both managers; returns false if a check failed.
 fn bench_app(name: &'static str, sites: &[Site], managers: [&Sut; 2], runs: &mut [Run; 2]) -> bool {
     let app = start_seeded(name, &rig::run_dir().join("arr-bench").join(name));
     let (unit, cats, ids) = if name == "sonarr" { ("episodeId", [5000], [1, 2]) } else { ("movieId", [2000], [1, 2]) };

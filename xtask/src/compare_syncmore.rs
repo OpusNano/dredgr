@@ -10,8 +10,6 @@
 
 use crate::rig;
 
-/// `cargo xt compare syncmore [--scenario <file>]`: records `sync/syncmore.json` from the
-/// scenario stored in it (`compare_sync::record`).
 pub fn run() -> bool {
     crate::compare_sync::record("syncmore", "sync/syncmore.json", rig::Range::SyncMore)
 }
@@ -92,9 +90,6 @@ mod tests {
 
     use crate::rig;
 
-    /// Each site's feed holds a release in every category of its caps: Lidarr and Whisparr
-    /// refuse an entry whose test search finds nothing in the entry's categories, `forceSave` or
-    /// not.
     #[test]
     fn the_feeds_cover_their_caps() {
         let golden = crate::compare_sync::replay::golden("syncmore.json", "syncmore");
@@ -116,8 +111,6 @@ mod tests {
         }
     }
 
-    /// The recorded golden: keys scrubbed, every step with both apps' entries (a list, or
-    /// "unchanged" after a list).
     #[test]
     fn the_golden_is_scrubbed_and_complete() {
         let version = rig::pin("PROWLARR_VERSION");

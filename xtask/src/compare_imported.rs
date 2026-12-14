@@ -48,7 +48,6 @@ use crate::compare_backup::{self as recording, DEFINITIONS, KEY};
 use crate::corpus_search::{self, Answer, Page};
 use crate::{corpus_login, http, rig};
 
-/// Each side's spacing of requests to one site, waited out between cases as `compare` does.
 const SPACING: Duration = Duration::from_millis(2100);
 
 /// Headers the transport sets, not the indexer: each system's own (dredgr's user agent,
@@ -64,7 +63,6 @@ const PROXIES: &[(&str, &str, &str)] = &[
     ("Socks4", "127.0.21.33", "{}"),
 ];
 
-/// The global proxy's address (SOCKS5, `globaluser`), and the mock's settings for it.
 const GLOBAL: (&str, &str) = ("127.0.21.34", r#"{"username":"globaluser","password":"globalpass1"}"#);
 
 /// The route each indexer's site requests take in the derived backup (`direct`: none), by the
@@ -82,22 +80,17 @@ const ROUTES: &[(&str, &str)] = &[
     ("Grab feed", "direct"),
 ];
 
-/// One indexer of the backup and what it is asked.
 struct Job {
     id: u32,
     name: String,
-    /// The mock site its requests reach (its log).
     site: String,
-    /// The recording's definition (`DEFINITIONS` index), or none for Generic Torznab and Newznab.
     definition: Option<usize>,
-    /// For a definition: the settings and base URL the import gives it, the page its site serves.
     settings: Vec<(String, String)>,
     url: String,
     page: Page,
     cases: Vec<(String, Vec<(String, String)>)>,
 }
 
-/// One side's answers for one indexer.
 struct Side {
     caps_status: u16,
     caps: String,
@@ -108,8 +101,6 @@ fn pairs(v: &[(&str, &str)]) -> Vec<(String, String)> {
     v.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
 }
 
-/// The recorded backup with its proxies pointed at the mock's, TorrentLeech on and no URL base
-/// (the module's comment), as a new zip in `dir`.
 fn derive(recorded: &Path, dir: &Path) -> PathBuf {
     let parts = dir.join("derived");
     std::fs::create_dir_all(&parts).expect("dir");
@@ -204,8 +195,6 @@ fn unix_now() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
 
-/// The jobs: every indexer of the plan but the native trackers (compared by `compare native`,
-/// their backup rows pointing at the real sites), in id order.
 fn jobs(plan: &plan::Plan, custom: &Path) -> Vec<Job> {
     let sites = recording::site_names();
     let matrix: Vec<(String, Vec<(String, String)>)> = crate::compare::matrix()
@@ -259,8 +248,6 @@ fn jobs(plan: &plan::Plan, custom: &Path) -> Vec<Job> {
         .collect()
 }
 
-/// Caps, then the cases one after the other (stopping at the first failure, after which an
-/// indexer is in back-off on both sides), through the feed at `base`.
 fn ask_all(base: &str, job: &Job) -> Side {
     let caps = http::get(&format!("{base}/{}/api?t=caps&apikey={KEY}", job.id), 120)
         .unwrap_or_else(|e| panic!("{} caps: {e}", job.name));
@@ -319,7 +306,6 @@ fn is_caps(entry: &Value) -> bool {
     entry["uri"].as_str().is_some_and(|u| u.split(['?', '&']).any(|p| p == "t=caps"))
 }
 
-/// The differences between two sides' site requests of one case (caps fetches aside).
 fn diff_upstream(p: &[Value], d: &[Value]) -> Vec<String> {
     let (p, d): (Vec<&Value>, Vec<&Value>) =
         (p.iter().filter(|e| !is_caps(e)).collect(), d.iter().filter(|e| !is_caps(e)).collect());
@@ -435,14 +421,11 @@ fn diff(job: &Job, p: &Side, d: &Side, caps_failed: bool) -> Vec<String> {
     out
 }
 
-/// The next sequence number of the mock's proxy log.
 fn proxy_mark() -> u64 {
     let log = crate::compare::mock("GET", "/__mock/proxylog", None).json();
     log.as_array().and_then(|l| l.last()).and_then(|e| e["seq"].as_u64()).map_or(0, |s| s + 1)
 }
 
-/// The host a proxy log entry's target names (`host:port`, `name host:port`, or an HTTP proxy's
-/// `METHOD http://host:port/...`).
 fn target_host(e: &Value) -> String {
     let t = e["target"].as_str().unwrap_or("");
     let t = t.strip_prefix("name ").unwrap_or(t);
@@ -504,8 +487,6 @@ fn check_routes(jobs: &[Job], from: &[usize], to: &[usize]) -> Vec<String> {
     out
 }
 
-/// The caps fetches a side sent a site over the run, as a set of URIs, the site's answers and
-/// the proxy that carried them (`direct`: none).
 fn caps_fetches(site: &str, from: usize, to: usize) -> BTreeSet<(String, u64, String)> {
     let log = corpus_search::site_log(site);
     log[from.min(log.len())..to.min(log.len())]
@@ -708,8 +689,6 @@ pub fn run() -> bool {
     true
 }
 
-/// The sign-ins tried on each side, in order (the user is the recording's `riguser`): the
-/// recorded password, a wrong one, the recorded one again (dredgr has rehashed it by then).
 const SIGN_INS: [(&str, &str); 3] = [
     ("the recorded one", recording::PASSWORD),
     ("a wrong one", "rigpassword2"),

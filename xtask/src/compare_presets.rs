@@ -29,12 +29,9 @@ use crate::rig;
 
 /// The key the presets' sites are given: not a secret, the mock checks only that it is sent.
 pub const SITE_KEY: &str = "dredgrfakekey";
-/// The mock proxy Prowlarr's global proxy points at.
-/// Searches each preset answers (names in `compare::matrix`).
 pub const CASES: &[&str] = &["rss", "keyword", "tv-episode", "movie-ids", "cat-parent", "limit"];
 const HOST_SPACING: Duration = Duration::from_millis(2100);
 
-/// A preset as the golden keeps it: what the schema says of it.
 pub fn preset_of(item: &Value) -> Value {
     let fields: Vec<Value> = item["fields"]
         .as_array()
@@ -55,7 +52,6 @@ pub fn preset_of(item: &Value) -> Value {
     })
 }
 
-/// A field's value in a schema item.
 fn field<'a>(item: &'a Value, name: &str) -> &'a str {
     item["fields"]
         .as_array()
@@ -64,7 +60,6 @@ fn field<'a>(item: &'a Value, name: &str) -> &'a str {
         .unwrap_or("")
 }
 
-/// The mock site of a preset: its host, caps at its API path, the feed everywhere else.
 fn site(item: &Value) -> Value {
     let url = field(item, "baseUrl");
     let host = url.split("://").nth(1).expect("absolute base URL").split('/').next().expect("host");
@@ -101,7 +96,6 @@ pub const KEY_PROBES: &[(&str, &str)] = &[
     ("Torznab", "https://api.nzb.life"),
 ];
 
-/// Everything recorded of one preset, its site set up first.
 fn record(key: &str, item: &Value, site_name: &str, bodies: Option<&std::path::Path>) -> Value {
     let r = mock("PUT", &format!("/__mock/sites/{site_name}"), Some(&site(item).to_string()));
     assert_eq!(r.status, 200, "mock refused the site of {}: {}", item["name"], r.body);
@@ -111,7 +105,6 @@ fn record(key: &str, item: &Value, site_name: &str, bodies: Option<&std::path::P
     add["enable"] = json!(true);
     add["appProfileId"] = json!(1);
 
-    // Without an API key: the settings' own checks (no test).
     let seq = mock_seq();
     let r = api(key, "POST", "/api/v1/indexer?forceSave=true", Some(&add.to_string()));
     let mut keyless = json!({"status": r.status});
@@ -126,7 +119,6 @@ fn record(key: &str, item: &Value, site_name: &str, bodies: Option<&std::path::P
     doc["add_without_key"] = keyless;
     std::thread::sleep(HOST_SPACING);
 
-    // With a key, tested as a user's add is.
     for f in add["fields"].as_array_mut().expect("fields") {
         if f["name"] == "apiKey" {
             f["value"] = json!(SITE_KEY);

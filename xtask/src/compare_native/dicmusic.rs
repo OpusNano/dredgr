@@ -46,7 +46,6 @@ pub(super) mod tests {
     use super::super::{Phase, Tracker, digest};
     use crate::rig;
 
-    /// A tracker's golden of `phase`, its digest the model's.
     pub(in super::super) fn golden(t: &Tracker, phase: Phase) -> Value {
         let path = rig::root().join(format!(
             "verify/golden/prowlarr-{}/native/{}.json",
@@ -80,7 +79,6 @@ pub(super) mod tests {
         group(doc, g)["steps"].as_array().expect("steps").iter().filter(|s| s["step"] == kind).collect()
     }
 
-    /// A request: its method and URI.
     pub(in super::super) type Ask = (String, String);
 
     pub(in super::super) fn upstream(s: &Value) -> Vec<Ask> {
@@ -96,7 +94,6 @@ pub(super) mod tests {
             .unwrap_or_default()
     }
 
-    /// Each upstream request as `METHOD uri status`.
     pub(in super::super) fn asked(s: &Value) -> Vec<String> {
         s["upstream"]
             .as_array()
@@ -184,7 +181,6 @@ pub(super) mod tests {
             .unwrap_or_else(|| panic!("no torrent {id}"))
     }
 
-    /// The browse request with `q` after the base's parameters, alone.
     pub(in super::super) fn one(q: &str) -> Vec<Ask> {
         vec![("GET".to_string(), format!("/{AJAX}?action=browse&order_by=time&order_way=desc{q}"))]
     }
@@ -247,7 +243,6 @@ pub(super) mod tests {
         assert_eq!(one("cover-upper")["attr:coverurl"], format!("{site}HTTPS://img.test/cover/901.jpg"));
     }
 
-    /// DICMusic's rows are read by the base's parser ([`common_rows`]).
     #[test]
     fn dicmusic_reads_rows_as_observed() {
         common_rows(&golden(&super::TRACKER, Phase::Cases));

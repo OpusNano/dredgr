@@ -36,15 +36,12 @@ pub(crate) fn page(name: &str) -> String {
         .unwrap_or_else(|e| panic!("rig/pages/{name}: {e}"))
 }
 
-/// A fixed answer for every request but caps.
 pub(crate) fn answer(status: u16, content_type: &str, body: &str) -> Value {
     json!({"status": status, "content_type": content_type, "body": body})
 }
 
 pub(crate) const RSS: &str = "application/rss+xml; charset=utf-8";
 
-/// A mock site serving fixed caps (`rig/pages/<caps>`) at `api?t=caps` and `feed` to every other
-/// request.
 pub(crate) fn fixed_mock(caps: &str, key: Option<&str>, feed: &Value) -> Value {
     let query = match key {
         Some(k) => format!("t=caps&apikey={k}"),
@@ -102,7 +99,6 @@ fn sites(scenario: &Value) -> Vec<Site> {
 
 struct Site {
     name: String,
-    /// Prowlarr's implementation: `Torznab` or `Newznab`.
     implementation: String,
     url: String,
     api_key: Option<String>,
@@ -116,7 +112,6 @@ struct Site {
     add_error: Option<String>,
 }
 
-/// The schema item of Prowlarr's generic indexer of this implementation, filled in for a site.
 fn indexer_item(schema: &[Value], s: &Site) -> Value {
     generic_item(schema, &s.implementation, &s.name, &s.url, s.api_key.as_deref(), s.additional.as_deref())
 }
@@ -590,10 +585,8 @@ pub(crate) mod replay {
         ),
     ];
 
-    /// The `nzitems` cases whose answer holds every item (no categories asked for).
     const NZ_ALL: &[&str] = &["keyword", "limit", "page-2", "plus", "rss", "tv-season0"];
 
-    /// The cases of a caps variant that reach the site with a feed to read.
     const Q_CASES: &[&str] = &[
         "keyword",
         "limit",
@@ -641,7 +634,6 @@ pub(crate) mod replay {
         out
     }
 
-    /// The recorded documents, by name (`add-<site>`, `<site>-<case>`), and their directory.
     fn goldens() -> (std::path::PathBuf, Vec<(String, Value)>) {
         let version = rig::pin("PROWLARR_VERSION");
         let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/newznab"));
@@ -657,7 +649,6 @@ pub(crate) mod replay {
         (dir, docs)
     }
 
-    /// Which of Prowlarr's two generic indexers recorded the document.
     fn protocol(d: &Value) -> Protocol {
         match d["implementation"].as_str() {
             Some("Torznab") => Protocol::Torrent,
@@ -666,7 +657,6 @@ pub(crate) mod replay {
         }
     }
 
-    /// An add document's settings as Prowlarr was given them.
     fn settings_of(d: &Value) -> Settings {
         let s = &d["settings"];
         let text = |v: &Value| v.as_str().map(str::to_string);
@@ -710,7 +700,6 @@ pub(crate) mod replay {
         assert!(n >= 36, "{n} Torznab and Newznab caps documents");
     }
 
-    /// A recorded upstream answer as the bytes of an HTTP/1.1 answer.
     pub(crate) fn http_answer(dir: &std::path::Path, u: &Value) -> Vec<u8> {
         let body = body(dir, u);
         let mut head = format!("HTTP/1.1 {} X\r\n", u["status"].as_u64().expect("status"));
@@ -733,7 +722,6 @@ pub(crate) mod replay {
         pub(crate) caps: Vec<u8>,
         pub(crate) caps_asked: std::sync::atomic::AtomicUsize,
         pub(crate) answers: std::sync::Mutex<std::collections::VecDeque<Vec<u8>>>,
-        /// Request targets, in order.
         pub(crate) asked: std::sync::Mutex<Vec<String>>,
     }
 

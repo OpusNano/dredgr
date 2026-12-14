@@ -27,10 +27,8 @@ use crate::rig;
 /// Long enough for Prowlarr's per-host spacing (2 s) and for requests it sends after answering.
 const SETTLE: Duration = Duration::from_millis(2300);
 
-/// The session cookie of the login site, and the cookie the indexer is given.
 pub const COOKIE: &str = "sid=redirect1";
 
-/// An nzb file as the Newznab site serves it.
 pub const NZB: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nzb xmlns=\"http://www.newzbin.com/DTD/2003/nzb\"><file subject=\"a\"><segments><segment bytes=\"1\" number=\"1\">a@b</segment></segments></file></nzb>\n";
 
 /// The golden, which also stores the scenario a recording reads back (`--scenario <file>`
@@ -40,8 +38,6 @@ pub const NZB: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<nzb xmlns=\"
 /// order (see [`Run::step`]).
 const GOLDEN: &str = "redirect/redirect.json";
 
-/// The site's requests in the mock's log: method, URI, status, and whether it carried the
-/// session cookie.
 fn upstream(site: &str) -> Vec<Value> {
     let log = mock("GET", "/__mock/log", None).json().as_array().cloned().unwrap_or_default();
     log.into_iter()
@@ -77,9 +73,7 @@ fn short(s: &str) -> String {
 struct Run {
     key: String,
     steps: Vec<Value>,
-    /// Each site's address, by name.
     sites: BTreeMap<String, String>,
-    /// The indexer the last `add` made: its site and id.
     current: Option<(String, u64)>,
 }
 
@@ -90,8 +84,6 @@ impl Run {
             .unwrap_or_else(|e| panic!("{path}: {e}"))
     }
 
-    /// A search and grabs of the releases at `grab`: the feed's items and links, and where each
-    /// grabbed link leads.
     fn search(&mut self, label: &str, site: &str, id: u64, grab: &[usize]) {
         mock("DELETE", "/__mock/log", None);
         let path = format!("/{id}/api?t=search&q=x");
@@ -127,7 +119,6 @@ impl Run {
         self.steps.push(json!({"step": label, "site": site, "path": path, "answer": answer}));
     }
 
-    /// Where a download link leads: Prowlarr's answer and the site's requests meanwhile.
     fn grab(&self, site: &str, link: &str) -> Value {
         mock("DELETE", "/__mock/log", None);
         let (r, body) = http::request_bytes("GET", link, &[], None, 60).unwrap_or_else(|e| panic!("{link}: {e}"));
@@ -216,7 +207,6 @@ impl Run {
         self.current = Some((site.to_string(), id));
     }
 
-    /// The indexer saved with a change; Prowlarr's answer and the item it keeps.
     fn put(&mut self, label: &str, id: u64, change: impl FnOnce(&mut Value)) {
         let mut item = api(&self.key, "GET", &format!("/api/v1/indexer/{id}"), None).json();
         change(&mut item);
@@ -228,8 +218,6 @@ impl Run {
     }
 }
 
-/// Every kind in Prowlarr's schema, grouped by (implementation, redirect, supportsRedirect): how
-/// many, and the first few names.
 fn schema_defaults(schema: &[Value]) -> Vec<Value> {
     let mut groups: BTreeMap<(String, String, String), Vec<String>> = BTreeMap::new();
     for i in schema {
@@ -300,7 +288,6 @@ pub(crate) const REDIRECT_BY_DEFAULT: &[&str] = &["Newznab"];
 #[cfg(test)]
 pub(crate) const USENET_NEEDS_REDIRECT: &str = "Redirect must be enabled for Usenet indexers";
 
-/// The grab limit of the scenario's limited indexer.
 #[cfg(test)]
 fn grab_limit(golden: &Value) -> u64 {
     let steps = golden["scenario"]["run"].as_array().expect("the stored scenario's steps");
@@ -317,22 +304,14 @@ mod tests {
         crate::compare::golden_json("redirect/redirect.json", "redirect")
     }
 
-    /// What a grab does by Prowlarr's rule.
     #[derive(Debug, PartialEq)]
     enum Grab {
-        /// 301 to the magnet link, the site not asked.
         Magnet,
-        /// 301 to the site's link, the site not asked.
         Redirect,
-        /// The site's file fetched (once, with the session where the site has one) and answered.
         Fetch,
-        /// Refused at the grab limit.
         Limit,
     }
 
-    /// The rule: a magnet is always redirected to; the site's link is redirected to when the kind
-    /// supports redirect and it is on, else fetched; every grab counts against the grab limit,
-    /// redirected ones too.
     fn rule(supports: bool, redirect: bool, magnet: bool, grabs_before: u64, limit: Option<u64>) -> Grab {
         if limit.is_some_and(|l| grabs_before >= l) {
             Grab::Limit
@@ -447,7 +426,6 @@ mod tests {
             }
         }
         assert_eq!(checked, 34, "grabs recorded");
-        // A redirect sends the app where Prowlarr would have fetched from.
         let both: Vec<_> = redirected.iter().filter_map(|(k, v)| fetched.get(k).map(|f| (k, f, v))).collect();
         assert_eq!(both.len(), 4, "Torznab releases grabbed both ways");
         for (k, f, v) in both {
@@ -484,7 +462,6 @@ mod replay {
         crate::compare::golden_json("redirect/redirect.json", "redirect")
     }
 
-    /// The Newznab page with its links on `base`; the first release's link carries a query.
     fn nz_page(base: &str) -> String {
         page("nz-items.xml")
             .replace("aaaa1.nzb&amp;i=1&amp;r=x", "aaaa1.nzb?i=1&amp;r=x")
@@ -500,8 +477,6 @@ mod replay {
     }
 
     impl Sites {
-        /// The site's requests since the last look, without caps (fetched when needed by both,
-        /// not at the same moments).
         fn asked(&self, site: &str) -> Vec<(String, bool)> {
             let mut all = self.asked.lock().unwrap();
             let mine =
@@ -562,7 +537,6 @@ mod replay {
         format!("http://{addr}")
     }
 
-    /// The indexer a recorded `add` step made, on the local site.
     fn indexer(id: u32, site: &str, kind: &str, base: &str) -> IndexerConfig {
         let url = format!("{base}/site/{site}/");
         let generic = |key: Option<&str>| TorznabConfig {
@@ -643,7 +617,6 @@ mod replay {
             }
             let id = current.expect("an indexer");
             if step.get("answer").is_none() {
-                // A change of the option, refused for Usenet off as Prowlarr refuses it.
                 let mut cfg = cfgs[&id].clone();
                 cfg.options.redirect =
                     Some(label.ends_with("redirect on") || label.ends_with("redirect and prefer magnet on"));

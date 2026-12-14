@@ -79,7 +79,6 @@ mod tests {
         assert_eq!(session, Some(vec![("token".to_string(), "tokk2".to_string())]));
     }
 
-    /// The golden was recorded from today's model and table.
     #[test]
     fn the_golden_is_of_this_model() {
         assert_eq!(
@@ -403,7 +402,6 @@ mod tests {
             super::super::digest(&super::TRACKER, super::super::Phase::Clocked).as_str(),
             "the clocked model changed: `cargo xt compare native avistaz`"
         );
-        // A step after the add: its kind or case, status, requests, back-off in seconds.
         type Row = (&'static str, u64, usize, Option<i64>);
         let want: &[(&str, &[Row])] = &[
             (

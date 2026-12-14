@@ -27,7 +27,6 @@ use crate::http;
 use crate::rig;
 use crate::scenario::with_ids;
 
-/// The sites: (name, what it does).
 pub(crate) const SITES: [(&str, &str); 3] =
     [("apiok", "works"), ("apifail", "searches fail"), ("apioff", "disabled, tagged")];
 

@@ -27,23 +27,18 @@ use std::process::Command;
 
 use super::{USER_DOCS, label, mkdir, output, run_tool};
 
-/// The Rust targets `cargo xt package` builds for macOS.
 pub const TARGETS: [&str; 2] = ["aarch64-apple-darwin", "x86_64-apple-darwin"];
 
-/// The packages' platform names, as `uname -m` names the processors on a Mac.
 pub const SYSTEMS: [&str; 2] = ["arm64-macos", "x86_64-macos"];
 
-/// The signature's identifier, also the launchd job's label (`packaging/macos/dredgr.plist`).
 pub const LABEL: &str = "io.github.opusnano.dredgr";
 
-/// A 64-bit Mach-O file (`MH_MAGIC_64`, little-endian on both processors).
 pub fn is_macho(bin: &Path) -> bool {
     use std::io::Read;
     let mut head = [0u8; 4];
     std::fs::File::open(bin).and_then(|mut f| f.read_exact(&mut head)).is_ok_and(|()| head == [0xcf, 0xfa, 0xed, 0xfe])
 }
 
-/// `arm64` or `x86_64` (`lipo`'s and `uname -m`'s name) to the package's system and Rust's target.
 fn of_arch(arch: &str) -> Option<(&'static str, &'static str)> {
     match arch {
         "arm64" => Some((SYSTEMS[0], TARGETS[0])),
@@ -114,7 +109,6 @@ pub fn package(root: &Path, bin: &Path) -> Result<Vec<String>, String> {
     Ok(lines)
 }
 
-/// What makes the macOS package right, read from the files by Apple's tools.
 fn check(shipped: &Path, dsym: &Path, arch: &str, target: &str, version_line: &str) -> Result<Vec<String>, String> {
     let mut lines = vec![format!("built for {arch} only")];
     run_tool(Command::new("codesign").args(["--verify", "--strict"]).arg(shipped))
@@ -173,12 +167,10 @@ fn check(shipped: &Path, dsym: &Path, arch: &str, target: &str, version_line: &s
     Ok(lines)
 }
 
-/// The first UUID `dwarfdump --uuid` prints (`UUID: <uuid> (arm64) <path>`).
 fn uuid(dwarfdump: &str) -> Option<String> {
     dwarfdump.lines().find_map(|l| l.trim().strip_prefix("UUID: ")?.split_whitespace().next().map(str::to_string))
 }
 
-/// The libraries `otool -L` lists (the first line names the file itself).
 fn libraries(otool: &str) -> Vec<String> {
     otool
         .lines()
@@ -221,7 +213,6 @@ fn min_os(otool: &str) -> Option<String> {
 mod tests {
     use super::*;
 
-    /// As Xcode's tools print them.
     #[test]
     fn the_tools_are_read() {
         let d = "UUID: 1B2C3D4E-5F60-3A1B-9C2D-0E1F2A3B4C5D (arm64) target/package/work/dredgr-1.3.0-0e07f944/dredgr\n";

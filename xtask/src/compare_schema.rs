@@ -30,7 +30,6 @@ fn kept_field(f: &Value) -> Value {
     json!({"index": value, "selected": selected})
 }
 
-/// What the golden keeps of a schema item.
 fn kept(item: &Value) -> Value {
     let fields: Map<String, Value> = item["fields"]
         .as_array()
@@ -94,9 +93,6 @@ mod tests {
         serde_json::from_slice::<Value>(&bytes).expect("JSON").as_array().cloned().expect("a list")
     }
 
-    /// What dredgr offers for one of Prowlarr's fields, in the golden's form: a checkbox's
-    /// default as a bool, a select's as the label of its default option (a multi-select's as the
-    /// labels of its defaults, in Prowlarr's order of them), the rest as text.
     fn offered(s: &Value, theirs: &Value) -> Value {
         let label = |v: &str| {
             s["options"]

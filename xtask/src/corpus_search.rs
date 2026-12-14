@@ -50,7 +50,6 @@ impl Page {
         json!({"content_type": self.content_type, "body": crate::compare::golden_body(&self.body)})
     }
 
-    /// The page of a golden document (`to_json`'s form).
     pub(crate) fn from_json(v: &Value) -> Page {
         Page {
             content_type: v["content_type"].as_str().expect("content type").into(),
@@ -65,7 +64,6 @@ impl Page {
     }
 }
 
-/// A mock answer's `content_type`, `body` and `body_latin1` for a body of bytes.
 pub(crate) fn mock_route(content_type: &str, body: &[u8]) -> Value {
     match std::str::from_utf8(body) {
         Ok(text) => json!({"content_type": content_type, "body": text}),
@@ -382,7 +380,6 @@ fn diff_feed(
     out
 }
 
-/// One definition in L2.
 pub(crate) struct Job<'a> {
     pub site: String,
     pub prowlarr_id: u64,
@@ -392,7 +389,6 @@ pub(crate) struct Job<'a> {
     pub page: &'a Page,
 }
 
-/// Prowlarr's side of one case.
 pub(crate) struct Answer {
     pub case: String,
     pub params: Vec<(String, String)>,
@@ -590,7 +586,6 @@ pub(crate) fn pairs(v: &Value) -> Vec<(String, String)> {
         .collect()
 }
 
-/// One case of a golden document.
 pub(crate) fn case_json(a: &Answer) -> Value {
     json!({
         "case": a.case,
@@ -699,7 +694,6 @@ pub(crate) fn l3_search(
     (session, outcome)
 }
 
-/// The indexer's settings as a golden document records them.
 pub(crate) fn config_of(g: &Value, compiled: &CompiledDefinition) -> Config {
     let mut config = Config::new(&compiled.definition, g["url"].as_str().expect("url"));
     for kv in g["settings"].as_array().expect("settings") {

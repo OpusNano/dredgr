@@ -29,15 +29,10 @@ use serde_json::{Value, json};
 use crate::compare::query_from;
 use crate::corpus_search::Page;
 
-/// The session cookie the login hands out.
 pub(crate) const SESSION: &str = "dredgrsess=s3ss10n";
-/// The cookie the `form` login page sets before the login.
 const PRE: &str = "dredgrpre=1";
-/// Where a request without the session is redirected, and where the login redirects to.
 const LOGGED_OUT_TO: &str = "/login";
 const WELCOME: &str = "dredgr-welcome";
-/// What [`LOGGED_OUT_TO`] answers, for definitions whose search path follows redirects
-/// (selezen): a page without rows, as a tracker's login page is to the search.
 const LOGGED_OUT_PAGE: &str =
     "<!DOCTYPE html>\n<html><head><title>Please log in</title></head><body><p>Please log in.</p></body></html>\n";
 
@@ -60,9 +55,6 @@ fn welcome_page(def: &Definition) -> String {
     )
 }
 
-/// The parts of the mock site's configuration that make it hold a session and log in: `session`
-/// and `routes`. An error says why the login could not be set up (the definition then stays out
-/// of L2).
 pub(crate) fn site(
     compiled: &CompiledDefinition,
     url: &str,
@@ -171,8 +163,6 @@ pub(crate) fn site(
     }))
 }
 
-/// The routes in the order the mock tries them (the first that matches answers): the site's
-/// own, then the logged-out page, so a login page at [`LOGGED_OUT_TO`] answers before it.
 fn in_match_order(site: Vec<Value>, logged_out: Value) -> Vec<Value> {
     site.into_iter().chain([logged_out]).collect()
 }
@@ -181,7 +171,6 @@ fn method_name(r: &Request) -> String {
     if r.method == dredgr_engine::search::Method::Post { "POST".into() } else { "GET".into() }
 }
 
-/// A request URL's path under the host (without the leading `/`) and its query.
 fn split(url: &str) -> (String, String) {
     let rest = url.splitn(4, '/').nth(3).unwrap_or("");
     let (path, query) = rest.split_once('?').unwrap_or((rest, ""));
@@ -389,7 +378,6 @@ impl Compound {
     }
 }
 
-/// A CSS string's value: quotes off, backslash escapes of single characters undone.
 fn unquote(v: &str) -> String {
     let v = v.trim();
     let inner = ['"', '\''].iter().find_map(|&q| v.strip_prefix(q).and_then(|r| r.strip_suffix(q))).unwrap_or(v);
@@ -471,8 +459,6 @@ mod tests {
 mod dry {
     use super::*;
 
-    /// Every upstream login site generated locally, settings filled as the corpus run fills them
-    /// (approximately); prints why the ones that fail do.
     #[test]
     #[ignore]
     fn login_sites_dry_run() {

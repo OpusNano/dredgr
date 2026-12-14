@@ -54,7 +54,6 @@ pub fn kept(status: u16, location: Option<&str>, content_type: Option<&str>, bod
     json!({"status": status, "location": location, "type": essence, "body": kind})
 }
 
-/// A request as a client sends it, no redirect followed, over a plain socket.
 fn ask(method: &str, path: &str, xhr: &[&str]) -> Value {
     let mut s = std::net::TcpStream::connect(("127.0.0.1", rig::PROWLARR_PORT)).expect("connect to Prowlarr");
     s.set_read_timeout(Some(std::time::Duration::from_secs(20))).expect("timeout");
@@ -96,7 +95,6 @@ fn dechunk(mut b: &[u8]) -> Vec<u8> {
     out
 }
 
-/// `config.xml` with `key` set to `value`.
 fn set(xml: &str, key: &str, value: &str) -> String {
     let open = format!("<{key}>");
     let close = format!("</{key}>");

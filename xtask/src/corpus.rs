@@ -110,8 +110,6 @@ pub(crate) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// The definition text with its top-level `links` list replaced by the one URL. Everything else,
-/// comments and `legacylinks` included, stays as written.
 pub(crate) fn rewrite_links(text: &str, url: &str) -> Option<String> {
     let mut out = String::with_capacity(text.len());
     let mut lines = text.lines().peekable();
@@ -166,7 +164,6 @@ pub(crate) fn rewrite_hosts(text: &str, url: &str) -> String {
     out
 }
 
-/// Addresses of a `/16` a mock host can take: third octet 0 to 255, last 1 to 254.
 const HOST_SLOTS: u32 = 256 * 254;
 
 /// The mock host of every definition id: a hash of the id itself, so a definition keeps its
@@ -176,7 +173,6 @@ pub(crate) fn hosts<'a>(ids: impl IntoIterator<Item = &'a str>) -> BTreeMap<Stri
     hosts_in("127.10", ids)
 }
 
-/// `hosts` in the `/16` given by its first two octets (`127.5` for `login`'s scenarios).
 pub(crate) fn hosts_in<'a>(net: &str, ids: impl IntoIterator<Item = &'a str>) -> BTreeMap<String, String> {
     let mut ids: Vec<&str> = ids.into_iter().collect();
     ids.sort_unstable();
@@ -193,8 +189,6 @@ pub(crate) fn hosts_in<'a>(net: &str, ids: impl IntoIterator<Item = &'a str>) ->
     out
 }
 
-/// Bumped whenever the form of a record or what an `inputs` digest covers changes: every
-/// recorded answer is then asked again once.
 const RECORD_FORMAT: u32 = 2;
 
 /// What was sent to Prowlarr and the mock for one record, as labelled, length-prefixed parts;
@@ -266,11 +260,9 @@ impl Phases {
 /// What Prowlarr must still be asked about a definition in this run.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Ask {
-    /// Nothing: its record answers everything (or it does not load, and nothing is asked).
     Nothing,
     /// Everything: caps, the L2 cases and L3, in one session of Prowlarr's.
     Whole,
-    /// L3 alone: caps and L2 come from the record. Only definitions without a login.
     L3,
 }
 
@@ -278,48 +270,31 @@ struct Entry {
     src: Source,
     host: String,
     url: String,
-    /// The first error of dredgr's loader, if any.
     load_error: Option<String>,
     compiled: Option<CompiledDefinition>,
     /// The definition as Prowlarr loads it (links rewritten).
     rewritten: Option<String>,
     prowlarr_id: Option<u64>,
-    /// Why Prowlarr has no indexer for it.
     prowlarr_error: Option<String>,
     caps: Option<(u16, String)>,
-    /// Equal, with the declared difference it needed if any, or the first difference.
     l1: Option<Result<Option<&'static str>, String>>,
-    /// The page without rows every request of the definition is answered with.
     page: Option<Page>,
     /// Settings Prowlarr's indexer was given beyond the definition's defaults (placeholders).
     settings: Vec<(String, String)>,
-    /// The mock site's session and login routes (`get`, `post` and `form` logins), or why they
-    /// could not be set up.
     login_site: Option<Result<Value, String>>,
-    /// L2's golden document, when the definition went through it.
     l2_golden: Option<Value>,
-    /// Equal (`true` when every planned case ran), or the differences.
     l2: Option<Result<bool, Vec<String>>>,
-    /// L3 (JSON definitions): the generated page, or why there is none.
     l3_page: Option<Result<corpus_pages::Generated, String>>,
-    /// The whole record replayed with the L3 case: equal, or the differences.
     l3: Option<Result<bool, Vec<String>>>,
-    /// A definition with a download block: the grab on its L3 page (`corpus_grab`), or
-    /// why there is none. Its case follows L3's in the record.
     grab: Option<Result<corpus_grab::Plan, String>>,
     /// Prowlarr's schema entry the indexer item was made of (kept with the caps, so that the
     /// item can be made again without Prowlarr).
     schema: Option<Value>,
-    /// Every configuration of the mock site, as PUT or as it would be, in order.
     sent: Vec<String>,
-    /// `inputs` digests: up to the caps (definition copy, indexer item), up to L2 (and the
-    /// site and the cases), and up to L3 (and its page and parameters).
     inputs_caps: Option<String>,
     inputs_l2: Option<String>,
     inputs_l3: Option<String>,
-    /// The clock of its L2 cases and login site: the run's, or its record's when reused.
     now: i64,
-    /// The committed record (`caps.json`, `search.json`) the run may reuse.
     recorded: Option<(Value, Option<Value>)>,
     ask: Ask,
     /// Reused, but asked again to check that Prowlarr still answers as recorded (`CORPUS_SPOT`);
@@ -419,7 +394,6 @@ pub(crate) fn caps_compare(prowlarr: &str, dredgr: &str) -> Result<Option<&'stat
     }
 }
 
-/// The first line where two texts differ, as `line N: prowlarr … | dredgr …`.
 pub(crate) fn first_difference(p: &str, d: &str) -> String {
     let (mut pl, mut dl) = (p.lines(), d.lines());
     let mut n = 0;
@@ -705,7 +679,6 @@ pub fn run() -> bool {
         && entries.iter().all(|e| !matches!(e.l2, Some(Err(_))) && !matches!(e.l3, Some(Err(_))))
 }
 
-/// A definition's committed record, if it has one: `caps.json` and `search.json`.
 fn read_record(golden: &Path, id: &str) -> Option<(Value, Option<Value>)> {
     let dir = golden.join(id);
     let read = |name: &str| {
@@ -789,7 +762,6 @@ struct RecordedL3 {
     answers: Value,
 }
 
-/// A recorded L2 golden without its L3 cases, as the L2 cases left it; and its L3 part.
 fn without_l3(mut g: Value) -> (Value, Option<RecordedL3>) {
     let cases = g["cases"].as_array_mut().expect("cases");
     let Some(at) = cases.iter().position(|c| c["case"] == "l3-rss") else { return (g, None) };
@@ -1120,7 +1092,6 @@ fn prepare_l2(e: &mut Entry, now: i64, zone: &dyn Zone) {
     e.inputs_l2 = Some(inputs.digest());
 }
 
-/// L2 on a golden document (asked now or reused).
 fn finish_l2(e: &mut Entry, g: Value, zone: &dyn Zone) {
     e.l2 = Some(corpus_search::replay(&g, e.compiled.as_ref().unwrap(), zone));
     dump_search(e, &g);
@@ -1208,13 +1179,10 @@ fn dump_search(e: &Entry, g: &Value) {
     }
 }
 
-/// The two documents a definition's record is written as (`caps.json`, `search.json`); a spot
-/// checked definition's are its record's.
 fn documents(e: &Entry, version: &str) -> Option<(Value, Option<Value>)> {
     if e.spot { e.recorded.clone() } else { asked_documents(e, version) }
 }
 
-/// The two documents of what this run holds for a definition.
 fn asked_documents(e: &Entry, version: &str) -> Option<(Value, Option<Value>)> {
     let (status, body) = e.caps.as_ref()?;
     let caps = json!({"prowlarr": version, "definition": e.src.id, "file": e.src.file, "sha1": e.src.sha1, "inputs": e.inputs_caps, "status": status, "body": body, "schema": e.schema});
@@ -1236,7 +1204,6 @@ fn spot_check(e: &Entry, version: &str) -> Vec<String> {
     out
 }
 
-/// A record document with what may change between two asks of the same inputs masked.
 fn normalized(v: &Value) -> Value {
     match v {
         Value::Object(map) => Value::Object(
@@ -1280,7 +1247,6 @@ fn masked(s: &str) -> String {
     s
 }
 
-/// The first place two documents differ, as `<what> <path>: recorded … | now …`.
 fn first_difference_in(a: &Value, b: &Value, path: &str, out: &mut Vec<String>) {
     if !out.is_empty() || a == b {
         return;
@@ -1310,7 +1276,6 @@ fn first_difference_in(a: &Value, b: &Value, path: &str, out: &mut Vec<String>) 
     }
 }
 
-/// Prowlarr's answers into `verify/golden/`, the coverage record and its rendering.
 fn write_outputs(entries: &[Entry], version: &str, golden: &Path) {
     let _ = std::fs::remove_dir_all(golden);
     for e in entries {
@@ -1333,7 +1298,6 @@ fn write_outputs(entries: &[Entry], version: &str, golden: &Path) {
     std::fs::write(rig::root().join("docs/COVERAGE.md"), render(&record)).expect("write COVERAGE.md");
 }
 
-/// The coverage record: one entry per definition, sorted by id.
 fn coverage(entries: &[Entry], version: &str) -> Value {
     let defs: Vec<Value> = entries
         .iter()
@@ -1402,12 +1366,10 @@ fn coverage(entries: &[Entry], version: &str) -> Value {
     json!({"prowlarr": version, "levels": "L0 loads in dredgr; L1 caps equal Prowlarr's; L2 the requests of the query matrix equal Prowlarr's; L3 the feed items of a generated page equal Prowlarr's", "definitions": defs})
 }
 
-/// Whether a definition's record holds a grab case.
 fn has_grab_case(e: &Entry) -> bool {
     e.l2_golden.as_ref().and_then(|g| g["cases"].as_array()).is_some_and(|c| c.iter().any(|c| c["case"] == "grab"))
 }
 
-/// `docs/COVERAGE.md` from the coverage record.
 fn render(record: &Value) -> String {
     let defs = record["definitions"].as_array().expect("definitions");
     let count = |f: &dyn Fn(&Value) -> bool| defs.iter().filter(|d| f(d)).count();
@@ -1498,7 +1460,6 @@ fn l2_chain(e: &Entry, golden: &Path) -> usize {
 /// on average (`unrecorded_definitions_rank_above_recorded_ones`).
 const UNRECORDED_PER_CASE: usize = 5;
 
-/// The requests a record's L2 cases sent (L3 and grab cases left out); none if it sent none.
 fn recorded_chain(search: &Value) -> Option<usize> {
     let cases = search["cases"].as_array()?;
     let n: usize = cases
@@ -1509,7 +1470,6 @@ fn recorded_chain(search: &Value) -> Option<usize> {
     (n > 0).then_some(n)
 }
 
-/// The order to run chains in: longest first, ties in the given order.
 fn longest_first(chains: &[usize]) -> Vec<usize> {
     let mut order: Vec<usize> = (0..chains.len()).collect();
     order.sort_by_key(|&k| std::cmp::Reverse(chains[k]));
@@ -1541,7 +1501,6 @@ fn site_config(e: &Entry, page: &Page, login: Option<&Value>) -> String {
     format!("PUT /__mock/sites/corpus-{}\n{cfg}", e.src.id)
 }
 
-/// A site configuration of `site_config` with more routes after its own.
 fn with_routes(sent: &str, routes: Vec<Value>) -> String {
     let (line, body) = sent.split_once('\n').expect("a site configuration");
     let mut cfg: Value = serde_json::from_str(body).expect("site json");
@@ -1551,7 +1510,6 @@ fn with_routes(sent: &str, routes: Vec<Value>) -> String {
     format!("{line}\n{cfg}")
 }
 
-/// A mock site configuration of `site_config` sent to the mock.
 fn put(sent: &str) {
     let (line, body) = sent.split_once('\n').expect("a site configuration");
     let path = line.strip_prefix("PUT ").expect("a PUT");
@@ -1559,7 +1517,6 @@ fn put(sent: &str) {
     assert_eq!(r.status, 200, "mock rejected {path}: {}", r.body);
 }
 
-/// The answer of the search Prowlarr failed, shortened.
 fn prowlarr_failure(g: &Value) -> String {
     let last = g["cases"].as_array().and_then(|c| c.last());
     let error = last.and_then(|c| c["error"].as_str()).unwrap_or("");
@@ -1572,7 +1529,6 @@ fn prowlarr_failure(g: &Value) -> String {
     )
 }
 
-/// A difference line without the case and the values, to group definitions by kind.
 fn l2_kind(line: &str) -> String {
     let what = line.split_once(": ").map_or(line, |(_, rest)| rest);
     what.split(" prowlarr ")
@@ -1586,7 +1542,6 @@ fn l2_kind(line: &str) -> String {
         .collect()
 }
 
-/// The golden directory of the corpus run, for the replay tests.
 pub(crate) fn golden_dir() -> PathBuf {
     rig::root().join(format!("verify/golden/prowlarr-{}/corpus", rig::pin("PROWLARR_VERSION")))
 }
@@ -1605,8 +1560,6 @@ mod replay {
         assert!(rewrite_links("id: x\n", "http://h/").is_none());
     }
 
-    /// Every upstream definition gets an address of its own, the same whichever others exist
-    /// (the recorded answers name it).
     #[test]
     fn hosts_are_distinct_and_stable() {
         let all = corpus_sources();
@@ -1648,8 +1601,6 @@ mod replay {
         );
     }
 
-    /// L2 runs the longest chains first: a record's chain is its L2 cases' requests,
-    /// and the order keeps ties as given.
     #[test]
     fn longest_chains_run_first() {
         let g = json!({"cases": [
@@ -1664,8 +1615,6 @@ mod replay {
         assert_eq!(longest_first(&[3, 9, 1, 9, 4]), vec![1, 3, 4, 0, 2]);
     }
 
-    /// A definition without a record is put at `UNRECORDED_PER_CASE` requests a case, more
-    /// than any committed record sent a case on average, so it never waits behind shorter ones.
     #[test]
     fn unrecorded_definitions_rank_above_recorded_ones() {
         let golden = golden_dir();
@@ -1685,8 +1634,6 @@ mod replay {
         assert!(checked > 500, "only {checked} records read");
     }
 
-    /// The spot check passes what two asks of the same inputs may differ in, and finds
-    /// anything else.
     #[test]
     fn spot_check_masks_only_the_clock_links_and_ids() {
         let feed = |id: u32, link: &str, date: &str, size: u32| {
@@ -1727,8 +1674,6 @@ mod replay {
         );
     }
 
-    /// Prowlarr's caps for every corpus definition (`cargo xtask corpus`) against dredgr's writer,
-    /// on the definition file they were recorded with.
     #[test]
     fn corpus_caps_equal_prowlarrs() {
         let dir = golden_dir();
@@ -1800,8 +1745,6 @@ mod replay {
         pages_dry_run("html");
     }
 
-    /// The same for XML definitions.
-    /// `cargo test -p xtask xml_pages_dry_run -- --ignored --nocapture`
     #[test]
     #[ignore]
     fn xml_pages_dry_run() {
@@ -2015,8 +1958,6 @@ mod replay {
         }
     }
 
-    /// The requests Prowlarr sent for every corpus definition in L2 (`cargo xtask corpus`) against
-    /// the ones dredgr's engine sends for the same queries and pages, and the outcomes.
     #[test]
     fn corpus_requests_equal_prowlarrs() {
         let dir = golden_dir();

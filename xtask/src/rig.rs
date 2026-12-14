@@ -39,9 +39,7 @@ pub enum Range {
     GrabFail = 18,
     Api = 19,
     ProxySites = 20,
-    /// The mock's proxies: each address one proxy of its own.
     Proxies = 21,
-    /// The mock's FlareSolverr instances: each address one solver of its own.
     Solvers = 22,
     Flare = 23,
     SyncMore = 24,
@@ -49,17 +47,14 @@ pub enum Range {
 }
 
 impl Range {
-    /// `127.0.<range>.n`.
     pub fn host(self, n: usize) -> String {
         format!("127.0.{}.{n}", self as u8)
     }
 
-    /// Whether `host` is an address `127.0.<range>.n`.
     pub fn contains(self, host: &str) -> bool {
         host.strip_prefix(&format!("127.0.{}.", self as u8)).is_some_and(|n| n.parse::<u8>().is_ok())
     }
 
-    /// A mock site at `host(n)`: `http://<host>:<MOCK_PORT>/site/<site>/`.
     pub fn site_url(self, n: usize, site: &str) -> String {
         format!("http://{}:{MOCK_PORT}/site/{site}/", self.host(n))
     }
@@ -363,7 +358,6 @@ pub fn prowlarr_url(path: &str) -> String {
     format!("http://127.0.0.1:{PROWLARR_PORT}{path}")
 }
 
-/// Start the pinned Prowlarr on its data directory and wait until it answers.
 pub fn start_prowlarr() -> Prowlarr {
     start_prowlarr_at(&prowlarr_data_dir())
 }
@@ -421,7 +415,6 @@ pub struct Clock {
 }
 
 impl Clock {
-    /// A clock at real time, its file next to the data directory (`<data>.clock`).
     pub fn new(data: &Path) -> Clock {
         let mut name = data.as_os_str().to_owned();
         name.push(".clock");
@@ -435,7 +428,6 @@ impl Clock {
         self.offset.set(offset);
     }
 
-    /// The environment that puts a process on this clock.
     pub fn apply(&self, cmd: &mut Command) {
         assert!(Path::new(FAKETIME_LIB).exists(), "{FAKETIME_LIB} is missing: apt install faketime");
         cmd.env("LD_PRELOAD", FAKETIME_LIB)
@@ -480,7 +472,6 @@ fn unix_now() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
 
-/// Prowlarr on a fresh or kept data directory, on the stepped `clock` when one is given.
 pub fn start_prowlarr_clocked(data: &Path, clock: Option<&Clock>) -> Prowlarr {
     let version = pin("PROWLARR_VERSION");
     let bin = root().join(format!("vendor/prowlarr/{version}/Prowlarr/Prowlarr"));
@@ -513,11 +504,9 @@ pub fn start_prowlarr_clocked(data: &Path, clock: Option<&Clock>) -> Prowlarr {
     Prowlarr { proc, key, version, ready_after }
 }
 
-/// A Jackett started by [`start_jackett`]: the reference for trackers Prowlarr lacks.
 pub struct Jackett {
     pub proc: Proc,
     pub port: u16,
-    /// The Torznab feeds' `apikey`.
     pub key: String,
     /// The admin API's session cookie (`Jackett=...`): Jackett without an admin password hands
     /// it to whoever asks.
@@ -529,7 +518,6 @@ impl Jackett {
         format!("http://127.0.0.1:{}{path}", self.port)
     }
 
-    /// A request to Jackett's admin API (`/api/v2.0/...`) in its session.
     pub fn admin(&self, method: &str, path: &str, body: Option<&str>) -> http::Reply {
         let mut headers = vec![("cookie", self.cookie.as_str())];
         if body.is_some() {
@@ -591,7 +579,6 @@ pub fn start_jackett(data: &Path, port: u16, proxy: Option<&str>) -> Jackett {
     Jackett { proc, port, key, cookie }
 }
 
-/// Resident and peak resident memory of a process in kB, from `/proc`.
 pub fn memory_kb(pid: u32) -> (u64, u64) {
     let status = std::fs::read_to_string(format!("/proc/{pid}/status")).unwrap_or_default();
     let field = |name: &str| {
@@ -605,7 +592,6 @@ pub fn memory_kb(pid: u32) -> (u64, u64) {
     (field("VmRSS:"), field("VmHWM:"))
 }
 
-/// Cumulative CPU time (user + system) of a process in milliseconds.
 pub fn cpu_ms(pid: u32) -> u64 {
     let (user, sys) = cpu_split_ms(pid);
     user + sys
@@ -769,7 +755,6 @@ pub fn rss_parts_kb(pid: u32) -> serde_json::Value {
     serde_json::json!(parts)
 }
 
-/// A process's anonymous resident memory in kB (`RssAnon`), 0 when it cannot be read.
 pub fn rss_anon_kb(pid: u32) -> u64 {
     let status = std::fs::read_to_string(format!("/proc/{pid}/status")).unwrap_or_default();
     status
@@ -780,7 +765,6 @@ pub fn rss_anon_kb(pid: u32) -> u64 {
         .unwrap_or(0)
 }
 
-/// Minor page faults of a process so far (pages the kernel mapped on first touch).
 pub fn minor_faults(pid: u32) -> u64 {
     let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
     let after = stat.rsplit_once(')').map(|(_, r)| r).unwrap_or("");
@@ -798,7 +782,6 @@ pub fn scheduled_ins(pid: u32) -> u64 {
         .sum()
 }
 
-/// Cumulative user and system (kernel) CPU time of a process in milliseconds.
 pub fn cpu_split_ms(pid: u32) -> (u64, u64) {
     let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
     // Fields after the parenthesised command name; utime and stime are the 12th and 13th of those.
@@ -875,7 +858,6 @@ pub struct Arr {
     pub key: String,
     pub port: u16,
     pub data: PathBuf,
-    /// Time from process start to the first successful answer on `/ping`.
     pub ready_after: Duration,
 }
 
@@ -936,7 +918,6 @@ pub fn cores() -> usize {
     std::thread::available_parallelism().map_or(1, std::num::NonZero::get)
 }
 
-/// The cores a thread (0: the calling one) may run on.
 #[cfg(target_os = "linux")]
 fn cores_of(tid: libc::pid_t) -> Vec<usize> {
     // SAFETY: an all-zero cpu_set_t is a valid empty set; the call only writes into it.
@@ -1045,12 +1026,10 @@ pub fn allowed_cores(pid: u32) -> String {
     status.lines().find_map(|l| l.strip_prefix("Cpus_allowed_list:")).map_or_else(String::new, |v| v.trim().to_string())
 }
 
-/// How many threads a process has.
 pub fn threads(pid: u32) -> usize {
     std::fs::read_dir(format!("/proc/{pid}/task")).map_or(0, |t| t.count())
 }
 
-/// The regular files under these paths (files or directories, walked without following links).
 pub fn files_under(paths: &[PathBuf]) -> Vec<PathBuf> {
     fn walk(p: &Path, out: &mut Vec<PathBuf>) {
         let Ok(meta) = std::fs::symlink_metadata(p) else { return };
@@ -1148,7 +1127,6 @@ pub fn evict(files: &[PathBuf]) -> (u64, u64, Vec<(String, u64)>) {
     (total, left, kept)
 }
 
-/// Bytes this process has caused to be read from storage (`read_bytes` of `/proc/<pid>/io`).
 pub fn storage_read_bytes(pid: u32) -> u64 {
     std::fs::read_to_string(format!("/proc/{pid}/io"))
         .unwrap_or_default()

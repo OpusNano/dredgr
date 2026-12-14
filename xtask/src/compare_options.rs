@@ -30,15 +30,12 @@ pub const CAPS: &str = "tzcaps-all.xml";
 /// The file each `dl/<n>.torrent` answers: a minimal torrent (bencoded, one 1-byte file).
 pub const TORRENT: &str = "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee";
 
-/// The torrent files the page links to.
 pub const FILES: &[u32] = &[1, 3, 5, 6, 7];
 
-/// The page with its links on `base` (the site's address, ending in `/`).
 pub fn site_page(base: &str) -> String {
     page(PAGE).replace("http://tracker.invalid/", base)
 }
 
-/// Each item's download link, as written (unescaped).
 pub fn item_links(body: &str) -> Vec<Option<String>> {
     body.split("<item>")
         .skip(1)
@@ -70,8 +67,6 @@ impl Run {
             .unwrap_or_else(|e| panic!("{path}: {e}"))
     }
 
-    /// A feed request: status, headers, the body (with the key scrubbed) when it is not a feed of
-    /// items, else the items and where each one's link leads.
     fn feed(&mut self, label: &str, path: &str, grab: bool) -> Vec<Option<String>> {
         mock("DELETE", "/__mock/log", None);
         let r = self.get(path);
@@ -114,7 +109,6 @@ impl Run {
         out
     }
 
-    /// The indexer saved with a change.
     fn put(&mut self, label: &str, change: impl FnOnce(&mut Value)) {
         mock("DELETE", "/__mock/log", None);
         change(&mut self.item);
@@ -159,7 +153,6 @@ impl Run {
     }
 }
 
-/// The mock site: caps, the torrent files, and the page (or a 500) for every other request.
 pub(crate) fn site_config(base: &str, failing: bool) -> Value {
     let mut routes =
         vec![json!({"path": "api", "query": "t=caps", "content_type": "application/xml", "body": page(CAPS)})];
@@ -466,7 +459,6 @@ pub(crate) mod replay {
                             assert_eq!(got.body, answer["body"].as_str().expect("body"), "{label}");
                             assert_eq!(got.content_type.as_deref(), Some("application/rss+xml"), "{label}");
                         }
-                        // The back-off's answer (its text is checked by the ladder's replay).
                         429 => assert!(
                             got.body.contains("<error code=\"429\" description=\"Indexer is disabled till "),
                             "{label}: {}",
@@ -492,7 +484,6 @@ pub(crate) mod replay {
                             .expect("guid")
                             .replace("http://127.0.7.1:18100/site/tzopt/", &base);
                         if ours_item["guid"] != their_guid {
-                            // A random guid (a UUID) against the link.
                             assert!(
                                 their_guid.len() == 36 && their_guid.matches('-').count() == 4,
                                 "{label}: item {n}: guid {their_guid} | {}",
@@ -501,7 +492,6 @@ pub(crate) mod replay {
                             found.insert(format!("{label}: item {n} guid: prowlarr random | dredgr its download link"));
                         }
                     }
-                    // Where each link leads: the redirect's magnet, or the site's file fetched.
                     let Some(grabs) = answer["grabs"].as_array() else { continue };
                     for (n, (theirs_grab, link)) in grabs.iter().zip(&links).enumerate() {
                         let link = link.as_deref().expect("a link");

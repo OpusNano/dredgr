@@ -49,18 +49,13 @@ struct Run {
     radarr: rig::Arr,
     log: Log,
     down: Down,
-    /// How Sonarr is down: its name and the proxy's mode.
     mode: (&'static str, u8),
     steps: Vec<Value>,
     last: [Value; 2],
-    /// Prowlarr's indexer schema.
     schema: Vec<Value>,
     app_schema: Vec<Value>,
-    /// The scenario's sites.
     sites: Vec<Value>,
-    /// Times on Prowlarr's clock (seconds after its start) the steps named.
     marks: BTreeMap<String, i64>,
-    /// What the scheduled sync did.
     fired: Value,
 }
 
@@ -73,7 +68,6 @@ impl Run {
         )
     }
 
-    /// Seconds since Prowlarr started, on its clock.
     fn t(&self) -> i64 {
         self.clock.now() - self.start
     }
@@ -92,7 +86,6 @@ impl Run {
             .unwrap_or_default()
     }
 
-    /// An action through Prowlarr's API, recorded with its status and the answer's gist.
     fn act(&self, actions: &mut Vec<Value>, method: &str, path: &str, body: Option<Value>) -> Value {
         let (status, answer) = self.prowlarr(method, path, body.as_ref());
         eprintln!("  {method} {path} -> {status}");
@@ -125,7 +118,6 @@ impl Run {
         a["id"].as_u64().unwrap_or_else(|| panic!("adding {site}: {a}"))
     }
 
-    /// One action of a scenario step (see [`GOLDEN`]).
     fn action(&mut self, actions: &mut Vec<Value>, a: &Value) {
         let num = |k: &str| a[k].as_i64().unwrap_or_else(|| panic!("{a}: no {k}"));
         match a["do"].as_str().expect("do") {
@@ -184,9 +176,6 @@ impl Run {
         item
     }
 
-    /// The scheduled sync: Radarr's entry for indexer `indexer` deleted in Radarr (a full sync
-    /// puts it back, a sync of changed indexers does not), then the clock past the task's next
-    /// time.
     fn scheduled_sync(&mut self, actions: &mut Vec<Value>, indexer: i64) {
         let (last_before, next) = sync_task(self);
         let list = api(&self.radarr.url(""), &self.radarr.key, "GET", "/api/v3/indexer", None).json();
@@ -237,7 +226,6 @@ impl Run {
         self.act(actions, "POST", "/api/v1/command", Some(json!({"name": name})));
     }
 
-    /// Sonarr down (as `self.mode` plays it) or up.
     fn set_down(&self, down: bool) {
         self.down.store(if down { self.mode.1 } else { UP }, Ordering::SeqCst);
         if !down {
@@ -250,20 +238,16 @@ impl Run {
         eprintln!("  Sonarr {}", if down { self.mode.0 } else { "up" });
     }
 
-    /// Sonarr's own test (its edit form's Test button in Prowlarr); its time on Prowlarr's clock.
     fn test_sonarr(&self, actions: &mut Vec<Value>) -> i64 {
         let (_, item) = self.prowlarr("GET", "/api/v1/applications/1", None);
         self.act(actions, "POST", "/api/v1/applications/test", Some(item));
         self.t()
     }
 
-    /// Move Prowlarr's clock to `t` seconds after its start.
     fn at(&self, t: i64) {
         self.clock.advance_to(self.start + t);
     }
 
-    /// One step: `act`, settle, then record what was sent, the health (as it is, then after a
-    /// `CheckHealth` command, with what that sent), and the apps' entries when they changed.
     fn step(&mut self, label: &str, act: impl FnOnce(&mut Run, &mut Vec<Value>)) {
         let from = self.log.lock().expect("log").len();
         let mut actions = Vec::new();
@@ -308,7 +292,6 @@ impl Run {
     }
 }
 
-/// Prowlarr's task list as recorded: name, task name, interval (minutes).
 fn tasks(run: &Run) -> Vec<Value> {
     let (_, t) = run.prowlarr("GET", "/api/v1/system/task", None);
     t.as_array()
@@ -481,8 +464,6 @@ mod tests {
         assert_eq!(unix(&strip_fraction("1970-01-02T00:00:01.5Z")), Some(86_401));
     }
 
-    /// Each mode's golden: keys scrubbed, every step recorded with the time on Prowlarr's clock
-    /// growing, the scheduled sync run.
     #[test]
     fn the_goldens_are_scrubbed_and_complete() {
         let version = rig::pin("PROWLARR_VERSION");

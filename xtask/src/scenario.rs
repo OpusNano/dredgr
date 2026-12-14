@@ -35,9 +35,6 @@ use crate::rig;
 /// makes after answering.
 const SETTLE: Duration = Duration::from_millis(2300);
 
-/// `cargo xt compare <topic> [<variant>] [real] [--scenario <file>]`: records the golden of
-/// `variants` (word, golden path under `verify/golden/prowlarr-<pin>/`; the word `""` is the
-/// default) from the scenario stored in it, or from `<file>` to change it.
 pub fn run_topic(topic: &str, variants: &[(&str, &str)]) -> bool {
     rig::ensure_contained();
     let mut words: Vec<String> = std::env::args().skip(3).collect();
@@ -73,8 +70,6 @@ pub fn run_topic(topic: &str, variants: &[(&str, &str)]) -> bool {
     true
 }
 
-/// The scenario `cargo xt compare <topic> [--scenario <file>]` records: `<file>`'s, else the one
-/// stored in the golden `golden`. `None`, after saying why, for any other words.
 pub fn stored(topic: &str, golden: &str) -> Option<Value> {
     let words: Vec<String> = std::env::args().skip(3).collect();
     let scenario = match words.as_slice() {
@@ -145,8 +140,6 @@ pub fn record(scenario: &Value, out: &str, stepped: bool) {
     println!("\nreal time {} s; Prowlarr's answers are in {}", up.elapsed().as_secs(), path.display());
 }
 
-/// Replaces every `{"$page": "<file>"}` in `v` by the text of `rig/pages/<file>`, with its
-/// `"$base"` prefix replaced by `base` and its `"$prefix"` put before it.
 pub(crate) fn pages(v: &mut Value, base: &str) {
     match v {
         Value::Object(o) if o.contains_key("$page") => {
@@ -162,8 +155,6 @@ pub(crate) fn pages(v: &mut Value, base: &str) {
     }
 }
 
-/// The scenario's site configuration `name` for the mock site `site`, pages read and placed on
-/// its address.
 pub(crate) fn site_config(scenario: &Value, name: &str, site: &str) -> Value {
     let mut cfg = scenario["sites"][name].clone();
     assert!(cfg.is_object(), "no site configuration {name:?}");
@@ -178,7 +169,6 @@ pub(crate) fn site_config(scenario: &Value, name: &str, site: &str) -> Value {
     cfg
 }
 
-/// The mock site `site` given the scenario's configuration `config`.
 pub(crate) fn put_site(scenario: &Value, site: &str, config: &str) {
     let cfg = site_config(scenario, config, site);
     let r = mock("PUT", &format!("/__mock/sites/{site}"), Some(&cfg.to_string()));
@@ -218,12 +208,10 @@ pub(crate) fn expand_mock(s: &str) -> String {
     s.replace("{mock}", &format!("http://127.0.7.1:{}", rig::MOCK_PORT))
 }
 
-/// `s` cut at 1500 characters.
 pub(crate) fn short(s: &str) -> String {
     s.chars().take(1500).collect()
 }
 
-/// A field of an indexer item (`fields[].value` by name).
 fn field(item: &Value, name: &str) -> Value {
     item["fields"]
         .as_array()
@@ -231,7 +219,6 @@ fn field(item: &Value, name: &str) -> Value {
         .map_or(Value::Null, |f| f["value"].clone())
 }
 
-/// The first local `hh:mm` at least 20 minutes after `now` (unix seconds).
 fn next_local(now: i64, hh: i64, mm: i64) -> i64 {
     let offset = local_offset(now);
     let local = now + offset;
@@ -245,7 +232,6 @@ fn next_local(now: i64, hh: i64, mm: i64) -> i64 {
 struct Indexer {
     id: u64,
     item: Value,
-    /// The site's address with a trailing `/`.
     base: String,
 }
 
@@ -254,29 +240,22 @@ struct Run<'a> {
     key: String,
     prowlarr: rig::Prowlarr,
     data: PathBuf,
-    /// `None`: real time.
     clock: Option<rig::Clock>,
-    /// When Prowlarr first answered.
     up: Instant,
     /// Prowlarr's unix seconds the recorded times count from (the `t0` step).
     t0: i64,
     schema: Vec<Value>,
     indexers: BTreeMap<String, Indexer>,
-    /// The indexer a step without `site` acts on: the last one added.
     current: String,
-    /// Download links of a feed answer, kept under a name for later grabs.
     links: BTreeMap<String, Vec<Option<String>>>,
     steps: Vec<Value>,
-    /// Fields the steps add to the golden.
     doc: Map<String, Value>,
 }
 
-/// One indexer's place in a `lanes` step.
 struct Lane<'s> {
     site: String,
     steps: &'s [Value],
     next: usize,
-    /// The mock log's sequence number after the last entry read.
     since: u64,
     out: Vec<Value>,
 }
@@ -323,7 +302,6 @@ impl<'a> Run<'a> {
         self.indexers.get(site).unwrap_or_else(|| panic!("no indexer {site:?} added before this step"))
     }
 
-    /// A step's record; `at` (seconds after `t0`) added when it has none.
     fn push(&mut self, mut record: Value) {
         if record.get("at").is_none() {
             record["at"] = json!(self.at());
@@ -337,7 +315,6 @@ impl<'a> Run<'a> {
             .unwrap_or_else(|e| panic!("{path}: {e}"))
     }
 
-    /// The site's requests logged by the mock since its log was last cleared.
     fn upstream(&self, site: &str) -> Value {
         json!(crate::compare::upstream(site))
     }
@@ -440,8 +417,6 @@ impl<'a> Run<'a> {
         }
     }
 
-    /// A feed request: status, headers, the body (key scrubbed) when it holds no items, the
-    /// number of items, the site's requests.
     fn feed(&mut self, step: &Value) {
         let (label, site) = (step["label"].as_str().expect("label"), self.site_of(step));
         let path = self.expand(step["path"].as_str().expect("path"));
@@ -462,7 +437,6 @@ impl<'a> Run<'a> {
         }
     }
 
-    /// A grab of a download link handed out before: Prowlarr's answer and the site's requests.
     fn grab(&mut self, step: &Value) {
         let (label, site) = (step["label"].as_str().expect("label"), self.site_of(step));
         let (list, n) = (step["link"][0].as_str().expect("link list"), step["link"][1].as_u64().expect("link index"));
@@ -503,7 +477,6 @@ impl<'a> Run<'a> {
         self.push(json!({"step": label, "at": at, "path": path, "answer": answer}));
     }
 
-    /// The indexer's item with the step's `fields` set, and Prowlarr's answer to saving it.
     fn save(&self, step: &Value) -> (String, http::Reply) {
         let site = self.site_of(step);
         let ix = self.indexer(&site);
@@ -633,7 +606,6 @@ impl<'a> Run<'a> {
         }
     }
 
-    /// When the lane's next step is due, in Prowlarr's unix seconds.
     fn due(&self, lane: &Lane) -> i64 {
         let now = self.now();
         let step = &lane.steps[lane.next];

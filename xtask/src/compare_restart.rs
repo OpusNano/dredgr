@@ -16,9 +16,6 @@
 //! `restartb` and `restartd`, each with the requests its site got. Then `restartc` fails once more
 //! after its back-off ran out: 60 s says the ladder was reset, 300 s that it was kept and the new
 //! process's window without climbing applies, 900 s that it was kept and no window applies.
-//!
-//! Written to `verify/golden/<prowlarr>/test/restart.json`. Nothing leaves loopback; the run
-//! happens inside the rig namespace.
 
 use std::time::{Duration, Instant};
 
@@ -37,12 +34,9 @@ const SITES: [&str; 4] = ["restarta", "restartb", "restartc", "restartd"];
 
 struct Run {
     key: String,
-    /// When the first Prowlarr process answered.
     started: Instant,
-    /// When the second one answered, once it has.
     restarted: Option<Instant>,
     ids: Vec<u64>,
-    /// Per site: the mock log's next sequence number.
     since: Vec<u64>,
     steps: Vec<Value>,
 }
@@ -74,7 +68,6 @@ impl Run {
         }
     }
 
-    /// One search to site `n`'s indexer, recorded with what the site got meanwhile.
     fn search(&mut self, n: usize, label: &str) {
         let (site, id) = (SITES[n], self.ids[n]);
         let (next, between) = upstream(site, self.since[n]);
@@ -255,7 +248,6 @@ mod replay {
         start_grace(std::time::UNIX_EPOCH + std::time::Duration::from_secs((START + secs) as u64));
     }
 
-    /// A start as `main` does it: the store opened, the indexers synced, their statuses loaded.
     async fn start(dir: &std::path::Path, ids: &HashMap<String, u32>) -> (Store, Arc<Saver>, HashMap<String, Indexer>) {
         let store = Store::open(dir).expect("open");
         let file: Vec<IndexerConfig> = ids.iter().map(|(site, &id)| cfg(id, site)).collect();

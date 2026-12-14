@@ -34,7 +34,6 @@ mod tests {
         Ask, common_asks, common_fails, common_rows, golden, item, items, one, step, upstream,
     };
 
-    /// The last request of a search (after the login a first search costs), if any.
     fn asked(doc: &serde_json::Value, g: &str, case: &str) -> Vec<Ask> {
         upstream(step(doc, g, "search", Some(case))).last().into_iter().cloned().collect()
     }

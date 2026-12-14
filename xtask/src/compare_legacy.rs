@@ -20,9 +20,6 @@
 //! database row holds it, then the stored item saved back unchanged (a user's save) and the row
 //! again. Before that restart a FileList row is set back to a legacy address (an older
 //! Prowlarr's or a restored backup's row): shown and searched after it.
-//!
-//! Written to `verify/golden/<prowlarr>/legacy/legacy.json`. Nothing leaves loopback; the run
-//! happens inside the rig namespace.
 
 use std::path::Path;
 use std::time::Duration;
@@ -38,7 +35,6 @@ use crate::rig;
 pub(crate) const PROXY: &str = "127.0.21.1";
 const SPACING: Duration = Duration::from_millis(2100);
 
-/// The probe definition's id, links and legacy links.
 pub const DEF: &str = "dredgrlegacy";
 pub const DEF_LINKS: &[&str] = &["https://new.legacyprobe.test/", "https://alt.legacyprobe.test/"];
 pub const DEF_LEGACY: &[&str] = &[
@@ -47,7 +43,6 @@ pub const DEF_LEGACY: &[&str] = &[
     "http://plain.legacyprobe.test/",
     "https://path.legacyprobe.test/sub/",
 ];
-/// The base URLs [`DEF`] is added at: (case, base URL).
 pub const DEF_CASES: &[(&str, &str)] = &[
     ("current", "https://new.legacyprobe.test/"),
     ("second", "https://alt.legacyprobe.test/"),
@@ -61,12 +56,10 @@ pub const DEF_CASES: &[(&str, &str)] = &[
     ("legacy-path", "https://path.legacyprobe.test/sub/"),
     ("neither", "https://other.legacyprobe.test/"),
 ];
-/// The moved definition: its link before, and its link after (the old one then legacy).
 pub const MOVE: &str = "dredgrlegacymove";
 pub const MOVE_BEFORE: &str = "https://first.legacymove.test/";
 pub const MOVE_AFTER: &str = "https://second.legacymove.test/";
 
-/// A JSON definition at `links` with `legacy` links; its details link is the site link.
 pub fn definition(id: &str, links: &[&str], legacy: &[&str]) -> String {
     let list = |l: &[&str]| l.iter().map(|u| format!("  - {u}\n")).collect::<String>();
     let legacy = if legacy.is_empty() { String::new() } else { format!("legacylinks:\n{}", list(legacy)) };
@@ -83,17 +76,14 @@ pub fn definition(id: &str, links: &[&str], legacy: &[&str]) -> String {
     )
 }
 
-/// The host of an address, lower case.
 fn host(url: &str) -> String {
     url.split("://").nth(1).and_then(|r| r.split('/').next()).expect("absolute URL").to_ascii_lowercase()
 }
 
-/// The mock site name of a host in a group.
 fn site_name(group: &str, host: &str) -> String {
     format!("lg-{group}-{}", host.replace('.', "-"))
 }
 
-/// The host settings with the global proxy at the mock's HTTP proxy.
 pub(crate) fn proxy_settings(key: &str) {
     let mut h = api(key, "GET", "/api/v1/config/host", None).json();
     h["proxyEnabled"] = json!(true);
@@ -108,7 +98,6 @@ pub(crate) fn proxy_settings(key: &str) {
     assert!(r.status == 200 || r.status == 202, "Prowlarr refused its host settings: {} {}", r.status, r.body);
 }
 
-/// A field's value in an indexer item.
 fn field(item: &Value, name: &str) -> Value {
     item["fields"]
         .as_array()
@@ -127,7 +116,6 @@ fn set_field(item: &mut Value, name: &str, value: Value) {
     f["value"] = value;
 }
 
-/// The requests of a group's sites since `seq`: (site's host, method, path with query, via).
 fn reached(group: &str, hosts: &[String], seq: u64) -> Vec<Value> {
     let mut out = Vec::new();
     for h in hosts {
@@ -148,7 +136,6 @@ fn reached(group: &str, hosts: &[String], seq: u64) -> Vec<Value> {
     out
 }
 
-/// The `<comments>` (details) links of a feed, in order.
 fn details(feed: &str) -> Vec<String> {
     feed.split("<comments>")
         .skip(1)
@@ -156,7 +143,6 @@ fn details(feed: &str) -> Vec<String> {
         .collect()
 }
 
-/// One case: added at `base`, shown, searched.
 fn record_case(
     key: &str,
     group: &str,
@@ -204,7 +190,6 @@ fn record_case(
     doc
 }
 
-/// The definition probe's sites: the generated JSON pages at every host it may reach.
 fn def_sites(group: &str, hosts: &[String]) {
     for h in hosts {
         let r = mock(
@@ -468,7 +453,6 @@ mod tests {
         crate::compare::golden_json("legacy/legacy.json", "legacy")
     }
 
-    /// The hosts a step's requests reached, deduplicated.
     fn reached(step: &Value) -> Vec<String> {
         let mut h: Vec<String> = step["reached"]
             .as_array()
@@ -480,7 +464,6 @@ mod tests {
         h
     }
 
-    /// The site link dredgr compiles for a definition at `base` (`indexer::compile`'s rule).
     fn sitelink(text: &str, base: &str) -> String {
         let def = dredgr_engine::definition::load(text).definition.expect("the probe definition loads");
         let mut s = current_link(base, &def.links, &def.legacy_links).to_string();
@@ -623,9 +606,6 @@ mod tests {
         assert_eq!(row["baseUrl"], "https://filelist.ro/", "a save keeps the older row's address");
     }
 
-    /// A definition whose link becomes a legacy link of a new one: the indexer at the old link
-    /// goes to the new one once the changed file is read (here at the restart), its address
-    /// shown as before.
     #[test]
     fn a_moved_definition_takes_its_indexer_along() {
         let g = golden();

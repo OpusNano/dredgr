@@ -210,7 +210,6 @@ fn item_fields_of(schema: &[Value], def: &str) -> Vec<Value> {
     schema.iter().find(|x| x["definitionName"] == def).and_then(|x| x["fields"].as_array().cloned()).unwrap_or_default()
 }
 
-/// The indexer resource Prowlarr's API takes, from its schema.
 fn resource(schema: &[Value], s: &Scenario, url: &str) -> Value {
     let def = installed_name(s);
     let mut item = schema
@@ -258,7 +257,6 @@ fn upstream(site: &str, since: u64) -> Vec<Value> {
         .collect()
 }
 
-/// A site configuration with answer recording on.
 fn recorded(site: &Value) -> Value {
     let mut site = site.clone();
     site["record"] = json!(true);
@@ -343,7 +341,6 @@ pub fn run() -> bool {
     differences == 0
 }
 
-/// One scenario's steps through Prowlarr: its golden document, and what it printed.
 fn record(s: &Scenario, url: &str, schema: &[Value], key: &str, version: &str) -> (Value, String) {
     use std::fmt::Write;
     let site = site_name(s);
@@ -459,7 +456,6 @@ fn record(s: &Scenario, url: &str, schema: &[Value], key: &str, version: &str) -
     (golden, text)
 }
 
-/// The download links of a feed (`<enclosure url="...">`), unescaped.
 pub(crate) fn enclosures(body: &str) -> Vec<String> {
     body.split("<enclosure url=\"")
         .skip(1)

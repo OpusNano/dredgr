@@ -64,7 +64,6 @@ mod tests {
             .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
-    /// Each request's body without `action` and the RSS key, as compact JSON.
     fn bodies(s: &Value) -> Vec<String> {
         s["upstream"]
             .as_array()

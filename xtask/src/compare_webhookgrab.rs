@@ -9,10 +9,6 @@
 //! password; one with a tag only one indexer has; one wanting health events only; one answering
 //! 500. Four indexers: Generic Torznab without and with the tag, one set to hand out the site's
 //! link (`redirect`), and a public Cardigann definition (`dredgrbenchjson`).
-//!
-//! Written to `verify/golden/<prowlarr>/webhook/grab.json`: each grab with Prowlarr's answer, the
-//! site's requests and what each receiver got (method, path, headers, the body as JSON). Nothing
-//! leaves loopback; it runs inside the rig namespace. Replayed by `dredgr_server`'s webhook tests.
 
 use std::time::Duration;
 
@@ -59,7 +55,6 @@ struct Run {
 }
 
 impl Run {
-    /// What each receiver and the site got since the last step.
     fn step(&mut self, label: &str, extra: Value) {
         std::thread::sleep(SETTLE);
         let mut got = serde_json::Map::new();

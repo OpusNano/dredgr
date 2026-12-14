@@ -292,32 +292,21 @@ const NUMBER_TEXT: &str = "jackett-number-text";
 const HASH: &str = "jackett-hash-from-magnet";
 const NO_BACKOFF: &str = "jackett-no-backoff";
 
-/// What a step gave the user.
 #[derive(Clone, Debug, PartialEq)]
 enum Outcome {
-    /// The step was not run (the indexer not saved, or a step the reference has no counterpart of).
     Skipped,
     Saved(bool),
     Tested(bool),
-    /// A search's releases as [`view`] reads them; `None`: it failed.
     Feed(Option<Vec<Item>>),
-    /// The caps' search modes, each with whether it is available and its parameters.
     Caps(Vec<String>),
-    /// A grab: whether a file came, its bytes' SHA-1 (none for a failed grab: its body is each
-    /// manager's own error), the info hash of the magnet it was sent to, and the site's requests
-    /// (method and URI).
     Grab(bool, String, Option<String>, Vec<String>),
-    /// A search's first `GET` request to the site (its URI): the search itself, past any login
-    /// (a `POST` here), before a retry or a redirect's hop.
     Asked(String),
 }
 
-/// The first `GET` URI among `asked` (`METHOD uri`).
 fn searched(asked: impl IntoIterator<Item = String>) -> Option<String> {
     asked.into_iter().find_map(|a| a.strip_prefix("GET ").map(str::to_string))
 }
 
-/// A release as the user gets it (see the module's comment).
 fn view(i: &Item) -> Item {
     let mut v = Item::new();
     let mut put = |k: &str, val: Option<String>| {
@@ -388,7 +377,6 @@ fn decoded(text: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-/// The search modes of a caps document: `<mode> <available> <params>` each.
 fn caps_modes(body: &str) -> Vec<String> {
     let searching =
         body.split_once("<searching>").and_then(|(_, r)| r.split_once("</searching>")).map_or("", |(s, _)| s);
@@ -412,7 +400,6 @@ fn caps_modes(body: &str) -> Vec<String> {
         .collect()
 }
 
-/// The site's requests of a recorded step, as `METHOD uri`.
 fn asked_of(s: &Value) -> Vec<String> {
     s["upstream"]
         .as_array()
@@ -457,8 +444,6 @@ fn recorded(s: &Value, bodies: &std::path::Path) -> Option<Outcome> {
     })
 }
 
-/// A grab's outcome: whether the file came, its bytes' SHA-1 when it did, the info hash of a
-/// magnet `location` (lower case).
 fn grabbed(ok: bool, bytes: &[u8], location: Option<&str>, asked: Vec<String>) -> Outcome {
     let sha = if ok { crate::corpus::hex(&dredgr_engine::sha1::sha1(bytes)) } else { String::new() };
     let magnet = location
@@ -473,7 +458,6 @@ fn grabbed(ok: bool, bytes: &[u8], location: Option<&str>, asked: Vec<String>) -
 /// its page is read, each page 2.1 s after the last: a search of the model reads up to ten.
 const SEARCH_DATED: &[(&str, i64)] = &[("mejortorrent", 5), ("dontorrent", 30), ("mteamtp", 5)];
 
-/// A tracker's slack of [`SEARCH_DATED`]; none: 0.
 fn date_slack(t: &str) -> i64 {
     SEARCH_DATED.iter().find(|d| d.0 == t).map_or(0, |d| d.1)
 }
@@ -506,10 +490,8 @@ fn at_search(t: &str, outcome: Outcome, step: &Value) -> Outcome {
     ))
 }
 
-/// The date [`at_search`] gives a release dated when it was searched.
 const AT_SEARCH: &str = "Thu, 01 Jan 1970 00:00:00 +0000";
 
-/// The differences between two outcomes, as lines; dates `slack` seconds apart at most.
 fn differences(theirs: &Outcome, ours: &Outcome, slack: i64) -> Vec<String> {
     match (theirs, ours) {
         (Outcome::Feed(Some(a)), Outcome::Feed(Some(b))) => {
@@ -535,13 +517,10 @@ fn differences(theirs: &Outcome, ours: &Outcome, slack: i64) -> Vec<String> {
     }
 }
 
-/// A step's label in [`DIFFERENT`]: the search's case, else the step.
 fn label(s: &Value) -> &str {
     s["case"].as_str().or_else(|| s["step"].as_str()).unwrap_or("")
 }
 
-/// The differences of `theirs` (a reference's outcomes) from `ours`, step by step, those
-/// declared left out and counted in `met`.
 fn compare(
     t: &str,
     group: &str,
@@ -571,7 +550,6 @@ fn compare(
     out
 }
 
-/// A release's field Jackett makes up and the values it writes there.
 type Invented = (&'static str, &'static [&'static str]);
 
 /// What Jackett makes up for a tracker whose lists do not show it, and dredgr leaves unwritten:
@@ -620,8 +598,6 @@ const DONTORRENT_SIZES: [&str; 6] =
 /// details link is compared to Jackett's with one.
 const DOUBLE_SLASH: &[&str] = &["dontorrent"];
 
-/// `theirs` with its details links' `//` after the host one `/`, for a tracker of
-/// [`DOUBLE_SLASH`].
 fn single_slash(t: &str, theirs: &Outcome) -> Outcome {
     let Outcome::Feed(Some(a)) = theirs else { return theirs.clone() };
     if !DOUBLE_SLASH.contains(&t) {
@@ -649,7 +625,6 @@ fn single_slash(t: &str, theirs: &Outcome) -> Outcome {
 /// so the day must still agree.
 const SITE_DAYS: &[(&str, &str)] = &[("lostfilm", "+0300")];
 
-/// `theirs` with its midnight dates at the site's offset, for a tracker of [`SITE_DAYS`].
 fn site_days(t: &str, theirs: &Outcome) -> Outcome {
     let (Outcome::Feed(Some(a)), Some((_, offset))) = (theirs, SITE_DAYS.iter().find(|d| d.0 == t)) else {
         return theirs.clone();
@@ -697,7 +672,6 @@ fn made_up(t: &str, theirs: &Outcome, ours: &Outcome) -> (Outcome, Outcome) {
     (Outcome::Feed(Some(a)), Outcome::Feed(Some(b)))
 }
 
-/// The rows of [`DIFFERENT`] of tracker `t` against `who` that no step met.
 fn unmet(t: &str, met: &[(&str, &str, &str)], who: &str) -> Vec<String> {
     DIFFERENT
         .iter()
@@ -714,7 +688,6 @@ fn unmet(t: &str, met: &[(&str, &str, &str)], who: &str) -> Vec<String> {
         .collect()
 }
 
-/// A tracker's Jackett golden and the table stored in it, checked against its digest.
 fn golden(r: &Reference) -> (Value, Vec<Group>) {
     let path = golden_dir().join(format!("{}.json", r.tracker));
     let doc: Value =

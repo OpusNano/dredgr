@@ -32,35 +32,23 @@ const SETTLE: Duration = Duration::from_millis(2300);
 /// The Cardigann definition the Cardigann cases run on: public, JSON, links `download/<id>.torrent`.
 pub const CARDIGANN: &str = "dredgrbenchjson";
 
-/// A magnet link a site redirects to.
 pub const MAGNET: &str = "magnet:?xt=urn:btih:3333333333333333333333333333333333333333&dn=three";
 
-/// A Torznab site's error document, as Torznab sites answer a bad or exhausted API key.
 pub const TORZNAB_ERROR: &str =
     "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"100\" description=\"Incorrect user credentials\"/>\n";
 
 /// How the first release's link answers.
 #[derive(Clone, Copy, Debug)]
 pub enum First {
-    /// This status, content type and body, with these headers.
     Answer(u16, &'static str, &'static str, &'static [(&'static str, &'static str)]),
-    /// A redirect to the second release's file on the same site, `Location` absolute.
     RedirectSameHost,
-    /// A redirect to the second release's file, `Location` relative to the link.
     RedirectRelative,
-    /// A redirect to a torrent on another host (`gfother`).
     RedirectOtherHost,
-    /// A redirect to `MAGNET`.
     RedirectMagnet,
-    /// A redirect to itself.
     RedirectLoop,
-    /// A redirect to a path of the same site that answers 404.
     RedirectTo404,
-    /// A redirect to the site that closes the connection without answering (`gfreset`).
     RedirectReset,
-    /// The link is on a site that closes the connection without answering (`gfreset`).
     Reset,
-    /// The link is on a port nothing listens on.
     Refused,
 }
 
@@ -104,11 +92,9 @@ pub const CASES: &[(&str, &str, First)] = &[
     ("gfc302reset", "cardigann", First::RedirectReset),
 ];
 
-/// The site serving the other host's torrent, and the one that closes every connection.
 pub const OTHER: &str = "gfother";
 pub const RESET: &str = "gfreset";
 
-/// A site's address: its own loopback address.
 pub fn site_url(site: &str) -> String {
     let n = match site {
         OTHER => 250,
@@ -118,12 +104,10 @@ pub fn site_url(site: &str) -> String {
     rig::Range::GrabFail.site_url(n, site)
 }
 
-/// The path (under the site) of a case's first and second release.
 pub fn file_paths(kind: &str) -> (&'static str, &'static str) {
     if kind == "torznab" { ("dl/1.torrent", "dl/2.torrent") } else { ("download/1.torrent", "download/2.torrent") }
 }
 
-/// The first release's link: on the case's site, or where the case puts it.
 pub fn first_link(site: &str, kind: &str, first: First) -> String {
     let (one, _) = file_paths(kind);
     match first {
@@ -155,7 +139,6 @@ pub fn cardigann_page() -> String {
     json!({"data": [row(1, 1_794_312_000), row(2, 1_794_308_400)]}).to_string()
 }
 
-/// The first link's route on its site, for the cases answered there.
 fn first_route(base: &str, kind: &str, first: First) -> Option<Value> {
     let (one, two) = file_paths(kind);
     let redirect = |to: String| json!({"path": one, "status": 302, "content_type": "text/plain", "headers": [["Location", to]], "body": ""});
@@ -174,7 +157,6 @@ fn first_route(base: &str, kind: &str, first: First) -> Option<Value> {
     })
 }
 
-/// A case's mock site.
 pub fn site_config(site: &str, kind: &str, first: First) -> Value {
     let base = site_url(site);
     let (_, two) = file_paths(kind);
@@ -197,7 +179,6 @@ pub fn site_config(site: &str, kind: &str, first: First) -> Value {
     }
 }
 
-/// The helper site a case's grab reaches besides its own (the other host's or the closing site).
 fn helper(first: First) -> Option<&'static str> {
     match first {
         First::RedirectOtherHost => Some(OTHER),
@@ -239,7 +220,6 @@ impl Run {
         (r, out)
     }
 
-    /// A grab of `link`: Prowlarr's answer and the site's requests meanwhile.
     fn grab(&self, site: &str, first: First, link: &str) -> Value {
         let since = crate::compare::mock_seq();
         let t = std::time::Instant::now();
@@ -256,7 +236,6 @@ impl Run {
         json!({"status": r.status, "content_type": r.header("content-type"), "headers": headers, "body": file, "ms": ms, "upstream": upstream(site, first, since)})
     }
 
-    /// Prowlarr's status for the indexer: its back-off in seconds, when it has one.
     fn status(&self, id: u64) -> Value {
         let all = api(&self.key, "GET", "/api/v1/indexerstatus", None).json();
         let Some(s) = all.as_array().and_then(|a| a.iter().find(|s| s["indexerId"].as_u64() == Some(id))) else {
@@ -398,14 +377,10 @@ mod tests {
         const FAILED: &str = "Download failed";
         const INVALID: &str = "Invalid torrent file contents. Reason: ";
         match first {
-            // The file: answered as it is.
             First::Answer(200, _, body, _) if body == super::TORRENT => (200, "", false, 1),
-            // Anything else at 200 is not a torrent: checked, refused, backed off.
             First::Answer(200, "text/html; charset=utf-8", ..) => (500, FAILED, true, 1),
             First::Answer(200, ..) => (500, INVALID, true, 1),
-            // The site's 404 alone means the release is gone: 410, no back-off.
             First::Answer(404, ..) => (410, FAILED, false, 1),
-            // The site's 429: passed on with its `Retry-After`, the back-off at least that long.
             First::Answer(429, ..) => (429, FAILED, true, 1),
             // Every other status (410 and 403 too): 500, backed off, not asked again (5xx
             // included).
@@ -415,7 +390,6 @@ mod tests {
             First::RedirectSameHost | First::RedirectRelative | First::RedirectOtherHost => (200, "", false, 2),
             First::RedirectMagnet => (301, "", false, 1),
             First::RedirectTo404 => (410, FAILED, false, 2),
-            // Four redirects at most: the fifth answer ends the grab.
             First::RedirectLoop => (500, FAILED, true, 5),
             // A connection closed unanswered is tried four times; the exception is the message.
             First::Reset => (500, "An error occurred while sending the request.", true, 4),
@@ -520,7 +494,6 @@ mod replay {
     use crate::compare_options::replay::{Got, ask};
     use crate::rig;
 
-    /// The requests the case's sites got: site, method, URI, status (0 when closed).
     type Log = Mutex<Vec<(String, String, String, u16)>>;
 
     /// A local site: the recorded mock configuration of one site (routes, fallback, or the
@@ -604,7 +577,6 @@ mod replay {
         });
     }
 
-    /// The `host:port` part of a recorded site URL.
     fn host(url: &str) -> String {
         url.split("://").nth(1).and_then(|r| r.split('/').next()).expect("a host").to_string()
     }
@@ -625,7 +597,6 @@ mod replay {
         log.lock().unwrap().drain(..).filter(|e| !e.2.contains("api")).map(|e| (e.0, e.2)).collect()
     }
 
-    /// Whether `ours` is `theirs` with some left out, in order.
     fn subsequence(ours: &[(String, String)], theirs: &[(String, String)]) -> bool {
         let mut it = theirs.iter();
         ours.iter().all(|o| it.any(|t| t == o))
@@ -635,7 +606,6 @@ mod replay {
         body.split("<error code=\"").nth(1).and_then(|r| r.split('"').next())
     }
 
-    /// One case through the server; its differences.
     async fn case(c: Value) -> Vec<String> {
         let site = c["site"].as_str().expect("site").to_string();
         let kind = c["kind"].as_str().expect("kind").to_string();

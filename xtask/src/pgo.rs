@@ -80,7 +80,6 @@ pub fn run(args: &[String]) -> bool {
     true
 }
 
-/// Where Cargo puts the profile-guided build for `target`: a named target one folder deeper.
 fn use_dir(pgo: &Path, target: Option<&str>) -> PathBuf {
     let dir = pgo.join("use");
     target.map_or_else(|| dir.join("release"), |t| dir.join(t).join("release"))
@@ -113,14 +112,12 @@ pub fn build(src: &Path, set: &str, target: Option<&str>, rebuild: bool) -> Opti
     Some(cached)
 }
 
-/// The cache key of a commit's build from a worktree of it ([`cache_key`] of a clean tree).
 pub fn commit_key(commit: &str, set: &str, target: Option<&str>) -> Option<String> {
     let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".into());
     let out = Command::new(rustc).arg("-vV").output().ok().filter(|o| o.status.success())?;
     key_of(commit, set, target, &String::from_utf8_lossy(&out.stdout))
 }
 
-/// The cache entry of `key` ([`cache_key`]).
 pub fn cached_bin(key: &str) -> PathBuf {
     rig::root().join("target/pgo/cache").join(key).join("dredgr")
 }
@@ -156,9 +153,7 @@ fn key_of(commit: &str, set: &str, target: Option<&str>, rustc_vv: &str) -> Opti
     (commit.len() >= 12).then(|| format!("{}-{set}-{target}-{release}-{}", &commit[..12], &hash[..hash.len().min(9)]))
 }
 
-/// The profile-guided build itself, from `src`, into `target/pgo` of the checkout.
 fn build_fresh(src: &Path, set: &str, target: Option<&str>) -> Option<PathBuf> {
-    // Cargo puts a build for a named target one folder deeper.
     let out = |dir: &Path| target.map_or_else(|| dir.join("release"), |t| dir.join(t).join("release"));
     let target_args: Vec<&str> = target.map_or_else(Vec::new, |t| vec!["--target", t]);
     let root = rig::root();
@@ -227,7 +222,6 @@ fn build_fresh(src: &Path, set: &str, target: Option<&str>) -> Option<PathBuf> {
     }
     eprintln!("[pgo] merged {} profile(s) of training set {set} into {}", profiles.len(), merged.display());
 
-    // lld lays out the functions the start-up trace ran first, together.
     let order = match target {
         None if LLD_LINKS_GLIBC => Some(startup_order(&root, &pgo, &exe, &out(&gen_target).join("dredgr"), &profdata)?),
         _ => None,
@@ -244,7 +238,6 @@ fn build_fresh(src: &Path, set: &str, target: Option<&str>) -> Option<PathBuf> {
             order.display()
         );
     }
-    // The same arguments as the instrumented build: the same features, so the same symbol names.
     if !cargo(src, &use_target, &flags, &gen_args) {
         return None;
     }
@@ -438,7 +431,6 @@ fn order_names(covered: &str) -> Vec<String> {
         .collect()
 }
 
-/// dredgr's own crates whose code the training counted.
 const OWN_CRATES: [&str; 3] = ["dredgr_engine", "dredgr_native", "dredgr_server"];
 
 /// Whether the instrumented build and the profile-guided one name dredgr's crates alike: a
@@ -462,7 +454,6 @@ fn same_crates(trained: &[u8], built: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-/// The hash in the first v0 symbol name of crate `name` in an unstripped binary's bytes.
 fn crate_hash(bin: &[u8], name: &str) -> Option<String> {
     let tail = format!("_{}{name}", name.len());
     let at = bin.windows(tail.len()).position(|w| w == tail.as_bytes())?;
@@ -503,12 +494,10 @@ fn cargo(root: &Path, target_dir: &Path, rustflags: &str, args: &[&str]) -> bool
         .is_ok_and(|s| s.success())
 }
 
-/// `llvm-profdata` of the active toolchain (the `llvm-tools` component), matching its LLVM.
 fn llvm_profdata() -> Option<PathBuf> {
     llvm_tool("llvm-profdata")
 }
 
-/// A tool of the active toolchain's `llvm-tools` component.
 fn llvm_tool(tool: &str) -> Option<PathBuf> {
     let out = Command::new("rustc").args(["--print", "sysroot"]).output().ok()?;
     let sysroot = String::from_utf8(out.stdout).ok()?;
@@ -541,9 +530,6 @@ mod tests {
         assert_eq!(key_of("518d64b", "all", None, vv), None, "a short commit is no name");
     }
 
-    /// Only instruction fetches count (fault address equal to the instruction pointer), at the
-    /// load address of the mapping at offset 0, each function once, `_start` and addresses
-    /// outside a function left out.
     #[test]
     fn faulted_functions_are_instruction_fetches_in_the_binary() {
         let path = "/b/target/pgo/use/release/dredgr";
@@ -577,7 +563,6 @@ mod tests {
         );
     }
 
-    /// The hash is read from a v0 name; builds that differ in one crate's hash are refused.
     #[test]
     fn crates_named_alike_or_refused() {
         let a = b"\0_RNvNtCsasYD7KYe088_13dredgr_engine4html3run\0_RNvNtCsjKab_13dredgr_native1x\0_RNvCsiEB_13dredgr_server4main\0";

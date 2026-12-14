@@ -31,7 +31,6 @@ const DEBOUNCE: Duration = Duration::from_secs(8);
 /// first check's time; `checks`, `[label, day, local seconds]` after those.
 const GOLDEN: &str = "vip/vip.json";
 
-/// Civil date (year, month, day) of a count of days since 1970-01-01 (Howard Hinnant's).
 pub fn civil(days: i64) -> (i64, i64, i64) {
     let z = days + 719_468;
     let era = z.div_euclid(146_097);

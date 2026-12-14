@@ -8,9 +8,6 @@
 //! each version of `VERSIONS`. Then, with Sonarr saying it is the last v3, the app is added and
 //! Prowlarr's writes are recorded (do they differ from those to v4?); and, with Sonarr saying a
 //! version the test refuses, the app is added with `forceSave` (does the sync write anyway?).
-//!
-//! Written to `verify/golden/<prowlarr>/sync/versions.json`, keys scrubbed as in
-//! `compare_sync`. Nothing leaves loopback; the run happens inside the rig namespace.
 
 use std::sync::{Arc, Mutex};
 
@@ -36,7 +33,6 @@ struct App {
     arr: rig::Arr,
     proxy_port: u16,
     version: Version,
-    /// What the app itself says in its answers' `X-Application-Version`.
     header: String,
 }
 

@@ -26,7 +26,6 @@ use crate::compare_newznab::{RSS, answer, page};
 use crate::compare_options::TORRENT;
 use crate::rig::{self, Arr};
 
-/// A case: (site, the release link's status, content type, body, extra headers).
 pub type Case = (&'static str, u16, &'static str, &'static str, &'static [(&'static str, &'static str)]);
 
 pub const CASES: &[Case] = &[
@@ -112,7 +111,6 @@ fn set_sites() {
     }
 }
 
-/// The app's status row for its indexer `id`: escalation level and the back-off's length (s).
 fn app_status(app: &Arr, id: u64) -> Value {
     use dredgr_server::store::rusqlite::{Connection, OpenFlags, OptionalExtension as _};
     let db = Connection::open_with_flags(app.data.join(format!("{}.db", app.name)), OpenFlags::SQLITE_OPEN_READ_ONLY)
@@ -138,15 +136,12 @@ fn app_status(app: &Arr, id: u64) -> Value {
     }
 }
 
-/// Where the app's indexers point: the sites themselves, or dredgr.
 enum Via<'a> {
     Sites,
     Dredgr(&'a rig::Sut),
 }
 
 impl Via<'_> {
-    /// The app's Torznab base URL and API key for `site`: the site's, or a new dredgr indexer's
-    /// for it (one per app: an app's grabs put its indexers into back-off).
     fn indexer(&self, app: &str, site: &str) -> (String, Option<String>) {
         match self {
             Via::Sites => (site_url(site).trim_end_matches('/').to_string(), None),
@@ -170,7 +165,6 @@ fn first_failure(log: &str, base: &str) -> Option<u64> {
         .find_map(|l| l.rsplit(": ").next()?.split('.').next()?.parse().ok())
 }
 
-/// One app: every case's indexer added, one search, one grab per case; and the app's version.
 fn through(name: &'static str, via: &Via) -> (Vec<Value>, String) {
     let dir = if matches!(via, Via::Sites) { "arr-grabfail" } else { "arr-grabfail-dredgr" };
     let app = crate::arr_bench::start_seeded(name, &rig::run_dir().join(format!("{dir}/{name}")));
@@ -305,8 +299,6 @@ pub const EXPECTED_DREDGR: &[(&str, u64)] = &[
     ("agftext", 500),
 ];
 
-/// The cases of a run through dredgr that differ from [`EXPECTED_DREDGR`]: the status the app
-/// got, the site asked once, and no failure recorded for a gone release.
 pub fn differences_dredgr(found: &[Value]) -> Vec<String> {
     let mut out = Vec::new();
     for app in ["sonarr", "radarr"] {
@@ -327,7 +319,6 @@ pub fn differences_dredgr(found: &[Value]) -> Vec<String> {
     out
 }
 
-/// The cases of `found` that differ from [`EXPECTED`], and expected cases missing from it.
 pub fn differences(found: &[Value]) -> Vec<String> {
     let mut out = Vec::new();
     for &(app, site, grab, failure) in EXPECTED {
@@ -342,7 +333,6 @@ pub fn differences(found: &[Value]) -> Vec<String> {
     out
 }
 
-/// `cargo xt arr grabfail dredgr`: the apps through dredgr (see the module's comment).
 pub fn run_dredgr() -> bool {
     rig::ensure_contained();
     let _mock = rig::start_mock();
@@ -401,8 +391,6 @@ mod tests {
 
     use crate::rig;
 
-    /// The recorded run still says what [`super::EXPECTED`] says (re-record with `cargo xt arr
-    /// grabfail` after an app pin change).
     #[test]
     fn the_apps_recorded_answers_are_the_expected_ones() {
         let version = rig::pin("PROWLARR_VERSION");

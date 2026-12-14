@@ -28,27 +28,22 @@ use crate::rig;
 
 const HOST_SPACING: Duration = Duration::from_millis(2100);
 
-/// One indexer under comparison: a definition, a mock site on its own loopback address, and the
-/// settings that differ from the definition's defaults.
 struct Target {
     def_name: &'static str,
     site: String,
     url: String,
     settings: Vec<(&'static str, String)>,
-    /// For a value probe: the setting under test and the release field it lands in.
     probe: Option<(&'static str, &'static str)>,
     prowlarr_id: u64,
     /// Prowlarr refuses to add an indexer whose test search fails; that failure is then its
     /// answer, with the requests of the test search.
     add_error: Option<(String, Vec<Value>)>,
     compiled: CompiledDefinition,
-    /// The mock site's configuration.
     mock: Value,
     /// The mock site's configuration while Prowlarr adds the indexer, when it differs.
     add_mock: Option<Value>,
 }
 
-/// Value probes: (setting of the probe definition, release field it ends up in, values).
 const VALUE_PROBES: &[(&str, &str, &[&str])] = &[
     (
         "sizestr",
@@ -157,7 +152,6 @@ const VALUE_PROBES: &[(&str, &str, &[&str])] = &[
             "0x10",
             "",
             "abc",
-            // Letters before the digits.
             "row 3",
             "A1",
             "a1b2",
@@ -305,9 +299,7 @@ const VALUE_PROBES: &[(&str, &str, &[&str])] = &[
             "x264, Action",
         ],
     ),
-    // Tags from the upload factor.
     ("upfactorstr", "attr:tag", &["0", "0.5", "1", "1.5", "2", "3", "0.0", "2.0", "-1", "free"]),
-    // Tags from the description (`internal` seen on "Internal | ..." descriptions).
     (
         "descstr",
         "attr:tag",
@@ -414,7 +406,6 @@ const LINK_PROBES: &[(&str, &str)] = &[
     ("cm", "https:http://cm.invalid/a"),
     ("cm", "javascript:void(0)"),
     ("cm", "x:y"),
-    // The edges of the model built from the values above.
     ("po", "https:/img.invalid/a.jpg"),
     ("po", "https:img.invalid/a.jpg"),
     ("po", "HTTP:/img.invalid/a.jpg"),
@@ -495,11 +486,8 @@ const LINK_PROBES: &[(&str, &str)] = &[
     ("po", "gopher://img.invalid/b\\a?x=\\y"),
 ];
 
-/// Rows of `dredgrprobenolinkreq` (a required `infohash`), one per page: an empty hash is written
-/// when the field is required (not when it is optional, `dredgrprobenolink`).
 const NOLINK_REQ_PROBES: &[&str] = &[r#"{"ih": "", "dt": "details.php?id=1"}"#];
 
-/// Rows of `dredgrprobedefault`, one per page: a size of 0, a `default` naming a missing field.
 const DEFAULT_PROBES: &[&str] = &[
     r#"{"s": "0", "d": "x"}"#,
     r#"{"s": "1 GB"}"#,
@@ -508,7 +496,6 @@ const DEFAULT_PROBES: &[&str] = &[
     r#"{"s": "1 GB", "d": "x", "nos": "2 GB"}"#,
 ];
 
-/// Seeders and leechers of `dredgrprobepeers`, one row per page: the 5,000,000 cap and peers.
 const PEERS_PROBES: &[(&str, &str)] = &[
     ("1", "6000000"),
     ("10", "4999999"),
@@ -559,8 +546,6 @@ const NUMBER_PROBES: &[&[&str]] = &[
     &["100000000000000000000"],
 ];
 
-/// Rows of `dredgrprobefilter`, one per page: date filters and readers on text that HTML corpus
-/// pages give them, and a tracker category id in another case.
 const FILTER_PROBES: &[&str] = &[
     r#"{"fz": "Today 22:30 +08:00"}"#,
     r#"{"fz": "Yesterday 22:30 +08:00"}"#,
@@ -685,8 +670,6 @@ const DIACRITICS_PROBES: &[&str] = &[
     "\u{0ECE}a \u{0CF3}b \u{1DFA}c \u{09C7}\u{0981}\u{09BE} \u{1100}\u{0301}\u{1161} \u{AC00}\u{0301}\u{11A8}",
 ];
 
-/// `andmatch` probes: the definitions, each its own indexer on the one page of
-/// [`ANDMATCH_TITLES`].
 const ANDMATCH_PROBES: &[&str] = &["dredgrprobeandmatch", "dredgrprobeandmatchn", "dredgrprobeandmatchkw"];
 
 /// The titles of the `andmatch` probes' page, made so that each query below keeps a different
@@ -717,9 +700,6 @@ const ANDMATCH_TITLES: &[&str] = &[
     "spiderman",
 ];
 
-/// The `andmatch` probes' own queries (beside the matrix's keyword cases, which they also run):
-/// only short words, only common words, three words of which a title holds two, a hyphen, case
-/// and `ß` outside ASCII, one word, words with their order changed.
 fn andmatch_cases() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
     vec![
         ("and-short", vec![("t", "search"), ("q", "a b")]),
@@ -733,8 +713,6 @@ fn andmatch_cases() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
     ]
 }
 
-/// The `maxage` cases, on [`MAXAGE_SITE`] only (beside its RSS case): a keyword search and an
-/// RSS one, a TV search, and `maxage=0`.
 fn maxage_cases() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
     vec![
         ("maxage-1", vec![("t", "search"), ("q", "x"), ("maxage", "1")]),
@@ -744,8 +722,6 @@ fn maxage_cases() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
     ]
 }
 
-/// The site of the `maxage` cases: `dredgrbenchjson` on a page whose rows are dated relative to
-/// the recording's start ([`MAXAGE_AGES`]).
 const MAXAGE_SITE: &str = "cmpmaxage";
 
 /// The ages of [`MAXAGE_SITE`]'s rows in seconds, one row each (negative: in the future). Each
@@ -787,7 +763,6 @@ fn without_kept_older(case: &str, mut items: Vec<Item>, query: &Query, clock: &C
     Ok(items)
 }
 
-/// [`MAXAGE_SITE`]'s page: [`MAXAGE_AGES`] before `now`, in the bench site's JSON.
 fn maxage_page(now: i64) -> String {
     let rows: Vec<String> = MAXAGE_AGES
         .iter()
@@ -800,7 +775,6 @@ fn maxage_page(now: i64) -> String {
     format!("{{\"data\":[{}],\"total\":{}}}", rows.join(","), rows.len())
 }
 
-/// The matrix's cases the `andmatch` probes run besides their own.
 const ANDMATCH_MATRIX: &[&str] = &[
     "rss",
     "keyword",
@@ -813,7 +787,6 @@ const ANDMATCH_MATRIX: &[&str] = &[
     "cat-parent",
 ];
 
-/// Rows of `dredgrprobeqs`, one per page: a `querystring` whose key the link lacks.
 const QS_PROBES: &[&str] = &[
     r#"{}"#,
     r#"{"q1": "x.php?b=1"}"#,
@@ -874,7 +847,6 @@ const HTML_PROBES: &[(&str, &[(&str, &str)])] = &[
     ),
 ];
 
-/// A row of `dredgrprobecats`: the members it sets, with their values.
 type CatsRow = &'static [(&'static str, &'static str)];
 
 /// The sites of `dredgrprobecats`, RSS only, each with its rows: the members `c` and `c2` (its
@@ -1062,12 +1034,10 @@ fn failed_as_declared(case: &str, items: usize, e: &dredgr_engine::search::Searc
 const TWINS: &[(&str, &str)] =
     &[("probeencutf8hdr", "probeencplain"), ("probeencutf8bom", "probeencplain"), ("probecatscomma", "probecatswhole")];
 
-/// The site whose Prowlarr items [`TWINS`] holds `site`'s to, if any.
 fn twin_of(site: &str) -> Option<&'static str> {
     TWINS.iter().find(|(s, _)| *s == site).map(|(_, twin)| *twin)
 }
 
-/// The twin's items as they read on `site`: its address, mode path and name replaced.
 fn as_twin_reads(items: &[Item], twin: (&str, &str), site: (&str, &str)) -> Vec<Item> {
     let mode = |s: &str| format!("/probe/{}/", s.strip_prefix("probeenc").unwrap_or(s));
     items
@@ -1150,16 +1120,12 @@ fn enc_mode_page(mode: &str) -> (Vec<u8>, &'static str) {
     }
 }
 
-/// The page of the encoding probe's mode `dec` in encoding `enc`: per row a URL-like
-/// text in `td.dec` (`x.php?n=<value>&m=1`) whose value `urldecode` and `querystring` read; the
-/// page's own characters as its bytes, others as character references (`corpus_search::in_encoding`).
 fn dec_page(enc: &str) -> Vec<u8> {
     const VALUES: &[&str] = &[
         // windows-1251 bytes of `При вет`, UTF-8 bytes of `При`, ISO-8859-1 bytes of `Þóß`.
         "%CF%F0%E8+%E2%E5%F2",
         "%D0%9F%D1%80%D0%B8",
         "%DE%F3%DF",
-        // Characters as they stand: the page's own bytes where it has them.
         "Ёж Þó Łą",
         // Characters few of these encodings have: €, 日, 😀, Ü (best fit `U` in windows-1251).
         "&#8364; &#26085; &#128512; &#220;",
@@ -1199,8 +1165,6 @@ fn fit_page() -> String {
     out
 }
 
-/// A rig definition's text: `rig/defs/<name>.yml`, or for a variant of the encoding probe that
-/// file with `id`, `name` and `encoding` replaced.
 pub(crate) fn definition_text(name: &str) -> String {
     let read = |n: &str| {
         std::fs::read_to_string(rig::root().join(format!("rig/defs/{n}.yml")))
@@ -1227,13 +1191,10 @@ pub(crate) fn mock(method: &str, path: &str, body: Option<&str>) -> Reply {
     http::request(method, &rig::mock_url(path), &[], body, 10).unwrap_or_else(|e| panic!("mock {method} {path}: {e}"))
 }
 
-/// The mock's next log sequence number: what it logs from now on has this one or a later one
-/// (a recorder reads its own case's requests from here instead of clearing the shared log).
 pub(crate) fn mock_seq() -> u64 {
     mock("GET", "/__mock/stats", None).json()["requests"].as_u64().expect("the mock's request count")
 }
 
-/// The mock's log entries for `site` from sequence number `since` on.
 pub(crate) fn mock_log(site: &str, since: u64) -> Vec<Value> {
     mock("GET", &format!("/__mock/log?since={since}&site={site}"), None).json().as_array().cloned().unwrap_or_default()
 }
@@ -1249,8 +1210,6 @@ pub(crate) fn api(key: &str, method: &str, path: &str, body: Option<&str>) -> Re
     .unwrap_or_else(|e| panic!("Prowlarr {method} {path}: {e}"))
 }
 
-/// A golden recording of `verify/golden/prowlarr-<pin>/`, read by its path under that folder;
-/// `command` names the `cargo xt compare` run that writes it.
 pub(crate) fn golden_json(file: &str, command: &str) -> Value {
     let version = rig::pin("PROWLARR_VERSION");
     let path = rig::root().join(format!("verify/golden/prowlarr-{version}/{file}"));
@@ -1261,7 +1220,6 @@ pub(crate) fn golden_json(file: &str, command: &str) -> Value {
     .expect("json")
 }
 
-/// A validation or error answer of Prowlarr's API as the golden keeps it.
 pub(crate) fn errors(body: &str) -> Value {
     match serde_json::from_str::<Value>(body) {
         Ok(Value::Array(a)) => Value::Array(
@@ -1272,7 +1230,6 @@ pub(crate) fn errors(body: &str) -> Value {
     }
 }
 
-/// A GET to Prowlarr with the API key in the query.
 pub(crate) fn get_keyed(key: &str, path: &str) -> Reply {
     let sep = if path.contains('?') { '&' } else { '?' };
     http::get(&rig::prowlarr_url(&format!("{path}{sep}apikey={key}")), 120).unwrap_or_else(|e| panic!("{path}: {e}"))
@@ -1293,7 +1250,6 @@ pub(crate) fn local_offset(t: i64) -> i64 {
     sign * ((digits / 100) * 3600 + (digits % 100) * 60)
 }
 
-/// The site's requests in the mock's log: (method, URI, status).
 pub(crate) fn upstream(site: &str) -> Vec<Value> {
     let log = mock("GET", "/__mock/log", None).json().as_array().cloned().unwrap_or_default();
     log.into_iter()
@@ -1302,7 +1258,6 @@ pub(crate) fn upstream(site: &str) -> Vec<Value> {
         .collect()
 }
 
-/// The native API asked in process: status and JSON answer.
 #[cfg(test)]
 pub(crate) async fn native(
     state: &std::sync::Arc<dredgr_server::api::State>,
@@ -1377,7 +1332,6 @@ pub(crate) fn logged_body(entry: &Value, key: &str) -> Value {
     }
 }
 
-/// The bytes of a body kept by [`golden_body`].
 pub(crate) fn golden_body_bytes(v: &Value) -> Vec<u8> {
     match v.as_str() {
         Some(text) => text.as_bytes().to_vec(),
@@ -1390,7 +1344,6 @@ pub(crate) fn golden_body_bytes(v: &Value) -> Vec<u8> {
     }
 }
 
-/// The query matrix. Each entry is a name and the Torznab parameters a client would send.
 pub(crate) fn matrix() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
     vec![
         ("rss", vec![("t", "search")]),
@@ -1477,8 +1430,6 @@ pub(crate) fn encode(params: &[(&str, &str)]) -> String {
     params.iter().map(|(k, v)| format!("{k}={}", dredgr_engine::filter::url_encode(v))).collect::<Vec<_>>().join("&")
 }
 
-/// Write the rig definitions into Prowlarr's custom definitions folder, each pointing at the first
-/// target that uses it (the base URL is set per indexer anyway).
 fn install(data: &Path, targets: &[Target]) {
     let links: Vec<(&str, &str)> = targets.iter().map(|t| (t.def_name, t.url.as_str())).collect();
     install_defs(
@@ -1680,7 +1631,6 @@ fn contract_probes(prowlarr: &rig::Prowlarr, targets: &[Target], feed_dir: &Path
     save("backoff-caps", &format!("/{f}/api?t=caps&apikey={{KEY}}"), json!("caps straight after the failure"));
 }
 
-/// The rig instance's API key is random per run; documents keep a placeholder instead.
 pub(crate) fn scrub_key(body: &str, key: &str) -> String {
     body.replace(key, "{APIKEY}")
 }
@@ -1713,8 +1663,6 @@ fn attr<'a>(element: &'a str, name: &str) -> Option<&'a str> {
     Some(&element[i..i + j])
 }
 
-/// The child elements of a feed item in order, as (name, start tag, text content). Items are flat
-/// (no element inside an element's text), and text may span lines.
 fn item_elements(chunk: &str) -> Vec<(&str, &str, &str)> {
     let mut out = Vec::new();
     let mut rest = chunk;
@@ -1801,7 +1749,6 @@ pub(crate) fn feed_items(body: &str) -> Vec<Item> {
     items
 }
 
-/// dredgr's feed for the releases, written by the server's Torznab writer, as items.
 pub(crate) fn dredgr_items(
     releases: &Releases,
     site: &str,
@@ -1812,7 +1759,6 @@ pub(crate) fn dredgr_items(
     dredgr_items_of(releases, site, indexer_id, privacy, dredgr_engine::newznab::Protocol::Torrent, zone)
 }
 
-/// [`dredgr_items`] for releases of either protocol (Usenet ones written as Newznab items).
 pub(crate) fn dredgr_items_of(
     releases: &Releases,
     site: &str,
@@ -1844,7 +1790,6 @@ pub(crate) fn diff_items(p: &Item, d: &Item, clock: &Clock<'_>, slack: i64) -> V
             out.push((k.clone(), format!("prowlarr {pv:?} | dredgr {dv:?}")));
         }
     }
-    // Relative dates (`2 hours ago`, `now`) depend on each side's clock: a few seconds apart.
     let instant = |i: &Item| i.get("pubDate").and_then(|t| date::parse_loose(t, clock).ok());
     let (pd, dd) = (instant(p), instant(d));
     let close = matches!((pd, dd), (Some(a), Some(b)) if (a.0 - b.0).abs() <= slack);
@@ -2317,7 +2262,6 @@ pub fn run() -> bool {
         let fit_mode: &[&str] = if fit && *enc != "UTF-8" { &["fit"] } else { &[] };
         for (k, mode) in modes.iter().chain(fit_mode).enumerate() {
             let site = format!("{def_name}{mode}").replacen("dredgrprobe", "probe", 1);
-            // Every byte as one character: the mock sends it back as that byte.
             let route = |mode: &str| {
                 let (bytes, content_type) =
                     if mode == "dec" { (dec_page(enc), "text/html") } else { enc_mode_page(mode) };
@@ -2432,7 +2376,6 @@ pub fn run() -> bool {
             }
         }
     }
-    // Adding an indexer makes Prowlarr test it with a search of its own; let those finish.
     std::thread::sleep(HOST_SPACING);
     for t in targets.iter().filter(|t| t.add_mock.is_some()) {
         let r = mock("PUT", &format!("/__mock/sites/{}", t.site), Some(&t.mock.to_string()));
@@ -2446,8 +2389,6 @@ pub fn run() -> bool {
         std::fs::create_dir_all(&golden_dir).expect("golden dir");
     }
 
-    // Prowlarr's documents as the apps receive them: caps per definition, and below, the raw feed
-    // of every case. The feed writer of the server is checked against these.
     let feed_dir = rig::root().join(format!("verify/golden/prowlarr-{version}/feed"));
     if write {
         let _ = std::fs::remove_dir_all(&feed_dir);
@@ -2575,7 +2516,6 @@ pub fn run() -> bool {
             if t.def_name.starts_with("dredgrfeed") && !matches!(case, "rss" | "keyword" | "punctuation") {
                 continue;
             }
-            // The odd hashes fail the search, and Prowlarr's back-off answers what follows.
             if ((t.def_name == "dredgrfeedhash" && !main) || t.def_name == "dredgrproberesult") && case != "rss" {
                 continue;
             }
@@ -2587,7 +2527,6 @@ pub fn run() -> bool {
             cases += 1;
             let label = format!("{case} on {}", t.site);
             let (reply, log) = match &t.add_error {
-                // The add-time test search is an RSS search; only the RSS case runs for these.
                 Some((e, upstream)) => (
                     Reply {
                         status: 0,
@@ -2804,7 +2743,6 @@ pub fn run() -> bool {
                 std::fs::write(&file, serde_json::to_string_pretty(&golden).expect("json") + "\n")
                     .expect("write golden");
             } else if let Ok(dir) = std::env::var("COMPARE_DUMP") {
-                // With COMPARE_ONLY: Prowlarr's side of each case and its raw feed, for reading.
                 let mut doc = golden.clone();
                 doc["feed"] = json!(reply.body);
                 std::fs::create_dir_all(&dir).expect("dump dir");

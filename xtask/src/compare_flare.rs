@@ -103,7 +103,6 @@ pub const VARIANTS: &[Variant] = &[
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Shape {
-    /// Generic Torznab.
     Torznab,
     /// `dredgrbenchjson`, its own copy.
     Json,
@@ -1296,10 +1295,8 @@ mod replay {
     use crate::compare_options::replay::{ask, limits};
     use crate::compare_options::{CAPS, TORRENT, item_links, site_page};
 
-    /// An answer: status, headers, body.
     type Answer = (u16, Vec<(String, String)>, String);
 
-    /// What a local server answers each request's head and body with.
     type Answering = Arc<dyn Fn(&str, &[u8]) -> Option<Answer> + Send + Sync>;
 
     /// A request the site got: method, target, user agent, cookie, the status it answered.
@@ -1517,7 +1514,6 @@ mod replay {
         ))
     }
 
-    /// The path and query of a URL.
     fn path(url: &str) -> &str {
         let rest = url.split_once("://").map_or(url, |(_, r)| r);
         rest.find('/').map_or("/", |i| &rest[i..])
@@ -2084,7 +2080,6 @@ mod replay {
         }
     }
 
-    /// The Generic Torznab cases and the shared host, all at once.
     #[tokio::test]
     async fn the_generic_cases_through_the_server_by_the_rule() {
         let doc = Arc::new(golden());

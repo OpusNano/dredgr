@@ -27,7 +27,6 @@ pub fn run() -> bool {
             continue;
         }
         let chars = output[1].as_str().expect("characters");
-        // A name without a semicolon that is not a legacy entity comes back unchanged.
         if chars == input {
             continue;
         }
