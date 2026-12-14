@@ -1,12 +1,5 @@
 //! `GET /backup` and `POST /restore`: what goes in a backup and how a restore is
 //! staged and taken is `crate::backup`.
-//!
-//! A backup holds the edit lock while the store is copied (so two backups never share the copy's
-//! file, and a staged restore's lock keeps further backups of a store about to be replaced out),
-//! then streams the archive from a blocking task. A restore stages under the edit lock in a task
-//! of its own that keeps the lock to the end: no change made through the API after it can be lost
-//! with the store it replaces. Once the answer has been sent (hyper drops its body) or the client
-//! is gone, `System::restart` rings and `main` starts dredgr again.
 
 use std::sync::Arc;
 
@@ -21,10 +14,8 @@ use crate::openapi::{Components, DateTime, Schema, api_enum, api_object};
 
 const PIECES_WAITING: usize = 4;
 
-/// How long a staged restore waits for its answer to be sent before dredgr starts again anyway.
 const ANSWER_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
 
-/// A backup on its way: a zip archive.
 pub struct BackupFile {
     name: String,
     size: u64,
@@ -102,8 +93,6 @@ fn scheduled_dir(state: &crate::api::State) -> std::path::PathBuf {
     sys.settings.lock().expect("settings lock").values.backup_dir(&sys.data_dir)
 }
 
-/// The backups in `dir` (newest first) and their sizes; one gone since the folder was read is
-/// left out.
 fn scheduled(dir: &std::path::Path) -> std::io::Result<Vec<ScheduledBackup>> {
     let (listed, _) = backup::scheduled::list(dir)?;
     let mut out = Vec::with_capacity(listed.len());
@@ -134,7 +123,6 @@ pub(super) async fn list_backups(call: Call) -> Result<Vec<ScheduledBackup>, Pro
     listed(&call.state).await
 }
 
-/// The backups in the folder in use, newest first (also Prowlarr's `system/backup`).
 pub(crate) async fn listed(state: &crate::api::State) -> Result<Vec<ScheduledBackup>, Problem> {
     let dir = scheduled_dir(state);
     tokio::task::spawn_blocking(move || scheduled(&dir).map_err(|e| unreadable(&dir, e)))
@@ -171,8 +159,6 @@ pub(super) async fn delete_scheduled_backup(call: Call) -> Result<super::NoConte
     }
 }
 
-/// A listed backup removed (also Prowlarr's `DELETE system/backup/{id}`): false when the folder
-/// lists none of this name.
 pub(crate) async fn delete(state: &crate::api::State, name: &str) -> Result<bool, Problem> {
     let removed = backup::scheduled::remove(state, name).await.map_err(|e| {
         crate::log!(Error, "removing the backup {name}: {e}");
@@ -245,7 +231,6 @@ pub(super) async fn backup_schedule(call: Call) -> Result<BackupSchedule, Proble
     })
 }
 
-/// Bytes read from a backup's file at a time.
 const PIECE: usize = 64 * 1024;
 
 /// The next piece's length with `left` bytes of the file to send. Not `left as usize`: on a
@@ -258,7 +243,6 @@ pub(super) async fn get_scheduled_backup(call: Call) -> Result<BackupFile, Probl
     send_listed(&call.state, call.param("name")).await
 }
 
-/// A listed backup's file as written (also Prowlarr's `/backup/scheduled/{name}`).
 pub(crate) async fn send_listed(state: &crate::api::State, name: &str) -> Result<BackupFile, Problem> {
     let dir = scheduled_dir(state);
     let name = name.to_string();
@@ -272,7 +256,6 @@ pub(crate) async fn send_listed(state: &crate::api::State, name: &str) -> Result
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(missing()),
         Err(e) => return Err(unreadable(&dir, e)),
     };
-    // The open file is sent whole even if the schedule removes it meanwhile.
     let size = file.metadata().map_err(|e| unreadable(&dir, e))?.len();
     let (tx, pieces) = tokio::sync::mpsc::channel(PIECES_WAITING);
     let shown = name.clone();
@@ -343,7 +326,6 @@ api_object! {
     }
 }
 
-/// A restore's answer, which rings `System::restart` once sent.
 pub struct Restarting {
     report: RestoreReport,
     sent: tokio::sync::oneshot::Sender<()>,
@@ -392,8 +374,6 @@ fn report(s: Staged) -> RestoreReport {
     }
 }
 
-/// The configuration the next start reads, read now: the config file as it is now, the
-/// environment and the flags as dredgr started with them (a restart keeps them).
 fn next(launch: &crate::config::Launch) -> Result<backup::Next, Refused> {
     let bytes = launch
         .config
@@ -420,8 +400,6 @@ pub(super) async fn restore_scheduled_backup(call: Call) -> Result<Restarting, P
     Ok(Restarting { report, sent })
 }
 
-/// A listed backup's file read whole, as `POST /restore` reads its body (at most its limit);
-/// none when the folder lists no backup of this name.
 pub(crate) async fn read_listed(state: &crate::api::State, name: &str) -> Result<Option<Bytes>, Problem> {
     let dir = scheduled_dir(state);
     let name = name.to_string();
@@ -449,9 +427,6 @@ pub(crate) async fn read_listed(state: &crate::api::State, name: &str) -> Result
     .map_err(|e| Problem::new(StatusCode::INTERNAL_SERVER_ERROR, format!("Reading the backup panicked: {e}.")))?
 }
 
-/// `body`, a backup, staged; dredgr starts again with it once the answer is sent, which the
-/// caller tells through the sender it gets (dropping it starts dredgr again at once). The
-/// store must be running (the caller's check).
 pub(crate) async fn restore_bytes(
     state: Arc<crate::api::State>,
     body: Bytes,
@@ -482,7 +457,6 @@ pub(crate) async fn restore_bytes(
         let _ = told.send(Ok((staged, sent)));
         let _ = tokio::time::timeout(ANSWER_WAIT, gone).await;
         sys.restart.notify_one();
-        // The edit lock is kept until the process is replaced (Windows: its runtime ended).
         std::future::pending::<()>().await;
     });
     match answer.await {

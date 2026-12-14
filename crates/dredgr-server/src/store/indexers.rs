@@ -1,20 +1,14 @@
-//! The indexers in the store.
-//!
 //! Indexers come from two places: the config file (the bench, the rig, the tests and people who
 //! keep their setup in a file) and the API. The file is the authority for the
 //! indexers it lists: at each start they are written to the store where they differ from it,
 //! and those the file no longer lists are removed. Indexers added through the API belong to the
 //! store; the file never changes them, and an id that is in both refuses the start rather than
 //! overwrite one with the other.
-//!
-//! The configuration snapshot is built from what [`sync_file`] returns: every indexer in the
-//! store, whichever side it came from.
 
 use rusqlite::{Connection, Row, params};
 
 use crate::config::{IndexerConfig, Source, TorznabConfig};
 
-/// What [`sync_file`] did to the store.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct FileSync {
     /// The config file's indexers the store did not hold.
@@ -31,7 +25,6 @@ impl FileSync {
     }
 }
 
-/// Why the file's indexers could not be written; nothing was changed.
 #[derive(Debug, thiserror::Error)]
 pub enum SyncError {
     #[error("store: {0}")]
@@ -58,13 +51,9 @@ impl From<rusqlite::Error> for SyncError {
     }
 }
 
-/// Write the config file's indexers to the store, in one transaction (nothing is written when
-/// the store already holds them as they are), and return every indexer in the store in id order.
 pub fn sync_file(conn: &mut Connection, file: &[IndexerConfig]) -> Result<(Vec<IndexerConfig>, FileSync), SyncError> {
     let tx = conn.transaction()?;
     let mut done = FileSync::default();
-    // The file's ids are unique (`config`), and only the API's indexers hold tags, so a file
-    // indexer's row compares as it is.
     let held = load(&tx)?;
     let (mut update, mut insert) = (None, None);
     for ix in file {
@@ -156,13 +145,10 @@ pub fn update(conn: &mut Connection, ix: &IndexerConfig) -> Result<bool, SyncErr
     Ok(true)
 }
 
-/// `profile` names a sync profile there is.
 fn known_profile(conn: &Connection, profile: u32) -> Result<(), SyncError> {
     if crate::store::apps::profile_exists(conn, profile)? { Ok(()) } else { Err(SyncError::UnknownProfile(profile)) }
 }
 
-/// The tags indexer `id` holds, each of which must exist (a tag id no tag has is refused, not
-/// kept as Prowlarr keeps it).
 fn write_tags(conn: &Connection, id: u32, tags: &[u32]) -> Result<(), SyncError> {
     if let Some(tag) = crate::store::tags::unknown(conn, tags)? {
         return Err(SyncError::UnknownTag(tag));
@@ -174,14 +160,10 @@ fn write_tags(conn: &Connection, id: u32, tags: &[u32]) -> Result<(), SyncError>
     Ok(())
 }
 
-/// Delete the API's indexer `id`, and its session and status with it. False when the store holds no
-/// indexer of that id that the API made: nothing was deleted.
 pub fn delete(conn: &mut Connection, id: u32) -> rusqlite::Result<bool> {
     Ok(conn.execute("DELETE FROM indexer WHERE id = ?1 AND source = 'api'", [id])? == 1)
 }
 
-/// [`delete`] of each of `ids` in one transaction: all of them or, when one fails, none. Whether
-/// each was deleted, in order.
 pub fn delete_all(conn: &mut Connection, ids: &[u32]) -> rusqlite::Result<Vec<bool>> {
     let tx = conn.transaction()?;
     let mut q = tx.prepare("DELETE FROM indexer WHERE id = ?1 AND source = 'api'")?;
@@ -191,7 +173,6 @@ pub fn delete_all(conn: &mut Connection, ids: &[u32]) -> rusqlite::Result<Vec<bo
     Ok(done)
 }
 
-/// Every indexer in the store, in id order.
 pub fn load(conn: &Connection) -> rusqlite::Result<Vec<IndexerConfig>> {
     let mut q = conn.prepare(&format!("SELECT {COLUMNS} FROM indexer ORDER BY id"))?;
     let mut all: Vec<IndexerConfig> = q.query_map([], |r| read(r, 0))?.collect::<rusqlite::Result<_>>()?;
@@ -210,7 +191,6 @@ const INSERT_FILE: &str = "INSERT INTO indexer (id, name, kind, definition, base
 
 const COLUMNS: &str = "id, name, kind, definition, base_url, settings, api_path, api_key, additional_parameters, request_timeout_s, source, sync_profile, enable, priority, minimum_seeders, seed_ratio, seed_time, pack_seed_time, prefer_magnet, query_limit, grab_limit, limits_unit, redirect, native, vip_expiration";
 
-/// One indexer as its columns hold it.
 struct Stored<'a> {
     ix: &'a IndexerConfig,
     kind: &'static str,
@@ -246,8 +226,6 @@ impl<'a> Stored<'a> {
         Ok(Stored { ix, kind, definition, settings, generic, timeout })
     }
 
-    /// The row through `q`, one of the statements below compiled ([`INSERT_FILE`] and
-    /// [`UPDATE_FILE`] once for all of a file's indexers).
     fn write(&self, q: &mut rusqlite::Statement<'_>) -> rusqlite::Result<usize> {
         let g = self.generic;
         let o = &self.ix.options;
@@ -281,7 +259,6 @@ impl<'a> Stored<'a> {
     }
 }
 
-/// An indexer from the row's columns from `at` on ([`COLUMNS`]' order).
 fn read(r: &Row<'_>, at: usize) -> rusqlite::Result<IndexerConfig> {
     let bad = |i: usize, why: &str| {
         rusqlite::Error::FromSqlConversionFailure(at + i, rusqlite::types::Type::Text, why.into())
@@ -398,8 +375,6 @@ mod tests {
         rt().block_on(store.call(move |c| Ok(sync_file(c, &file)))).expect("store")
     }
 
-    /// Every kind and every field comes back as written: settings in their order (a name may
-    /// repeat), the generic sites' key and parameters, a fixed timeout, an absent one.
     #[test]
     fn the_file_indexers_are_stored_as_written() {
         let d = dir("roundtrip");
@@ -446,8 +421,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// A changed file: the changed indexer rewritten (even into another kind), a new one added, one
-    /// it no longer lists removed; an indexer added through the API is never touched.
     #[test]
     fn the_file_wins_for_its_own_indexers_only() {
         let d = dir("changes");
@@ -477,8 +450,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// A start whose file changed nothing returns its first read: the same list a full
-    /// read gives, the API's indexers with their tags among it.
     #[test]
     fn a_file_that_changed_nothing_gives_what_the_store_holds() {
         let d = dir("unchanged");
@@ -500,7 +471,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// An id the API owns refuses the file's indexers whole: nothing of the file is written.
     #[test]
     fn an_id_taken_by_the_api_refuses_the_file() {
         let d = dir("taken");
@@ -518,8 +488,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// The table refuses rows that mix the kinds' columns, so a bad write cannot be read back as
-    /// another indexer; an id deleted is not given out again.
     #[test]
     fn the_table_keeps_its_rules() {
         let d = dir("rules");
@@ -564,9 +532,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// A store from before migration 7: its indexers, Newznab ones too, come back with
-    /// the default options (enabled, priority 25, nothing set, no limits, a day: migration 8
-    /// too; redirect unset: migration 9), and the new columns' rules hold for the rows it had.
     #[test]
     fn indexers_from_before_have_the_default_options() {
         let d = dir("migrate7");
@@ -596,9 +561,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// Migration 12: the indexer table made anew for native trackers keeps its rows,
-    /// its id counter, and its indexers' sessions, status, tags and uses; a native indexer is
-    /// stored and read back; the new rules hold.
     #[test]
     fn native_indexers_are_stored_and_migration_12_keeps_everything() {
         let d = dir("migrate12");
@@ -645,9 +607,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// The API's indexers: ids above every id the store ever held, never given again
-    /// after a delete; an update or delete reaches the API's indexers only; the file's sync
-    /// leaves them as they are.
     #[test]
     fn the_apis_indexers_are_added_changed_and_deleted() {
         let d = dir("api");

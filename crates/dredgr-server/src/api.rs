@@ -65,9 +65,6 @@ pub fn listen(addr: std::net::SocketAddr) -> std::io::Result<tokio::net::TcpList
 
 /// How long a client connection may wait for its next request's head, from the moment it is
 /// accepted or its last answer was sent, until the head has fully arrived: then it is closed.
-/// Without a limit a client that went away without closing (an app killed or cut off by the
-/// network, a port scan, a request head never finished) would hold a descriptor and a task for
-/// as long as the process ran.
 /// 130 s is how long Prowlarr (Kestrel) keeps an idle or silent connection (measured: closed
 /// after 131 s; a request head left unfinished after 32 s, where dredgr waits the same 130 s:
 /// hyper has one timer for both, `verify/EXPLAINED.toml`), so an app's kept-alive connection
@@ -109,11 +106,8 @@ pub async fn serve_connection(state: Arc<State>, stream: tokio::net::TcpStream, 
 
 pub struct State {
     pub api_key: String,
-    /// The URL base this process serves under (a change through the API takes effect at the
-    /// next start).
     pub url_base: String,
     pub deadline: Deadline,
-    /// The configuration the request path reads (the indexers), replaced whole on a change.
     pub config: Current<Snapshot>,
     pub hosts: HostQueue,
     pub zone: LocalZone,
@@ -152,78 +146,35 @@ pub struct System {
     pub data_dir: std::path::PathBuf,
     /// None only where no store is open (tests, profilers).
     pub store: Option<crate::store::Store>,
-    /// The definitions the API offers, read when it first asks.
     pub catalogue: Arc<crate::catalogue::Catalogue>,
-    /// Where indexers made or changed through the API save their sessions (none without a
-    /// store), and the certificate validation their connections use, shared by every
-    /// indexer and changed live through the API.
     pub saver: Option<Arc<crate::store::Saver>>,
     pub validation: crate::tls::Shared,
-    /// The service settings as they stand (`crate::settings`): the live ones are also in
-    /// `State::deadline` and `validation`; the address and URL base in use are `listen` and
-    /// `State::url_base` until the next start. Changed under `edit`.
     pub settings: std::sync::Mutex<crate::settings::Settings>,
     pub listen: std::net::SocketAddr,
-    /// Held by an API change of the indexers from its checks to the snapshot's swap, so two
-    /// changes at once cannot each swap in a snapshot without the other's; and by a
-    /// change of the settings from its checks to their use.
     pub edit: tokio::sync::Mutex<()>,
-    /// Held by a sync of an app from reading what it holds to recording what was written
-    /// (`sync::run`): one sync at a time, so two cannot each add the same entry.
     pub sync: tokio::sync::Mutex<()>,
-    /// The automatic syncs still to run after changes (`sync::run::soon`), done one at a time
-    /// by one background task.
     pub syncs: std::sync::Mutex<crate::sync::run::Queue>,
-    /// The apps' health, back-off and schedule since the start (`sync::status`, `sync::run`).
     pub app_status: std::sync::Mutex<crate::sync::status::Apps>,
-    /// How dredgr reaches the apps (`sync::run`): its own pool, under the service's certificate
-    /// validation setting, through the global proxy unless it bypasses the app (as Prowlarr's,
-    /// recorded).
     pub apps: crate::transport::Transport,
-    /// The clock the request path reads ([`State::now`]): the system's, unless a test set it.
     pub clock: crate::indexer::ServiceClock,
-    /// Where `State::api_key` was given at start: the config file or `DREDGR_API_KEY`; none: the
-    /// one an import stored.
     pub api_key_given: Option<crate::settings::Source>,
-    /// The proxies as the store holds them (FlareSolverr among them),
-    /// which decide each indexer's (`Indexer::by`); changed under `edit`, with the indexers
-    /// they carry rebuilt.
     pub proxies: std::sync::Mutex<crate::proxy::Proxies>,
-    /// The global proxy as the settings hold it, shared with every indexer's
-    /// transport (`Indexer::globally`) and the apps' and changed live with the setting; and what
-    /// those transports have seen of each proxy.
     pub global_proxy: crate::proxy::Shared,
-    /// The upstream definitions' refresh (`crate::upstream`): its state, and the bell a
-    /// change of its setting rings.
     pub definitions: crate::upstream::Refresh,
-    /// The transport limits of the indexers the API builds (`native::indexers::build`): the
-    /// defaults, an indexer's own request timeout over them; replays use shorter spacing.
     pub limits: crate::transport::Limits,
-    /// What dredgr started with (none in tests): its config file is put in a backup; a restore
-    /// reads the configuration again as the next start will (`crate::backup`).
     pub launch: Option<crate::config::Launch>,
-    /// Rung once a restore is staged and its answer sent: `main` stops serving, stores what is
-    /// pending, closes the store and starts dredgr again.
     pub restart: tokio::sync::Notify,
-    /// The key of the download links Prowlarr minted, once an import brought it: the
-    /// download route opens the links the apps still hold with it.
     pub prowlarr_links: std::sync::RwLock<Option<crate::links::ProwlarrLinks>>,
-    /// The health issues the webhooks were last told of (`crate::webhook`).
     pub health_seen: std::sync::Mutex<crate::webhook::Seen>,
-    /// The GUI's user and the turns of its password checks.
     pub auth: crate::auth::Auth,
-    /// The scheduled backups' last run and failure.
     pub backups: crate::backup::scheduled::Schedule,
 }
 
 impl System {
-    /// Where what changed is announced (`GET /events`): the saver's; a process with no
-    /// store (tests) has one nobody else announces on.
     pub fn events(&self) -> crate::events::Hub {
         self.saver.as_ref().map(|s| s.events().clone()).unwrap_or_default()
     }
 
-    /// The proxy and FlareSolverr that carry the indexer `cfg` now.
     pub fn carriage_for(&self, cfg: &crate::config::IndexerConfig) -> crate::proxy::Carriage {
         self.proxies.lock().expect("proxies lock").carriage(cfg.id, &cfg.tags)
     }
@@ -262,9 +213,6 @@ impl Default for System {
     }
 }
 
-/// What the request path reads of the configuration: built from the store (the config file's
-/// indexers written to it first),
-/// replaced whole when either changes, never read from the store on a request.
 pub struct Snapshot {
     pub indexers: HashMap<u32, Arc<Indexer>>,
 }
@@ -274,12 +222,10 @@ impl State {
         self.config.with(|c| c.indexers.get(&id).cloned())
     }
 
-    /// Unix seconds now, as the request path reads them (`System::clock`).
     pub fn now(&self) -> i64 {
         self.system.clock.now()
     }
 
-    /// Now to the millisecond, as the back-off reads it (`System::clock`).
     pub fn now_ms(&self) -> crate::indexer::UnixMs {
         self.system.clock.now_ms()
     }
@@ -294,8 +240,6 @@ pub type Answer = Response<Reply>;
 pub enum Reply {
     Whole(Option<Bytes>),
     Pieces(tokio::sync::mpsc::Receiver<Bytes>),
-    /// Whole, and the sender dropped with the body once hyper is done with it: the restore's
-    /// answer, after which dredgr starts again (`native::backup`).
     Signalling(Option<Bytes>, tokio::sync::oneshot::Sender<()>),
 }
 
@@ -380,7 +324,6 @@ fn refused_numbers(p: &HashMap<String, String>) -> Option<Answer> {
     Some(answer(StatusCode::BAD_REQUEST, Some("application/problem+json; charset=utf-8"), body))
 }
 
-/// A W3C trace parent (`00-<trace>-<span>-00`), unique per call within the process.
 fn trace_id() -> String {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
     let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -394,7 +337,6 @@ fn imdb_id_reads(value: &str) -> bool {
     digits.parse::<i32>().is_ok_and(|n| n >= 0) && digits.bytes().all(|b| b.is_ascii_digit())
 }
 
-/// Prowlarr's answer for an indexer in back-off.
 fn disabled(state: &State, left: u64, until: i64) -> Answer {
     let text = format!(
         "Indexer is disabled till {} due to recent failures.",
@@ -421,7 +363,6 @@ fn switched_off() -> Answer {
     error_doc(StatusCode::GONE, 410, "Indexer is disabled")
 }
 
-/// Decode `application/x-www-form-urlencoded` text (`+` is a space).
 pub fn form_decode(s: &str) -> String {
     let b = s.as_bytes();
     let mut out = Vec::with_capacity(b.len());
@@ -518,8 +459,6 @@ pub(crate) fn set_param(q: &mut Query, name: &str, value: &str) {
     *field = Some(value.to_string());
 }
 
-/// The key under which identical searches share one run: everything that changes what is asked
-/// upstream, the query without `limit` and `offset`.
 fn flight_key(q: &Query) -> Query {
     Query { limit: None, offset: None, ..q.clone() }
 }
@@ -607,15 +546,12 @@ where
     handle_from(state, req, None)
 }
 
-/// `route`'s answer boxed behind `dyn`: its state stays out of the request's future, which hyper
-/// keeps per request, and its code is not inlined into [`handle_from`].
 fn off_the_search_path<'a>(
     route: impl std::future::Future<Output = Answer> + Send + 'a,
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Answer> + Send + 'a>> {
     Box::pin(route)
 }
 
-/// [`handle`] for a request from `peer` (its address, when known).
 pub async fn handle_from<B>(state: Arc<State>, req: Request<B>, peer: Option<std::net::IpAddr>) -> Answer
 where
     B: hyper::body::Body + Send,
@@ -702,8 +638,6 @@ where
     if !ix.cfg.options.enable {
         return switched_off();
     }
-    // The limit before the back-off (their order not observed); caps are refused at
-    // the limit too, but not counted.
     let now_ms = state.now_ms();
     if let Some(refused) = ix.over_limit(Use::Query, now_ms.s()) {
         return over_limit(&refused);
@@ -773,8 +707,6 @@ where
     let t_pre = std::time::Instant::now();
     let asked = query.clone();
     let (searched, led) = ix.search(&state, query, key, deadline).await;
-    // Every query let through counts, a failed one too, dated when it ended; not one
-    // dredgr's own queue never sent, nor one dredgr cannot run. The history has the same ones.
     if searched.result.as_ref().is_ok() || searched.result.as_ref().is_err_and(|f| !f.local && !f.unsupported) {
         ix.count(Use::Query, state.now());
         remember_search(&state, &ix, Route::Feed, user_agent(&req), t0, asked, led, &searched);
@@ -796,9 +728,6 @@ pub(crate) fn elapsed_ms(started: std::time::Instant) -> u32 {
     started.elapsed().as_millis().min(u128::from(u32::MAX)) as u32
 }
 
-/// Write a search let through to the history, where it is counted: its releases, or
-/// its failure, and for one that found nothing the site's last answer, secrets left out.
-/// `led`: whether this request's search asked the site (else it shared another's).
 #[allow(clippy::too_many_arguments, reason = "the parts of the history entry, each the request's own")]
 #[inline(never)]
 pub(crate) fn remember_search(
@@ -816,8 +745,6 @@ pub(crate) fn remember_search(
     remember_query(state, ix, route, source, started, query, upstream, result);
 }
 
-/// [`remember_search`] for any query let through: its releases' count and the site's last
-/// answer when there are none, or its failure.
 #[allow(clippy::too_many_arguments, reason = "the parts of the history entry, each the request's own")]
 #[inline(never)]
 pub(crate) fn remember_query(
@@ -832,7 +759,6 @@ pub(crate) fn remember_query(
 ) {
     let (successful, results, error, status, answer) = match result {
         Ok((n, glimpse)) => {
-            // The excerpt without the indexer's secrets (a page may echo a passkey).
             let answer = glimpse.map(|g| {
                 let text = g.text();
                 let head = ix.redact(&text).into_owned().into_bytes();
@@ -888,9 +814,6 @@ fn test_answer(state: &State, p: &HashMap<String, String>) -> Answer {
     answer(StatusCode::OK, Some(RSS), body)
 }
 
-/// The answer to a search that ran: its feed, or the error document for its failure. Kept out
-/// of `handle`'s poll function (`inline(never)`): inlined there, the feed writer's frames land
-/// below that large, sparsely used frame.
 #[allow(clippy::too_many_arguments, reason = "the indexer's and the search's parts, lent apart")]
 #[inline(never)]
 fn feed_answer(
@@ -919,8 +842,6 @@ fn feed_answer(
     }
 }
 
-/// The answer to a failed search or caps fetch: Prowlarr's back-off answer once the failure put
-/// the indexer into back-off, else an error document.
 fn failure_answer(state: &State, ix: &Indexer, f: &crate::indexer::Failure) -> Answer {
     let message = ix.redact(&f.message);
     if f.unsupported {
@@ -976,9 +897,6 @@ async fn download(
     {
         answer.headers_mut().insert(hyper::header::CONTENT_DISPOSITION, v);
     }
-    // Every grab let through counts, of a file or a magnet, a failed one too (assumed), dated
-    // when it ended; not one dredgr cannot run, nor one refused for the back-off. The history
-    // has the same ones.
     if let Some(c) = counted {
         ix.count(Use::Grab, state.now());
         let (error, status) = c.failure.map_or((None, None), |(m, s)| (Some(m), s));
@@ -1045,8 +963,6 @@ fn disposition(title: &str, extension: &str) -> Option<HeaderValue> {
     HeaderValue::from_str(&v).ok()
 }
 
-/// Who asked for a grab: the history's `source`, the webhook event's (Prowlarr's rule)
-/// and the client's address.
 struct Grabber {
     source: String,
     event_source: String,
@@ -1057,8 +973,6 @@ fn prowlarrs_link(state: &State, link: &str) -> Option<SiteLink> {
     state.system.prowlarr_links.read().expect("Prowlarr links lock").as_ref()?.open(link).map(SiteLink::Whole)
 }
 
-/// How a grab counts against the grab limit and what the history says of it: whether the site
-/// was asked, and its failure (secrets left out) with the site's status.
 struct GrabCount {
     upstream: Upstream,
     failure: Option<(String, Option<u16>)>,
@@ -1067,7 +981,6 @@ struct GrabCount {
 const GRAB_OK: Option<GrabCount> = Some(GrabCount { upstream: Upstream::Asked, failure: None });
 const GRAB_NOT_ASKED: Option<GrabCount> = Some(GrabCount { upstream: Upstream::NotAsked, failure: None });
 
-/// The grab itself, and how it counts (`None`: not at all).
 async fn grab(state: &Arc<State>, ix: &Indexer, link: SiteLink) -> (Answer, Option<GrabCount>) {
     if let SiteLink::Whole(magnet) = &link
         && magnet.starts_with("magnet:")
@@ -1136,7 +1049,6 @@ async fn grab(state: &Arc<State>, ix: &Indexer, link: SiteLink) -> (Answer, Opti
     }
 }
 
-/// A file that is not a torrent, as a failure: what it is instead.
 #[cold]
 fn not_a_torrent(resp: &dredgr_engine::search::Response) -> crate::indexer::Failure {
     let ct = resp.header("content-type").unwrap_or("none");
@@ -1187,7 +1099,6 @@ fn redirect(link: &str) -> Answer {
     r
 }
 
-/// `link` as a `Location` value: visible ASCII kept, every other byte as `%XX`.
 fn location(link: &str) -> HeaderValue {
     if let Ok(v) = HeaderValue::from_str(link)
         && link.bytes().all(|b| b.is_ascii_graphic())
@@ -1209,8 +1120,6 @@ fn location(link: &str) -> HeaderValue {
 mod tests {
     use super::*;
 
-    /// A grab as the route runs it, asked without a `User-Agent`; keyed when `apikey` is the
-    /// service's.
     async fn download(state: &Arc<State>, id: u32, p: &HashMap<String, String>) -> Answer {
         let keyed = p.get("apikey").is_some_and(|k| *k == state.api_key);
         super::download(
@@ -1225,9 +1134,6 @@ mod tests {
     }
     use crate::indexer::unix_now;
 
-    /// A grab is boxed in [`handle_from`]: its future (a whole exchange with the site) would
-    /// otherwise be part of every request's, which hyper keeps for each one; no future holding
-    /// it can be smaller than it.
     #[test]
     fn a_grab_stays_out_of_a_requests_future() {
         let state = state_of(Indexer::new(crate::config::IndexerConfig::test(1, "http://127.0.0.1:9/")));
@@ -1239,7 +1145,6 @@ mod tests {
         assert!(request < grab, "a request's future ({request} bytes) holds a grab's ({grab} bytes)");
     }
 
-    /// A trace id is a W3C trace parent, a new one for each refusal.
     #[test]
     fn trace_ids_are_trace_parents_and_differ() {
         let (a, b) = (trace_id(), trace_id());
@@ -1247,9 +1152,6 @@ mod tests {
         assert_ne!(a, b);
     }
 
-    /// The port dredgr listens on is its own (on Windows SO_REUSEADDR would let another socket
-    /// bind it too), and free again for the next start once the listener is dropped, also
-    /// with a connection it accepted still open.
     #[tokio::test]
     async fn the_port_is_dredgrs_alone_and_free_after() {
         let listener = super::listen("127.0.0.1:0".parse().expect("addr")).expect("listen");
@@ -1262,8 +1164,6 @@ mod tests {
         super::listen(addr).expect("the port again after the listener and its connection closed");
     }
 
-    /// 300 clients connect at once while the server accepts nothing: every handshake completes
-    /// at once. With tokio's default backlog (128) the surplus waited 1 s for a SYN retransmit.
     #[tokio::test]
     async fn a_burst_of_connections_fits_the_accept_queue() {
         let listener = super::listen("127.0.0.1:0".parse().expect("addr")).expect("listen");
@@ -1305,8 +1205,6 @@ mod tests {
         drop(listener);
     }
 
-    /// The deadline changed while the service runs: the next feed request to a
-    /// hung site is answered at the new one, not the one the service started with.
     #[tokio::test]
     async fn a_deadline_changed_live_cuts_the_next_request() {
         let hung = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
@@ -1325,8 +1223,6 @@ mod tests {
         drop(hung);
     }
 
-    /// An indexer's own request timeout (Prowlarr's `queryTimeout`) cuts a search to a hung
-    /// site at that time, well before the deadline and the stall limit (30 s).
     #[tokio::test]
     async fn an_indexers_request_timeout_cuts_a_hung_site() {
         let hung = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
@@ -1352,15 +1248,10 @@ mod tests {
         drop(hung);
     }
 
-    /// A client connection that stays quiet is closed after the limit: one that never
-    /// sends, one whose request head never ends, and one kept alive after its answer. A request
-    /// that takes longer than the limit to answer (a hung site, cut by the deadline) is answered:
-    /// the limit runs only while the connection waits for a head.
     #[tokio::test]
     async fn quiet_client_connections_are_closed_and_slow_answers_are_not() {
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         const LIMIT: Duration = Duration::from_millis(300);
-        // A site that accepts nothing: its connections complete in the backlog, no answer comes.
         let hung = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
         let state = one_indexer(format!("http://{}/", hung.local_addr().expect("addr")), Duration::from_millis(900));
         let listener = super::listen("127.0.0.1:0".parse().expect("addr")).expect("listen");
@@ -1371,7 +1262,6 @@ mod tests {
                 tokio::spawn(super::serve_connection(Arc::clone(&state), stream, LIMIT));
             }
         });
-        /// Reads until the server closes the connection; what it sent and when it closed.
         async fn until_closed(mut s: tokio::net::TcpStream, from: Instant) -> (String, Duration) {
             let mut got = Vec::new();
             let read = tokio::time::timeout(Duration::from_secs(5), s.read_to_end(&mut got)).await;
@@ -1404,11 +1294,6 @@ mod tests {
         drop(hung);
     }
 
-    /// A link Prowlarr minted, which an app still holds after the switch: once an
-    /// import brought Prowlarr's key, and with the API key in the request as Prowlarr's route
-    /// takes it, it is served as dredgr's own link to the same site link (the site's file, a
-    /// magnet's redirect); before that, without the API key or with another, or minted with
-    /// another key: 404, the site not asked.
     #[tokio::test]
     async fn a_link_prowlarr_minted_is_served_with_its_key() {
         use crate::links::ProwlarrLinks;
@@ -1468,8 +1353,6 @@ mod tests {
         );
     }
 
-    /// A local site answering every request with `answer` on kept-alive connections; counts
-    /// the requests.
     async fn fixed_site(answer: &'static [u8]) -> (String, Arc<std::sync::atomic::AtomicUsize>) {
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
@@ -1517,9 +1400,6 @@ mod tests {
         Arc::new(State::test(deadline, HashMap::from([(1, Arc::new(Indexer::new(cfg)))]), Default::default()))
     }
 
-    /// Secrets never reach a log line or an error answer: a definition's text and
-    /// password settings (every setting but a checkbox's or a select's), as written and URL-encoded, and a Generic Torznab site's API key are
-    /// replaced; select and checkbox values, short values and the rest of the message are not.
     #[tokio::test]
     async fn failures_answer_without_secrets() {
         use http_body_util::BodyExt as _;
@@ -1602,10 +1482,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// An indexer from the config file that leaves unset a select whose default is not one of
-    /// its options (upstream: korsar's `sort: t`, rousi-pro's `type: DESC`) cannot run: every
-    /// search and caps request answers the reason, the site is asked nothing, and no back-off is
-    /// held against it (the API refuses such an indexer). Chosen, it searches.
     #[tokio::test]
     async fn an_unchosen_select_fails_the_indexer_unsent() {
         let (base, count) =
@@ -1661,9 +1537,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// A page with a row that cannot be read (its date) among readable ones answers
-    /// the readable ones, as a success: no back-off, no failure recorded (Prowlarr fails the
-    /// whole search). A page of only such rows fails as before.
     #[tokio::test]
     async fn a_row_that_cannot_be_read_is_left_out_and_the_search_succeeds() {
         let row = |id: u32, date: &str| {
@@ -1760,10 +1633,6 @@ mod tests {
         query_from(&params(Some(&format!("t=search&q={q}"))), SearchType::Search)
     }
 
-    /// Five different searches at once to a site that answers 429 with
-    /// `Retry-After: 120`. The first is sent; the four queued behind it (2 s apart) end unsent the
-    /// moment the indexer goes into back-off (the ladder's 5 min step), and nothing more reaches
-    /// the site. Prowlarr sends all of them.
     #[tokio::test]
     async fn searches_queued_behind_a_429_are_not_sent() {
         let (base, count) =
@@ -1793,8 +1662,6 @@ mod tests {
         assert!((298..=300).contains(&left), "back-off left: {left} s");
     }
 
-    /// A finished search's result is shared for `HOST_SPACING`, then dropped by the sweep, not
-    /// kept until the indexer's next search.
     #[tokio::test]
     async fn the_sweep_forgets_finished_searches() {
         let (base, _) =
@@ -1815,8 +1682,6 @@ mod tests {
         assert_eq!(ix.flights_kept(), 0, "the sweep dropped it");
     }
 
-    /// A search whose turn at the site would come after its deadline is refused unsent, and that
-    /// is not held against the site: no back-off.
     #[tokio::test]
     async fn a_search_without_a_turn_before_its_deadline_is_no_site_failure() {
         let (base, count) =
@@ -1835,7 +1700,6 @@ mod tests {
         assert!(ix.disabled(crate::indexer::UnixMs::now()).is_none(), "no back-off for dredgr's own queue");
     }
 
-    /// What [`login_site`] was asked, and the session it accepts.
     #[derive(Default)]
     struct LoginSite {
         /// The cookie value of the current session (`sid=<n>`); 0 means none was handed out.
@@ -1846,12 +1710,6 @@ mod tests {
         refuse: std::sync::atomic::AtomicBool,
     }
 
-    /// A site in the shape of `rig/defs/dredgrbenchlogin.yml`: `browse.php` gives one row and
-    /// the logout link with the current session's cookie and redirects to the login page
-    /// without it; `POST takelogin.php` hands out a new session (or an error page when told to
-    /// refuse) and redirects to `welcome.php`. `download.php` gives a torrent file with the
-    /// session and redirects to the login page without; `magnet.php` redirects to a magnet link;
-    /// any other path is a page with the logout link (a "torrent not found" page for `gone.php`).
     async fn login_site() -> (String, Arc<LoginSite>) {
         use std::sync::atomic::Ordering::SeqCst;
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
@@ -1977,10 +1835,6 @@ mod tests {
         Arc::new(State::test(Duration::from_secs(20), HashMap::from([(1, Arc::new(ix))]), Default::default()))
     }
 
-    /// A session kept across a restart: the session a search logged in
-    /// for is saved to the store without the search waiting, and after a restart the first search
-    /// goes out with it and needs no login, as in Prowlarr. With another password the saved session
-    /// is dropped, not sent: the search logs in.
     #[tokio::test]
     async fn a_saved_session_needs_no_login_after_a_restart_unless_the_credentials_changed() {
         use crate::store::{Store, indexers::sync_file, rusqlite::OptionalExtension as _, sessions};
@@ -2076,9 +1930,6 @@ mod tests {
         .await
     }
 
-    /// A session ended in a burst: searches that find the session
-    /// missing or ended at once log in once between them; the others take the session that login
-    /// got. Prowlarr logs in once per search.
     #[tokio::test]
     async fn searches_that_find_the_session_ended_share_one_login() {
         use std::sync::atomic::Ordering::SeqCst;
@@ -2126,8 +1977,6 @@ mod tests {
             .any(|(_, v)| v.split(';').any(|c| c.trim() == want))
     }
 
-    /// One tracker per login kind: a token (AvistaZ), a login form (TorrentBytes), a forum's
-    /// login form (Toloka), a Gazelle API's login form (DICMusic).
     const NATIVE_LOGINS: &[NativeLogin] = &[
         NativeLogin {
             native: "avistaz",
@@ -2196,9 +2045,6 @@ mod tests {
         },
     ];
 
-    /// `kind`'s site (`dredgr-native`): its login hands out a new session (`t<n>`), its search
-    /// answers one row with the current session and turns a search away without it. Counts
-    /// logins and searches.
     async fn native_login_site(kind: &'static NativeLogin) -> (String, Arc<LoginSite>) {
         use std::sync::atomic::Ordering::SeqCst;
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
@@ -2264,10 +2110,6 @@ mod tests {
         (base, site)
     }
 
-    /// A native tracker's searches log in as a definition's do, whatever its login kind: a
-    /// burst on an indexer with no session logs in once before searching (no search goes out
-    /// without the session); when the site ends the session, the burst's searches are each
-    /// turned away once and share one login. The feed carries the row as the tracker reads it.
     #[tokio::test]
     async fn native_searches_share_one_login() {
         use std::sync::atomic::Ordering::SeqCst;
@@ -2312,8 +2154,6 @@ mod tests {
         }
     }
 
-    /// An Anilibria site: a term's search finds `releases` releases (ids 1 to n), each with one
-    /// torrent; the start of every request is kept, in the order they came.
     async fn anilibria_site(releases: u64) -> (String, Arc<std::sync::Mutex<Vec<(Instant, String)>>>) {
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
@@ -2368,9 +2208,6 @@ mod tests {
         (base, asked)
     }
 
-    /// An Anilibria search asks the site for a term's releases, then their torrents several at
-    /// once: twenty releases take the list's turn and five more of the host, not twenty, and
-    /// every release is answered in the list's order.
     #[tokio::test]
     async fn anilibria_asks_a_searchs_releases_together() {
         let (base, asked) = anilibria_site(20).await;
@@ -2395,9 +2232,6 @@ mod tests {
         assert_eq!(turns, 6, "{:?}", asked.iter().map(|(t, p)| (*t - asked[0].0, p)).collect::<Vec<_>>());
     }
 
-    /// A login the site refuses is tried once for a burst, not once per search: the failure puts
-    /// the indexer into back-off, and the searches waiting for their turn at the site end unsent
-    /// (with one login at a time they would otherwise wait for it and log in).
     #[tokio::test]
     async fn a_refused_login_is_tried_once_per_burst() {
         use std::sync::atomic::Ordering::SeqCst;
@@ -2411,10 +2245,6 @@ mod tests {
         assert!(state.indexer(1).expect("indexer").disabled(crate::indexer::UnixMs::now()).is_some(), "in back-off");
     }
 
-    /// A Generic Torznab site: `t=caps` answers `caps` (HTTP `caps_status`), any other `api`
-    /// request one item whose download link is under the site's base URL, `download/1.torrent`
-    /// the torrent. Counts caps fetches and searches. `usenet`: a Generic Newznab site, its item
-    /// and file an nzb (`download/1.nzb`).
     async fn torznab_site(caps_status: u16) -> (String, Arc<[std::sync::atomic::AtomicUsize; 3]>) {
         use std::sync::atomic::Ordering::SeqCst;
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
@@ -2467,9 +2297,6 @@ mod tests {
         (base, counts)
     }
 
-    /// An indexer's back-off and status survive a restart, as in Prowlarr: the
-    /// first search after it is refused unsent with the time left, and the API shows the same
-    /// status. A success that ends the failing spell is saved too.
     #[tokio::test]
     async fn the_backoff_and_status_survive_a_restart() {
         use crate::indexer::Failure;
@@ -2588,11 +2415,6 @@ mod tests {
         (status, String::from_utf8(r.into_body().collect().await.expect("body").to_bytes().to_vec()).expect("UTF-8"))
     }
 
-    /// The global proxy as `compare proxy` recorded Prowlarr's: it
-    /// carries an indexer without a proxy of its own (caps, search, grab), as it stands at each
-    /// request; a host on its bypass list, or a local one with that on, goes straight; an
-    /// indexer's own proxy wins; one that cannot be reached fails the search and backs the
-    /// indexer off (429, as Prowlarr's `global down`).
     #[tokio::test]
     async fn the_global_proxy_carries_indexers_without_their_own() {
         use crate::proxy::{Global, Kind, Proxy, Shared, testing};
@@ -2680,10 +2502,6 @@ mod tests {
         );
     }
 
-    /// The GUI's login never touches the feeds: with the method `forms`, a user
-    /// set and the login required, the feeds, `/api/v1`, the grabs and `/ping` answer exactly as
-    /// with no login, the API key alone opening them (and its absence refusing them, as before),
-    /// also with a login's cookie.
     #[tokio::test]
     async fn the_feeds_answer_the_same_under_a_login() {
         let (base, _) = torznab_site(200).await;
@@ -2755,9 +2573,6 @@ mod tests {
         assert!(forms_search.1.contains("<title>Show S01E01</title>"), "{}", forms_search.1);
     }
 
-    /// Prowlarr's REST API under the URL base: the key first (401 with an empty body, also
-    /// for a route not served), a JSON 404 naming what is served, a 405 naming the methods, HEAD
-    /// and a trailing slash taken; the feed's route under `/api/v1` is still the feed's.
     #[tokio::test]
     async fn prowlarrs_api_routes_under_the_url_base() {
         use http_body_util::BodyExt as _;
@@ -2810,9 +2625,6 @@ mod tests {
         }
     }
 
-    /// A grab's file name as Prowlarr writes it (every value recorded by `cargo xt compare`:
-    /// torrentrss, redacted, rutracker): a token bare, else quoted; anything not ASCII `_` in
-    /// `filename`, whole in `filename*`.
     #[test]
     fn a_grab_is_named_as_prowlarr_names_it() {
         let named = |t: &str| disposition(t, ".torrent").and_then(|v| v.to_str().ok().map(str::to_string));
@@ -2842,9 +2654,6 @@ mod tests {
         );
     }
 
-    /// Two identical searches at once ask the site once: the history has one entry asked and one
-    /// shared. The metrics count every query and grab counted against the limits (caps and
-    /// refused requests are not), by event and outcome, and read the back-off at the scrape.
     #[tokio::test]
     async fn shared_searches_and_counted_requests_reach_the_history_and_metrics() {
         use crate::store::{Saver, Store, indexers::sync_file};
@@ -3027,16 +2836,12 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// A `Location` carries every link: bytes a header cannot hold as text are percent-encoded,
-    /// the rest kept as written.
     #[test]
     fn a_location_keeps_the_link_and_encodes_what_a_header_cannot_hold() {
         assert_eq!(location("magnet:?xt=urn:btih:a&dn=b%20c"), "magnet:?xt=urn:btih:a&dn=b%20c");
         assert_eq!(location("http://s/dl/a b\u{e9}.torrent?x=1\t"), "http://s/dl/a%20b%C3%A9.torrent?x=1%09");
     }
 
-    /// A caps fetch that fails is a site failure: back-off (Prowlarr's 429 answer), nothing sent
-    /// while it lasts, and the caps are not kept, so they are fetched again afterwards.
     #[tokio::test]
     async fn a_failed_caps_fetch_backs_off() {
         use std::sync::atomic::Ordering::SeqCst;
@@ -3051,7 +2856,6 @@ mod tests {
         assert!(state.indexer(1).expect("indexer").ready().await.is_err(), "failed caps are not kept");
     }
 
-    /// Await every future, in order (no `futures` dependency for one test helper).
     async fn futures_join_all<F: Future + Send + 'static>(fs: Vec<F>) -> Vec<F::Output>
     where
         F::Output: Send,

@@ -1,11 +1,5 @@
 //! One HTTP/1.1 exchange with a site on a connection the transport holds.
 //!
-//! The request is written in one piece, the answer's head is parsed by `httparse` (the parser
-//! hyper uses, with hyper's defaults: 100 headers, a head of at most [`MAX_HEAD`] bytes, no
-//! relaxations), and the body is read straight into the buffer the engine gets: a
-//! `Content-Length` body into one allocation of that size, not copied again. One stall timer per
-//! body, moved only when it fires.
-//!
 //! What the answer must look like is hyper 1.x's client rule (RFC 9112 section 6.3):
 //! informational answers other than 101 are skipped; 101, 204 and 304 have no body;
 //! `Transfer-Encoding` decides when present (chunked when its last coding is `chunked`,
@@ -36,8 +30,6 @@ const HEAD_READ: usize = 8192;
 
 pub struct Head {
     pub status: u16,
-    /// Lower-case names, values as sent; one name's values together, names in the order they
-    /// first appear (the order of hyper's header map).
     pub headers: Vec<(String, String)>,
     pub keep_alive: bool,
     framing: Framing,
@@ -59,20 +51,14 @@ fn io_broken(e: io::Error) -> TransportError {
     TransportError::Connection(e.to_string())
 }
 
-/// A connection to a site: a plain socket, or TLS on one. Both are driven in the
-/// search's own task: no connection task, no copy through a stream adapter.
 pub enum Conn {
     Plain(TcpStream),
     Tls(Box<Tls>),
 }
 
-/// rustls's state on the socket it runs over.
 pub struct Tls {
     pub tcp: TcpStream,
     pub tls: rustls::ClientConnection,
-    /// Records read from the socket that rustls has not taken yet: rustls takes at most 4 kB a
-    /// call, a socket read takes up to [`TLS_RECV`].
-    /// Its memory is released once rustls has taken it all, so an idle connection holds none.
     inbox: Vec<u8>,
     taken: usize,
     plain: usize,
@@ -91,8 +77,6 @@ impl Conn {
         matches!(self, Conn::Tls(t) if t.unchecked)
     }
 
-    /// Nothing is left unread in the connection's own buffers (TLS: plaintext decrypted beyond
-    /// the answer, or the site's close), so that it can carry another request.
     pub fn nothing_buffered(&mut self) -> bool {
         match self {
             Conn::Plain(_) => true,
@@ -109,8 +93,6 @@ impl Conn {
     }
 }
 
-/// The socket as `io::Read` and `io::Write` for rustls: reads and writes that never wait
-/// (`WouldBlock` instead).
 struct Sock<'a>(&'a TcpStream);
 
 impl io::Read for Sock<'_> {
@@ -123,8 +105,6 @@ impl io::Write for Sock<'_> {
     fn write(&mut self, b: &[u8]) -> io::Result<usize> {
         self.0.try_write(b)
     }
-    /// All queued records in one write: rustls hands each record as its own slice, and the
-    /// default would send one per call.
     fn write_vectored(&mut self, bufs: &[io::IoSlice<'_>]) -> io::Result<usize> {
         self.0.try_write_vectored(bufs)
     }
@@ -151,9 +131,6 @@ async fn flush_tls(t: &mut Tls) -> Result<(), TransportError> {
 
 const TLS_RECV: usize = 64 * 1024;
 
-/// Hand rustls the next TLS records and process them: how many bytes it took (0: the end of the
-/// stream, which rustls notes so that its reader says how the stream ended), `None` if the
-/// socket would block. Records come from `inbox`, filled by one socket read when empty.
 fn take_records(t: &mut Tls) -> Result<Option<usize>, TransportError> {
     if t.taken == t.inbox.len() {
         t.inbox.clear();
@@ -186,9 +163,6 @@ fn take_records(t: &mut Tls) -> Result<Option<usize>, TransportError> {
     Ok(Some(n))
 }
 
-/// The TLS handshake on a new socket, as the client for `name`. It ends with the client's last
-/// flight (TLS 1.3: its Finished) still queued: `write_all` sends it with the request, in one
-/// write.
 pub async fn handshake(
     tcp: TcpStream,
     config: std::sync::Arc<rustls::ClientConfig>,
@@ -237,9 +211,6 @@ pub async fn write_all(conn: &mut Conn, mut bytes: &[u8]) -> Result<(), Transpor
 const TLS_READ: usize = 16 * 1024;
 
 pub trait Source {
-    /// Read once, appending at most `limit` bytes (`limit` > 0) to `buf`, waiting as long as
-    /// needed; with `stall`, fail with [`TransportError::Timeout`] once no byte has come for that
-    /// long. Returns 0 at the end of the stream.
     fn read_some(
         &mut self,
         buf: &mut Vec<u8>,
@@ -335,8 +306,6 @@ pub struct Stall<'a> {
     sleep: Pin<&'a mut Sleep>,
 }
 
-/// Read and parse the answer's head. `buf` receives the bytes read so far; on return, the head
-/// is removed from its front and what follows it (the start of the body) is left.
 pub async fn read_head(stream: &mut impl Source, buf: &mut Vec<u8>) -> Result<Head, TransportError> {
     buf.clear();
     buf.reserve(HEAD_READ);
@@ -363,8 +332,6 @@ pub async fn read_head(stream: &mut impl Source, buf: &mut Vec<u8>) -> Result<He
     }
 }
 
-/// One head from the front of `buf`: `None` while incomplete; else its length and the head, or
-/// `None` in its place for an informational answer to skip.
 fn parse_head(buf: &[u8]) -> Result<Option<(usize, Option<Head>)>, TransportError> {
     let mut slots = [httparse::EMPTY_HEADER; MAX_HEADERS];
     let mut res = httparse::Response::new(&mut slots);
@@ -482,9 +449,6 @@ fn content_length(v: &[u8], mut before: Option<u64>) -> Option<u64> {
     before
 }
 
-/// Read the body `head` announces. `buf` holds what was read after the head. Returns the body
-/// and whether the connection ended cleanly at its end (nothing read beyond it), so that it can
-/// carry another request.
 pub async fn read_body(
     stream: &mut impl Source,
     head: &Head,
@@ -659,7 +623,6 @@ impl Chunked {
         Ok(())
     }
 
-    /// Trailers must parse as header lines (they are not used otherwise).
     fn check_trailers(&self) -> Result<(), TransportError> {
         let Some(t) = &self.trailers else { return Ok(()) };
         let mut slots = vec![httparse::EMPTY_HEADER; self.trailer_lines];

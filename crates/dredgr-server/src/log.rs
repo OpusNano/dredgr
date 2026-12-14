@@ -1,23 +1,11 @@
 //! The log: lines with a level, to stdout and to `logs/dredgr.txt` in the data
 //! directory.
-//!
-//! - Four levels ([`Level`]): `error` (something failed that the user must see: the store, a
-//!   start), `warn` (something failed that dredgr goes on from: a search, a grab, a sync, a
-//!   definition), `info` (what changed: the start, the API's changes, syncs; the default), and
-//!   `debug` (every request served and every query and grab, with times). The level is the
-//!   `logLevel` setting (`crate::settings`), changed through the API at once; a line above it
-//!   costs one relaxed load.
 //! - A line: `2026-11-18T12:34:56.789Z INFO  message` (UTC, milliseconds), the same on stdout
 //!   (where a service manager or a container keeps it) and in the file; one `write` each, so
 //!   lines from many threads never interleave.
 //! - The file grows to [`FILE_LIMIT`]; then it becomes `dredgr.1.txt` (the older ones moving
 //!   up to `dredgr.4.txt`; the oldest dropped): at most [`FILES`] files, 5 MiB. Prowlarr keeps
 //!   `prowlarr.txt` and numbered older files of 1 MB each the same way.
-//! - The folder and the files are the owner's alone, as the store (lines name indexers and
-//!   sites; every line is scrubbed of the secrets registered with [`hide`] and of links' keys).
-//! - A file that cannot be written is let go after one line on stdout saying why; stdout goes on.
-//! - While someone follows the log ([`tail`]: `GET /events?log=`), each line is also
-//!   handed to them; with nobody following, that costs one relaxed load.
 
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
@@ -54,7 +42,6 @@ impl Level {
         Level::ALL.into_iter().find(|l| l.word().eq_ignore_ascii_case(word))
     }
 
-    /// As a line shows it, five wide.
     pub(crate) fn tag(self) -> &'static str {
         match self {
             Level::Error => "ERROR",
@@ -72,10 +59,8 @@ impl Default for Level {
     }
 }
 
-/// The size a file grows to before it is put aside, in bytes.
 pub const FILE_LIMIT: u64 = 1 << 20;
 
-/// The files kept: `dredgr.txt` and `dredgr.1.txt` to `dredgr.4.txt`.
 pub const FILES: u32 = 5;
 
 pub const FILE_NAME: &str = "dredgr.txt";
@@ -84,7 +69,6 @@ static LEVEL: AtomicU8 = AtomicU8::new(Level::Info as u8);
 
 static FILE: Mutex<Option<Sink>> = Mutex::new(None);
 
-/// The lines handed to those following the log, and how many follow ([`tail`]).
 static TAIL: OnceLock<tokio::sync::broadcast::Sender<Line>> = OnceLock::new();
 static FOLLOWING: AtomicUsize = AtomicUsize::new(0);
 
@@ -92,29 +76,24 @@ static FOLLOWING: AtomicUsize = AtomicUsize::new(0);
 /// (`RecvError::Lagged`) and reads the log again.
 const TAIL_WAITING: usize = 256;
 
-/// A line as handed to those following the log.
 #[derive(Clone, Debug)]
 pub struct Line {
     pub at_ms: i64,
     pub level: Level,
-    /// The message, its lines separated by `\n` (not indented, as `GET /logs` gives it).
     pub message: Arc<str>,
 }
 
-/// Follow the log from now on: every line written while the [`Tail`] lives.
 pub fn tail() -> Tail {
     let rx = TAIL.get_or_init(|| tokio::sync::broadcast::channel(TAIL_WAITING).0).subscribe();
     FOLLOWING.fetch_add(1, Ordering::Relaxed);
     Tail { rx }
 }
 
-/// The lines written since [`tail`]; following ends when it is dropped.
 pub struct Tail {
     rx: tokio::sync::broadcast::Receiver<Line>,
 }
 
 impl Tail {
-    /// The next line; `Err(n)` when `n` lines were missed (this follower fell behind).
     pub async fn next(&mut self) -> Result<Line, u64> {
         loop {
             match self.rx.recv().await {
@@ -170,28 +149,21 @@ macro_rules! log {
     };
 }
 
-/// The file lines go to; `None` when they go to stdout only (none was opened, or writing it
-/// failed).
 pub fn file() -> Option<PathBuf> {
     FILE.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|s| s.dir.join(FILE_NAME))
 }
 
-/// From now on, lines go to `dir`'s `dredgr.txt` too (appended to what it holds). The folder is
-/// made, the owner's alone.
 pub fn to_file(dir: &Path) -> std::io::Result<()> {
     let sink = Sink::open(dir.to_path_buf())?;
     *FILE.lock().unwrap_or_else(|e| e.into_inner()) = Some(sink);
     Ok(())
 }
 
-/// Write `message` at `level`: to stdout, and to the file when there is one. Not generic, so a
-/// line costs its call site only the arguments.
 pub fn write(level: Level, message: std::fmt::Arguments<'_>) {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
     let text = std::fmt::format(message);
     let text = hide::scrub(&text).unwrap_or(text);
     let line = line(now.as_millis() as i64, level, format_args!("{text}"));
-    // Under the lock, so stdout and the file hold the lines in the same order.
     let mut file = FILE.lock().unwrap_or_else(|e| e.into_inner());
     stdout(&line);
     #[cfg(test)]
@@ -208,7 +180,6 @@ pub fn write(level: Level, message: std::fmt::Arguments<'_>) {
         ));
         *file = None;
     }
-    // Under the lock too: followers get the lines in the file's order.
     if FOLLOWING.load(Ordering::Relaxed) > 0
         && let Some(tx) = TAIL.get()
     {
@@ -257,19 +228,16 @@ impl Drop for Capture {
     }
 }
 
-/// A line to stdout. A closed or full stdout loses it and nothing else (`print!` would panic).
 #[cfg(not(test))]
 fn stdout(line: &str) {
     let _ = std::io::stdout().lock().write_all(line.as_bytes());
 }
 
-/// The test harness keeps what `print!` writes for the test that fails.
 #[cfg(test)]
 fn stdout(line: &str) {
     print!("{line}");
 }
 
-/// A line as written: the time in UTC to the millisecond, the level, the message, a line end.
 /// A message's own line ends are kept (a multi-line message reads on), a trailing one dropped;
 /// each line after its first begins with [`INDENT`], so no message can write what reads as a
 /// line of its own (a site's text quoted in one, say) and `GET /logs` tells them apart.
@@ -292,8 +260,6 @@ fn line(at_ms: i64, level: Level, message: std::fmt::Arguments<'_>) -> String {
     out
 }
 
-/// `at_ms` (milliseconds since 1970) as a line begins with it: RFC 3339 in UTC to the
-/// millisecond, `2026-11-18T12:34:56.789Z`.
 pub fn push_time(out: &mut String, at_ms: i64) {
     use std::fmt::Write as _;
     let (y, mo, d) = dredgr_engine::date::civil_from_days(at_ms.div_euclid(86_400_000));
@@ -302,7 +268,6 @@ pub fn push_time(out: &mut String, at_ms: i64) {
     let _ = write!(out, "{y:04}-{mo:02}-{d:02}T{:02}:{:02}:{:02}.{:03}Z", s / 3600, s / 60 % 60, s % 60, ms % 1000);
 }
 
-/// What begins each line of a message after its first, in the file and on stdout.
 pub const INDENT: &str = "  ";
 
 struct Sink {
@@ -317,7 +282,6 @@ impl Sink {
         {
             use std::os::unix::fs::{DirBuilderExt as _, PermissionsExt as _};
             std::fs::DirBuilder::new().recursive(true).mode(0o700).create(&dir)?;
-            // A folder made before (by hand, or by another build) is made the owner's too.
             std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
         }
         // Windows: the folder and file take the data directory's access list.
@@ -345,8 +309,6 @@ impl Sink {
         Ok(())
     }
 
-    /// `dredgr.txt` becomes `dredgr.1.txt`, each older one moves up one, the oldest goes; a new
-    /// `dredgr.txt` is begun. An older file that cannot move now leaves the rotation to a later
     /// line, up to twice the limit: Windows refuses to rename over a file a log page being read
     /// holds open where its POSIX rename is missing (Wine, FAT, some network shares).
     /// Only the first rename replaces a file, so nothing has moved then; a retry goes on.
@@ -379,7 +341,6 @@ mod tests {
 
     #[test]
     fn a_line_has_the_time_in_utc_the_level_and_the_message() {
-        // 2026-11-18 12:34:56.789 UTC.
         let at = 1_795_005_296_789;
         assert_eq!(
             line(at, Level::Info, format_args!("listening on {}", 9696)),
@@ -482,7 +443,6 @@ mod tests {
             big[0] = b'0' + n;
             sink.write(&big).expect("write");
         }
-        // Files 4 (oldest) to 0 hold '0' to '4'; the reader holds them all.
         let held: Vec<std::fs::File> = std::iter::once(FILE_NAME.to_string())
             .chain((1..FILES).map(|n| format!("dredgr.{n}.txt")))
             .map(|n| std::fs::File::open(d.join(n)).expect("held"))
@@ -490,8 +450,6 @@ mod tests {
         sink.write(b"while read\n").expect("a line while the files are held");
         drop(held);
         sink.write(b"after\n").expect("a line after the read");
-        // Rotated at the held line (Linux, Windows' POSIX rename) or at the next (Wine): either
-        // way every line kept in order, five files, the oldest gone.
         let first = |n: u32| std::fs::read(d.join(format!("dredgr.{n}.txt"))).expect("older")[0];
         assert_eq!((first(1), first(2), first(3), first(4)), (b'4', b'3', b'2', b'1'));
         let newest =

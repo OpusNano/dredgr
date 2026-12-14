@@ -1,11 +1,5 @@
 //! glibc malloc settings for this server's allocation pattern; the static build's
 //! allocator is mimalloc (`main.rs`).
-//!
-//! Every search allocates and frees a few large buffers: the site's answer (up to a few hundred
-//! kB), the release list, the feed it writes. With glibc's defaults
-//! those are mapped and unmapped per search, or the heap top is grown and trimmed back, and each
-//! time the kernel hands out fresh zeroed pages again (page faults). Keeping large blocks on the
-//! heap and the freed heap top mapped makes the next search reuse them.
 
 pub fn tune() {
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
@@ -14,8 +8,6 @@ pub fn tune() {
     sqlite_on_mimalloc();
 }
 
-/// glibc's two settings; true when glibc took both (it refuses a value out of its range and
-/// keeps its own, which a fixed trim threshold then stops from rising).
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 fn tune_glibc() -> bool {
     // SAFETY: `mallopt` only changes allocator parameters; called before other threads start.
@@ -105,15 +97,8 @@ impl Drop for Busy {
     }
 }
 
-/// How long nothing must have been served before the memory the allocator keeps is given back:
-/// the upstream pool's idle limit, so every pooled connection has closed and every finished
-/// search has been dropped (`Indexer::close_idle`) by then, and what they held goes back too.
 pub const QUIET_BEFORE_TRIM: std::time::Duration = crate::transport::IDLE_TIMEOUT;
 
-/// Gives the memory kept for the next search (`tune`'s thresholds) back to the system once
-/// per quiet spell, with the HTML parser's spare buffers: otherwise after a burst the heap stays
-/// at its peak until the process ends. The search after a trim faults its pages in again; one
-/// that comes sooner finds them kept.
 pub struct Trim {
     seen: (u64, u64),
     since: std::time::Instant,
@@ -126,7 +111,6 @@ impl Trim {
     }
 
     pub fn sweep(&mut self, now: std::time::Instant) -> bool {
-        // Ended first: begun is then at least ended, and equal only with nothing in flight.
         let ended = ENDED.load(std::sync::atomic::Ordering::Relaxed);
         let begun = BEGUN.load(std::sync::atomic::Ordering::Relaxed);
         let due = self.due(begun, ended, now);
@@ -152,12 +136,6 @@ impl Trim {
     }
 }
 
-/// Frees the buffers the HTML parser keeps on each thread for its next page, so that the
-/// trim after it can give them back. A thread's spares are often the top of its glibc arena,
-/// which `malloc_trim` never returns (only the main arena's top, as of glibc 2.43):
-/// freed under glibc's default trim threshold instead of [`tune`]'s, a top freed whole
-/// is returned as it is freed. Only at a quiet spell: a search freeing meanwhile just gives
-/// back its top a little early.
 fn release_spares() {
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     // SAFETY: `mallopt` only changes allocator parameters (under the allocator's lock).
@@ -175,9 +153,6 @@ fn release_spares() {
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 const QUIET_TRIM_THRESHOLD: libc::c_int = 128 << 10;
 
-/// Return the allocator's free memory to the system: every arena's free pages, the heap's top
-/// (glibc); this thread's free pages and the arenas' freed ones (mimalloc, the static build's:
-/// each thread's pages are its own; the store's writer trims its own, `Store::trim`).
 pub fn trim() {
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     // SAFETY: `malloc_trim` only returns free memory to the kernel.
@@ -191,8 +166,6 @@ pub fn trim() {
     }
 }
 
-// mimalloc linked into every static build of this crate (`trim` calls it); the server installs it
-// as its allocator (`main.rs`), the profiling examples their own.
 #[cfg(target_env = "musl")]
 use mimalloc as _;
 
@@ -266,8 +239,6 @@ mod tests {
         assert!(t.due(2, 2, at(6 * q + 15)));
     }
 
-    /// glibc takes both settings on every system built: a value above its range is
-    /// refused silently and the large buffers are mapped and unmapped every search again.
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     #[test]
     fn glibc_takes_the_settings() {

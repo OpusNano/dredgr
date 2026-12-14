@@ -1,7 +1,3 @@
-//! The service settings in dredgr's own API: `/settings`. What wins where is
-//! `crate::settings`; here the routes: a change is checked whole, saved in the store, and only
-//! then used, under the edit lock, so the store and the running service never disagree.
-
 use hyper::StatusCode;
 
 use super::{Call, Problem};
@@ -170,7 +166,6 @@ api_object! {
     }
 }
 
-/// [`SettingDefaults`] from the defaults themselves, so the two cannot differ.
 fn defaults() -> SettingDefaults {
     let d = crate::settings::Values::default();
     SettingDefaults {
@@ -298,8 +293,6 @@ fn shown(g: &crate::proxy::Global, seen: &crate::proxy::Shared) -> GlobalProxy {
     }
 }
 
-/// The global proxy `input` describes, as a setting's text; `current` the one set now, whose
-/// password is kept unless the input gives one. Checked by `Values::set`.
 fn global_text(input: GlobalProxyInput, current: Option<&crate::proxy::Global>) -> String {
     let proxy = crate::proxy::Proxy {
         kind: input.kind.kind(),
@@ -319,8 +312,6 @@ pub(super) async fn get_settings(call: Call) -> Result<Settings, Problem> {
     Ok(view(&call))
 }
 
-/// Save `changes` (by name: a value, or None for the default) and `user`, when given, to the
-/// store in one transaction, then put them in effect. Under the edit lock, the settings already
 /// checked against the ones in effect. A new user (or password) or another method ends every
 /// login session, in the same transaction; the answer says whether they were ended.
 pub(super) async fn apply(
@@ -370,7 +361,6 @@ pub(super) async fn apply(
             "The store refused the work; dredgr's log says why. Nothing was changed.",
         ));
     }
-    // Names only: the global proxy's text holds its password.
     let names: Vec<&str> = changes.iter().filter(|(_, v)| v.is_some()).map(|(n, _)| n.key()).collect();
     let reset: Vec<&str> = changes.iter().filter(|(_, v)| v.is_none()).map(|(n, _)| n.key()).collect();
     let sys = &call.state.system;

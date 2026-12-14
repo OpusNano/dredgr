@@ -23,23 +23,17 @@ const APP_KEY: &str = "app-k3y";
 struct Mock {
     entries: BTreeMap<u64, Value>,
     next: u64,
-    /// Method, path (query included) and body of each request, in order.
     log: Vec<(String, String, Value)>,
     version: Option<String>,
-    /// Base URLs whose entries the app's own test refuses.
     failing: Vec<String>,
-    /// The caps a site path (`/tv/`) answers, for the Generic indexers.
     caps: HashMap<String, String>,
     test_fails: bool,
-    /// Sonarr v3's schema and adds.
     v3: bool,
     /// Down: each request is recorded, then answered `503` (Some(503)), or its connection
     /// closed without an answer (Some(0)), as the recording's proxy played an app down.
     down: Option<u16>,
     caps_asked: usize,
-    /// The app's API root; empty: Sonarr's `/api/v3`.
     api: &'static str,
-    /// The app's indexer schema; None: [`sonarr_schema`] (or v3's).
     schema: Option<Value>,
 }
 
@@ -260,14 +254,10 @@ struct Fixture {
     dir: std::path::PathBuf,
     app: Shared,
     app_url: String,
-    /// The Generic Newznab indexer's site.
     site: Shared,
 }
 
 impl Fixture {
-    /// dredgr with three indexers: a definition (Movies and TV), a Generic Newznab site (TV/SD)
-    /// whose caps the mock serves, and a Generic Torznab site that refuses connections; one
-    /// Sonarr at the mock (full sync), profile 2 without RSS.
     async fn new(tag: &str, key: &str) -> Fixture {
         let app: Shared = Arc::new(Mutex::new(Mock { version: Some("4.0.20.3014".into()), ..Mock::default() }));
         let app_url = serve(Arc::clone(&app)).await;
@@ -317,7 +307,6 @@ impl Fixture {
         Fixture { state, store, dir, app, app_url, site }
     }
 
-    /// The same, with dredgr's key changed (the store and the app kept).
     fn rekeyed(&self, key: &str) -> Arc<State> {
         let s = &self.state;
         let indexers = s.config.with(|c| c.indexers.clone());
@@ -355,9 +344,6 @@ fn value<'a>(e: &'a Value, name: &str) -> &'a Value {
     crate::sync::field(e, name).unwrap_or(&Value::Null)
 }
 
-/// A sync adds what is wanted with the indexer's categories and profile, deletes what is not,
-/// leaves the user's own entries and an indexer whose caps cannot be fetched alone, records the
-/// entries with the key's digest, and a second sync with nothing changed only reads.
 #[tokio::test]
 async fn a_sync_writes_the_plan_and_records_it() {
     let fx = Fixture::new("plan", "dredgr-k3y").await;
@@ -434,9 +420,6 @@ async fn a_sync_writes_the_plan_and_records_it() {
     fx.done().await;
 }
 
-/// dredgr's key changed: every entry of dredgr's is written again with the new key (the app
-/// shows it masked, so only the recorded digest tells); at `addOnly`, the key alone. An entry
-/// deleted by hand in the app is added again.
 #[tokio::test]
 async fn a_changed_key_is_pushed_and_a_hand_delete_restored() {
     let fx = Fixture::new("key", "old-k3y").await;
@@ -478,9 +461,6 @@ async fn a_changed_key_is_pushed_and_a_hand_delete_restored() {
     fx.done().await;
 }
 
-/// An entry the app refuses because its own test of it failed is sent again with
-/// `forceSave=true` (as Prowlarr's PUTs, recorded in step 24 of the sync golden), and the report
-/// says so; a write the app refuses for another reason is a problem, tried again next time.
 #[tokio::test]
 async fn refused_entries_are_forced_or_reported() {
     let fx = Fixture::new("force", "k").await;
@@ -510,8 +490,6 @@ async fn refused_entries_are_forced_or_reported() {
     fx.done().await;
 }
 
-/// An app that does not say its version, an old one, and a wrong key are refused with the
-/// reason; a disabled app is not asked anything.
 #[tokio::test]
 async fn apps_that_cannot_be_synced_say_why() {
     let fx = Fixture::new("refused", "k").await;
@@ -536,10 +514,6 @@ async fn apps_that_cannot_be_synced_say_why() {
     fx.done().await;
 }
 
-/// The versions dredgr syncs are the versions Prowlarr syncs: each version `cargo xt compare
-/// arrversion` made the apps say, accepted by dredgr exactly when Prowlarr's app
-/// test passed; and a version that is not numbers is refused, but Whisparr's (Prowlarr reads
-/// none of it).
 #[test]
 fn the_versions_synced_are_prowlarrs() {
     let path = format!(
@@ -596,8 +570,6 @@ fn the_versions_synced_are_prowlarrs() {
     assert!(supported(AppKind::Radarr, "3").is_err(), "Radarr 3 itself is before 3.1.1");
 }
 
-/// At start, each app that syncs is tested once, its outcome its health; a
-/// disabled app is not asked.
 #[tokio::test]
 async fn apps_that_sync_are_tested_at_start() {
     let fx = Fixture::new("at-start", "dredgr-k3y").await;
@@ -617,8 +589,6 @@ async fn apps_that_sync_are_tested_at_start() {
     fx.done().await;
 }
 
-/// A request to dredgr's own API (`/dredgr/v1{path}`) with dredgr's key: the status and the
-/// body (null when empty).
 async fn api(state: &Arc<State>, method: &str, path: &str, body: Option<Value>) -> (u16, Value) {
     use http_body_util::BodyExt as _;
     let req = hyper::Request::builder()
@@ -634,8 +604,6 @@ async fn api(state: &Arc<State>, method: &str, path: &str, body: Option<Value>) 
     (status, if bytes.is_empty() { Value::Null } else { serde_json::from_slice(&bytes).expect("JSON") })
 }
 
-/// An app is tested before it is saved, unless it is disabled or the request says `forceSave`:
-/// a failed test saves nothing and says why; once saved, the app is synced in the background.
 #[tokio::test]
 async fn apps_are_tested_before_they_are_saved() {
     let fx = Fixture::new("save", "dredgr-k3y").await;
@@ -686,8 +654,6 @@ async fn apps_are_tested_before_they_are_saved() {
     fx.done().await;
 }
 
-/// A change of the indexers or of a sync profile syncs every app not disabled, in the
-/// background; changes made while a sync runs are merged into one more.
 #[tokio::test]
 async fn changes_sync_the_apps() {
     let fx = Fixture::new("changes", "dredgr-k3y").await;
@@ -767,10 +733,6 @@ async fn changes_sync_the_apps() {
     fx.done().await;
 }
 
-/// An indexer's options reach the app: priority, minimum seeders and seed criteria in
-/// its entry; a disabled indexer is not added, and its entry is kept with its searches off and
-/// its categories as they were, its site not asked for caps; enabled again, the profile's
-/// searches are back.
 #[tokio::test]
 async fn an_indexers_options_reach_the_app() {
     let fx = Fixture::new("options", "dredgr-k3y").await;
@@ -859,8 +821,6 @@ async fn an_indexers_options_reach_the_app() {
     fx.done().await;
 }
 
-/// Play the app down (`closed`, `refused`, `error`) or up again: the mock closes connections or
-/// answers 503; refused: the app's address in the store moved to a closed port and back.
 async fn set_down(fx: &Fixture, mode: &str, down: bool) {
     match mode {
         "closed" => fx.app.lock().expect("mock").down = down.then_some(0),
@@ -872,19 +832,12 @@ async fn set_down(fx: &Fixture, mode: &str, down: bool) {
     }
 }
 
-/// The entries' feed URLs, sorted.
 fn feeds(entries: &BTreeMap<u64, Value>) -> Vec<String> {
     let mut v: Vec<String> = entries.values().map(|e| value(e, "baseUrl").as_str().expect("url").to_string()).collect();
     v.sort();
     v
 }
 
-/// An app down, three ways (as Prowlarr was recorded with Sonarr down): the
-/// user's sync and tests are sent and fail, each failure one step up the back-off; the automatic
-/// syncs skip the app meanwhile, and the health checks name it at once. A test that passes ends
-/// the back-off and runs the sync the app missed, which leaves it holding what a full sync gives
-/// (an entry lost meanwhile is back). The sweep's tick runs a missed sync when the back-off ends
-/// and the 6-hourly schedule; a disabled app is never scheduled.
 #[tokio::test]
 async fn an_app_down_is_left_alone_then_caught_up() {
     for mode in ["closed", "refused", "error"] {
@@ -1031,8 +984,6 @@ async fn an_app_down_is_left_alone_then_caught_up() {
     }
 }
 
-/// One app failing while another works is a warning naming only it; once every app that syncs
-/// fails, it is an error saying dredgr reaches no app. A disabled app counts in neither.
 #[tokio::test]
 async fn one_app_failing_of_several_is_a_warning() {
     let fx = Fixture::new("one-of-two", "dredgr-k3y").await;
@@ -1067,7 +1018,6 @@ fn health_of(s: &State) -> std::sync::MutexGuard<'_, crate::sync::status::Apps> 
     health(s)
 }
 
-/// A value pinned in `rig/pins.env`.
 fn pin(name: &str) -> String {
     let pins = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/pins.env")).expect("pins");
     pins.lines()

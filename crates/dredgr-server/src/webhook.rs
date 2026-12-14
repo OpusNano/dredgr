@@ -1,10 +1,3 @@
-//! Webhooks for health and grab events: each webhook
-//! (`store::webhooks`, the API's `/webhooks`) is sent a JSON body in the shape of Prowlarr's
-//! Webhook notification when a health check (`native::health`) starts finding an issue
-//! (`Health`) and when it stops (`HealthRestored`), after a grab through an indexer's download
-//! link (`Grab`, [`grabbed`]), and `Test` when it is tested, so a receiver made for Prowlarr's
-//! keeps working (goldens `webhook/webhook.json`, `webhook/grab.json`).
-//!
 //! Prowlarr's rule, recorded and read: an event per check when it starts failing and
 //! when it stops, none while it keeps failing (a new message or level sends nothing); the
 //! restore carries the last issue seen; errors are sent to every webhook, warnings to those
@@ -26,22 +19,17 @@ pub const GRACE_S: i64 = 15 * 60;
 
 pub const EVERY: Duration = Duration::from_secs(15);
 
-/// How long one sending may take, the connection included.
 pub const SEND_LIMIT: Duration = Duration::from_secs(30);
 
 #[derive(Default)]
 pub struct Seen {
     issues: Option<Vec<(HealthCheck, HealthLevel, String)>>,
-    /// The webhooks wanting health events as last read, used while the store cannot be read.
     hooks: Vec<Webhook>,
     seen: Vec<(u32, crate::proxy::Seen)>,
     read: Option<(u64, std::sync::Arc<[Webhook]>)>,
-    /// A digest of the issues last announced to the event streams (`GET /events`).
     announced: Option<u64>,
 }
 
-/// Every webhook, by id: the list last read while no webhook was written since, else read from
-/// the store again; None when it must be read and the store cannot be.
 pub async fn all(state: &State) -> Option<std::sync::Arc<[Webhook]>> {
     let changes_before_read = crate::store::webhooks::changes();
     if let Some(known) = known_at(state, changes_before_read) {
@@ -56,17 +44,11 @@ pub async fn all(state: &State) -> Option<std::sync::Arc<[Webhook]>> {
     Some(read)
 }
 
-/// The list [`all`] keeps, if no webhook was written since it was read.
 fn known_at(state: &State, at: u64) -> Option<std::sync::Arc<[Webhook]>> {
     let seen = state.system.health_seen.lock().expect("health seen lock");
     seen.read.as_ref().filter(|r| r.0 == at).map(|r| std::sync::Arc::clone(&r.1))
 }
 
-/// Note what a sending or test to webhook `id` came to: it is failing, with why, from a failure
-/// until one works (Prowlarr's `NotificationStatusCheck` names a webhook only while its
-/// back-off lasts, 1 minute after a first failure), and when it was last seen working or
-/// failing. Kept in memory: after a start nothing is known of a webhook until dredgr sends to
-/// it. The event streams hear of it when it starts or stops failing, or fails for another reason.
 pub fn record(state: &State, id: u32, outcome: &Result<(), String>) {
     let now = crate::indexer::unix_now();
     let mut seen = state.system.health_seen.lock().expect("health seen lock");
@@ -116,17 +98,13 @@ pub fn seen(state: &State) -> Vec<(u32, crate::proxy::Seen)> {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Event {
-    /// `HealthRestored` (the check found nothing this time) rather than `Health`.
     pub restored: bool,
     pub check: HealthCheck,
-    /// The issue's, for a restore the last one seen.
     pub level: HealthLevel,
     pub message: String,
 }
 
 impl Seen {
-    /// The events since the last look, `issues` being what the checks find now; the first look
-    /// reports every issue.
     pub fn changes(&mut self, issues: &[HealthIssue]) -> Vec<Event> {
         let before = self.issues.take().unwrap_or_default();
         let mut events = Vec::new();
@@ -146,7 +124,6 @@ impl Seen {
 }
 
 impl Event {
-    /// Whether `w` is sent this event.
     pub fn wanted_by(&self, w: &Webhook) -> bool {
         let level = match self.level {
             HealthLevel::Error => true,
@@ -202,10 +179,6 @@ pub fn source(check: HealthCheck) -> &'static str {
     }
 }
 
-/// What a webhook's address and login hold that must stay out of the log: the user and
-/// password, and the path segments of [`TOKEN_MIN`] bytes or more, where services such as
-/// Discord and Slack put the token that lets anyone post (query values and a URL's own
-/// user and password are hidden by name, `log::hide`).
 fn webhook_secrets(w: &Webhook) -> Vec<&str> {
     let path = w.url.split_once("://").map_or("", |(_, rest)| rest.split(['?', '#']).next().unwrap_or(""));
     let segments = path.split('/').skip(1).filter(|s| s.len() >= TOKEN_MIN);
@@ -216,9 +189,6 @@ fn webhook_secrets(w: &Webhook) -> Vec<&str> {
 /// Slack's 24, while words of a path (`webhooks`, `services`, `api`) are shorter.
 const TOKEN_MIN: usize = 16;
 
-/// Send `body` to `w`: its method, JSON, Basic credentials when a user name or password is set
-/// (Prowlarr's rule), through the apps' transport (the global proxy, certificate validation).
-/// An answer of 2xx is success; the error says what went wrong.
 pub async fn send(state: &State, w: &Webhook, body: &Value) -> Result<(), String> {
     crate::log::hide::keep(&format!("webhook {} {}", w.id, w.url), webhook_secrets(w));
     let auth = (!w.username.trim().is_empty() || !w.password.trim().is_empty())
@@ -237,8 +207,6 @@ pub async fn send(state: &State, w: &Webhook, body: &Value) -> Result<(), String
     if (200..300).contains(&r.status) { Ok(()) } else { Err(format!("the webhook answered {}", r.status)) }
 }
 
-/// [`tick`] every [`EVERY`], for ever. Spawned as a task of its own: a receiver that takes
-/// up to [`SEND_LIMIT`] to answer then holds up nothing else.
 pub async fn watch(state: std::sync::Arc<State>) {
     loop {
         tokio::time::sleep(EVERY).await;
@@ -246,8 +214,6 @@ pub async fn watch(state: std::sync::Arc<State>) {
     }
 }
 
-/// Look at the issues once and send what changed, when a webhook wants health events and the
-/// grace is over: run by [`watch`].
 pub async fn tick(state: &State) {
     let hub = state.system.events();
     let watched = hub.watched();
@@ -294,8 +260,6 @@ pub async fn tick(state: &State) {
     }
 }
 
-/// Tell the event streams when the issues differ from those last told: some come and go with
-/// time alone (an indexer failing for long, a VIP's end coming), with no change to announce them.
 async fn announce(state: &State, hub: &crate::events::Hub) {
     if let Ok(issues) = crate::native::health::issues(state).await {
         announced(state, hub, &issues);
@@ -322,13 +286,9 @@ fn announced(state: &State, hub: &crate::events::Hub, issues: &[crate::native::h
 pub struct Grab {
     pub indexer: u32,
     pub indexer_name: String,
-    /// The indexer's tags, by id: a webhook with tags is sent the grab when it shares one.
     pub indexer_tags: Vec<u32>,
-    /// The release's title, as the app's link names it (`file`; empty without one).
     pub title: String,
-    /// Who grabbed it, by Prowlarr's rule ([`grab_source`]).
     pub source: String,
-    /// Where the request came from; its name is looked up when the event is sent ([`host`]).
     pub peer: Option<std::net::IpAddr>,
 }
 
@@ -350,8 +310,6 @@ pub fn grab_source(user_agent: Option<&str>) -> String {
 }
 
 impl Grab {
-    /// Whether `w` is sent this grab: it wants grabs, and has no tags or shares one with the
-    /// indexer (Prowlarr's rule, recorded).
     pub fn wanted_by(&self, w: &Webhook) -> bool {
         w.on_grab && (w.tags.is_empty() || w.tags.iter().any(|t| self.indexer_tags.contains(t)))
     }
@@ -373,9 +331,6 @@ impl Grab {
     }
 }
 
-/// Send `g`'s event to every webhook that wants it, in a task of its own: the grab's answer
-/// never waits for a webhook. Each is sent once, its outcome recorded for `webhooksFailing`.
-/// Nothing at all, not even the task, while the webhooks are known and none wants grabs.
 pub fn grabbed(state: &std::sync::Arc<State>, g: Grab) {
     if known_at(state, crate::store::webhooks::changes()).is_some_and(|all| !all.iter().any(|w| w.on_grab)) {
         return;

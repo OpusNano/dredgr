@@ -10,9 +10,6 @@
 //! Adler-32, a body named gzip that is not, and a stream that ends before its end are a broken
 //! answer ([`Broken`]), never part of a page taken for all of it. The decoded size is bounded
 //! like a plain body's, checked while decoding.
-//!
-//! Inflate, CRC-32 and Adler-32 are dredgr's own; brotli too ([`brotli`]), held to RFC 7932's
-//! windows (no large-window streams).
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Broken {
@@ -54,8 +51,6 @@ impl Coding {
     }
 }
 
-/// The body as the site meant it: every `Content-Encoding` dredgr knows undone, last applied
-/// first. When anything was undone, `headers` keep only the codings left (none: no
 /// `Content-Encoding` line) and lose `Content-Length`, which described the encoded body.
 /// Names in `headers` are lower-case (`h1::Head`). An empty body is left as it is.
 pub fn decode(headers: &mut Vec<(String, String)>, body: Vec<u8>, limit: usize) -> Result<Vec<u8>, Broken> {
@@ -148,8 +143,6 @@ const FEXTRA: u8 = 0x04;
 const FNAME: u8 = 0x08;
 const FCOMMENT: u8 = 0x10;
 
-/// Every member of a gzip file, into `out`. Bytes after a complete member that do not start
-/// another one are ignored.
 fn gunzip(data: &[u8], out: &mut Vec<u8>, limit: usize) -> Result<(), Error> {
     // The last member's ISIZE is the whole size when there is one member: a good first guess.
     if data.len() >= 18 {
@@ -223,9 +216,6 @@ fn unzlib(data: &[u8], out: &mut Vec<u8>, limit: usize) -> Result<(), Error> {
     Ok(())
 }
 
-/// The input as a stream of bits, least significant first. Up to 64 bits are held; `n` of
-/// them are valid. The bits above `n` are either zero or the next input bytes in their places,
-/// so a refill may OR the same bytes in again.
 #[derive(Clone, Copy)]
 struct Bits<'a> {
     input: &'a [u8],
@@ -277,8 +267,6 @@ impl Bits<'_> {
         Ok(self.take(k))
     }
 
-    /// Drops the bits up to the next byte boundary and hands the whole bytes held back to
-    /// the input; returns the position of the next byte.
     fn align(&mut self) -> usize {
         let partial = self.n % 8;
         self.take(partial);
@@ -292,9 +280,6 @@ impl Bits<'_> {
 const FAST_BITS: u32 = 10;
 const FAST_MASK: u64 = (1 << FAST_BITS) - 1;
 
-/// A canonical Huffman code: a table of the codes up to [`FAST_BITS`] long (entry: symbol << 4
-/// | length, 0 for none) and, for the longer ones, the counts per length and the symbols in code
-/// order.
 struct Huffman {
     fast: [u16; 1 << FAST_BITS],
     counts: [u16; 16],
@@ -377,7 +362,6 @@ impl Huffman {
         self.slow(b)
     }
 
-    /// [`Huffman::decode`] when the bit buffer holds at least 15 bits.
     #[inline(always)]
     fn decode_filled(&self, b: &mut Bits<'_>) -> Result<u16, Error> {
         let e = self.fast[(b.buf & FAST_MASK) as usize];
@@ -389,7 +373,6 @@ impl Huffman {
         self.slow(b)
     }
 
-    /// A code longer than [`FAST_BITS`], bit by bit.
     #[inline(always)]
     fn slow(&self, b: &mut Bits<'_>) -> Result<u16, Error> {
         let (sym, len) = self.long(b.buf, b.n)?;
@@ -397,8 +380,6 @@ impl Huffman {
         Ok(sym)
     }
 
-    /// The symbol whose code starts `buf` (`n` valid bits) and its length. Takes the bits by
-    /// value so that the bit buffer of the caller can stay in registers.
     #[cold]
     #[inline(never)]
     fn long(&self, buf: u64, n: u32) -> Result<(u16, u32), Error> {
@@ -438,14 +419,8 @@ pub fn inflate_raw(data: &[u8], limit: usize) -> Result<Vec<u8>, Broken> {
     Ok(out)
 }
 
-/// The room past the output's end the fast loop keeps: the longest copy (258 bytes) and the
-/// 15 bytes a chunked copy may write past its end.
 const ROOM: usize = 258 + 16;
 
-/// The output while inflating: `buf[..at]` is decoded; `buf[at..]` is zeroed room that copies
-/// may write a little past their end (overwritten by what follows, cut off at the end). Grows
-/// by doubling, within the capacity reserved ahead where that is enough, and never past
-/// `limit + ROOM`.
 struct Window<'a> {
     buf: &'a mut Vec<u8>,
     at: usize,
@@ -465,7 +440,6 @@ impl Window<'_> {
     #[inline(never)]
     fn grow(&mut self, n: usize) {
         let need = self.at + n;
-        // Saturating: a limit near `usize::MAX` (a 32-bit system's) caps nothing.
         let mut want = (self.buf.len() * 2).max(need).max(1 << 15).min(self.limit.saturating_add(ROOM));
         if self.buf.capacity() >= need {
             want = want.min(self.buf.capacity());
@@ -474,8 +448,6 @@ impl Window<'_> {
     }
 }
 
-/// Raw deflate data into `out` (appended; distances reach back no further than this stream's
-/// own output). Returns the bytes of `data` used, up to the byte after the last block.
 fn inflate(data: &[u8], out: &mut Vec<u8>, limit: usize) -> Result<usize, Error> {
     let start = out.len();
     let mut w = Window { buf: out, at: start, start, limit };
@@ -576,15 +548,6 @@ fn dynamic(b: &mut Bits<'_>, lit: &mut Huffman, dist: &mut Huffman) -> Result<()
     dist.build(&all[nlen..nlen + ndist], false)
 }
 
-/// One block's literals and copies, up to its end-of-block code.
-///
-/// While at least 8 input bytes and [`ROOM`] bytes of output room are left, the bit buffer is
-/// filled once per symbol without checks (to 56 bits or more: a length code with its extra bits
-/// and a distance code with its extra bits take 48 at most) and nothing after it checks for
-/// bits; the input's last bytes go the checked way. Those checks are branches that depend on the
-/// data and so miss often on a stream the processor has not seen. The bit buffer, the
-/// output position and the output slice are locals here, so that the byte stores do not make
-/// the compiler read them from memory again.
 fn codes(b: &mut Bits<'_>, lit: &Huffman, dist: &Huffman, w: &mut Window<'_>) -> Result<(), Error> {
     let (start, limit) = (w.start, w.limit);
     let mut bits = *b;
@@ -623,8 +586,6 @@ fn codes(b: &mut Bits<'_>, lit: &Huffman, dist: &Huffman, w: &mut Window<'_>) ->
     done.map(|_| ())
 }
 
-/// One literal or copy into `buf` at `at`, which has [`ROOM`] bytes of room; `true` at the
-/// end-of-block code. `CHECKED` false: the caller filled the bit buffer (see [`codes`]).
 #[inline(always)]
 fn step<const CHECKED: bool>(
     b: &mut Bits<'_>,
@@ -670,17 +631,9 @@ fn step<const CHECKED: bool>(
     Ok(false)
 }
 
-/// Copies `len` bytes (258 at most) from `from` to `to` (after it) in whole chunks, the last
-/// one possibly past `len`: `buf` has 15 bytes of room after `to + len`. Each chunk's source
-/// lies before its destination by at least the chunk's size, so it is written in full before
-/// it is read, and overlapping copies repeat their pattern as they must. Fixed-size chunks
-/// rather than one copy of `len` bytes: `memmove`'s branches on the size miss often on a
-/// stream the processor has not seen.
 #[inline(always)]
 fn copy(buf: &mut [u8], from: usize, to: usize, len: usize) {
     let distance = to - from;
-    // The source at `i`, the destination at `distance + i`: one slice, so that the compiler can
-    // see every chunk inside it from the loop's condition alone.
     let span = &mut buf[from..to + len + 15];
     let mut i = 0;
     if distance >= 16 {
@@ -918,8 +871,6 @@ mod tests {
             decoded("deflate", &z, LIMIT).0.expect_err("dictionary").to_string(),
             "deflate data needs a preset dictionary"
         );
-        // Raw deflate whose first two bytes pass as a zlib header (0x78 0x01): a stored block
-        // "A", then a final stored block "B". Read as raw after the zlib reading fails.
         let raw = [0x78, 0x01, 0x00, 0xfe, 0xff, b'A', 0x01, 0x01, 0x00, 0xfe, 0xff, b'B'];
         assert_eq!(decoded("deflate", &raw, LIMIT).0.expect("raw that looks like zlib"), b"AB");
         let mut z = encode::Encoding::Deflate.encode(b"some text, some text");

@@ -60,8 +60,6 @@ pub fn in_grace(now: i64) -> bool {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Captcha {
-    /// Names this captcha: its page, cookies and image (32 hex digits of their SHA-256). An
-    /// answer is taken only for the captcha still waiting under the id the user was shown.
     pub id: String,
     pub content_type: String,
     pub image: Vec<u8>,
@@ -84,11 +82,7 @@ impl Captcha {
 pub struct Failure {
     pub message: String,
     pub upstream_429: Option<Option<u64>>,
-    /// The definition cannot be run by this version of dredgr; not the site's fault, so no
-    /// back-off.
     pub unsupported: bool,
-    /// Not sent because of dredgr's own queue (too long for the deadline, or the indexer went
-    /// into back-off meanwhile): not the site's doing, so no back-off is recorded.
     pub local: bool,
     /// The site's status in the answer that ended the run (a definition's request answered
     /// other than the definition takes, or a grab's link), when one did: a grab's 404 or 410
@@ -166,14 +160,10 @@ pub enum Engine {
 pub struct Ready {
     pub engine: Engine,
     pub caps: String,
-    /// The site's base URL with a trailing slash: links under it are sealed without it.
     pub sitelink: String,
     pub privacy: Option<Privacy>,
     pub unsupported: Option<String>,
-    /// Spacing between requests to the site: Prowlarr's 2 s, or the definition's larger delay.
     pub gap: Duration,
-    /// Values never written to an error answer ([`Indexer::redact`]): the definition's
-    /// text and password settings as set, of [`SECRET_MIN`] bytes or more.
     pub secrets: Vec<String>,
     pub hidden: crate::log::hide::Hidden,
 }
@@ -181,7 +171,6 @@ pub struct Ready {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Backoff {
     pub level: usize,
-    /// When the back-off ends, to the millisecond (its `Retry-After` is never short).
     pub until: Option<UnixMs>,
     pub failing_since: Option<i64>,
     pub last: Option<(i64, String)>,
@@ -250,13 +239,8 @@ pub struct Indexer {
     _hidden: crate::log::hide::Hidden,
     saver: Option<Arc<crate::store::Saver>>,
     session_digest: Option<[u8; 32]>,
-    /// The queries and grabs counted against the limits (`crate::limits`): shared with the
-    /// indexer that replaces this one after an API change, so a search still running on this one
-    /// counts there too.
     uses: Arc<Mutex<Uses>>,
     pub(crate) left_out: std::sync::atomic::AtomicBool,
-    /// Unix seconds of the last request the site answered (a search, caps, a grab, a test); 0:
-    /// none since dredgr started. In memory only: a healthy success saves nothing.
     last_success: std::sync::atomic::AtomicI64,
 }
 
@@ -268,9 +252,6 @@ pub fn unix_now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
 
-/// A point in time in unix milliseconds: what the back-off keeps and is asked at, so the time
-/// left it tells the apps (`Retry-After`) is never short of the time it holds: an app that
-/// retries a second early meets another 429.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct UnixMs(pub i64);
 
@@ -291,16 +272,12 @@ impl UnixMs {
         UnixMs(self.0.saturating_add((secs as i64).saturating_mul(1000)))
     }
 
-    /// Whole seconds from `self` to `end`, rounded up (a part of a second counts as one).
     pub const fn secs_to(self, end: UnixMs) -> u64 {
         let ms = end.0.saturating_sub(self.0);
         if ms > 0 { (ms as u64).div_ceil(1000) } else { 0 }
     }
 }
 
-/// The clock the request path reads for the indexers' windows (back-off, limits) and the
-/// relative dates of a search: the system's, unless a test set it (the replays of Prowlarr's
-/// recordings on its stepped clock). One relaxed load a read.
 #[derive(Debug)]
 pub struct ServiceClock(std::sync::atomic::AtomicI64);
 
@@ -389,10 +366,6 @@ impl Indexer {
         self
     }
 
-    /// The same, taking over from `old`, the indexer it replaces after an API change:
-    /// its back-off (a site that asked to be left alone is left alone; the test action resets
-    /// it) and, when the session is bound to the same values, its session
-    /// (otherwise the new values log in afresh: cookies of one account never search as another).
     pub fn continuing(mut self, old: &Indexer) -> Indexer {
         {
             *self.backoff.get_mut().expect("backoff lock") = old.backoff.lock().expect("backoff lock").clone();
@@ -409,9 +382,6 @@ impl Indexer {
         self
     }
 
-    /// Hand the session and the back-off as they stand to the store: for an indexer that took
-    /// over ([`Indexer::continuing`]) from one tested before it was saved, which saved nothing
-    /// (the token of the add's login is kept, as Prowlarr keeps it).
     pub fn save_now(&self) {
         {
             let shared = self.session.lock().expect("session lock");
@@ -425,10 +395,6 @@ impl Indexer {
         }
     }
 
-    /// `text` with the indexer's secrets (its API key, its definition's text and password
-    /// settings) replaced by `<redacted>`: for every line logged about the indexer and every error
-    /// answered for it, whatever the site or the engine put in the message (a redirect's
-    /// `Location`, a URL with a passkey, a login form echoed back). Borrowed when nothing is found.
     pub fn redact<'a>(&self, text: &'a str) -> std::borrow::Cow<'a, str> {
         let compiled = self.ready.get().and_then(|r| r.as_ref().ok()).map_or(&[][..], |r| &r.secrets[..]);
         let mut out = std::borrow::Cow::Borrowed(text);
@@ -517,9 +483,6 @@ impl Indexer {
             .clone()
     }
 
-    /// Whether the definition file changed since it was compiled (a refresh wrote it, or a user
-    /// edited a custom one): a stat. False before the compilation and while the file cannot be
-    /// looked at (gone, or being replaced: the running definition stays until a file is there).
     pub fn definition_changed(&self) -> bool {
         match (&self.cfg.definition, self.compiled_from.get()) {
             (Some(path), Some(from)) => Stamp::of(path).is_some_and(|now| Some(now) != *from),
@@ -547,9 +510,6 @@ impl Indexer {
         self.cfg.usenet()
     }
 
-    /// Whether the indexer's kind honours the redirect option: Generic Torznab and Newznab, as
-    /// Prowlarr's `supportsRedirect`; a definition's grabs go through dredgr whatever it
-    /// says.
     pub fn supports_redirect(&self) -> bool {
         self.is_generic()
     }
@@ -1059,10 +1019,6 @@ impl Indexer {
         outcome.and_then(|o| o.grabbed.ok_or_else(|| Failure::new("the grab ended without a file")))
     }
 
-    /// A native tracker's grab: a file that needs the session (AnimeZ's token) driven as a
-    /// definition's grab, one login at a time, a 5xx not asked again; any other tracker's file
-    /// fetched as it is linked, without the session (AvistaZ: observed, `native/avistaz.json`).
-    /// Both spaced as its searches.
     async fn grab_native(
         &self,
         ctx: &crate::api::State,
@@ -1290,11 +1246,6 @@ impl Indexer {
         read.map_err(|e| Failure::feed(e, retry))
     }
 
-    /// A native tracker's search, driven as a definition's: on a copy of the session, one login
-    /// at a time, a 5xx asked again as for definitions (AvistaZ: three times, observed).
-    /// In the test (`heed` false), an answer the tracker says Prowlarr refuses to add (a Torrent
-    /// RSS feed without sizes) fails it with Prowlarr's message; the site answered, so
-    /// that failure backs nothing off (`no_backoff`, [`Indexer::record_test`]).
     #[allow(clippy::too_many_arguments, reason = "a search's parts and its outputs, each lent apart")]
     async fn run_native(
         &self,
@@ -1339,9 +1290,6 @@ impl Indexer {
     }
 }
 
-/// What the server does to any indexer's releases once its search has read them, at `now`
-/// those older than `maxage` days dropped. Public for the replays of Prowlarr's
-/// recordings, which run the engines without the server.
 pub fn after_search(releases: &mut Releases, query: &Query, now: Timestamp) {
     if let Some(oldest) = query.oldest(now) {
         releases.retain_since(oldest);
@@ -1363,11 +1311,6 @@ impl Indexer {
         self.transport.history()
     }
 
-    /// A grab from a Generic Torznab site: its link asked as Prowlarr asks it (observed, `cargo
-    /// xt compare grabfail`): redirects followed, relative ones too and to other
-    /// hosts, each hop spaced as any request to its host; a redirect to a magnet link is the
-    /// grab's answer; the fifth redirect ends it; a 5xx is not asked again. The site's file
-    /// whatever it holds (the caller checks it), or the failure with the site's status.
     pub async fn grab_link(
         &self,
         ctx: &crate::api::State,
@@ -1608,11 +1551,6 @@ const SECRET_MIN: usize = 4;
 
 const SESSION_MIN: usize = 8;
 
-/// The values of every setting but a checkbox's or a select's: credentials, keys,
-/// cookies, passkeys, user names (all of upstream's text settings are such values or harmless to
-/// hide), and a value for a name the definition does not declare. Checkbox and select values are
-/// the definition's own option keys. A definition without a `settings` key asks for a user name
-/// and a password ([`crate::catalogue::settings_of`]).
 fn secrets_of(declared: &[dredgr_engine::definition::Setting], settings: &[(String, String)]) -> Vec<String> {
     let mut secrets = Vec::new();
     for (k, v) in settings {

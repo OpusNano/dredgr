@@ -4,20 +4,6 @@
 //!
 //! `cargo run --release -p dredgr-server --example floor [-- iterations]`
 //!
-//! Stages, each timed alone over the same page:
-//! - `scan`: one pass over the page's bytes (a lower bound for anything that reads the page);
-//! - `tokenize`: dredgr's tokenizer with a sink that only counts;
-//! - `parse`: `html::Document::parse` (tokenizer, tree builder, dredgr's arena, child index);
-//!   for the JSON page, `parse (json)`: `json::parse`, the tree built and dropped;
-//! - `search`: a whole `SearchRun` over the page (request building, parse, rows, fields,
-//!   filters, releases);
-//! - `feed`: writing the Torznab feed for the releases, links sealed as the server does;
-//! - `search+feed`: both, which is the local work of one search apart from the HTTP layers;
-//! - `search cold`, `search+feed cold`: the same with every line of the process's memory flushed
-//!   from the caches and the TLBs emptied before each run, what a lone search meets.
-//!
-//! `FLOOR_STACK=1 floor 10` instead prints the stack lines the search and the feed each write.
-//!
 //! `FLOOR_CORPUS=all|even|odd` also times the corpus definitions on their L3 pages;
 //! `FLOOR_PAGES=none` leaves the other pages out.
 
@@ -39,12 +25,10 @@ use dredgr_server::links::LinkKey;
 use dredgr_server::torznab::{self, FeedIndexer};
 use dredgr_server::tz::LocalZone;
 
-/// Counts allocations, so a stage's allocation count can be printed beside its time.
 struct Counting;
 
 static ALLOCS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-/// Every `SAMPLE_EVERY`th allocation records its call stack while `SAMPLING` is on (`FLOOR_SITES=1`).
 static SAMPLING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 const SAMPLE_EVERY: u64 = 7;
 thread_local! {
@@ -64,8 +48,6 @@ fn sample_site() {
     });
 }
 
-/// The innermost frames of `bt` in dredgr's own source (allocator and std frames skipped), as
-/// `function@file:line`; the example's own frames only when there are no others.
 fn site_of(bt: &std::backtrace::Backtrace) -> String {
     let bt = bt.to_string();
     let lines: Vec<&str> = bt.lines().map(str::trim).collect();
@@ -118,9 +100,6 @@ fn print_sites(label: &str, f: impl FnOnce()) {
     }
 }
 
-// Each method out of line: one copy, called from every site, as the server calls glibc's
-// `malloc` and `free`. Inlined (with LTO, into every allocation and drop in the engine) the
-// probes' checks would make `floor`'s search wider and slower than the server's.
 unsafe impl std::alloc::GlobalAlloc for Counting {
     #[inline(never)]
     unsafe fn alloc(&self, layout: std::alloc::Layout) -> *mut u8 {
@@ -144,15 +123,12 @@ unsafe impl std::alloc::GlobalAlloc for Counting {
 #[global_allocator]
 static GLOBAL: Counting = Counting;
 
-/// Allocations (and reallocations) one call of `f` makes.
 fn allocs(mut f: impl FnMut()) -> u64 {
     let before = ALLOCS.load(std::sync::atomic::Ordering::Relaxed);
     f();
     ALLOCS.load(std::sync::atomic::Ordering::Relaxed) - before
 }
 
-/// A sink that only looks at what it is given, for timing dredgr's own tokenizer. It lends the
-/// tokenizer attribute storage and empties it after every tag, as a reused buffer.
 #[derive(Default)]
 struct Count(usize, String, Vec<[dredgr_engine::html::tokenizer::Span; 2]>);
 
@@ -188,7 +164,6 @@ fn tokenize_dredgr(text: &str) -> usize {
     dredgr_engine::html::tokenizer::Tokenizer::new(text).run(&mut sink);
     sink.0
 }
-/// `iters` timed runs of `f`, in microseconds, after a warm-up.
 fn time(iters: usize, mut f: impl FnMut()) -> Vec<f64> {
     for _ in 0..iters.div_ceil(10) {
         f();
@@ -203,12 +178,9 @@ fn time(iters: usize, mut f: impl FnMut()) -> Vec<f64> {
 }
 
 thread_local! {
-    /// The page being measured, for the `--json` output.
     static PAGE: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
 }
 
-/// `--json`: one JSON object per stage on stdout (page, stage, samples in microseconds,
-/// allocations), for `cargo xtask floor`, instead of the table.
 fn json_mode() -> bool {
     std::env::args().any(|a| a == "--json")
 }
@@ -219,7 +191,6 @@ fn measure(label: &str, iters: usize, mut f: impl FnMut()) {
     report(label, a, samples);
 }
 
-/// One stage's samples, as a JSON line or a table row.
 fn report(label: &str, a: u64, samples: Vec<f64>) {
     if json_mode() {
         let page = PAGE.with(|p| p.borrow().clone());
@@ -238,7 +209,6 @@ fn report(label: &str, a: u64, samples: Vec<f64>) {
     println!("{label:<24} p50 {p50:>9.1} us   p99 {p99:>9.1} us   mean {mean:>9.1} us   allocs {a:>6}");
 }
 
-/// The distinct compiled field selectors of a definition, in field order.
 fn field_selectors(def: &CompiledDefinition) -> Vec<&dredgr_engine::css::Selector> {
     let mut all: Vec<&dredgr_engine::css::Selector> = Vec::new();
     for f in &def.definition.search.fields {
@@ -320,12 +290,6 @@ fn huge_text() -> Result<usize, String> {
     Ok(huge)
 }
 
-/// Empties the caches and TLBs before a cold search, with the clock kept up: what a
-/// search meets on a core that idled while its tracker answered, apart from the host's clock and
-/// the branch predictors. Flushes every line of this process's own memory (code, data, heap,
-/// stacks) out of every cache level, then touches one line per page of a 64 MB buffer so the TLBs
-/// hold none of the search's pages either. `FLOOR_FLUSH_ONLY=<class>` flushes one class of
-/// mapping only (code, rodata, data, heap, anon, stack, libs), to see what each adds.
 struct Evictor {
     buf: Vec<u64>,
     only: Option<String>,
@@ -344,7 +308,6 @@ impl Evictor {
         self.flush(&maps);
     }
 
-    /// `run` with the mappings read beforehand (`touch` reads them before the search).
     fn flush(&self, maps: &str) {
         let own = self.buf.as_ptr() as usize..self.buf.as_ptr() as usize + self.buf.len() * 8;
         for line in maps.lines() {
@@ -385,8 +348,6 @@ impl Evictor {
     }
 }
 
-/// `measure` for a cold search: `n` runs of `f`, each after `evictor` emptied the caches (not
-/// timed). Stage names end in ` cold`.
 fn measure_cold(label: &str, n: usize, evictor: &Evictor, mut f: impl FnMut()) {
     let a = allocs(&mut f);
     let samples: Vec<f64> = (0..n)
@@ -409,7 +370,6 @@ fn main() {
     }
     let iters: usize = std::env::args().skip(1).find_map(|a| a.parse().ok()).unwrap_or(2000);
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/");
-    // FLOOR_ZONE=host: the host's zone, as the server uses it, instead of UTC.
     let zone = if std::env::var("FLOOR_ZONE").as_deref() == Ok("host") {
         LocalZone::from_host().expect("host zone")
     } else {
@@ -424,7 +384,6 @@ fn main() {
     for (name, site, page) in [
         ("dredgrbenchhtml", "benchhtml", sites::html_page("benchhtml", 1000, 0..100)),
         ("dredgrbenchjson", "benchjson", sites::json_page("benchjson", 1000, 0..100)),
-        // The second shapes of profile-guided training: UNIT3D's HTML list and API.
         ("dredgrtrainhtml", "trainhtml", sites::html_page_unit3d("trainhtml", 1000, 0..100)),
         (
             "dredgrtrainjson",
@@ -432,7 +391,6 @@ fn main() {
             sites::json_page_unit3d("trainjson", "http://127.0.0.1:18100/site/trainjson/", 1000, 0..100),
         ),
     ] {
-        // `FLOOR_PAGES=bench`: the bench pages only; `train`: the UNIT3D ones only.
         match std::env::var("FLOOR_PAGES").as_deref() {
             Ok("bench") if !name.starts_with("dredgrbench") => continue,
             Ok("train") if !name.starts_with("dredgrtrain") => continue,
@@ -469,7 +427,6 @@ fn main() {
         };
 
         let releases = search().releases;
-        // `FLOOR_STACK=1`: the stack lines each stage writes, then the next page.
         if std::env::var_os("FLOOR_STACK").is_some() {
             let feed_only = || drop(black_box(feed(&releases)));
             let (s, s_kib) = stack_lines(&mut || drop(black_box(search())));
@@ -522,7 +479,6 @@ fn main() {
             continue;
         }
         let out = feed(&releases);
-        // `FLOOR_DUMP=<dir>`: write each page's feed there, to look at what the stage writes.
         if let Ok(dir) = std::env::var("FLOOR_DUMP") {
             std::fs::write(format!("{dir}/{name}.xml"), &out).expect("feed written");
         }
@@ -659,9 +615,6 @@ fn main() {
         }
         measure("search", iters, || drop(black_box(search())));
         if name.starts_with("dredgrtrain") {
-            // What filters cost the search: the same search without one field's filters, then
-            // without any. `search` minus such a row is their cost, roughly: a value left
-            // unfiltered can take another path through the fields and templates after it.
             for (i, f) in def.definition.search.fields.iter().enumerate() {
                 if f.selector.filters.is_empty() {
                     continue;
@@ -686,15 +639,7 @@ fn main() {
                 ));
             });
         }
-        // The same cold: caches and TLBs emptied before every run, as a lone search meets
-        // its core after the tracker's 100 ms or more. A standing row, so `floor-ab` judges a
-        // change cold as well as warm.
         measure_cold("search cold", cold_n, &evictor, || drop(black_box(search())));
-        // The same, spaced as the bench spaces its searches: the core idles between searches,
-        // which is what separates `floor` from the server's paced engine stage.
-        // `FLOOR_SPIN_US=<n>`: spin that long after the pause, before the timed search, so the
-        // core's clock is up again (a host can run an idle core slower for its first fraction of
-        // a millisecond of work) and what is left is cold caches alone.
         let spin = std::env::var("FLOOR_SPIN_US")
             .ok()
             .and_then(|v| v.parse::<u64>().ok())
@@ -718,11 +663,6 @@ fn main() {
             let spun = spin.map(|d| format!(", {} us spin", d.as_micros())).unwrap_or_default();
             println!("search, {ms} ms idle before{spun}  p50 {:>9.1} us", samples[samples.len() / 2]);
         }
-        // `FLOOR_COUNTERS=1`: hardware counters per search, warm (back to back) and cold
-        // (caches emptied as for `search cold`; `FLOOR_COLD_BY=idle`: after `FLOOR_PACE_MS`,
-        // default 500 ms, idle and `FLOOR_SPIN_US`, default 1500 us, of spinning so the clock is
-        // up): medians of `FLOOR_COLD_N` (default 30) searches each. `FLOOR_COUNTERS=feed`: the
-        // same for the feed of the page's releases instead of the search.
         let count_feed = std::env::var("FLOOR_COUNTERS").as_deref() == Ok("feed");
         if count_feed || std::env::var("FLOOR_COUNTERS").as_deref() == Ok("1") {
             let pace = std::time::Duration::from_millis(
@@ -811,21 +751,16 @@ fn main() {
             print_sites(&format!("{name} feed"), || drop(black_box(feed(&releases))));
         }
     }
-    // `FLOOR_CORPUS=all|even|odd`: the corpus's L3 pages too.
     if let Ok(part) = std::env::var("FLOOR_CORPUS") {
         corpus_floor(&part, iters, &key);
     }
 }
 
-/// One corpus definition on its L3 page, ready to search: the golden's settings, the session
-/// its `rss` case logged in with, the L3 query, and the site's answers to it.
 struct CorpusCase {
     def: CompiledDefinition,
     config: Config,
     session: Session,
     query: Query,
-    /// The answers in the order the requests are sent (status, headers, body); past the end, the
-    /// page with status 200.
     upstream: Vec<Response>,
     page: Response,
     now: i64,
@@ -859,8 +794,6 @@ fn corpus_floor(part: &str, iters: usize, key: &LinkKey) {
             .map(|kv| (kv[0].as_str().unwrap().to_string(), kv[1].as_str().unwrap().to_string()))
             .collect()
     };
-    // A golden body: a text, or `{"latin1": ...}` with one character per byte (a page in a
-    // legacy encoding, as xtask's `compare::golden_body` keeps it).
     let body_bytes = |v: &Value| -> Vec<u8> {
         match v.as_str() {
             Some(text) => text.as_bytes().to_vec(),
@@ -890,7 +823,6 @@ fn corpus_floor(part: &str, iters: usize, key: &LinkKey) {
             None => Response { status, headers: page.headers.clone(), body: page.body.clone() },
         }
     };
-    // As `compare::query_from` of xtask, which the replay test uses.
     let query_of = |params: &[(String, String)]| -> Query {
         let get = |k: &str| params.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone());
         Query {
@@ -1024,7 +956,6 @@ fn corpus_floor(part: &str, iters: usize, key: &LinkKey) {
     }
 }
 
-/// One search of a corpus case, on a copy of its logged-in session.
 fn corpus_search(c: &CorpusCase, zone: &LocalZone) -> dredgr_engine::release::Releases {
     let mut session = c.session.clone();
     let clock = Clock { now: Timestamp(c.now), zone };

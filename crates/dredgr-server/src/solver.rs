@@ -1,8 +1,3 @@
-//! FlareSolverr: a service with a browser that gets past a bot check
-//! (Cloudflare's, DDoS-Guard's) in front of a site and hands back the cookies and user agent the
-//! site then lets through. An indexer bound to a solver keeps both and sends them with its
-//! requests; a request the check stops is solved once and sent again.
-//!
 //! The rule is Prowlarr 2.7.0's as recorded against the mock solver (`cargo xt compare flare`;
 //! `compare_flare::tests`, replayed through dredgr by `compare_flare::replay`):
 //!
@@ -30,10 +25,7 @@ use dredgr_engine::search::{Method, Request, Response};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Solver {
-    /// Its base URL (`http://localhost:8191/`, Prowlarr's default): `v1` is called under it.
     pub url: String,
-    /// How long it may take to solve a challenge (`maxTimeout`; Prowlarr's `requestTimeout`,
-    /// 60 s by default).
     pub timeout: Duration,
 }
 
@@ -71,17 +63,14 @@ impl Solver {
     }
 }
 
-/// The titles of the challenge pages that make the solver called (recorded).
 const TITLES: [&[u8]; 3] = [
     b"<title>Just a moment...</title>",
     b"<title>Attention Required! | Cloudflare</title>",
     b"<title>DDoS-Guard</title>",
 ];
 
-/// The `Server` values of the checks (letter case aside).
 const SERVERS: [&str; 3] = ["cloudflare", "cloudflare-nginx", "ddos-guard"];
 
-/// Whether `resp` is a bot check's challenge the solver is called for.
 pub fn challenged(resp: &Response) -> bool {
     matches!(resp.status, 403 | 503)
         && resp
@@ -91,7 +80,6 @@ pub fn challenged(resp: &Response) -> bool {
         && TITLES.iter().any(|t| resp.body.windows(t.len()).any(|w| w == *t))
 }
 
-/// The command asking the solver to open `req` (the JSON body of `POST /v1`).
 pub fn command(req: &Request, timeout: Duration) -> Vec<u8> {
     let ms = u64::try_from(timeout.as_millis()).unwrap_or(u64::MAX);
     let mut c = serde_json::json!({"cmd": "request.get", "url": req.url, "maxTimeout": ms, "proxy": {}});
@@ -103,15 +91,12 @@ pub fn command(req: &Request, timeout: Duration) -> Vec<u8> {
     serde_json::to_vec(&c).expect("a command is JSON")
 }
 
-/// What a solved challenge leaves: the browser's user agent and its cookies for the site.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Solution {
     pub user_agent: String,
     pub cookies: Vec<(String, String)>,
 }
 
-/// The solver's answer to a command: its solution, or why there is none (its own `message`
-/// when it gave one).
 pub fn solution(resp: &Response) -> Result<Solution, String> {
     let v: serde_json::Value = serde_json::from_slice(&resp.body)
         .map_err(|_| format!("answered {} with something that is not FlareSolverr's JSON", resp.status))?;
@@ -140,20 +125,15 @@ pub fn solution(resp: &Response) -> Result<Solution, String> {
     Ok(Solution { user_agent: user_agent.to_string(), cookies })
 }
 
-/// Whether `resp` is FlareSolverr's own answer (a JSON object with its `status`), whatever it
-/// says: the solver is up and speaks its API.
 pub fn spoke(resp: &Response) -> bool {
     serde_json::from_slice::<serde_json::Value>(&resp.body).is_ok_and(|v| v["status"].is_string())
 }
 
-/// The command a FlareSolverr's test sends: `sessions.list`, which every
-/// FlareSolverr answers at once without opening a page.
 pub const TEST_COMMAND: &[u8] = br#"{"cmd":"sessions.list"}"#;
 
 /// How long a FlareSolverr's test waits for its answer at most (its own timeout, if shorter).
 pub const TEST_LIMIT: Duration = Duration::from_secs(10);
 
-/// What its answer to [`TEST_COMMAND`] says: it works, or why not.
 pub fn tested(resp: &Response) -> Result<(), String> {
     let v: serde_json::Value = serde_json::from_slice(&resp.body)
         .map_err(|_| format!("answered {} with something that is not FlareSolverr's JSON", resp.status))?;

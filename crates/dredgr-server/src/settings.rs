@@ -1,17 +1,5 @@
 //! The service settings: what the config file, the store and the defaults say,
 //! and which of them wins.
-//!
-//! A setting given at start is fixed: the config file's, over it a `DREDGR_*` environment
-//! variable's, over both a command-line flag's; the API cannot change it (409), as
-//! for the file's indexers. Otherwise the store's value (set through the API)
-//! applies, else the default. The deadline and the certificate validation take effect at once (the request
-//! path reads them through atomics, `api::Deadline` and `tls::Shared`); the address dredgr
-//! listens on and its URL base at the next start. The data directory is given at start only (the
-//! store is in it, `crate::config::Launch`); the API key is the one given at start (the file or
-//! `DREDGR_API_KEY`), else the one an import stored ([`api_key`]), and never shown.
-//!
-//! Every value, those given at start included, goes through [`Values::set`]: one place checks
-//! them.
 
 use std::net::SocketAddr;
 
@@ -99,12 +87,10 @@ impl Name {
         }
     }
 
-    /// The environment variable that sets it: `DREDGR_` and the file's name in capitals.
     pub fn env_key(self) -> String {
         format!("DREDGR_{}", self.file_key().to_ascii_uppercase())
     }
 
-    /// The command-line flag that sets it: `--` and the file's name with `-` for `_`.
     pub fn flag(self) -> String {
         format!("--{}", self.file_key().replace('_', "-"))
     }
@@ -125,7 +111,6 @@ impl Name {
         Name::ALL.into_iter().find(|n| n.key() == key)
     }
 
-    /// Whether a change takes effect at once; otherwise at the next start.
     pub fn live(self) -> bool {
         !matches!(self, Name::Listen | Name::UrlBase)
     }
@@ -191,12 +176,10 @@ pub const BACKUP_INTERVAL_DAYS: std::ops::RangeInclusive<u32> = 0..=365;
 /// years at most (Prowlarr's own form takes 1 to 90).
 pub const BACKUP_RETENTION_DAYS: std::ops::RangeInclusive<u32> = 1..=3650;
 
-/// The most hosts `allowedHosts` takes.
 pub const ALLOWED_HOSTS_MAX: usize = 100;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Values {
-    /// How long a feed request may take before dredgr answers with a failure.
     pub deadline_s: u64,
     pub certificate_validation: Validation,
     /// Address and port to listen on; Prowlarr's port by default, so apps need no change.
@@ -214,7 +197,6 @@ pub struct Values {
     /// How many days of history are kept: Prowlarr's 30 by default (observed,
     /// its `historyCleanupDays`); 0 keeps everything.
     pub history_days: u32,
-    /// How much is logged: `info` by default.
     pub log_level: crate::log::Level,
     /// Where scheduled backups are written: empty is `backups` in the data directory; a
     /// relative path is relative to the data directory.
@@ -223,15 +205,12 @@ pub struct Values {
     pub backup_interval_days: u32,
     /// Days a scheduled backup is kept, Prowlarr's 28 by default.
     pub backup_retention_days: u32,
-    /// How the GUI signs in: no login (the key gate) by default.
     pub authentication_method: crate::auth::Method,
-    /// When the login is asked for: always by default.
     pub authentication_required: crate::auth::Required,
     /// The host names (lower case) a local request may name in `Host` and skip the login
     /// (with `disabledForLocalAddresses`), besides IP addresses and `localhost`; none by
     /// default. Their text is the names joined by `,`.
     pub allowed_hosts: Vec<String>,
-    /// Whether 100.64.0.0/10 (carrier-grade NAT, Tailscale) counts as local; false by default.
     pub trust_cgnat_ip_addresses: bool,
     /// Whether Jackett's definitions that Prowlarr/Indexers' blocklist names are offered
     /// (`crate::upstream`); false by default, as Prowlarr/Indexers copies none of them (but for
@@ -263,8 +242,6 @@ impl Default for Values {
 }
 
 impl Values {
-    /// Set `name` from its text (as the store keeps it, or as the file or the API gives it), or
-    /// say why the text is not a value it takes; then nothing changes.
     pub fn set(&mut self, name: Name, text: &str) -> Result<(), String> {
         match name {
             Name::DeadlineSeconds => {
@@ -343,7 +320,6 @@ impl Values {
         }
     }
 
-    /// The folder scheduled backups go to, for the data directory `data_dir`.
     pub fn backup_dir(&self, data_dir: &std::path::Path) -> std::path::PathBuf {
         if self.backup_folder.is_empty() {
             data_dir.join(crate::backup::scheduled::FOLDER)
@@ -357,7 +333,6 @@ impl Values {
     }
 }
 
-/// One of an API enum's words (`T`'s own refusal, such as `basic`'s, kept), else `expected`.
 fn word<T: serde::de::DeserializeOwned>(text: &str, expected: &str) -> Result<T, String> {
     serde_json::from_value(serde_json::Value::String(text.to_string())).map_err(|e| {
         let e = e.to_string();
@@ -438,8 +413,6 @@ fn definitions_url(text: &str) -> Result<String, String> {
     Ok(out.join(" "))
 }
 
-/// The API key in effect: the one given at start (the config file's or `DREDGR_API_KEY`), else
-/// the one an import stored.
 pub fn api_key(given: Option<&str>, stored: Option<String>) -> Result<String, String> {
     match (given, stored) {
         (Some(k), _) => Ok(k.to_string()),
@@ -448,12 +421,10 @@ pub fn api_key(given: Option<&str>, stored: Option<String>) -> Result<String, St
     }
 }
 
-/// How the user named the API key where `source` gave it (the file or the environment).
 pub fn api_key_given_as(source: Source) -> &'static str {
     if source == Source::Environment { "DREDGR_API_KEY" } else { "the config file's api_key" }
 }
 
-/// The settings in effect: each value and where it comes from.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Settings {
     pub values: Values,
@@ -471,10 +442,6 @@ impl Settings {
         self.sources[name as usize]
     }
 
-    /// Defaults; over them the store's values (by key, as text) for what is not given at start;
-    /// over those what is given at start (`given`, each with its source, in order: a later one
-    /// wins, `crate::config::ServiceConfig::settings`). A value that cannot be read is an error
-    /// naming where it is, so a start does not go on with a setting other than the one written.
     pub fn resolve(given: &[(Name, String, Source)], stored: &[(String, String)]) -> Result<Settings, String> {
         let mut s = Settings::default();
         for (key, text) in stored {
@@ -513,7 +480,6 @@ mod tests {
         pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
     }
 
-    /// The file wins over the store, the store over the default; each says where it is from.
     #[test]
     fn the_file_wins_then_the_store_then_the_default() {
         let file = vec![(Name::DeadlineSeconds, "30".to_string(), Source::File)];
@@ -568,7 +534,6 @@ mod tests {
         assert_eq!(s, Settings::default());
     }
 
-    /// What each setting takes, and that what is refused names the setting and where it is.
     #[test]
     fn each_setting_takes_what_it_says() {
         let mut v = Values::default();
@@ -717,10 +682,6 @@ mod tests {
         assert!(Values::default().set(Name::AllowedHosts, &many).is_err());
     }
 
-    /// Given at start: a flag over a variable over the file over the store, each
-    /// fixed and saying where it is from. Every value given is checked, also one a later source
-    /// overrides: a bad file value stops the start even when a flag sets the setting, so the
-    /// file never holds a value that would stop a start once the flag is dropped.
     #[test]
     fn a_flag_wins_then_the_environment_then_the_file() {
         let given = vec![
@@ -754,9 +715,6 @@ mod tests {
         );
     }
 
-    /// The users' guide (`docs/user/configuration.md`) has a row for every setting with
-    /// each of its names and its default, so a setting added or renamed without the guide
-    /// fails here.
     #[test]
     fn the_configuration_guide_names_every_setting() {
         let guide = include_str!("../../../docs/user/configuration.md");

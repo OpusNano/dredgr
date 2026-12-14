@@ -5,14 +5,6 @@
 //!   (the default profile aside, which Prowlarr's profile 1 replaces): Prowlarr's ids, which the
 //!   apps' feed URLs and entries hold, cannot share a store with others. A store holding any is
 //!   refused with what it holds; nothing is deleted.
-//! - Every row keeps Prowlarr's id; indexers are the API's (`source` `api`), so the API can
-//!   change them; the tables' AUTOINCREMENT counters move past the ids, so later additions get
-//!   higher ones.
-//! - Settings and the API key go into the store's `setting` table: the config file wins over
-//!   them where it sets the same ([`file_wins`] says so in the report).
-//! - Indexers whose definition dredgr lacks (none downloaded yet) have the definitions sources
-//!   asked first; a failed ask refuses the import when some still lack theirs
-//!   ([`lacking_outcome`]).
 
 use rusqlite::Connection;
 
@@ -21,18 +13,14 @@ use crate::settings::Name;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Refused {
-    /// The store holds things of its own (what, in words).
     #[error(
         "dredgr already holds {0}; an import goes into a dredgr without any (a new data directory, or delete them first). Nothing was imported."
     )]
     NotEmpty(String),
-    /// The store refused a row (which, and why).
     #[error("the store refused the import ({0}). Nothing was imported.")]
     Store(String),
 }
 
-/// What the store holds that an import would mix with Prowlarr's rows, in words; None when it
-/// holds nothing of the kind.
 pub fn held(conn: &Connection) -> rusqlite::Result<Option<String>> {
     let names = |sql: &str| -> rusqlite::Result<Vec<String>> {
         let mut q = conn.prepare(sql)?;
@@ -55,7 +43,6 @@ pub fn held(conn: &Connection) -> rusqlite::Result<Option<String>> {
     Ok((!parts.is_empty()).then(|| parts.join("; ")))
 }
 
-/// Write `plan` into the store, in one transaction; `now` (unix seconds) bounds the uses kept.
 /// Refused, with nothing written, when the store already holds indexers, apps, tags, profiles,
 /// proxies or webhooks of its own, or when a row is refused.
 pub fn apply(conn: &mut Connection, plan: &Plan, now: i64) -> Result<(), Refused> {
@@ -105,9 +92,6 @@ pub fn apply(conn: &mut Connection, plan: &Plan, now: i64) -> Result<(), Refused
     tx.commit().map_err(|e| sqlite("committing", &e))
 }
 
-/// The report's lines for what is given at start over the import (the config file, the
-/// environment, the flags): `given` the settings (name, value, source; a later one wins),
-/// `given_key` the API key and where it was given.
 pub fn file_wins(
     plan: &Plan,
     given: &[(Name, String, crate::settings::Source)],
@@ -179,8 +163,6 @@ pub fn report(plan: &Plan, notes: &[Note]) -> String {
     out
 }
 
-/// Where an import's indexers that lack their definition send it for them: the
-/// source (`definitionsUrl`; empty: none) and the transport, as [`values_after`] says.
 pub fn source_for(current: &crate::settings::Settings, plan: &Plan) -> (String, crate::transport::Transport) {
     let v = values_after(current, plan);
     let via = crate::transport::Transport::default()
@@ -189,8 +171,6 @@ pub fn source_for(current: &crate::settings::Settings, plan: &Plan) -> (String, 
     (v.definitions_url, via)
 }
 
-/// The settings dredgr runs with once `plan` is in: those given at start where they are set,
-/// else the backup's, else `current`'s (also where the settings refuse the backup's value).
 pub fn values_after(current: &crate::settings::Settings, plan: &Plan) -> crate::settings::Values {
     let mut s = current.clone();
     for (name, value) in &plan.settings {
@@ -240,10 +220,6 @@ pub fn lacking_outcome(
     Ok(Some(Note { subject: "definitions".into(), outcome: Outcome::NotImported, why }))
 }
 
-/// `dredgr import <backup.zip> --config <file>`: read the backup, plan it against the
-/// definitions `config` offers (downloaded first when its indexers lack some and a source is set),
-/// write it into the store of `config`'s data directory (dredgr stopped: a running one
-/// holds the store) and give the report. `now`: unix seconds.
 pub async fn command(
     config: &crate::config::ServiceConfig,
     backup: &std::path::Path,
@@ -435,7 +411,6 @@ mod tests {
         }
     }
 
-    /// A 10,000-iteration hash as Prowlarr's `Users` row makes one (its 16-byte salt, 32 bytes).
     const USER_HASH: &str = "pbkdf2-sha512$10000$AAECAwQFBgcICQoLDA0ODw==$9Y/Jw5Xb6OcN6G98y/cDu9LoRae83Vo3TlUlULlXzZo=";
 
     #[test]
@@ -540,9 +515,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// An imported definition indexer's session is loaded by the next start (and the
-    /// API's import, which reads the same way) as one the indexer saved: bound to it as stored;
-    /// a Generic site's is not written.
     #[test]
     fn imported_sessions_are_loaded_by_the_next_start() {
         let d = dir("sessions");
@@ -673,12 +645,6 @@ mod tests {
         format!("{root}/verify/golden/prowlarr-{version}/import/backup.zip").into()
     }
 
-    /// A Windows Prowlarr's backup, the recorded one as Prowlarr on Windows
-    /// writes it: `config.xml` with CRLF lines (.NET's newline there) and a byte-order mark, a
-    /// certificate and a backup folder under `C:\ProgramData\Prowlarr`. It imports exactly as the
-    /// recorded one; nothing in it is a path dredgr maps (Prowlarr's folders stay Prowlarr's);
-    /// the backup folder is reported as written, its `\` not doubled; the certificate's path
-    /// never shown.
     #[test]
     fn a_windows_prowlarrs_backup_imports_as_the_same_on_linux() {
         let d = dir("windows-backup");
@@ -741,11 +707,6 @@ mod tests {
         ids
     }
 
-    /// `dredgr import` into a new data directory asks the source for the
-    /// definitions its indexers lack first, through the config file's global proxy: a failing
-    /// source refuses the import with nothing written, naming the indexers; a source serving
-    /// them has them imported. With no source set, those indexers are not imported and the
-    /// report says why.
     #[test]
     fn the_command_downloads_the_definitions_it_lacks_first() {
         use crate::upstream::tests::{DAY1, ok, source, status};

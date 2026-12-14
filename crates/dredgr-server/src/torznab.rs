@@ -1,12 +1,5 @@
 //! The documents the *arr apps read: the Torznab result feed (Newznab's for a Usenet indexer),
 //! the caps document and the error document.
-//!
-//! Everything here follows what Prowlarr 2.7.0 sends, as captured by `cargo xtask compare` in
-//! `verify/golden/prowlarr-<version>/feed/`: element and attribute order, which attributes are
-//! written and when, number and date formats, escaping, two-space indentation. Where dredgr
-//! deliberately differs (the server title, the download link) the difference is named at the
-//! place it is made and listed in `verify/EXPLAINED.toml`.
-//!
 
 use std::fmt::Write as _;
 
@@ -41,9 +34,6 @@ pub fn push_attr(out: &mut String, s: &str) {
     push_escaped(out, s, true);
 }
 
-/// The escaping of [`push_text`] and [`push_attr`]. Runs of characters that need nothing are
-/// copied whole: only ASCII can need escaping, and the only characters a Rust string can hold
-/// that XML 1.0 cannot, apart from ASCII controls, are U+FFFE and U+FFFF (bytes EF BF BE/BF).
 /// C1 controls (U+0080 to U+009F, bytes C2 80 to C2 9F) are dropped as Prowlarr drops them
 /// (observed: a page in ISO-8859-1 or windows-1252 holds them, and Prowlarr's engine
 /// still sees them, but its feed does not), and so is DEL (U+007F; observed in FileList
@@ -363,19 +353,15 @@ pub fn each_tag(r: &ReleaseRef<'_>, mut f: impl FnMut(&'static str)) {
         }
         return;
     }
-    // A native tracker's own flags first (PassThePopcorn's, observed `native/ptp.json`).
     if r.tags & tags::GOLDEN != 0 {
         f("golden");
     }
     if r.tags & tags::APPROVED != 0 {
         f("approved");
     }
-    // A native tracker's internal flag (BroadcasTheNet's origin, observed `native/btn.json`
-    // `rows`: `internal,freeleech`), or a description that says so.
     if r.tags & tags::INTERNAL != 0 || r.description().is_some_and(|d| d.starts_with("Internal")) {
         f("internal");
     }
-    // HDBits' exclusive flag, after `internal` (observed `native/hdbits.json` `rows`).
     if r.tags & tags::EXCLUSIVE != 0 {
         f("exclusive");
     }
@@ -389,7 +375,6 @@ pub fn each_tag(r: &ReleaseRef<'_>, mut f: impl FnMut(&'static str)) {
         Some(2.0) => f("doubleupload"),
         _ => {}
     }
-    // A native tracker's scene flag, after the derived tags (observed, PassThePopcorn).
     if r.tags & tags::SCENE != 0 {
         f("scene");
     }
@@ -461,8 +446,6 @@ fn write_item<const USENET: bool>(out: &mut String, source: &str, r: &ReleaseRef
         push_u64(out, u64::from(c));
         out.push_str(ATTR_END);
     }
-    // Tags, in Prowlarr's order ([`each_tag`]); an nzb has none (Prowlarr's Newznab items carry
-    // none).
     if !USENET {
         each_tag(r, |name| {
             out.push_str(attr!("tag"));
@@ -470,20 +453,16 @@ fn write_item<const USENET: bool>(out: &mut String, source: &str, r: &ReleaseRef
             out.push_str(ATTR_END);
         });
     }
-    // Languages the site names, one attribute each (Generic Torznab; observed after the tags).
     for language in r.languages().into_iter().flat_map(|l| l.split('\n')) {
         out.push_str(attr!("language"));
         push_attr(out, language);
         out.push_str(ATTR_END);
     }
-    // Subtitle languages, one attribute each (a native tracker's; observed after the languages,
-    // `native/avistaz.json`).
     for sub in r.subs().into_iter().flat_map(|l| l.split('\n')) {
         out.push_str(attr!("subs"));
         push_attr(out, sub);
         out.push_str(ATTR_END);
     }
-    // Always written, empty when the release has none (observed).
     out.push_str(attr!("genre"));
     push_attr(out, r.genre().unwrap_or(""));
     out.push_str(ATTR_END);
@@ -615,11 +594,9 @@ fn write_caps_of(
     search_element(out, "tv-search", tv_search.as_ref(), TV_ORDER, raw);
     search_element(out, "movie-search", movie_search.as_ref(), MOVIE_ORDER, raw);
     search_element(out, "music-search", music_search.as_ref(), MUSIC_ORDER, raw);
-    // `audio-search` repeats `music-search` (observed).
     search_element(out, "audio-search", music_search.as_ref(), MUSIC_ORDER, raw);
     search_element(out, "book-search", book_search.as_ref(), BOOK_ORDER, raw);
     out.push_str("  </searching>\n");
-    // Without categories the element is empty (observed: a Torznab site whose caps list none).
     if map.mappings.is_empty() {
         out.push_str("  <categories />\n");
         write_tags(out, tags);
@@ -666,8 +643,6 @@ fn write_caps_of(
     write_tags(out, tags);
 }
 
-/// The caps' `<tags>` and the document's end: each flag the releases may carry, in the
-/// indexer's order (observed, PassThePopcorn's `freeleech`, `golden`, `approved`); empty for most.
 fn write_tags(out: &mut String, tags: &[(&str, &str)]) {
     if tags.is_empty() {
         out.push_str("  <tags />\n</caps>");
@@ -684,10 +659,6 @@ fn write_tags(out: &mut String, tags: &[(&str, &str)]) {
     out.push_str("  </tags>\n</caps>");
 }
 
-/// The caps dredgr answers for indexer id 0, the one the apps' connection test asks for
-/// (Prowlarr's, observed, `verify/golden/<prowlarr>/test/id0.json`): every mode with `q`
-/// (`tv-search` also `season` and `ep`), and every standard category (2090 Movies/x265 and 5090
-/// TV/x265 among them, which no definition maps) and `0 Other` with `10` and `20`.
 pub fn write_test_caps(out: &mut String) {
     out.push_str(DECLARATION);
     out.push_str("<caps>\n");
@@ -721,9 +692,6 @@ pub fn write_test_caps(out: &mut String) {
     out.push_str("  </categories>\n  <tags />\n</caps>");
 }
 
-/// The feed dredgr answers for indexer id 0 to every search (Prowlarr's, observed): one Usenet
-/// release, `Test Release`, dated `now`, whose links are Prowlarr's site (never fetched: the
-/// apps only check that the feed reads).
 pub fn write_test_feed(out: &mut String, now: Timestamp, zone: &dyn Zone) {
     out.push_str(DECLARATION);
     out.push_str("<rss version=\"1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" xmlns:newznab=\"http://www.newznab.com/DTD/2010/feeds/attributes/\">\n");
@@ -746,7 +714,6 @@ pub fn write_error(out: &mut String, code: u32, description: &str) {
 #[cfg(test)]
 mod tests {
     fn reference(s: &str, attr: bool) -> String {
-        // XML 1.0 characters, without DEL and the C1 controls Prowlarr drops.
         let xml_char = |c: char| matches!(c, '\t' | '\n' | '\r' | '\u{20}'..='\u{7E}' | '\u{A0}'..='\u{D7FF}' | '\u{E000}'..='\u{FFFD}' | '\u{10000}'..='\u{10FFFF}');
         let mut out = String::new();
         for c in s.chars() {

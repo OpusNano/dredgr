@@ -21,13 +21,6 @@
 //! HTTP answer to `CONNECT` other than 2xx and 407) is [`TransportError::Unreached`]: neither is
 //! retried, as Prowlarr asks a refusing proxy once (recorded `tprefuse`, `tpbadauth`). A proxy
 //! that cannot be reached or breaks the connection is a broken connection, retried as a site's.
-//!
-//! **What dredgr has seen of each proxy** ([`Shared::seen`], the health check
-//! `proxiesFailing`): every new connection through a proxy tells, without a request of its own.
-//! The proxy failed when dredgr could not get its way to the site from it: no connection to it,
-//! no answer in time, its credentials refused, an answer that is not its protocol. It worked
-//! when the tunnel opened (an HTTP proxy's plain-site connection: when it took the connection
-//! and did not answer 407). A site the proxy refuses is the site's failure, not the proxy's.
 
 use std::net::IpAddr;
 use std::sync::Arc;
@@ -143,8 +136,6 @@ impl Proxy {
         Some(base64(format!("{}:{}", self.username, self.password).as_bytes()))
     }
 
-    /// Hide its user, password and Basic token from the log, in place of those of the proxy at
-    /// the same address before.
     pub fn hide_credentials(&self) {
         let name = format!("proxy {} {}", self.kind.word(), self.address());
         let token = self.token();
@@ -158,8 +149,6 @@ impl Proxy {
         TransportError::Proxy(format!("the {} proxy {} {why}", self.kind.word(), self.address()))
     }
 
-    /// The proxy answered, but not with a way to the site (it refused the site, or a SOCKS4
-    /// proxy cannot be given its address): the site's failure seen through a proxy that works.
     fn unreached(&self, why: impl std::fmt::Display) -> TransportError {
         TransportError::Unreached(format!("the {} proxy {} {why}", self.kind.word(), self.address()))
     }
@@ -240,9 +229,6 @@ impl Proxies {
         &self.0
     }
 
-    /// What carries the indexer `id` holding `tags`: of the proxies binding it the one of
-    /// lowest id, then of the FlareSolverrs binding it the one of lowest id; none, straight to
-    /// the site, no solver.
     fn carrying(&self, id: u32, tags: &[u32]) -> impl Iterator<Item = &Configured> {
         let lowest = |solver: bool| {
             self.0.iter().filter(|p| p.via.solver().is_some() == solver && p.binds(id, tags)).min_by_key(|p| p.id)
@@ -275,10 +261,6 @@ pub struct Carriage {
     pub solver: Option<crate::solver::Solver>,
 }
 
-/// The global proxy: it carries the request of every indexer that no proxy of
-/// its own carries (an indexer's proxy wins), unless the site's host is on its bypass
-/// list or, with `bypass_local`, a local address; those go straight. A service setting
-/// (`crate::settings`, `globalProxy`), live: [`Shared`] hands it to every indexer's transport.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Global {
     pub proxy: Arc<Proxy>,
@@ -309,10 +291,6 @@ fn yes() -> bool {
 }
 
 impl Global {
-    /// From the text the store keeps (JSON: `kind`, `host`, `port`, `username`, `password`,
-    /// `bypass`, `bypass_local`, true when left out, as Prowlarr's default), checked.
-    /// Its user and password are hidden from the log from now on, before it is read: the
-    /// reader's errors quote the values they refuse.
     pub fn from_text(text: &str) -> Result<Global, String> {
         if let Ok(serde_json::Value::Object(o)) = serde_json::from_str(text) {
             let credentials = ["username", "password"].into_iter().filter_map(|k| o.get(k)?.as_str());
@@ -349,8 +327,6 @@ impl Global {
         serde_json::to_string(&t).expect("a proxy is JSON")
     }
 
-    /// What is wrong with it, or nothing: the proxy's [`Proxy::problem`]; a bypass entry is a
-    /// host pattern, not empty, without a scheme, port, path or white space.
     pub fn check(&self) -> Result<(), String> {
         if let Some(why) = self.proxy.problem() {
             return Err(why.into());
@@ -385,8 +361,6 @@ pub fn wildcard(pattern: &str, host: &str) -> bool {
     !host.is_empty() && matches(pattern.as_bytes(), host.as_bytes())
 }
 
-/// A local address as the global proxy's `bypass_local` takes it: a loopback address, or a
-/// name without a dot (recorded: `127.0.20.1`, `localhost`).
 pub fn local(host: &str) -> bool {
     host.parse::<IpAddr>().map_or(!host.contains('.'), |ip| ip.to_canonical().is_loopback())
 }
@@ -404,10 +378,6 @@ enum Watched {
     Solver(crate::solver::Solver),
 }
 
-/// What every indexer's transport shares about proxies: the global proxy as it stands now
-/// (changed live through the API, `settings`, as `tls::Shared` is for certificate validation),
-/// and what has been seen of each proxy ([`Seen`]), by the proxy as it is spoken to (kind,
-/// address, credentials: a changed proxy starts unseen).
 #[derive(Clone, Debug, Default)]
 pub struct Shared(Arc<SharedState>);
 
@@ -415,9 +385,6 @@ pub struct Shared(Arc<SharedState>);
 struct SharedState {
     global: std::sync::RwLock<Option<Arc<Global>>>,
     seen: std::sync::Mutex<Vec<(Watched, Seen)>>,
-    /// The user agent a FlareSolverr last solved each host's challenge with, by
-    /// host (bare, lower case): every indexer bound to a solver sends it there (recorded: the
-    /// agent stays with the host, `crate::solver`). Few: one per challenged host.
     agents: std::sync::Mutex<Vec<(String, Arc<str>)>>,
 }
 
@@ -430,8 +397,6 @@ impl Shared {
         *self.0.global.write().expect("global proxy lock") = global.map(Arc::new);
     }
 
-    /// The proxy that carries a request to `host` (as URLs give it: a port, brackets) when the
-    /// indexer has none of its own; none: straight.
     pub fn route(&self, host: &str, tls: bool) -> Option<Arc<Proxy>> {
         let g = self.0.global.read().expect("global proxy lock");
         let g = g.as_ref()?;
@@ -442,12 +407,10 @@ impl Shared {
         self.seen_of(|w| matches!(w, Watched::Proxy(p) if p == proxy))
     }
 
-    /// `proxy` failed at `now`, for the reason `why`.
     pub fn failed(&self, proxy: &Proxy, now: i64, why: String) {
         self.note(|w| matches!(w, Watched::Proxy(p) if p == proxy), || Watched::Proxy(proxy.clone()), now, why);
     }
 
-    /// `proxy` worked at `now`: it is failing no more.
     pub fn worked(&self, proxy: &Proxy, now: i64) {
         self.clear(|w| matches!(w, Watched::Proxy(p) if p == proxy), || Watched::Proxy(proxy.clone()), now);
     }
@@ -456,8 +419,6 @@ impl Shared {
         self.seen_of(|w| matches!(w, Watched::Solver(s) if s == solver))
     }
 
-    /// The FlareSolverr `solver` failed at `now` (could not be asked, did not answer in time,
-    /// answered other than FlareSolverr does, or failed its test), for the reason `why`.
     pub fn solver_failed(&self, solver: &crate::solver::Solver, now: i64, why: String) {
         self.note(|w| matches!(w, Watched::Solver(s) if s == solver), || Watched::Solver(solver.clone()), now, why);
     }
@@ -589,10 +550,6 @@ async fn dial(target: &str) -> std::io::Result<TcpStream> {
     Err(last.unwrap_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "the name has no addresses")))
 }
 
-/// The proxy test's first step, for a proxy that carries no site: a connection
-/// to the proxy within `limit` and, for SOCKS5, its greeting (the method, and the
-/// credentials when it asks for them). An HTTP or SOCKS4 proxy says nothing before it is asked
-/// for a site: for those the connection is all that can be checked without one.
 pub async fn greet(proxy: &Proxy, limit: std::time::Duration) -> Result<(), TransportError> {
     let attempt = async {
         let mut tcp = dial(&proxy.address()).await.map_err(|e| {
@@ -672,7 +629,6 @@ async fn connect(tcp: &mut impl Stream, proxy: &Proxy, host: &str, port: u16) ->
 }
 
 async fn socks4(tcp: &mut impl Stream, proxy: &Proxy, host: &str, port: u16) -> Result<IpAddr, TransportError> {
-    // The site's IPv4 address, resolved here (SOCKS4 has no names).
     let addrs = tokio::net::lookup_host((host, port)).await.map_err(|e| {
         TransportError::Unreached(format!("cannot resolve {host} for the SOCKS4 proxy {}: {e}", proxy.address()))
     })?;
@@ -696,8 +652,6 @@ async fn socks4(tcp: &mut impl Stream, proxy: &Proxy, host: &str, port: u16) -> 
     }
 }
 
-/// SOCKS5's greeting: the methods offered, the one chosen, and the credentials (RFC 1929) when
-/// it chose them.
 async fn socks5_greet(tcp: &mut impl Stream, proxy: &Proxy) -> Result<(), TransportError> {
     let with_credentials = !proxy.username.is_empty();
     let greeting: &[u8] = if with_credentials { &[5, 2, 0, 2] } else { &[5, 1, 0] };
@@ -778,7 +732,6 @@ async fn socks5(
             proxy.unreached(format_args!("refused the connection to {host}:{port}: {why} (SOCKS5 code {})", reply[1]))
         );
     }
-    // The address the proxy bound: read and dropped.
     let rest = match reply[3] {
         1 => 4 + 2,
         4 => 16 + 2,
@@ -1035,7 +988,6 @@ pub(crate) mod testing {
         log.lock().expect("log").push(format!("socks5 {methods:?} {target}:{port} {creds}"));
         let host = target.trim_start_matches("name ").trim_matches(['[', ']']).to_string();
         let up = if rules.refuse { None } else { TcpStream::connect((host.as_str(), port)).await.ok() };
-        // A bound address of the name kind, so the client reads a reply of variable length.
         let mut reply = vec![5, if up.is_some() { 0 } else { 5 }, 0, 3, 4];
         reply.extend_from_slice(b"none");
         reply.extend_from_slice(&[0, 0]);

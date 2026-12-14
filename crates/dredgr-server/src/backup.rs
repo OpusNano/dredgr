@@ -1,29 +1,5 @@
 //! Backup and restore (FEATURES: "Backups on a schedule or on request, and restore").
-//!
-//! A backup is a zip archive, its files deflated ([`crate::deflate`], dredgr's own encoder;
-//! stored when that would not make one smaller), of:
-//! - `dredgr-backup.json`: what made it (dredgr's version, the time, the data directory);
-//! - `dredgr.db`: a consistent copy of the store (`VACUUM INTO`, after the saver's pending
-//!   writes): indexers, apps, tags, profiles, proxies, settings, sessions, back-off, history;
-//! - `link.key`: the download-link key, so the links the apps hold keep working;
-//! - `config.json`: the config file as it is now, for the operator (a restore never writes it:
-//!   it is the operator's, may be read-only, and names the data directory);
-//! - `definitions/custom/<id>.yml`: the custom definitions;
-//! - `definitions/<folder>/<id>.yml`: the downloaded definitions the indexers run on, in their
-//!   source's folder (`crate::upstream`; `definitions/upstream` before dredgr 1.4): one the
-//!   source has dropped since is in no later download. Restored where no file is there already;
-//!   an indexer on one moves to the file the folders offer for its id after the next refresh.
-//!
 //! It holds every secret dredgr holds; its files unzip owner-only.
-//!
-//! A restore is staged while dredgr runs: the files are written to `<data directory>/restore/`,
-//! the store there is opened (migrated if older, refused if newer or not dredgr's), checked, and
-//! read as the next start will read it (the config file's indexers and proxies written to it,
-//! the settings resolved, an API key found), so a backup the start would refuse is refused before
-//! anything is replaced. Then `restore/ready` is written and dredgr starts again; the start
-//! ([`apply_staged`]) moves the staged files in before it opens the store, the replaced ones kept
-//! beside as `*.before-restore-<stamp>` (the last restore's only). A start cut short in the middle
-//! finishes the moves at the next.
 
 use std::io::{Read as _, Write as _};
 use std::path::{Path, PathBuf};
@@ -39,15 +15,11 @@ pub const DB: &str = "dredgr.db";
 pub const LINK_KEY: &str = "link.key";
 pub const CONFIG: &str = "config.json";
 const CUSTOM: &str = "definitions/custom/";
-/// The downloaded definitions the indexers use: `definitions/<the source's folder>/<file>`.
 const DEFINITIONS: &str = "definitions/";
 
-/// The staging folder in the data directory, and the file that says it is complete.
 pub const STAGE: &str = "restore";
 const READY: &str = "ready";
 
-/// The store's copy while a backup is made, and that copy deflated, in the data directory (each
-/// removed once open).
 const COPY: &str = "dredgr.db.backup";
 const PACKED: &str = "dredgr.db.backup.deflate";
 
@@ -56,32 +28,25 @@ const PACKED: &str = "dredgr.db.backup.deflate";
 /// command line (`dredgr restore`).
 pub const BODY_LIMIT: usize = 256 << 20;
 
-/// The most a restore takes from a backup's manifest or config file, in bytes.
 const SMALL: usize = 16 << 20;
 
 /// The most a backup's files may unpack to altogether in a restore from the command line (which
 /// reads the archive whole): the most a zip without ZIP64 says a file holds.
 pub const CLI_UNPACKED: usize = u32::MAX as usize;
 
-/// What a backup's database is read in.
 const CHUNK: usize = 256 << 10;
 
-/// A zip archive to send: its files in memory, the store's copy (deflated) as an open, unlinked
-/// file.
 pub struct Archive {
     members: Vec<Member>,
     time: u16,
     date: u16,
-    /// The file name to offer (`dredgr_backup_<version>_<UTC time>.zip`).
     pub name: String,
 }
 
 struct Member {
     name: String,
-    /// 0 stored, 8 deflated.
     method: u16,
     crc: u32,
-    /// The file's length, and the length of `data` (as stored in the archive).
     len: u32,
     packed: u32,
     data: Data,
@@ -112,8 +77,6 @@ impl Archive {
         Archive { members: Vec::new(), time, date, name: Archive::name_at(made_s) }
     }
 
-    /// The file name of a backup made at `made_s` (UTC seconds):
-    /// `dredgr_backup_v<version>_YYYY.MM.DD_HH.MM.SS.zip`, in UTC.
     pub fn name_at(made_s: i64) -> String {
         let (y, mo, d) = dredgr_engine::date::civil_from_days(made_s.div_euclid(86_400));
         let s = made_s.rem_euclid(86_400);
@@ -126,7 +89,6 @@ impl Archive {
         )
     }
 
-    /// `data`, deflated unless that makes it no smaller.
     fn add(&mut self, name: &str, data: Vec<u8>) -> Result<(), String> {
         let len = u32::try_from(data.len()).map_err(|_| too_large(name))?;
         let crc = crate::decode::crc32(&data);
@@ -143,8 +105,6 @@ impl Archive {
         Ok(())
     }
 
-    /// `file` from its start, deflated into `spare` (an empty file of the backup's own) as its
-    /// CRC-32 is taken; `file` itself stored when that makes it no smaller.
     fn add_file(&mut self, name: &str, mut file: std::fs::File, mut spare: std::fs::File) -> Result<(), String> {
         use std::io::Seek as _;
         let io = |e: std::io::Error| format!("{name}: {e}");
@@ -225,8 +185,6 @@ impl Archive {
     }
 }
 
-/// A file's local header, or with `central` (its local header's offset) its central directory
-/// entry.
 fn header(m: &Member, time: u16, date: u16, central: Option<u32>) -> Vec<u8> {
     let mut h = Vec::with_capacity(46 + m.name.len());
     match central {
@@ -261,7 +219,6 @@ fn too_large(name: &str) -> String {
     format!("{name} is 4 GiB or more: too large for a zip without ZIP64")
 }
 
-/// Whether `name` may be a definition's file in a backup: `<id>.yml`, one plain file name.
 fn definition_name(name: &str) -> bool {
     name.len() > 4 && name.ends_with(".yml") && !name.starts_with('.') && !name.contains(['/', '\\', '\0'])
 }
@@ -270,8 +227,6 @@ fn io_err(path: &Path) -> impl Fn(std::io::Error) -> String + '_ {
     move |e| format!("{}: {e}", path.display())
 }
 
-/// A backup of the running dredgr: the saver's pending writes stored first, the store copied on
-/// its own thread (`VACUUM INTO`: consistent, compact), then the other files read.
 pub async fn make(
     store: &crate::store::Store,
     saver: Option<&std::sync::Arc<crate::store::Saver>>,
@@ -308,7 +263,6 @@ pub async fn make(
     let (data_dir, config_path) = (data_dir.to_path_buf(), config_path.map(Path::to_path_buf));
     tokio::task::spawn_blocking(move || {
         let file = std::fs::File::open(&copy).map_err(io_err(&copy));
-        // Unlinked at once: the open file is all that is left of it, gone when sent.
         let _ = std::fs::remove_file(&copy);
         let packed = data_dir.join(PACKED);
         let spare = crate::store::owner_only(&packed).and_then(|()| std::fs::OpenOptions::new().read(true).write(true).open(&packed)).map_err(io_err(&packed));
@@ -356,16 +310,12 @@ pub async fn make(
 
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Refused {
-    /// Not a dredgr backup, or one this dredgr cannot take (a newer one's store).
     #[error("not a backup dredgr can restore: {0}")]
     Unreadable(String),
-    /// A backup dredgr could not start with as configured now.
     #[error("dredgr would not start with this backup as it is configured now: {0}")]
     WouldNotStart(String),
-    /// Its files unpack to more than the caller allows.
     #[error("the backup is too large to restore here: {0}")]
     TooLarge(String),
-    /// Reading or writing the data directory failed.
     #[error("restore: {0}")]
     Io(String),
 }
@@ -374,16 +324,12 @@ pub enum Refused {
 pub enum ConfigFile {
     Same,
     Differs,
-    /// The backup holds none (dredgr ran without one, or it was taken out).
     Absent,
-    /// The backup holds one, but dredgr runs without a config file: it is not
-    /// put in place (a restore never writes the config file).
     NoneInUse,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Staged {
-    /// When it was made and by which dredgr, as its manifest says.
     pub made: String,
     pub made_by: String,
     pub indexers: usize,
@@ -392,21 +338,14 @@ pub struct Staged {
     pub proxies: usize,
     pub link_key: bool,
     pub custom_definitions: usize,
-    /// Downloaded definitions its indexers run on that the data directory lacks now.
     pub upstream_definitions: usize,
     pub config_file: ConfigFile,
-    /// The URL base and the address the next start uses: the backup's settings under what the
-    /// config file, the environment and the flags set.
     pub url_base: String,
     pub listen: std::net::SocketAddr,
 }
 
-/// The configuration the next start reads (none in tests that start without one: then only
-/// the backup itself is checked).
 pub struct Next {
     pub config: crate::config::ServiceConfig,
-    /// The config file's bytes, to tell whether the backup's copy is the same; none: dredgr
-    /// runs without a config file.
     pub bytes: Option<Vec<u8>>,
 }
 
@@ -514,8 +453,6 @@ async fn stage_in(
         let (folder, name) = if let Some(n) = e.name.strip_prefix(CUSTOM) {
             (custom.clone(), n)
         } else if let Some(rest) = e.name.strip_prefix(DEFINITIONS) {
-            // `definitions/<folder>/<file>`, the folder a source's (`definitions/upstream`
-            // before dredgr 1.4).
             let Some((f, n)) = rest.split_once('/') else { continue };
             if f.is_empty()
                 || f.starts_with('.')
@@ -620,7 +557,6 @@ async fn stage_in(
     })
 }
 
-/// `<data dir>/definitions/` as the store's definition paths begin with it.
 fn definitions_prefix(data_dir: &Path) -> String {
     let mut s = data_dir.join("definitions").to_string_lossy().into_owned();
     s.push(std::path::MAIN_SEPARATOR);
@@ -645,15 +581,9 @@ fn sync_dir(dir: &Path) {
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Applied {
-    /// The suffix the replaced files were kept under (`dredgr.db.before-restore-<stamp>`).
     pub kept_as: String,
 }
 
-/// At a start, before the store is opened: a restore staged complete (`restore/ready`) moved
-/// in, each replaced file kept beside with `.before-restore-<stamp>` (copies of an earlier
-/// restore removed once this one is in); a staging left incomplete (a crash while staging) is
-/// removed. Each move is a rename in the data directory and is done once: a start cut short
-/// finishes the rest at the next.
 pub fn apply_staged(data_dir: &Path) -> Result<Option<Applied>, String> {
     let stage = data_dir.join(STAGE);
     let stamp = match std::fs::read_to_string(stage.join(READY)) {

@@ -1,13 +1,7 @@
 //! `memcpy` and `memmove` for the static x86_64 musl build.
-//!
-//! musl's own copy the bytes before an 8-byte boundary and after the last whole word one at a
-//! time and start `rep movsq` for every copy, however short. Rust copies many short pieces
-//! (strings, moved values), so these copy up to 64 bytes with two to four overlapping loads and
-//! stores and longer ones with `rep movsq` and one overlapping word for the tail.
 //! Defined here, the linker takes them instead of the C library's (an archive member is only
 //! pulled in for a symbol still undefined; musl's `memmove` would pull its `memcpy` in, so both
 //! are replaced). Every other build uses its C library's.
-//!
 //! They pay: with musl's own, a search's local work took 14% (JSON) to 24% (HTML) longer and a
 //! brotli decode up to 24% longer, and no measured row got faster; numbers in
 //! <https://github.com/OpusNano/dredgr/issues/97>.
@@ -54,10 +48,6 @@ unsafe fn short(d: *mut u8, s: *const u8, n: usize) {
     }
 }
 
-/// Copies `n` > 64 bytes front to back: whole words by `rep movsq`, the last 8 bytes from a
-/// word loaded first. Right for overlapping ranges with `d` before `s` too (each word is read
-/// before the stores reach it; the tail was read before any store).
-///
 /// # Safety
 /// `s` readable and `d` writable for `n` bytes, `n` > 64.
 #[inline(always)]
@@ -71,10 +61,6 @@ unsafe fn long_forward(d: *mut u8, s: *const u8, n: usize) {
     }
 }
 
-/// Copies `n` > 64 bytes back to front, for overlapping ranges with `d` after `s`: whole words
-/// from the end by `rep movsq` with the direction flag set, the first 8 bytes from a word loaded
-/// first.
-///
 /// # Safety
 /// `s` readable and `d` writable for `n` bytes, `n` > 64.
 #[inline(always)]
@@ -88,8 +74,6 @@ unsafe fn long_backward(d: *mut u8, s: *const u8, n: usize) {
     }
 }
 
-/// `memcpy`'s work: `n` bytes from `s` to `d`, the ranges apart.
-///
 /// # Safety
 /// As `memcpy`.
 #[inline(always)]
@@ -104,8 +88,6 @@ pub unsafe fn copy(d: *mut u8, s: *const u8, n: usize) {
     }
 }
 
-/// `memmove`'s work: `n` bytes from `s` to `d`, the ranges possibly overlapping.
-///
 /// # Safety
 /// As `memmove`.
 #[inline(always)]
@@ -122,8 +104,6 @@ pub unsafe fn copy_overlapping(d: *mut u8, s: *const u8, n: usize) {
     }
 }
 
-/// The C library's `memcpy`, replaced in the static x86_64 musl build.
-///
 /// # Safety
 /// As C's `memcpy`.
 #[cfg(target_env = "musl")]
@@ -134,8 +114,6 @@ pub unsafe extern "C" fn memcpy(d: *mut c_void, s: *const c_void, n: usize) -> *
     d
 }
 
-/// The C library's `memmove`, replaced in the static x86_64 musl build.
-///
 /// # Safety
 /// As C's `memmove`.
 #[cfg(target_env = "musl")]
@@ -150,7 +128,6 @@ pub unsafe extern "C" fn memmove(d: *mut c_void, s: *const c_void, n: usize) -> 
 mod tests {
     use super::*;
 
-    /// A buffer of distinct-looking bytes (no two neighbours equal, period 251).
     fn pattern(len: usize) -> Vec<u8> {
         (0..len).map(|i| (i * 7 % 251) as u8 + 1).collect()
     }

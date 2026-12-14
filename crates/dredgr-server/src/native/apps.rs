@@ -1,8 +1,6 @@
 //! Apps and sync profiles in dredgr's own API: `/apps` (the Sonarr, Radarr,
 //! Lidarr and Whisparr instances dredgr keeps in step with its indexers) and `/syncprofiles` (which of an app's
 //! searches an indexer serves; an indexer names its profile, `syncProfileId`). They live in the
-//! store alone (`store::apps`): the request path does not read them. The sync that writes the
-//! indexers into the apps is `crate::sync`.
 //!
 //! The values and their defaults are Prowlarr's (its app schema and its "Standard" profile,
 //! recorded in `verify/golden/<prowlarr>/sync/sync.json` and `syncmore.json`); the names are
@@ -326,7 +324,6 @@ fn name_of(given: &str, what: &str) -> Result<String, Problem> {
     Ok(name.to_string())
 }
 
-/// `url` checked as an address (`base_url_problem`), without its trailing `/`s.
 fn address(field: &str, url: &str) -> Result<String, Problem> {
     match super::indexers::base_url_problem(url) {
         Some(why) => Err(bad(format!("{field}: {url:?} {why}."))),
@@ -334,16 +331,12 @@ fn address(field: &str, url: &str) -> Result<String, Problem> {
     }
 }
 
-/// Sorted, each once.
 fn set_of(mut v: Vec<u32>) -> Vec<u32> {
     v.sort_unstable();
     v.dedup();
     v
 }
 
-/// The app `input` describes, checked; `current` is the app it changes (None for a new one);
-/// `default_dredgr_url` gives dredgr's address when the input leaves it out. The importer
-/// (`crate::import::plan`) checks Prowlarr's apps with it too.
 #[inline(never)]
 pub(crate) fn configure(
     input: AppInput,
@@ -429,8 +422,6 @@ enum Op {
     DeleteProfile(u32),
 }
 
-/// What the store gave: the apps or profiles found, made or changed (none when missing), or
-/// whether a delete found its row.
 enum Found {
     Apps(Vec<stored::App>),
     Profiles(Vec<stored::SyncProfile>),
@@ -478,7 +469,6 @@ fn failed(e: impl std::fmt::Display) -> Problem {
     )
 }
 
-/// The id the path names; 404 when it cannot be one.
 fn id_of(call: &Call, what: &str) -> Result<u32, Problem> {
     let raw = call.param("id");
     raw.parse::<u32>().ok().filter(|_| !raw.starts_with('+')).ok_or_else(|| missing(what, raw))
@@ -488,8 +478,6 @@ fn missing(what: &str, raw: impl std::fmt::Display) -> Problem {
     Problem::new(StatusCode::NOT_FOUND, format!("No {what} has the id {raw}."))
 }
 
-/// The store's answer as the API gives it; its refusals as 400 or 409 (`what` names the kind
-/// of row in a taken name's detail).
 fn answer(found: Result<Found, Error>, what: &str) -> Result<Found, Problem> {
     let ids = |ids: &[u32]| ids.iter().map(u32::to_string).collect::<Vec<_>>().join(", ");
     match found {
@@ -612,7 +600,6 @@ async fn save_app(call: Call, input: AppInput, change: bool) -> Result<App, Prob
     Ok(saved)
 }
 
-/// The stored app the path names; 404 when there is none.
 async fn current_app(call: &Call) -> Result<stored::App, Problem> {
     let id = id_of(call, "app")?;
     match answer(run(call, Op::App(id)).await?, "app")? {

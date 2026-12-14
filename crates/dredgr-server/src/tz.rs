@@ -11,11 +11,8 @@ use dredgr_engine::date::{self, Zone};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LocalZone {
     pub name: String,
-    /// Transition instants (UTC seconds) and the offset in effect from each one on.
     transitions: Vec<(i64, i32)>,
-    /// Offset before the first transition.
     initial: i32,
-    /// Rule for instants after the last transition (and the whole zone for a bare `TZ` rule).
     rule: Option<Rule>,
 }
 
@@ -37,14 +34,11 @@ impl LocalZone {
         LocalZone { name: "UTC".into(), transitions: Vec::new(), initial: 0, rule: None }
     }
 
-    /// A zone of one fixed offset from UTC, in seconds (tests: a recording's host zone).
     #[cfg(test)]
     pub(crate) fn fixed(offset_s: i32) -> LocalZone {
         LocalZone { name: format!("UTC{offset_s:+}s"), transitions: Vec::new(), initial: offset_s, rule: None }
     }
 
-    /// The host's zone: `TZ` (a zone name, a file path or a POSIX rule), else `/etc/localtime`
-    /// (Windows: the system's zone).
     pub fn from_host() -> Result<LocalZone, String> {
         match std::env::var("TZ") {
             Ok(tz) if !tz.is_empty() => {
@@ -78,7 +72,6 @@ impl LocalZone {
         }
     }
 
-    /// Read a TZif file (versions 1 to 4).
     pub fn from_tzif(name: &str, b: &[u8]) -> Result<LocalZone, String> {
         let bad = |m: &str| format!("{name}: not a TZif file ({m})");
         let header = |b: &[u8]| -> Result<[usize; 6], String> {
@@ -152,7 +145,6 @@ impl LocalZone {
 /// A POSIX `TZ` rule: standard offset, and optionally a daylight offset with its start and end.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Rule {
-    /// Seconds east of UTC.
     std: i32,
     dst: Option<(i32, When, When)>,
 }
@@ -161,11 +153,8 @@ struct Rule {
 /// 24 hours in TZif version 3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum When {
-    /// `Mm.w.d`: day `d` (0 Sunday) of week `w` (5 the last) of month `m`.
     Month(u32, u32, u32, i32),
-    /// `Jn`: day 1 to 365, February 29 never counted.
     Julian1(u32, i32),
-    /// `n`: day 0 to 365, February 29 counted in leap years.
     Julian0(u32, i32),
 }
 
@@ -202,7 +191,6 @@ impl Rule {
     }
 }
 
-/// A Windows transition date (`SYSTEMTIME` as `TIME_ZONE_INFORMATION` uses it).
 #[cfg(any(windows, test))]
 #[derive(Clone, Copy)]
 struct WinDate {
@@ -250,8 +238,6 @@ mod windows {
         System::Time::{DYNAMIC_TIME_ZONE_INFORMATION, GetDynamicTimeZoneInformation},
     };
 
-    /// The system's zone, with its daylight-saving rule of this year (none if the user turned
-    /// the automatic adjustment off); named by its key (`W. Europe Standard Time`).
     pub(super) fn system_zone() -> Result<LocalZone, String> {
         // SAFETY: a zeroed record is valid; the call writes it only.
         let mut z: DYNAMIC_TIME_ZONE_INFORMATION = unsafe { std::mem::zeroed() };
@@ -291,7 +277,6 @@ fn when_time(w: When) -> i32 {
     }
 }
 
-/// Days since the epoch of a rule's date in `year`.
 fn day_of(w: When, year: i64) -> i64 {
     let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
     match w {
@@ -327,7 +312,6 @@ fn skip_name(p: &mut &str) -> Option<()> {
     Some(())
 }
 
-/// `[+-]hh[:mm[:ss]]` in seconds, POSIX sign (positive is west).
 fn parse_offset(p: &mut &str) -> Option<i32> {
     let sign = match p.as_bytes().first()? {
         b'-' => {
@@ -421,10 +405,6 @@ mod tests {
         assert_eq!(rule_zone("UTC0").offset_at(0), 0);
     }
 
-    /// Windows' zone records as the POSIX rules of the same zones: W. Europe
-    /// (daylight from the last Sunday of March, 02:00 standard time, to the last Sunday of
-    /// October, 03:00 daylight time), Eastern, AUS Eastern (summer across the new year), India
-    /// (no daylight saving: month 0) and one with an absolute date.
     #[test]
     fn windows_zone_records_are_the_posix_rules() {
         let d =

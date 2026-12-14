@@ -9,11 +9,6 @@
 //! is in back-off, the automatic syncs (after changes, and the schedule) skip it; the user's
 //! sync and tests are always sent. Each app not disabled is synced whole every 6 hours
 //! ([`SCHEDULE_S`]), counted from its last sync (the first 6 hours after the start).
-//!
-//! dredgr's own (declared in `verify/EXPLAINED.toml`): a sync an app missed while in back-off
-//! is run as soon as the back-off ends, or at once when a test of the app passes, rather than at
-//! the next full sync, which in Prowlarr may be 6 hours later; and every sync of an app is
-//! whole, so the schedule counts from the app's last sync of any kind.
 
 use std::collections::HashMap;
 
@@ -26,26 +21,16 @@ pub const SCHEDULE_S: i64 = 6 * 3600;
 /// One app's health and schedule.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AppStatus {
-    /// The step on [`LADDER`].
     pub level: usize,
-    /// Unix seconds until which the automatic syncs skip the app.
     pub until: Option<i64>,
-    /// Unix seconds of the first failure since the app last worked.
     pub failing_since: Option<i64>,
-    /// The last failure: unix seconds and why (kept after the app works again).
     pub last_failure: Option<(i64, String)>,
-    /// An automatic sync was skipped while the app was in back-off: one is run when it ends.
     pub missed: bool,
-    /// Unix seconds of the app's last sync (of any kind, failed ones too) or of the schedule
-    /// finding it in back-off; none since dredgr started.
     pub last_sync: Option<i64>,
-    /// The last sync or test that reached an outcome: unix seconds, and whether it worked;
-    /// none since dredgr started.
     pub last_check: Option<(i64, bool)>,
 }
 
 impl AppStatus {
-    /// Until when the app is in back-off at `now`, if it is.
     pub fn disabled_until(&self, now: i64) -> Option<i64> {
         self.until.filter(|&u| u > now)
     }
@@ -53,10 +38,8 @@ impl AppStatus {
 
 #[derive(Debug)]
 pub struct Apps {
-    /// Unix seconds dredgr started at: the schedule of an app not synced since counts from it.
     started: i64,
     apps: HashMap<u32, AppStatus>,
-    /// Nothing is due before this (unix seconds): [`Apps::due`] is skipped until then.
     next: i64,
 }
 
@@ -65,12 +48,10 @@ impl Apps {
         Apps { started, apps: HashMap::new(), next: started + SCHEDULE_S }
     }
 
-    /// The app's status (the default for one dredgr knows nothing of yet).
     pub fn get(&self, id: u32) -> AppStatus {
         self.apps.get(&id).cloned().unwrap_or_default()
     }
 
-    /// When the schedule next syncs the app.
     pub fn next_sync(&self, id: u32) -> i64 {
         self.apps.get(&id).and_then(|s| s.last_sync).unwrap_or(self.started) + SCHEDULE_S
     }
@@ -79,8 +60,6 @@ impl Apps {
         self.apps.entry(id).or_default()
     }
 
-    /// Whether an automatic sync of the app at `now` is skipped because the app is in back-off;
-    /// then it is owed one when the back-off ends.
     pub fn skip(&mut self, id: u32, now: i64) -> bool {
         let Some(s) = self.apps.get_mut(&id) else { return false };
         let Some(until) = s.disabled_until(now) else { return false };
@@ -89,7 +68,6 @@ impl Apps {
         true
     }
 
-    /// A sync of the app is starting at `now`.
     pub fn syncing(&mut self, id: u32, now: i64) {
         self.entry(id).last_sync = Some(now);
         self.next = self.next.min(now + SCHEDULE_S);
@@ -122,15 +100,10 @@ impl Apps {
         owed
     }
 
-    /// Forget the app (deleted, or changed: what failed was another app).
     pub fn forget(&mut self, id: u32) {
         self.apps.remove(&id);
     }
 
-    /// Of the apps `ids` (those not disabled), the ones whose schedule is due at `now`, or
-    /// whose back-off has ended with a sync owed; each is taken (its schedule counted from now,
-    /// the owed sync cleared), so a second call finds them no more. Cheap until something can
-    /// be due ([`Apps::wants`]).
     pub fn due(&mut self, now: i64, ids: &[u32]) -> Vec<u32> {
         let mut due = Vec::new();
         let mut next = i64::MAX;
@@ -155,7 +128,6 @@ impl Apps {
         due
     }
 
-    /// Whether [`Apps::due`] may find something at `now`.
     pub fn wants(&self, now: i64) -> bool {
         now >= self.next
     }

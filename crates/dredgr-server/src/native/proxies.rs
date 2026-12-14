@@ -1,16 +1,6 @@
-//! Proxies in dredgr's own API: `/proxies`. A proxy carries the requests of the
-//! indexers that share a tag with it (the one of lowest id, when several do; a proxy without
-//! tags carries nothing: Prowlarr's rule); a config file's proxy carries the file's
-//! indexers it names. Kept in the store (`store::proxies`) and in `System::proxies`; a change
-//! rebuilds, under the edit lock, the indexers whose proxy it changes (`Indexer::through`,
-//! taking over their back-off, session and uses), so the next request goes the new way.
 //! A password is written and never shown. A proxy is tested before it is saved, unless the
 //! request says `forceSave`: not by Servarr's ping, as Prowlarr's test, but on
 //! the sites it is to carry ([`test`]).
-//! A FlareSolverr is one of them (kind `flaresolverr`): bound by tags as a
-//! proxy but chosen apart from the proxies (the lowest id of its kind), it gets the
-//! indexer's requests past a site's bot check (`crate::solver`), whether or not a proxy carries
-//! them too.
 
 use std::sync::Arc;
 
@@ -80,7 +70,6 @@ impl ProxyOrSolverKind {
         }
     }
 
-    /// The protocol of a proxy; None: a FlareSolverr.
     fn kind(self) -> Option<Kind> {
         match self {
             ProxyOrSolverKind::Http => Some(Kind::Http),
@@ -276,7 +265,6 @@ pub(super) fn kept_password(given: Option<String>, username: &str, current: Opti
     })
 }
 
-/// A proxy's host as given, trimmed; an IPv6 address may come in brackets, as in a URL.
 pub(crate) fn bare_host(host: &str) -> &str {
     let host = host.trim();
     host.strip_prefix('[')
@@ -289,7 +277,6 @@ fn bad(detail: impl Into<String>) -> Problem {
     Problem::new(StatusCode::BAD_REQUEST, detail)
 }
 
-/// The proxy `input` describes, checked; `current` is the one it changes.
 #[inline(never)]
 pub(crate) fn configure(input: ProxyInput, current: Option<&Configured>) -> Result<Configured, Problem> {
     let name = input.name.trim();
@@ -341,7 +328,6 @@ pub(crate) fn configure(input: ProxyInput, current: Option<&Configured>) -> Resu
 }
 
 enum Op {
-    /// What a save would be refused for (name, tags), before the proxy's test.
     Check(Configured),
     Save(Configured, bool),
     Delete(u32),
@@ -359,15 +345,11 @@ fn missing(raw: impl std::fmt::Display) -> Problem {
     Problem::new(StatusCode::NOT_FOUND, format!("No proxy has the id {raw}."))
 }
 
-/// The id the path names; 404 when it cannot be one.
 fn id_of(call: &Call) -> Result<u32, Problem> {
     let raw = call.param("id");
     raw.parse::<u32>().ok().filter(|_| !raw.starts_with('+')).ok_or_else(|| missing(raw))
 }
 
-/// Run `op` on the store's writer (one call for every route): the id of the proxy saved
-/// or deleted and the proxies as the store then holds them; None when the proxy it names is
-/// not there.
 async fn run(call: &Call, op: Op) -> Result<Option<(u32, Vec<Configured>)>, Problem> {
     let store = super::indexers::store_of(call)?;
     let done = store
@@ -407,8 +389,6 @@ fn from_file(id: u32) -> Problem {
     )
 }
 
-/// Put `all` in use: the indexers whose proxy it changes rebuilt and swapped in, then compiled
-/// (their definitions are compiled anew, as after a change of the indexer). Under the edit lock.
 async fn rebind(call: &Call, all: Proxies) {
     let sys = &call.state.system;
     let old = std::mem::replace(&mut *sys.proxies.lock().expect("proxies lock"), all);
@@ -474,7 +454,6 @@ pub(super) async fn update_proxy(call: Call, input: ProxyInput) -> Result<Proxy,
     save(call, input, true).await
 }
 
-/// Add a proxy, or change the one the path names; then the indexers it carries go through it.
 /// Unless the request says `forceSave`, the proxy is tested first ([`test`], on the indexers it
 /// would carry), outside the edit lock as an app's test (a test may take the connect limit);
 /// a change is saved only if the proxy is still as it was read (else 409).
@@ -501,7 +480,6 @@ async fn save(call: Call, input: ProxyInput, change: bool) -> Result<Proxy, Prob
     let edit = if force {
         edit
     } else {
-        // As it would be saved: a new proxy's id is above every other's (AUTOINCREMENT).
         let candidate = Configured { id: if change { p.id } else { u32::MAX }, ..p.clone() };
         let all = {
             let held = call.state.system.proxies.lock().expect("proxies lock");
@@ -553,7 +531,6 @@ async fn save(call: Call, input: ProxyInput, change: bool) -> Result<Proxy, Prob
     Ok(saved)
 }
 
-/// The site of `url` as the test names it: scheme, host and port.
 fn site_of(url: &str) -> String {
     let tls = url.get(..8).is_some_and(|s| s.eq_ignore_ascii_case("https://"));
     let host = crate::transport::host_of(url).unwrap_or("");
@@ -562,9 +539,6 @@ fn site_of(url: &str) -> String {
     format!("{}://{bare}:{port}", if tls { "https" } else { "http" })
 }
 
-/// Test `p`, as one of `all` (which decides the indexers it carries): its tunnel to each site
-/// of the enabled indexers it carries, all at once, each within the connect limit (the plain
-/// sites of an HTTP proxy: its answer to `HEAD`); or, when it carries none, the proxy alone
 /// ([`crate::proxy::greet`]). Nothing is sent to a site but what opening the tunnel takes (TCP,
 /// and TLS for HTTPS), and that `HEAD`; nothing is recorded for the indexers.
 pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTest {
@@ -646,10 +620,8 @@ pub(super) async fn test(call: &Call, p: &Configured, all: &Proxies) -> ProxyTes
     ProxyTest { ok: reason.is_none(), reason, sites: tested }
 }
 
-/// Test a FlareSolverr: its API asked `sessions.list` ([`crate::solver::TEST_COMMAND`]) the way
 /// its calls go (the global proxy's), within [`crate::solver::TEST_LIMIT`] or its own timeout if
 /// shorter; no page opened, no site or third party asked. What it shows is noted for the health
-/// check, as a call's.
 async fn test_solver(call: &Call, solver: &crate::solver::Solver) -> ProxyTest {
     let sys = &call.state.system;
     let limit = crate::solver::TEST_LIMIT.min(solver.timeout);

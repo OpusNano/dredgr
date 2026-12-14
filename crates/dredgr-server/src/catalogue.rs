@@ -1,12 +1,4 @@
 //! The definitions the API offers: every `.yml` file in the definition folders
-//! (the custom folder in the data directory first, then the configured ones), each read as far as
-//! the API needs it: name, description, links and the settings a user fills in.
-//!
-//! Nothing here runs at start or on the search path: the folders are
-//! read when the API first asks, on a blocking thread, and what was read is kept per file with
-//! its modification time and size, so a later listing reads again only the files that changed
-//! (an unchanged one costs a stat). The engine's loader reads each file whole, with every check
-//! it makes before a definition is used: a definition it refuses is not offered.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -27,7 +19,6 @@ pub struct Summary {
     pub privacy: Option<Privacy>,
     pub links: Vec<String>,
     pub settings: Vec<definition::Setting>,
-    /// How far this file is verified against Prowlarr.
     pub verification: crate::coverage::Verification,
 }
 
@@ -40,8 +31,6 @@ impl Summary {
     }
 }
 
-/// Whether the value of setting `name` is a secret among `declared` settings: every value but a
-/// checkbox's or a select's, a name not declared included.
 pub fn is_secret(declared: &[definition::Setting], name: &str) -> bool {
     !declared.iter().any(|s| s.name == name && matches!(s.kind.as_str(), "checkbox" | "select" | "multi-select"))
 }
@@ -63,25 +52,16 @@ pub fn settings_of(def: &definition::Definition) -> Vec<definition::Setting> {
     }
 }
 
-/// What became of one file of the definition folders ([`Catalogue::files`]).
 #[derive(Debug, Clone)]
 pub enum FileState {
     Offered(Arc<Summary>),
-    /// The loader refuses it, and why; its id is not offered (not from a later folder either).
     Refused(String),
-    /// An earlier folder holds a file of the same id (that file's path): this one is not read.
     Hidden(PathBuf),
-    /// Its folder names it in [`DROPPED`]: the source it was downloaded from holds it no more.
-    /// Not offered, and it claims no id (a later folder's file of the same id is
-    /// offered); kept only for the indexers that use it, which still read it by its path.
     Dropped,
 }
 
-/// The file of a definition folder naming, one a line, the files the folder holds but no longer
-/// offers (`crate::upstream` writes it). A name the catalogue never reads as a definition.
 pub const DROPPED: &str = ".dropped";
 
-/// The file names `dir`'s [`DROPPED`] lists; none when it has none.
 pub fn dropped_in(dir: &Path) -> std::collections::HashSet<String> {
     std::fs::read_to_string(dir.join(DROPPED))
         .map(|t| t.lines().filter(|l| !l.is_empty()).map(str::to_string).collect())
@@ -95,7 +75,6 @@ pub struct File {
     pub state: FileState,
 }
 
-/// One file as last read: refused definitions keep why, so they are not loaded again unchanged.
 struct Cached {
     modified: Option<SystemTime>,
     len: u64,
@@ -103,9 +82,7 @@ struct Cached {
 }
 
 pub struct Catalogue {
-    /// The folders in order; the sources' change with the setting ([`Catalogue::set_sources`]).
     dirs: std::sync::RwLock<Vec<PathBuf>>,
-    /// Per file path. Held while a listing reads, so two first listings do not both read.
     files: Mutex<HashMap<PathBuf, Cached>>,
 }
 
@@ -118,8 +95,6 @@ impl Catalogue {
         self.dirs.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
-    /// Read `sources` (the downloaded definitions' folders, in order) in place of the folders in
-    /// `<data_dir>/definitions` it read: after `definitions/custom`, before the config file's.
     pub fn set_sources(&self, data_dir: &Path, sources: Vec<PathBuf>) {
         let custom = crate::config::custom_dir(data_dir);
         let root = crate::upstream::root(data_dir);
@@ -129,9 +104,6 @@ impl Catalogue {
         *dirs = front.into_iter().chain(sources).chain(rest).collect();
     }
 
-    /// Every definition the folders offer, by id; where two folders hold the same id, the
-    /// earlier folder's (not offered when that one is refused). Blocking: run it off the
-    /// runtime's workers.
     pub fn list(&self) -> Vec<Arc<Summary>> {
         self.files()
             .into_iter()
@@ -139,8 +111,6 @@ impl Catalogue {
             .collect()
     }
 
-    /// Every `.yml` file of the folders, by id and then in the folders' order: the one offered
-    /// (or refused) for each id, then those it hides. Blocking.
     pub fn files(&self) -> Vec<File> {
         let mut files = self.files.lock().unwrap_or_else(|e| e.into_inner());
         let mut offered: Vec<(String, PathBuf)> = Vec::new();
@@ -175,7 +145,6 @@ impl Catalogue {
             let state = match files.get(path) {
                 Some(Cached { read: Ok(s), .. }) => FileState::Offered(Arc::clone(s)),
                 Some(Cached { read: Err(why), .. }) => FileState::Refused(why.clone()),
-                // Gone between the folder's listing and its reading.
                 None => continue,
             };
             out.insert((id, 0), File { id: id.clone(), path: path.clone(), state });
@@ -193,7 +162,6 @@ impl Catalogue {
         out.into_values().collect()
     }
 
-    /// The definition `id` as the folders offer it. Blocking.
     pub fn find(&self, id: &str) -> Option<Arc<Summary>> {
         if !is_plain_file_stem(id) {
             return None;
@@ -208,8 +176,6 @@ impl Catalogue {
         self.describe(&path).ok()
     }
 
-    /// The definition in the file `path`, wherever it is (an indexer of the config file names its
-    /// definition by path). Blocking.
     pub fn describe(&self, path: &Path) -> Result<Arc<Summary>, String> {
         let id = path.file_stem().and_then(|s| s.to_str()).unwrap_or_default().to_string();
         let mut files = self.files.lock().unwrap_or_else(|e| e.into_inner());
@@ -218,7 +184,6 @@ impl Catalogue {
     }
 }
 
-/// Read again the files of `wanted` that changed since they were read (or were never read).
 fn refresh(files: &mut HashMap<PathBuf, Cached>, wanted: &[(String, PathBuf)]) {
     let mut loaded = false;
     for (id, path) in wanted {
@@ -239,8 +204,6 @@ fn refresh(files: &mut HashMap<PathBuf, Cached>, wanted: &[(String, PathBuf)]) {
     }
 }
 
-/// Whether `id` can only name a file directly in a folder: no path separators, no `..`, no hidden
-/// file.
 fn is_plain_file_stem(id: &str) -> bool {
     !id.is_empty() && !id.starts_with('.') && !id.contains(['/', '\\', '\0'])
 }
@@ -289,8 +252,6 @@ mod tests {
         )
     }
 
-    /// The rig's definitions all load, each under its file's name, in order; one that is not a
-    /// definition is not offered.
     #[test]
     fn lists_a_folder() {
         let c = Catalogue::new(vec![PathBuf::from(RIG)]);
@@ -316,11 +277,6 @@ mod tests {
         }
     }
 
-    /// Upstream's definitions as Prowlarr uses them (`v11`, a `v12` file of the same name in its
-    /// place, as the corpus run takes them), then the pinned Jackett's files taken despite
-    /// Prowlarr/Indexers' blocklist (`crate::upstream::TAKEN_DESPITE_BLOCKLIST`): each one the
-    /// record holds is offered with the record's level, compared with the record's Prowlarr;
-    /// nothing else is offered.
     #[test]
     fn upstream_definitions_carry_the_records_level() {
         let vendor = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../vendor"));
@@ -382,8 +338,6 @@ mod tests {
         );
     }
 
-    /// The first folder wins for a name in both, even when its file is refused; a changed file is read again, a removed one
-    /// forgotten, a broken one not offered; no `settings` key means a user name and a password.
     #[test]
     fn folders_in_order_and_changes() {
         let (custom, more) = (dir("custom"), dir("more"));
@@ -456,7 +410,6 @@ mod tests {
         );
 
         std::fs::remove_file(custom.join("same.yml")).expect("remove");
-        // Another size, so the change shows even where the clock does not move between writes.
         std::fs::write(
             more.join("plain.yml"),
             def("plain", "settings:\n  - {name: sort, type: select, default: a, options: {a: A, b: B}}\n"),

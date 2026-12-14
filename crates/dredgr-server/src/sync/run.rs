@@ -11,25 +11,6 @@
 //! app refuses to save because its own test of the entry failed (a 400 with the app's validation
 //! failures) is sent again with `forceSave=true`, so the app holds every indexer it should even
 //! while one fails (a POST too: Prowlarr's was not seen refused).
-//!
-//! dredgr's own rules: the key is the one thing the app never shows, so `app_entry` keeps the
-//! SHA-256 of the key dredgr last wrote into each entry, and an entry whose key dredgr did not
-//! write, or wrote another, is written again (`plan_keyed`'s `stale`). An indexer whose
-//! categories cannot be known now (a definition that does not compile, a Generic site whose
-//! caps cannot be fetched) is left out of the sync: its entries stay as they are rather than be
-//! deleted as no longer wanted, and the report names it.
-//!
-//! The automatic syncs: a change that alters what an app should hold queues a
-//! sync (`soon`): of that app after its add or change, of every app not disabled after a change
-//! of the indexers or a sync profile. One background task runs the queue, one sync at a time;
-//! changes made while it runs are merged into one more pass, so a burst of changes costs at
-//! most two syncs of each app. A sync that fails is logged; the next change, the schedule or
-//! `POST /apps/{id}/sync` tries again.
-//!
-//! The apps' health (`super::status`): every sync and test that reaches an app
-//! (or fails to) is recorded; the automatic syncs skip an app in back-off and run the sync it
-//! missed when the back-off ends ([`tick`], from the sweep `main` runs every 15 s, which also
-//! runs the 6-hourly schedule) or at once when a test of it passes.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -85,16 +66,11 @@ const SLACK: Duration = Duration::from_secs(30);
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Report {
-    /// The app's version, as its answers say (empty when nothing was asked of it).
     pub version: String,
-    /// The indexers whose entries were added, updated or deleted, by id, in that order.
     pub added: Vec<u32>,
     pub updated: Vec<u32>,
     pub deleted: Vec<u32>,
-    /// What did not stop the sync but should be known: indexers left out, entries saved though
-    /// the app's own test of them failed.
     pub warnings: Vec<Note>,
-    /// Writes that failed; the next sync tries them again.
     pub problems: Vec<Note>,
 }
 
@@ -123,12 +99,10 @@ impl Note {
     }
 }
 
-/// Why a sync or a test could not run.
 #[derive(Debug, PartialEq, thiserror::Error)]
 pub enum Failed {
     #[error("no such app")]
     NoApp,
-    /// The store has stopped or refused the work.
     #[error("the store: {0}")]
     Store(String),
     /// The app could not be reached, or did not answer as one of the apps does.
@@ -136,7 +110,6 @@ pub enum Failed {
     App(String),
 }
 
-/// An app's answer.
 struct Answer {
     status: u16,
     version: Option<String>,
@@ -165,7 +138,6 @@ impl Answer {
     }
 }
 
-/// One app as dredgr reaches it.
 struct Client<'a> {
     state: &'a State,
     app: &'a stored::App,
@@ -205,7 +177,6 @@ impl<'a> Client<'a> {
         Ok(Answer { status: r.status, version, body: serde_json::from_slice(&r.body).unwrap_or(Value::Null) })
     }
 
-    /// The app's version and indexer schema (`GET /indexer/schema`).
     async fn schema(&self) -> Result<(String, Vec<Value>), String> {
         let a = self.ask("GET", "/indexer/schema", None).await?;
         let name = self.app.kind.name();
@@ -253,7 +224,6 @@ fn planned(state: &State, app: &stored::App) -> App {
     }
 }
 
-/// `work` done on the store.
 async fn read<T: Send + 'static>(
     state: &State,
     work: impl FnOnce(&mut rusqlite::Connection) -> rusqlite::Result<T> + Send + 'static,
@@ -265,8 +235,6 @@ async fn read<T: Send + 'static>(
     store.call(work).await.map_err(|e| Failed::Store(e.to_string()))
 }
 
-/// Test the app: its version, and whether it reaches dredgr (the app's own test of an entry at
-/// dredgr's test indexer). The app's version when it works.
 pub async fn test(state: &State, app: &stored::App) -> Result<String, String> {
     let c = Client::new(state, app);
     let (version, schema) = c.schema().await?;
@@ -275,7 +243,6 @@ pub async fn test(state: &State, app: &stored::App) -> Result<String, String> {
     if a.ok() { Ok(version) } else { Err(a.refusal("the app's test of dredgr")) }
 }
 
-/// Test the stored app `id`; its outcome recorded in the app's health.
 pub async fn test_stored(state: &Arc<State>, id: u32) -> Result<Result<String, String>, Failed> {
     let app = read(state, move |c| stored::app(c, id)).await?.ok_or(Failed::NoApp)?;
     let outcome = test(state, &app).await;
@@ -283,8 +250,6 @@ pub async fn test_stored(state: &Arc<State>, id: u32) -> Result<Result<String, S
     Ok(outcome)
 }
 
-/// Test every app at once (`POST /apptests`): each app and its test's outcome, in id order;
-/// each recorded in the app's health.
 pub async fn test_all(state: &Arc<State>) -> Result<Vec<(stored::App, Result<String, String>)>, Failed> {
     let apps = read(state, |c| stored::apps(c)).await?;
     let outcomes = join_all(apps.iter().map(|a| test(state, a)).collect()).await;
@@ -310,8 +275,6 @@ pub async fn test_at_start(state: &Arc<State>) {
     }
 }
 
-/// Await every future, polled together on this task (each one at every wake: for a few); their
-/// outputs in order.
 pub(crate) async fn join_all<F: Future>(futures: Vec<F>) -> Vec<F::Output> {
     let mut futures: Vec<Pin<Box<F>>> = futures.into_iter().map(Box::pin).collect();
     let mut out: Vec<Option<F::Output>> = futures.iter().map(|_| None).collect();
@@ -335,7 +298,6 @@ pub fn health(state: &State) -> std::sync::MutexGuard<'_, super::status::Apps> {
     state.system.app_status.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
-/// Record a test's outcome; a sync the app missed in back-off runs when its test passes.
 fn tested(state: &Arc<State>, id: u32, outcome: &Result<String, String>) {
     let now = unix_now();
     match outcome {
@@ -350,11 +312,6 @@ fn tested(state: &Arc<State>, id: u32, outcome: &Result<String, String>) {
     state.system.events().changed(&[crate::events::List::Apps, crate::events::List::Health]);
 }
 
-/// dredgr's indexers as the planner needs them, by id; those whose categories cannot be known
-/// now are left out and named in `left_out`. `ask`: a Generic site whose caps were not read yet
-/// is asked for them (a sync); else its categories are not known now ([`targets`]). A disabled
-/// indexer's site is never asked: its categories are its definition's or those of caps read
-/// before, else unknown.
 async fn indexers(
     state: &State,
     profiles: &[stored::SyncProfile],
@@ -408,15 +365,8 @@ async fn indexers(
     out
 }
 
-/// Where a sync sends each indexer (`GET /sync/targets`, the Health check
-/// `indexersNotSynced`).
 pub struct Targets {
-    /// Whether any app syncs (its level not `disabled`).
     pub syncing: bool,
-    /// By indexer id, sorted: the apps whose sync gives it an entry that searches
-    /// ([`App::sends`](super::App::sends)), sorted. No site is asked: an enabled indexer whose
-    /// categories cannot be known now (a Generic site whose caps were not read since the
-    /// start, a definition that does not compile) is left out while an app syncs.
     pub of: Vec<(u32, Vec<u32>)>,
 }
 
@@ -437,7 +387,6 @@ pub async fn targets(state: &State) -> Result<Targets, Failed> {
     Ok(Targets { syncing: true, of })
 }
 
-/// The standard categories an indexer's engine searches.
 fn engine_categories(engine: &Engine) -> Vec<u32> {
     match engine {
         Engine::Definition { def, .. } => caps_categories(&def.categories),
@@ -450,14 +399,12 @@ fn indexer_id(id: u64) -> u32 {
     u32::try_from(id).expect("the planner's indexer ids are dredgr's")
 }
 
-/// Sync the stored app `id`: one sync at a time (`System::sync`).
 pub async fn sync(state: &State, id: u32) -> Result<Report, Failed> {
     let outcome = sync_now(state, id).await;
     crate::native::events::synced(&state.system.events(), id, &outcome);
     outcome
 }
 
-/// [`sync`], unannounced.
 async fn sync_now(state: &State, id: u32) -> Result<Report, Failed> {
     let _one = state.system.sync.lock().await;
     let (app, profiles, known) =
@@ -484,7 +431,6 @@ async fn sync_now(state: &State, id: u32) -> Result<Report, Failed> {
     outcome
 }
 
-/// What a sync asks of the app and writes into it.
 async fn exchange(
     state: &State,
     app: &stored::App,
@@ -580,7 +526,6 @@ async fn exchange(
     Ok(report)
 }
 
-/// Log what a sync of app `id` did (`how`: what started it).
 pub fn log(id: u32, how: &str, r: &Report) {
     crate::log!(
         Info,
@@ -596,11 +541,9 @@ pub fn log(id: u32, how: &str, r: &Report) {
     }
 }
 
-/// The automatic syncs still to run (`System::syncs`).
 #[derive(Debug, Default)]
 pub struct Queue {
     all: bool,
-    /// The apps whose schedule or missed sync is due ([`tick`]).
     due: bool,
     apps: Vec<u32>,
     /// Whether the task that runs the queue is running. Set false only under the same lock that
@@ -608,12 +551,10 @@ pub struct Queue {
     running: bool,
 }
 
-/// Which apps a change concerns.
 #[derive(Clone, Copy, Debug)]
 pub enum Which {
     All,
     App(u32),
-    /// Those whose schedule or missed sync is due ([`tick`]).
     Due,
 }
 
@@ -621,8 +562,6 @@ fn queue(state: &State) -> std::sync::MutexGuard<'_, Queue> {
     state.system.syncs.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
-/// Queue a sync of `which` after a change, and start the task that runs the queue unless it
-/// runs. Without a store there are no apps.
 pub fn soon(state: &Arc<State>, which: Which) {
     if state.system.store.is_none() {
         return;
@@ -641,7 +580,6 @@ pub fn soon(state: &Arc<State>, which: Which) {
     }
 }
 
-/// Whether syncs asked for by [`soon`] are queued or running.
 pub fn pending(state: &State) -> bool {
     queue(state).running
 }
@@ -660,7 +598,6 @@ impl Drop for Running {
     }
 }
 
-/// Run the queue until it is empty.
 async fn drain(state: Arc<State>) {
     let mut guard = Running { state: Arc::clone(&state), ended: false };
     let state = &state;
@@ -720,7 +657,6 @@ pub fn tick(state: &Arc<State>) {
     }
 }
 
-/// Wait until the queue is empty and its task has ended.
 #[cfg(test)]
 pub async fn settled(state: &State) {
     let start = std::time::Instant::now();

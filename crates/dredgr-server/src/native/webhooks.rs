@@ -1,8 +1,3 @@
-//! Webhooks in dredgr's own API: `/webhooks`, where dredgr sends its health and grab
-//! events (`crate::webhook`), in the store alone (`store::webhooks`). The values are Prowlarr's
-//! Webhook notification's (goldens `webhook/webhook.json`, `webhook/grab.json`), but the events
-//! it cannot send (updates, grabs through its own UI) are not offered.
-
 use hyper::StatusCode;
 
 use super::{Call, NoContent, Problem, ProblemType};
@@ -101,7 +96,6 @@ fn bad(detail: impl Into<String>) -> Problem {
     Problem::new(StatusCode::BAD_REQUEST, detail)
 }
 
-/// The webhook as shown, its status from `seen` ([`crate::webhook::seen`]).
 fn shown(w: stored::Webhook, seen: &[(u32, crate::proxy::Seen)]) -> Webhook {
     let status = super::proxies::reach_of(seen.iter().find(|s| s.0 == w.id).map(|s| s.1.clone()).unwrap_or_default());
     Webhook {
@@ -120,7 +114,6 @@ fn shown(w: stored::Webhook, seen: &[(u32, crate::proxy::Seen)]) -> Webhook {
     }
 }
 
-/// The webhook `input` describes, checked; `current` is the one it changes.
 #[inline(never)]
 pub(crate) fn configure(input: WebhookInput, current: Option<&stored::Webhook>) -> Result<stored::Webhook, Problem> {
     let name = input.name.trim();
@@ -158,8 +151,6 @@ pub(crate) fn configure(input: WebhookInput, current: Option<&stored::Webhook>) 
     })
 }
 
-/// Why `url` cannot be sent to, if it cannot: a query is taken (receivers often want a key in
-/// it), credentials in it are not (they go in `username` and `password`).
 fn url_problem(url: &str) -> Option<&'static str> {
     if url.bytes().any(|b| b <= b' ' || b == 0x7f) {
         return Some("holds a space or a control character");
@@ -187,8 +178,6 @@ enum Op {
     Delete(u32),
 }
 
-/// Run `op` on the store's writer: the webhooks found, saved (none when missing), or whether a
-/// delete found its row (as one webhook or none).
 async fn run(call: &Call, op: Op) -> Result<Vec<stored::Webhook>, Problem> {
     let store = match &call.state.system.store {
         Some(s) if s.running() => s.clone(),
@@ -255,7 +244,6 @@ fn missing(raw: impl std::fmt::Display) -> Problem {
     Problem::new(StatusCode::NOT_FOUND, format!("No webhook has the id {raw}."))
 }
 
-/// The stored webhook the path names; 404 when there is none.
 async fn current(call: &Call) -> Result<stored::Webhook, Problem> {
     let id = id_of(call)?;
     run(call, Op::One(id)).await?.pop().ok_or_else(|| missing(id))
@@ -279,8 +267,6 @@ pub(super) async fn update_webhook(call: Call, input: WebhookInput) -> Result<We
     save(call, input, true).await
 }
 
-/// Add a webhook, or change the one the path names; tested first (sent a `Test` event, as
-/// Prowlarr does) unless `forceSave`.
 async fn save(call: Call, input: WebhookInput, change: bool) -> Result<Webhook, Problem> {
     let force = call.flag("forceSave")?;
     let was = if change { Some(current(&call).await?) } else { None };

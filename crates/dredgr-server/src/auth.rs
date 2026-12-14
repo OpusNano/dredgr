@@ -1,8 +1,3 @@
-//! The GUI's login: the settings' words ([`Method`],
-//! [`Required`]), the one user and its password hash ([`Hash`], [`User`]), and the check of a
-//! login ([`Auth::check`]). The feeds, `/api/v1` and every request with the API key never need
-//! a login: this is only for dredgr's own API as the GUI uses it.
-//!
 //! The hash is PBKDF2-HMAC-SHA512 from `ring` (OWASP's 210,000 iterations, a 16-byte random
 //! salt, 64 bytes out), kept as `pbkdf2-sha512$<iterations>$<salt>$<hash>` (standard base64, as
 //! Prowlarr's `Users` row keeps its salt and hash), so Prowlarr's own (10,000 iterations, 32
@@ -44,17 +39,11 @@ crate::openapi::api_enum! {
     }
 }
 
-/// The iterations of a new hash: OWASP's figure for PBKDF2-HMAC-SHA512.
 pub const ITERATIONS: u32 = 210_000;
-/// The bytes of a new hash's random salt.
 pub const SALT_LEN: usize = 16;
-/// The bytes a new hash derives: SHA-512's whole output.
 pub const HASH_LEN: usize = 64;
-/// The longest password taken, in bytes (the shortest is one).
 pub const PASSWORD_MAX: usize = 1024;
-/// The longest username taken, in bytes.
 pub const USERNAME_MAX: usize = 256;
-/// How many password checks (or hashes) run at once; more wait their turn.
 pub const CHECKS_AT_ONCE: usize = 2;
 
 const SCHEME: &str = "pbkdf2-sha512";
@@ -64,7 +53,6 @@ const READ_ITERATIONS: std::ops::RangeInclusive<u32> = 1_000..=10_000_000;
 const READ_SALT: std::ops::RangeInclusive<usize> = 8..=64;
 const READ_HASH: std::ops::RangeInclusive<usize> = 16..=64;
 
-/// A password hash. Its `Debug` shows nothing of it.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Hash {
     iterations: NonZeroU32,
@@ -93,7 +81,6 @@ impl Hash {
         Hash { iterations, salt, derived }
     }
 
-    /// A hash as [`Hash::text`] writes it, or `None` for anything else.
     pub fn parse(text: &str) -> Option<Hash> {
         let mut parts = text.split('$');
         let (scheme, iterations, salt, derived) = (parts.next()?, parts.next()?, parts.next()?, parts.next()?);
@@ -106,8 +93,6 @@ impl Hash {
         Some(Hash { iterations: NonZeroU32::new(iterations)?, salt, derived })
     }
 
-    /// The hash as the store keeps it: `pbkdf2-sha512$<iterations>$<salt>$<hash>`, standard
-    /// base64.
     pub fn text(&self) -> String {
         format!(
             "{SCHEME}${}${}${}",
@@ -117,19 +102,15 @@ impl Hash {
         )
     }
 
-    /// Whether `password` is the one hashed, in constant time (`ring::pbkdf2::verify`).
     pub fn verify(&self, password: &str) -> bool {
         pbkdf2::verify(pbkdf2::PBKDF2_HMAC_SHA512, self.iterations, &self.salt, password.as_bytes(), &self.derived)
             .is_ok()
     }
 
-    /// Weaker than a new hash (an imported one): rehashed at its first good login.
     pub fn outdated(&self) -> bool {
         self.iterations.get() < ITERATIONS || self.salt.len() < SALT_LEN || self.derived.len() < HASH_LEN
     }
 
-    /// A hash nobody's password matches, of the same cost as `like`'s, for a username that is
-    /// not the user's: checking against it takes as long.
     fn dummy(like: Option<&Hash>) -> Hash {
         let (iterations, salt, len) = like
             .map_or((NonZeroU32::new(ITERATIONS).expect("not zero"), SALT_LEN, HASH_LEN), |h| {
@@ -152,7 +133,6 @@ impl std::fmt::Debug for User {
 }
 
 impl User {
-    /// The user from the store's rows (`authUser`, `authPassword`), or why it cannot be read.
     pub fn from_rows(username: String, hash: &str) -> Result<User, String> {
         let hash = Hash::parse(hash).ok_or("the stored password hash is not one dredgr reads")?;
         let username = self::username(&username)?;
@@ -172,7 +152,6 @@ pub fn username(text: &str) -> Result<String, String> {
     Ok(text.to_lowercase())
 }
 
-/// Whether `password` is one taken: 1 to [`PASSWORD_MAX`] bytes, no other rule.
 pub fn password(password: &str) -> Result<(), String> {
     if password.is_empty() || password.len() > PASSWORD_MAX {
         return Err(format!("a password is 1 to {PASSWORD_MAX} bytes"));
@@ -180,16 +159,12 @@ pub fn password(password: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// A good login's outcome: the hash to keep instead when the user's was [`Hash::outdated`],
-/// and the hash that was checked (the upgrade is kept only while it is still the user's).
 #[derive(Debug)]
 pub struct Good {
     pub upgraded: Option<Hash>,
     pub checked: Arc<Hash>,
 }
 
-/// The user as it stands, the turns of the password checks, the login sessions, the
-/// failed logins per client and the CSRF token of the requests let in as local.
 pub struct Auth {
     user: RwLock<Option<User>>,
     turns: tokio::sync::Semaphore,
@@ -253,9 +228,6 @@ impl Auth {
         self.in_turn(move || Hash::new(&password)).await?
     }
 
-    /// Whether `username` (any letter case) and `password` are the user's. A username that is
-    /// not the user's (or no user) is checked against a dummy hash, so the answer takes as
-    /// long either way. `None` for a wrong login, or when the check could not run.
     pub async fn check(&self, username: &str, password: &str) -> Option<Good> {
         let user = self.user();
         let given = username.to_lowercase();
@@ -289,8 +261,6 @@ mod tests {
         NonZeroU32::new(n).expect("not zero")
     }
 
-    /// The published PBKDF2-HMAC-SHA512 vectors ("password"/"salt" at 1, 2 and 4096
-    /// iterations, and the long pair at 4096, 64 bytes out).
     #[test]
     fn the_hash_is_pbkdf2_hmac_sha512() {
         for (password, salt, n, want) in [
@@ -325,8 +295,6 @@ mod tests {
         }
     }
 
-    /// A new hash: the module's scheme, cost and sizes, a fresh salt each time; its text
-    /// reads back to the same hash, which takes the password and refuses others.
     #[test]
     fn a_hash_round_trips_and_refuses_a_wrong_password() {
         let h = Hash::new("hunter2 ünïcode").expect("hash");
@@ -346,8 +314,6 @@ mod tests {
         );
     }
 
-    /// Prowlarr's hash (10,000 iterations, a 16-byte salt, 32 bytes out) verifies as it is and
-    /// is outdated; what is not a hash is not read.
     #[test]
     fn prowlarrs_hash_reads_and_other_text_does_not() {
         let p = Hash::with("pw", iterations(10_000), vec![7; 16], 32);
@@ -372,9 +338,6 @@ mod tests {
         }
     }
 
-    /// The check: the user's login in any letter case of the username; a wrong password, an
-    /// unknown username and no user at all are refused after a check of the same cost (the
-    /// dummy's); an outdated hash comes back upgraded.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn a_login_is_checked_against_the_user_or_a_dummy() {
         let auth = Auth::default();

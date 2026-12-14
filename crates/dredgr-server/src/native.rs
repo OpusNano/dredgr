@@ -2,11 +2,6 @@
 //! errors as RFC 9457 problem details (`application/problem+json`), the API key as the feeds take
 //! it (the `X-Api-Key` header or the `apikey` query parameter), and the OpenAPI document at
 //! `/dredgr/v1/openapi.json`, generated from [`ROUTES`] ([`crate::openapi`]).
-//!
-//! The router and the document read the same table: a route is reached only through its entry,
-//! and its entry names the handler's answer type, which the compiler holds to the handler's.
-//! These routes are not on the search path: each answer's future is boxed, and a handler may
-//! ask the store.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -74,25 +69,19 @@ use webhooks::{create_webhook, delete_webhook, get_webhook, list_webhooks, test_
 
 pub struct Call {
     pub state: Arc<State>,
-    /// The path's parameters (`{id}` in a route's path), by name, percent-decoded.
     pub params: Vec<(&'static str, String)>,
     /// The query's parameters, names in lower case (as the feeds take them, `api::params`: the
     /// first of a name given twice).
     pub query: std::collections::HashMap<String, String>,
-    /// The query as sent (`a=1&b=2`), for a route that takes a name more than once.
     pub query_text: String,
     /// The request's body (at most [`BODY_LIMIT`] bytes), and whether it was sent as JSON.
     pub body: Bytes,
     pub json: bool,
     pub headers: hyper::HeaderMap,
     pub via: Via,
-    /// The client's address, when known (a failed login is counted against it).
     pub peer: Option<std::net::IpAddr>,
 }
 
-/// How a request is signed in: with the API key, with a login session's cookie (only
-/// under `forms`, and only for this API), as local (`disabledForLocalAddresses`), or not
-/// at all (a public route).
 #[derive(Clone, Debug)]
 pub enum Via {
     Key,
@@ -101,8 +90,6 @@ pub enum Via {
     Nobody,
 }
 
-/// The largest request body taken. An indexer with every setting is a few kB; a site's cookie
-/// header rarely passes 8 kB.
 pub const BODY_LIMIT: usize = 256 * 1024;
 
 impl Call {
@@ -138,12 +125,9 @@ impl Call {
 pub struct Route {
     pub op: Operation,
     run: fn(Call) -> Pending,
-    /// The largest body the route takes ([`BODY_LIMIT`] unless its entry says `raw`).
     limit: usize,
 }
 
-/// One entry of [`ROUTES`]: the handler's answer type, and the request body's type for a route
-/// that takes one, are written here once, and the compiler checks them against the handler's
 /// (`async fn(Call) -> Result<Answer, Problem>`, or `async fn(Call, Body) -> ...`). `status` is
 /// a success's (200 unless given). `raw: (content type, limit)` names a route that reads its
 /// body as bytes itself (`Call::body`), up to its own limit.
@@ -222,7 +206,6 @@ macro_rules! route {
     };
 }
 
-/// Every route of the API, in the document's order.
 pub static ROUTES: &[Route] = &[
     route! {
         "GET" "/system/status" => system_status -> SystemStatus,
@@ -1072,8 +1055,6 @@ api_object! {
     }
 }
 
-/// The start of every problem type of dredgr's: the name follows, and the URI lands on the type's
-/// words in `docs/user/api.md`.
 pub const PROBLEM_TYPES: &str = "https://github.com/OpusNano/dredgr/blob/main/docs/user/api.md#problem-";
 
 /// A kind of problem a client acts on by itself: `type` is [`PROBLEM_TYPES`] and its name.
@@ -1197,12 +1178,10 @@ fn json_answer(status: StatusCode, content_type: &'static str, body: &impl Seria
     r
 }
 
-/// What a handler answers with on success: by default JSON text, whole.
 pub trait Body {
     fn into_answer(self, status: u16) -> Answer;
 }
 
-/// A success's answer: `body` as JSON, whole.
 pub fn json_success(status: u16, body: &impl Serialize) -> Answer {
     json_answer(StatusCode::from_u16(status).unwrap_or(StatusCode::OK), "application/json", body)
 }
@@ -1215,7 +1194,6 @@ fn reply<T: Body>(status: u16, result: Result<T, Problem>) -> Answer {
     }
 }
 
-/// The answer of a route that sends no body (204).
 pub struct NoContent;
 
 impl Body for NoContent {
@@ -1258,7 +1236,6 @@ fn matches(pattern: &'static str, path: &str) -> Option<Vec<(&'static str, Strin
     }
 }
 
-/// A path segment percent-decoded (`+` is itself in a path), if it is UTF-8 after.
 fn percent_decode(s: &str) -> Option<String> {
     let b = s.as_bytes();
     let mut out = Vec::with_capacity(b.len());
@@ -1290,7 +1267,6 @@ fn at(path: &str) -> Vec<(&'static Route, Vec<(&'static str, String)>)> {
     found
 }
 
-/// Answer a request from `peer` whose path, after the URL base, is `PREFIX` followed by `path`.
 pub async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str, peer: Option<std::net::IpAddr>) -> Answer
 where
     B: hyper::body::Body + Send,
@@ -1379,8 +1355,6 @@ where
 /// either way.
 const GZIP_MIN: usize = 1460;
 
-/// A JSON answer this long is gzipped off the runtime's workers, so that no search's task waits
-/// on it.
 const GZIP_OFF_WORKERS: usize = 32 << 10;
 
 /// `answer` gzipped when it is JSON, whole, at least [`GZIP_MIN`] bytes and the client takes gzip;
@@ -1413,14 +1387,12 @@ pub(crate) async fn compressed(mut answer: Answer, gzip: bool) -> Answer {
     answer
 }
 
-/// Whether a Content-Type names JSON: `application/json` or a `+json` type, parameters allowed.
 fn is_json(content_type: &str) -> bool {
     let essence = content_type.split(';').next().unwrap_or("").trim().as_bytes();
     essence.eq_ignore_ascii_case(b"application/json")
         || (essence.len() > 5 && essence[essence.len() - 5..].eq_ignore_ascii_case(b"+json") && essence.contains(&b'/'))
 }
 
-/// The document as the tests build it from [`ROUTES`], for `url_base`.
 #[cfg(test)]
 pub fn document(url_base: &str) -> Value {
     let operations: Vec<&Operation> = ROUTES.iter().map(|r| &r.op).collect();
@@ -1494,12 +1466,8 @@ async fn health(call: Call) -> Result<Health, Problem> {
     }
 }
 
-/// The OpenAPI document as the tests built it ([`crate::openapi`]), its server `/dredgr/v1`:
-/// `src/openapi.json` (pretty, as committed and reviewed) as raw deflate data, inflated when asked
-/// for.
 const OPENAPI_DEFLATED: &[u8] = include_bytes!("openapi.json.deflate");
 
-/// More than the document will ever be.
 const OPENAPI_LIMIT: usize = 16 << 20;
 
 fn openapi_text() -> Result<String, Problem> {
@@ -1512,10 +1480,8 @@ fn openapi_text() -> Result<String, Problem> {
     })
 }
 
-/// Where the document names its server, the one place the URL base goes in.
 const OPENAPI_SERVER: &str = "\"servers\": [\n    {\n      \"url\": \"/dredgr/v1\"\n    }\n  ]";
 
-/// The OpenAPI 3.1 document: JSON text, the same gzipped, or a 304; each with its ETag.
 pub enum OpenApiDocument {
     Text(String, String),
     Gzip(Vec<u8>, String),
@@ -1568,8 +1534,6 @@ fn openapi_with_base(base: &str) -> Result<String, Problem> {
     Ok(text.replacen(OPENAPI_SERVER, &server, 1))
 }
 
-/// The CRC-32 and length of [`openapi_text`], found once: the built-in deflate data is then sent
-/// as it is to a client that takes gzip, wrapped as a gzip member.
 fn openapi_sum() -> Result<(u32, usize), Problem> {
     static SUM: std::sync::OnceLock<Option<(u32, usize)>> = std::sync::OnceLock::new();
     let sum = SUM.get_or_init(|| openapi_text().ok().map(|t| (crate::decode::crc32(t.as_bytes()), t.len())));
@@ -1653,9 +1617,6 @@ mod tests {
         pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
     }
 
-    /// Indexers of each kind and source: a login site from the file (its password and user name
-    /// secrets), a definition of every setting type, a Generic Torznab site from the API (its key
-    /// a secret), and a definition whose file is gone (every setting a secret).
     fn fixture_indexers() -> Vec<IndexerConfig> {
         let ix =
             |id: u32, name: &str, definition: Option<std::path::PathBuf>, settings: &[(&str, &str)]| IndexerConfig {
@@ -1700,13 +1661,8 @@ mod tests {
         state_with(url_base, system, fixture_indexers())
     }
 
-    /// A scheduled backup's name, the file the route test puts in the backups' folder.
     const EVERY_BACKUP: &str = "dredgr_backup_v1.1.0_2026.11.29_10.00.00.zip";
 
-    /// A route's path with its parameters filled with values the fixture has, and its body: an
-    /// indexer made, the API's indexer (7) changed and deleted, a tag added, the unheld tag (1)
-    /// renamed and deleted, in [`ROUTES`]' order. Whatever is tested before it is saved is saved
-    /// untested: nothing listens at the fixture's addresses.
     fn example(method: &str, path: &str) -> (String, Option<Value>) {
         let id = if method == "GET" || path.ends_with("/test") { "2" } else { "7" };
         let profile = if method == "GET" { "1" } else { "2" };
@@ -1874,14 +1830,11 @@ mod tests {
         h.get(name).map_or("", |v| v.to_str().expect("text"))
     }
 
-    /// A gzip member as a client reads it (dredgr's own decoder, its CRC and length checked).
     fn gunzip(body: &Bytes) -> Bytes {
         let mut h = vec![("content-encoding".to_string(), "gzip".to_string())];
         Bytes::from(crate::decode::decode(&mut h, body.to_vec(), 16 << 20).expect("a whole gzip member"))
     }
 
-    /// JSON answers go gzipped to a client that takes gzip, from [`GZIP_MIN`] bytes on, and say
-    /// they vary by `Accept-Encoding`; the bytes inflated are the identity answer's.
     #[tokio::test]
     async fn json_answers_gzipped_when_taken() {
         let s = fixture("");
@@ -1921,8 +1874,6 @@ mod tests {
         }
     }
 
-    /// `/openapi.json` gzipped is the built-in deflate data as it is (no URL base) or the text with
-    /// the base gzipped; each representation has its ETag, answered 304 when sent back.
     #[tokio::test]
     async fn the_document_gzipped_with_an_etag() {
         for base in ["", "/base"] {
@@ -1963,7 +1914,6 @@ mod tests {
         assert_ne!(tag("").await, tag("/base").await, "another URL base, another tag");
     }
 
-    /// An event stream as a client reads it (`GET /events`).
     struct Events {
         status: StatusCode,
         content_type: String,
@@ -1986,7 +1936,6 @@ mod tests {
             Events { status, content_type, body: r.into_body(), buf: String::new() }
         }
 
-        /// The next event's name and data (comments skipped); None when the stream ended.
         async fn next_or_end(&mut self) -> Option<(String, Value)> {
             loop {
                 if let Some(at) = self.buf.find("\n\n") {
@@ -2009,8 +1958,6 @@ mod tests {
             self.next_or_end().await.expect("the stream goes on")
         }
 
-        /// The next `name` event's data, the others before it skipped (the log's lines, which
-        /// other tests write too).
         async fn named(&mut self, name: &str) -> Value {
             loop {
                 let (n, data) = self.next().await;
@@ -2021,9 +1968,6 @@ mod tests {
         }
     }
 
-    /// The fixture with a store holding its indexers (the file's written as at start, the
-    /// Generic one as the API's) and a session saver, as `main` builds it. Its directory goes at
-    /// the end of the test (`Stored::done`).
     struct Stored {
         state: Arc<State>,
         store: Store,
@@ -2097,8 +2041,6 @@ mod tests {
         }
     }
 
-    /// An import whose indexers lack their definitions downloads them from the source: none unless
-    /// the test set one.
     fn never_ask_the_real_definitions_source(system: &System) {
         let mut s = system.settings.lock().expect("settings");
         if s.source(crate::settings::Name::DefinitionsUrl) == crate::settings::Source::Default {
@@ -2106,9 +2048,6 @@ mod tests {
         }
     }
 
-    /// A validator for `schema` (a `$ref` into `doc`'s components, or inline), with every object
-    /// schema closed (`additionalProperties: false`), so a field the answer has and the document
-    /// lacks fails too.
     fn validator(doc: &Value, schema: &Value) -> jsonschema::Validator {
         fn close(v: &mut Value) {
             match v {
@@ -2188,8 +2127,6 @@ mod tests {
         assert_eq!(generated.matches(OPENAPI_SERVER).count(), 1, "the server entry is not where the URL base goes in");
     }
 
-    /// Every request body the users' guides send (`curl ... -d '...'` in `docs/user/`)
-    /// is one the API takes: valid against its route's input schema, closed to unknown names.
     #[test]
     fn the_guides_request_bodies_match_the_schema() {
         let doc = document("");
@@ -2241,9 +2178,6 @@ mod tests {
         assert_eq!(ids.len(), ROUTES.len(), "an operationId twice");
     }
 
-    /// Every route, asked as documented, answers its success status with JSON its documented
-    /// schema accepts (the request's body accepted by its own); asked without the key, a route
-    /// that needs it answers 401 and a public one 200.
     #[tokio::test]
     async fn every_route_answers_as_documented() {
         let fx = Stored::new("/base", "every").await;
@@ -2435,8 +2369,6 @@ mod tests {
         assert_eq!(got.body["reason"], Value::Null, "{what}");
     }
 
-    /// A 400 of one of dredgr's problem types: its URI, title and the test's `reason`
-    /// (given back), the detail still saying the way out.
     fn assert_typed<'a>(doc: &Value, got: &'a Got, kind: ProblemType, what: &str) -> &'a str {
         assert_eq!(got.status, StatusCode::BAD_REQUEST, "{what}: {}", got.body);
         assert_eq!(got.content_type, "application/problem+json", "{what}");
@@ -2505,8 +2437,6 @@ mod tests {
         );
     }
 
-    /// The log, what the answers in `verify/answers` cannot show: a folder with no log yet, and
-    /// pages (whose `next` holds the file's inode) going on into the older file.
     #[tokio::test]
     async fn the_log_is_read_newest_first_by_level_and_in_pages() {
         let dir = std::env::temp_dir().join(format!("dredgr-native-{}-logs", std::process::id()));
@@ -2719,8 +2649,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// A request signed in with `cookie` (its `DredgrAuth=...`) and the other `headers`, its
-    /// body JSON when given.
     async fn as_login(
         s: &Arc<State>,
         method: &str,
@@ -2772,12 +2700,6 @@ mod tests {
         fx.store.call(|c| crate::store::logins::load(c, i64::MIN / 4, 0, 0)).await.expect("rows")
     }
 
-    /// Local addresses: under `forms` with a user and
-    /// `disabledForLocalAddresses`, a request to this API from a local address, with no proxy
-    /// header and a `Host` that is an address, `localhost` or allowed, counts as signed in; its
-    /// changes need the per-process CSRF token (and this host's `Origin`), a change of the login
-    /// its current password. Nothing else lets it in: another address, a proxy header, another
-    /// `Host` (DNS rebinding), CGNAT untrusted, `enabled`, or a method other than `forms`.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn local_addresses_count_as_signed_in_by_the_rule_only() {
         let fx = Stored::new("", "local").await;
@@ -2913,12 +2835,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// Failed logins slowed per client, on a paused clock: 3 are free,
-    /// the fourth blocks 2 s, the fifth 4 s; a blocked client gets 429 `too-many-logins` with
-    /// `Retry-After` even with the right password (nothing is checked), another client does not;
-    /// a good login clears the count. Behind a proxy on this machine the client is the last
-    /// address it names. A wrong `currentPassword` counts too. The log names the client, never
-    /// the username or the password.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn failed_logins_are_slowed_per_client() {
         let fx = Stored::new("", "slowed").await;
@@ -3058,12 +2974,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// The GUI's login sessions: a login takes JSON only and this host's
-    /// `Origin`, and fails as `login-failed`; its cookie (`HttpOnly; SameSite=Strict`, `Secure`
-    /// behind a proxy saying `https`, 7 days with "remember me") opens this API, `/events`
-    /// included; a change signed in with it needs the session's CSRF token and this host's
-    /// `Origin`, the key neither; a change of the password (which then needs the current one)
-    /// or of the method ends every session, the changer's getting a new one; logout ends it.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn a_login_opens_a_session_that_guards_its_changes_and_ends() {
         let fx = Stored::new("", "logins").await;
@@ -3350,10 +3260,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// A session ends 7 days unused (sliding with use, a "remember me" cookie sent again so the
-    /// browser's slides too) and 30 days after its login however used, by the request path's
-    /// clock; an imported (10,000-iteration) hash is made stronger at the first login
-    /// without ending a session.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn a_session_ends_unused_or_old_and_an_old_hash_is_upgraded() {
         use crate::auth::logins::{IDLE, LIFETIME};
@@ -3423,10 +3329,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// The GUI's login: anyone reads how it signs in, the username only with
-    /// the key; `PUT /auth` refuses `basic`, `forms` without a user, a first user without a
-    /// password and values out of bounds, changing nothing; a user set is kept in the store
-    /// (lower case, hashed) and checked; nothing secret is in an answer or the log.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn the_login_is_set_and_kept_and_never_shown() {
         use crate::settings::{Name, Settings, Source};
@@ -3568,10 +3470,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// The settings, what the answers in `verify/answers` cannot show: the file's, the
-    /// environment's and the flags' are theirs (409, nothing changed); the others are saved, and
-    /// the live ones used at once; the address and URL base wait for the next start, which reads
-    /// them from the store; the API key is never shown; a stopped store changes nothing.
     #[tokio::test]
     async fn settings_are_kept_and_used_as_they_say() {
         use crate::settings::{Name, Settings};
@@ -3772,10 +3670,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&fx.dir);
     }
 
-    /// Two patterns one path reaches are the same pattern (another method), or one is the other
-    /// with words for some of its parameters: the router takes the one with the fewest. Never two
-    /// each with a word where the other has a parameter (`/a/{x}`, `/{y}/b`): neither would be
-    /// the path's.
     #[test]
     fn no_two_routes_overlap() {
         for a in ROUTES {
@@ -3820,8 +3714,6 @@ mod tests {
         assert_eq!(m("/system/status", "/system/status"), Some(Vec::new()));
     }
 
-    /// Every file of the folders and what became of it: offered, refused and why, hidden by an
-    /// earlier folder's file of the same id.
     #[tokio::test]
     async fn definition_files_say_what_became_of_each() {
         let dir = std::env::temp_dir().join(format!("dredgr-native-{}-files", std::process::id()));
@@ -3870,10 +3762,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// The health checks: none while all is well; then an indexer whose definition is gone, one
-    /// failing, one failing for over 6 hours, a refused definition file and a stopped store, most
-    /// severe first; every indexer failing is an error; indexers switched off are left out, and
-    /// all of them off is an error of its own.
     #[tokio::test]
     async fn health_checks_name_what_does_not_work() {
         let doc = document("");
@@ -4021,10 +3909,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// Settings waiting for a restart are a notice naming both values; refused
-    /// downloaded definitions are a notice with nothing to do, ones in a folder the config
-    /// lists a notice of their own, the user's own a warning saying what to do; one issue for
-    /// the check.
     #[tokio::test]
     async fn health_says_what_waits_and_what_to_do() {
         let checks = |s: Arc<State>| async move {
@@ -4094,12 +3978,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&data);
     }
 
-    /// Prowlarr's VIP checks replayed (golden `vip/vip.json`, `cargo xt compare vip`):
-    /// its Generic Torznab and Newznab indexers left after the values its checks cannot read
-    /// were deleted, each VIP value as Prowlarr stored it and as dredgr's import takes it,
-    /// asked at each of the recording's later points of its clock in its zone; the indexers
-    /// dredgr names expired and expiring are the ones Prowlarr named, but those whose value has
-    /// a time of day, which the import drops (EXPLAINED `vip-expiration-values`).
     #[tokio::test]
     async fn vip_checks_as_prowlarr() {
         let pins = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/pins.env")).expect("pins");
@@ -4220,8 +4098,6 @@ mod tests {
         assert!(seen.len() > 10, "the recording exercises the checks: {seen:?}");
     }
 
-    /// A local webhook receiver: every request's method, path, headers and body, answered 200,
-    /// or 500 on a path starting `/down`.
     async fn receiver() -> (u16, Arc<std::sync::Mutex<Vec<(String, String, Vec<(String, String)>, Value)>>>) {
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
@@ -4280,10 +4156,6 @@ mod tests {
         (port, got)
     }
 
-    /// Webhooks through the API and the watch (`webhook::tick`): a test event on save (a
-    /// receiver answering 500 refused unless `forceSave`), the method, Basic credentials and
-    /// the password kept unshown, nothing in the start-up grace, then an event per check as it
-    /// starts and stops, by level, in Prowlarr's bodies (golden `webhook/webhook.json`).
     #[tokio::test]
     async fn webhooks_are_sent_health_events() {
         let fx = Stored::empty("webhooks").await;
@@ -4515,10 +4387,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// Grab events (golden `webhook/grab.json`, replayed by `webhook::tests`): after a
-    /// grab through an indexer's download link, a failed one and a magnet too, a `Grab` event to
-    /// each webhook that wants grabs and has no tags or shares one with the indexer; none for a
-    /// grab refused before the site.
     #[tokio::test]
     async fn webhooks_are_sent_grabs() {
         let fx = Stored::empty("webhookgrabs").await;
@@ -4660,7 +4528,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// Indexers as dredgr serves them; no secret is in any answer, only whether it is set.
     #[tokio::test]
     async fn indexers_never_show_secrets() {
         let s = fixture("");
@@ -4748,13 +4615,6 @@ mod tests {
         );
     }
 
-    /// What the answers in `verify/answers` cannot show: Prowlarr's indexer list asks a Generic
-    /// indexer's caps unless it is in back-off, and holds a private definition and one whose file
-    /// is gone (with only the fields that need no definition); an unchanged indexer is not
-    /// rebuilt; a change keeps the secrets it leaves out and the indexer's back-off, and is
-    /// written to the store; a patch that waited for another change applies on top of it; an
-    /// app's key is kept when left out; a body over the limit and a patch of a config-file
-    /// indexer are refused, nothing refused is written, and the refusals are documented.
     #[tokio::test]
     async fn changes_keep_what_they_leave_out() {
         let fx = Stored::new("", "keep").await;
@@ -4885,9 +4745,6 @@ mod tests {
         assert_eq!(apps().await[0].api_key, "sonarr-SECRET", "the other app untouched");
         fx.done().await;
     }
-    /// Several indexers at once: each named answered in order, changed, tested or
-    /// deleted or why not, one refused leaving the others done; bad bodies refused whole, nothing
-    /// written; `/indexers/test` is its own route beside `/indexers/{id}`.
     #[tokio::test]
     async fn several_indexers_change_test_and_go_at_once() {
         let fx = Stored::new("", "bulk").await;
@@ -5046,8 +4903,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// The config file's indexers are changed only in the file; a name another indexer has is
-    /// refused, letter case aside; nothing is written.
     #[tokio::test]
     async fn file_indexers_and_taken_names_are_refused() {
         let fx = Stored::new("", "refused").await;
@@ -5090,10 +4945,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// Proxies, what the answers in `verify/answers` cannot show: an indexer goes through the
-    /// proxy of lowest id sharing a tag with it, from the request after the change on (its
-    /// requests reach that proxy), keeping its back-off; a password left out is kept and sent;
-    /// deleting proxies hands the indexer to the next, then straight.
     #[tokio::test]
     async fn proxies_carry_the_indexers_sharing_their_tags() {
         use crate::proxy::testing;
@@ -5163,9 +5014,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// A site's Torznab answers behind a Cloudflare-style check (`Solver/1` with the cookie
-    /// `cf_clearance=ok` let through) and a FlareSolverr that hands them out; the site's log
-    /// (target, agent) and the solver's (commands).
     async fn site_behind_a_check()
     -> (String, String, Arc<std::sync::Mutex<Vec<String>>>, Arc<std::sync::Mutex<Vec<Value>>>) {
         use std::time::Duration;
@@ -5198,10 +5046,6 @@ mod tests {
         (site, solver, site_log, solver_log)
     }
 
-    /// FlareSolverr among the proxies, what the answers in `verify/answers` cannot show: bound
-    /// by tags as a proxy, the lowest id of its kind, it carries an indexer past the site's check
-    /// (its test action too, as its searches will run), through the proxy that carries it too, if
-    /// any; tested before each save, with its timeout (60 s when left out).
     #[tokio::test]
     async fn a_flaresolverr_carries_the_indexers_sharing_its_tags() {
         let fx = Stored::empty("solvers").await;
@@ -5326,10 +5170,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// The proxy test: before a save, and on demand, the proxy reaches the site of each enabled
-    /// indexer it would carry (one try a site; a disabled indexer's site is not tried); a failing
-    /// test saves nothing (400, the reason, `forceSave` named), unless `forceSave`; a proxy
-    /// carrying nothing is tried alone; nothing is recorded for the indexers.
     #[tokio::test]
     async fn a_proxy_is_tested_on_the_sites_it_carries() {
         use crate::proxy::testing;
@@ -5456,9 +5296,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// Where indexers go: `/sync/targets` by the sync's rules, unknown categories
-    /// left out (Generic `tz` before its caps, `gone` without its definition), and the notice
-    /// naming the enabled indexers no app gets while an app syncs.
     #[tokio::test]
     async fn sync_targets_say_where_indexers_go() {
         let fx = Stored::new("", "targets").await;
@@ -5578,10 +5415,8 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// What an AvistaZ-shaped site does now and what it was asked.
     #[derive(Default)]
     struct TrackerSite {
-        /// Tokens handed out (`t<n>`); a search needs the last.
         logins: std::sync::atomic::AtomicUsize,
         searches: std::sync::atomic::AtomicUsize,
         refuse: std::sync::atomic::AtomicBool,
@@ -5659,13 +5494,6 @@ mod tests {
         (base, site)
     }
 
-    /// Every enabled indexer, not only a native tracker, is tested before an add or a change is
-    /// saved (as Prowlarr tests every enabled indexer it saves): a definition whose login
-    /// the site refuses or whose search fails, a Generic site that fails, are refused with the
-    /// reason (secrets redacted) and nothing stored; the login of a passing test is the saved
-    /// indexer's session (its first search logs in no more); a Generic site's test asks the caps
-    /// and a search; no releases is no failure; a login with a captcha is refused with the
-    /// way to answer it; `forceSave` and a disabled indexer are saved untested.
     #[tokio::test]
     async fn every_enabled_indexer_is_tested_before_it_is_saved() {
         use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
@@ -5850,12 +5678,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// `POST /indexer-test` tests an indexer that is not saved, as an add would, and keeps
-    /// nothing: a definition whose login the site refuses, whose search fails or gives nothing
-    /// is answered 200 with the reason (secrets redacted); one that works gives its releases;
-    /// each test logs in anew (no session kept, none saved), a disabled one is tested too, a
-    /// name another indexer has is no matter, and no indexer appears. A captcha is told in
-    /// the reason (nothing could answer it); bad values are refused as for an add.
     #[tokio::test]
     async fn an_unsaved_indexer_is_tested_and_nothing_kept() {
         use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
@@ -5978,11 +5800,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// A native tracker through the API: listed among the definitions at `prowlarrOnly` (one
-    /// Prowlarr lacks at `jackettOnly`) with its schema; made only with its required settings (all named), tested first unless
-    /// `forceSave` (a failing test saves nothing and says why, the site's own words kept), the
-    /// token of the test's login kept and saved, so the first search does not log in; the user
-    /// name shown, the password and PID never; a change tested again, an unchanged one not.
     #[tokio::test]
     async fn native_trackers_are_listed_made_and_tested() {
         use std::sync::atomic::Ordering::SeqCst;
@@ -6193,8 +6010,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// Changes at once each get their own id and all end in the snapshot (the edit lock: without
-    /// it, one change's snapshot would replace another's).
     #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
     async fn changes_at_once_are_all_kept() {
         let fx = Stored::new("", "racing").await;
@@ -6232,11 +6047,6 @@ mod tests {
         Bytes::from(std::fs::read(&path).unwrap_or_else(|_| panic!("{path} is missing: run `cargo xt compare backup`")))
     }
 
-    /// `GET /backup` sends the archive with its length and a file name; `POST
-    /// /restore` of it into another dredgr answers what it brings, stages it and rings the
-    /// restart once the answer is sent; the next start puts it in place: the indexers, apps, tags,
-    /// proxies and settings set through the API as they were, the download-link key and the
-    /// custom definitions with them. A Prowlarr backup is refused (it is imported), nothing staged.
     #[tokio::test]
     async fn a_backup_restores_through_the_api() {
         let from = Stored::new("", "backup-from").await;
@@ -6311,11 +6121,6 @@ mod tests {
         from.done().await;
     }
 
-    /// Scheduled backups. Due with none in the folder: written whole (the archive
-    /// `GET /backup` sends, under its name, owner-only), a crash's `.partial` removed; not due
-    /// again within the interval; once it has passed, the next one written and those past the
-    /// retention removed, the newest kept and nothing else in the folder touched; with backups
-    /// off nothing is written or removed. The written file restores.
     #[tokio::test]
     async fn scheduled_backups_are_written_and_expire() {
         use crate::backup::scheduled::{self, made_s};
@@ -6464,12 +6269,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// The backups' folder through the API. A backup made on request is written
-    /// to the folder, listed, counts as the schedule's last; `GET /backups/schedule` says so; one
-    /// deleted is gone, other files untouched; no name but a listed backup's is taken (paths out
-    /// of the folder refused, native and Prowlarr's routes); a failing folder is the health
-    /// issue `backupFailing` and the schedule's `failure` until a check works; a listed backup
-    /// restores and dredgr starts again.
     #[tokio::test]
     async fn the_backups_folder_through_the_api() {
         use crate::backup::scheduled;
@@ -6599,11 +6398,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// A backup whose definition indexers lack their definitions (none downloaded
-    /// yet) has the source asked first, through the global proxy the import runs with (here the
-    /// config file's, an HTTP proxy, which wins over the backup's). A failing source refuses the
-    /// import (502, the indexers named, nothing written); one that serves three of the four has
-    /// those imported and the fourth noted, why.
     #[tokio::test]
     async fn an_import_downloads_the_definitions_it_lacks_first() {
         use crate::upstream::tests::{DAY1, ok, source, status};
@@ -6705,8 +6499,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// The recorded backup as `import::plan` makes it with the rig's definitions, at a time
-    /// its history's last day holds (`now`), with that time.
     fn backup_plan() -> (crate::import::plan::Plan, i64) {
         let dir = std::env::temp_dir().join(format!(
             "dredgr-native-{}-plan-{:?}",
@@ -6722,10 +6514,6 @@ mod tests {
         (plan, now)
     }
 
-    /// A session Prowlarr's backup holds for a definition indexer it imports is that
-    /// indexer's at once when imported through the API (and stored, for the next start); the
-    /// report counts it. The recorded backup with indexer 2 moved to a rig login definition and
-    /// a session for it and for a Generic feed (5), as Prowlarr writes them.
     #[tokio::test]
     async fn an_imported_session_is_served_at_once() {
         let golden = backup();
@@ -6781,11 +6569,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// A backup posted to a dredgr holding nothing is in the store and served at once: the
-    /// indexers in the snapshot as a start reads them (their uses counted), the apps, tags and
-    /// profiles listed, the live settings in use where the file does not set them, the key of
-    /// Prowlarr's download links, its webhook; the API key at the next start, said so. A body that is no backup, a dredgr that holds something and a
-    /// second import at the same time are refused, nothing written.
     #[tokio::test]
     async fn a_prowlarr_backup_is_imported_and_served() {
         let (plan, now) = backup_plan();
@@ -7040,10 +6823,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// A site for `dredgrlogincaptcha`: the login page with a captcha that is a
-    /// new image at each fetch (numbered, with a cookie of its own), a login that takes `XK7P2`
-    /// only for the last image shown, a search answered with one release with the session's
-    /// cookie and sent to the login page without it.
     struct CaptchaSite {
         port: u16,
         images: Arc<std::sync::atomic::AtomicUsize>,
@@ -7131,7 +6910,6 @@ mod tests {
             site
         }
 
-        /// The indexer of `dredgrlogincaptcha` on this site, its requests 1 ms apart.
         fn indexer(&self, id: u32) -> Arc<crate::indexer::Indexer> {
             let cfg = IndexerConfig {
                 name: format!("captcha{id}"),
@@ -7150,8 +6928,6 @@ mod tests {
         }
     }
 
-    /// The captcha offered by a test that met it and by a fetch, an answer taken
-    /// only for the image still waiting, the login it makes kept for the searches after it.
     #[tokio::test]
     async fn a_captcha_is_offered_answered_and_its_session_kept() {
         use std::sync::atomic::Ordering::SeqCst;
@@ -7271,8 +7047,6 @@ mod tests {
         }
     }
 
-    /// Known secrets and the forms a line could carry them in: as written, and URL-encoded (a
-    /// space as `+` or `%20`, hex in either case).
     fn leak_forms(value: &str) -> Vec<String> {
         let mut plus = String::new();
         for b in value.bytes() {
@@ -7292,9 +7066,6 @@ mod tests {
         out
     }
 
-    /// Whether `line` holds `value` as the log must not: anywhere for a value of
-    /// [`crate::log::hide::WHOLE_MIN`] bytes or more, standing alone (no letter, digit or
-    /// non-ASCII byte right before or after) for a shorter one.
     fn leaks(line: &str, value: &str) -> bool {
         if value.len() >= crate::log::hide::WHOLE_MIN {
             return line.contains(value);
@@ -7305,14 +7076,6 @@ mod tests {
             .any(|(i, _)| (i == 0 || !word(b[i - 1])) && !b.get(i + value.len()).is_some_and(|&c| word(c)))
     }
 
-    /// With the log at `debug`, an indexer on a login site (a short user name, a password that
-    /// URL encoding changes, a session cookie, download links carrying a passkey nobody
-    /// configured) is added, tested, searched and grabbed from while its login is refused and
-    /// then works, an app refuses dredgr's sync (an address carrying a user and password is
-    /// refused when saved, its values logged nowhere), a
-    /// proxy with credentials fails a test and a search, and a webhook with a token in its path
-    /// and credentials fails: every site, app, proxy and webhook echoes the secrets it was sent
-    /// in its errors, and no line written shows any of them in any form.
     #[tokio::test]
     async fn no_secret_reaches_the_log() {
         use std::sync::atomic::{AtomicBool, Ordering::SeqCst};

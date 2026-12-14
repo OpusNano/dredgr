@@ -30,13 +30,6 @@
 //! handshake, within the connect limit. Every request asks `Accept-Encoding: gzip, br`, as
 //! Prowlarr's do, and a compressed answer is decoded here, before anyone reads it
 //! (`crate::decode`); a broken one is [`TransportError::Compressed`], not retried.
-//!
-//! An indexer may go through a proxy (`crate::proxy`): its connections are then made
-//! through it and kept apart from those made without it or through another (each idle
-//! connection says which proxy it went through), so a changed proxy never carries a request on
-//! the old one's connection. An indexer may be bound to a FlareSolverr (`crate::solver`):
-//! a request a site's bot check stops is then solved once and sent again, and later requests
-//! carry what it solved.
 
 use std::collections::{HashMap, VecDeque};
 use std::net::IpAddr;
@@ -67,12 +60,9 @@ pub const HOST_SPACING: Duration = Duration::from_secs(2);
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Limits {
     pub connect: Duration,
-    /// The longest pause inside a body, from the answer's head on.
     pub stall: Duration,
     pub learned_floor: Duration,
-    /// A fixed limit per attempt instead of the learned one (configured per indexer).
     pub fixed: Option<Duration>,
-    /// The least time between two requests to one host: [`HOST_SPACING`] (tests use less).
     pub spacing: Duration,
     /// Whether a native tracker's own limit between requests (AvistaZ's 6.1 s) widens
     /// `spacing`; off only in tests that replay many requests.
@@ -106,17 +96,14 @@ pub enum Cut {
     Stall(Duration),
     #[error("the site did not answer within this indexer's limit of {} s", .0.as_secs_f64())]
     Fixed(Duration),
-    /// The indexer's learned limit, from the p99 of its last `answers` answers.
     #[error("the site did not answer within {:.1} s, this indexer's learned limit (its last {answers} answers had a p99 of {:.2} s)", .limit.as_secs_f64(), .p99.as_secs_f64())]
     Learned { limit: Duration, p99: Duration, answers: usize },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum TransportError {
-    /// The attempt was cut before the site's answer was complete.
     #[error("{0}")]
     Timeout(Cut),
-    /// No connection, or the connection broke before a whole answer arrived.
     #[error("connection failed: {0}")]
     Connection(String),
     /// The site's TLS failed: its certificate is not trusted or not for this name, or it
@@ -130,7 +117,6 @@ pub enum TransportError {
     /// `Content-Encoding` names. Not retried, as Prowlarr's one request.
     #[error("the site's compressed answer is broken: {0}")]
     Compressed(String),
-    /// A URL the transport cannot send.
     #[error("{0}")]
     Unsupported(String),
     /// Not sent: the host's next free turn comes after the request's deadline (too many requests
@@ -160,12 +146,9 @@ pub enum TransportError {
     Solver(String),
 }
 
-/// Where a request's time went, summed over its attempts (the `Server-Timing` answer header).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct SendTimes {
     pub queue: Duration,
-    /// From handing the request to the client to the answer's head: connection, writing, the
-    /// site's own time.
     pub head: Duration,
     pub body: Duration,
     pub attempts: u32,
@@ -236,13 +219,11 @@ impl HostQueue {
     }
 }
 
-/// A host's turn as [`HostQueue::reserve`] hands it out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Turn {
     Now,
     At(Instant),
     AfterDeadline,
-    /// The deadline had already passed.
     Late,
 }
 
@@ -287,17 +268,13 @@ impl Stop<'_> {
 pub struct Transport {
     user_agent: String,
     limits: Limits,
-    /// Idle connections, the most recently used last.
     idle: Mutex<Vec<Idle>>,
-    /// When a new connection to each host was last ready.
     connected: Mutex<HashMap<String, Instant>>,
     history: Mutex<History>,
     roots: Option<std::sync::Arc<rustls::RootCertStore>>,
     /// The certificates the indexer's definition accepts where the roots do not (its
     /// `certificates`); set when the definition is compiled, before its first request.
     accepted: std::sync::OnceLock<Vec<crate::tls::Thumbprint>>,
-    /// The TLS configuration, made on the first HTTPS connection: the one indexers without
-    /// exceptions share, or one of the indexer's own.
     tls: std::sync::OnceLock<std::sync::Arc<rustls::ClientConfig>>,
     /// The service's certificate validation setting, as it stands now (shared, changed
     /// live through the API): which new connections skip the certificate checks
@@ -312,9 +289,7 @@ pub struct Transport {
     /// The FlareSolverr that gets the indexer's requests past a site's bot check; none: a
     /// challenge is the site's answer as any other.
     solver: Option<Arc<crate::solver::Solver>>,
-    /// What the solver last solved for this indexer.
     solved: Mutex<Solved>,
-    /// Held while the solver is asked: an indexer's challenges at once share one call.
     solving: tokio::sync::Mutex<()>,
 }
 
@@ -331,10 +306,8 @@ pub const MAX_IDLE_PER_HOST: usize = 4;
 pub const IDLE_SWEEP: Duration = Duration::from_secs(15);
 
 struct Idle {
-    /// What the connection is to: the host as URLs give it, and whether it is TLS.
     host: String,
     tls: bool,
-    /// The proxy it was made through (none: straight to the site).
     via: Option<Arc<Proxy>>,
     /// The site's address when known (through a proxy that resolves names itself it is not), for
     /// the certificate validation setting.
@@ -422,7 +395,6 @@ pub(crate) fn tests_still_open(stream: &tokio::net::TcpStream) -> bool {
     still_open(stream)
 }
 
-/// How long the indexer's recent complete answers took, for the learned limit.
 #[derive(Default)]
 struct History {
     recent: VecDeque<Duration>,
@@ -469,7 +441,6 @@ impl Transport {
         self.limits.spacing
     }
 
-    /// The least time between two requests to a native tracker whose own limit is `own`.
     pub fn tracker_spacing(&self, own: Duration) -> Duration {
         if self.limits.tracker_spacing { own.max(self.limits.spacing) } else { self.limits.spacing }
     }
@@ -519,21 +490,16 @@ impl Transport {
         t
     }
 
-    /// The same, its requests going through `proxy` (none: straight to the sites).
     pub fn through(mut self, proxy: Option<Proxy>) -> Transport {
         self.proxy = proxy.map(Arc::new);
         self
     }
 
-    /// The same, the global proxy (as it stands at each request) carrying its requests when it
-    /// has no proxy of its own.
     pub fn globally(mut self, global: crate::proxy::Shared) -> Transport {
         self.global = global;
         self
     }
 
-    /// The same, a challenge of a site's bot check solved by `solver`; none:
-    /// a challenge is an answer as any other.
     pub fn solving(mut self, solver: Option<crate::solver::Solver>) -> Transport {
         self.solver = solver.map(Arc::new);
         self
@@ -543,12 +509,10 @@ impl Transport {
         self.solver.as_deref()
     }
 
-    /// The proxy of its own its requests go through; none: the global proxy's way.
     pub fn proxy(&self) -> Option<&Proxy> {
         self.proxy.as_deref()
     }
 
-    /// The proxy a request to `url` would go through now; none: straight to the site.
     pub fn route_of(&self, url: &str) -> Result<Option<Arc<Proxy>>, TransportError> {
         Ok(self.route(&Site::of(url)?))
     }
@@ -592,13 +556,11 @@ impl Transport {
         }
     }
 
-    /// The same, under this certificate validation setting (a shared one follows its changes).
     pub fn validating(mut self, validation: impl Into<crate::tls::Shared>) -> Transport {
         self.validation = validation.into();
         self
     }
 
-    /// The same, trusting `roots` instead of the system's.
     pub fn with_roots(mut self, roots: std::sync::Arc<rustls::RootCertStore>) -> Transport {
         self.roots = Some(roots);
         self
@@ -628,8 +590,6 @@ impl Transport {
         Ok(self.tls.get_or_init(|| made).clone())
     }
 
-    /// An idle connection to `site` through `via` that is still open, the most recently used
-    /// first.
     fn checkout(&self, site: &Site<'_>, via: Option<&Arc<Proxy>>) -> Option<Link> {
         let mut idle = self.idle.lock().expect("idle lock");
         let now = Instant::now();
@@ -750,9 +710,6 @@ impl Transport {
         Ok(link)
     }
 
-    /// Note what a new connection through `proxy` showed of it ([`crate::proxy::Shared::seen`]):
-    /// it worked once its part was `through`; before, it failed unless it refused the
-    /// site ([`TransportError::Unreached`]).
     fn saw<T>(
         &self,
         proxy: &Proxy,
@@ -789,8 +746,6 @@ impl Transport {
         e
     }
 
-    /// The limit on one attempt that is not the request's deadline: the fixed one, or the
-    /// learned one once there are enough answers.
     fn attempt_limit(&self) -> Option<(Duration, Cut)> {
         if let Some(d) = self.limits.fixed {
             return Some((d, Cut::Fixed(d)));
@@ -819,8 +774,6 @@ impl Transport {
         self.send_with(queue, gap, req, deadline, stop, times, RETRIES_5XX).await
     }
 
-    /// [`Transport::send`] with `retries_5xx` more attempts at most on a 5xx answer to a GET
-    /// ([`RETRIES_5XX`] for a search, [`GRAB_RETRIES_5XX`] for a grab).
     #[allow(
         clippy::too_many_arguments,
         reason = "the queue, spacing, deadline, stop and retries are independent inputs"
@@ -883,7 +836,6 @@ impl Transport {
         crate::sync::run::join_all(sends.collect()).await
     }
 
-    /// Take `host`'s next turn and hold it for `gap`, waiting for it unless the stop says so.
     async fn take_turn(
         &self,
         queue: &HostQueue,
@@ -910,8 +862,6 @@ impl Transport {
         }
     }
 
-    /// [`Transport::send_with`], whose first attempt goes at once when `turn_taken` (the caller
-    /// took the host's turn for it).
     #[allow(
         clippy::too_many_arguments,
         reason = "the queue, spacing, deadline, stop and retries are independent inputs"
@@ -977,8 +927,6 @@ impl Transport {
         }
     }
 
-    /// One attempt, no retries, no spacing. Adds its head and body times to `times`. Bound to
-    /// a solver, the request carries what it last solved ([`crate::solver::dressed`]).
     pub async fn send_once(&self, req: &Request, times: &mut SendTimes) -> Result<Response, TransportError> {
         let site = Site::of(&req.url)?;
         let via = self.route(&site);
@@ -1079,7 +1027,6 @@ impl Transport {
         self.call_via(self.route(&Site::of(url)?), method, url, headers, json, limit).await
     }
 
-    /// [`Transport::call`] through `via` (none: straight).
     async fn call_via(
         &self,
         via: Option<Arc<Proxy>>,
@@ -1198,9 +1145,6 @@ impl Transport {
         )
     }
 
-    /// [`Transport::build`] of any method and a body of any type (`body`: its type and bytes;
-    /// the type is sent even for an empty body, the length for a body that is not and for any
-    /// POST).
     #[allow(clippy::too_many_arguments, reason = "a request's parts and the way it goes are independent inputs")]
     fn build_parts<'h>(
         &self,
@@ -1666,9 +1610,6 @@ pub(crate) mod tests {
         (url, heads, accepted)
     }
 
-    /// A certificate dredgr cannot trust, or one for another name, fails the request with the
-    /// reason, after one connection: another attempt would fail the same way. The site is told
-    /// why with an alert, as other clients do.
     #[tokio::test]
     async fn an_untrusted_certificate_fails_once_and_says_why() {
         let pki = crate::tls::testing::pki();
@@ -1696,10 +1637,6 @@ pub(crate) mod tests {
         }
     }
 
-    /// A definition's `certificates`: the site's own certificate, by its thumbprint, is
-    /// accepted where the roots refuse it, whatever their reason; an issuer's thumbprint or
-    /// another certificate's is not; a trusted site stays trusted; and an indexer that lists
-    /// nothing still refuses the certificate another indexer accepts (no shared trust or session).
     #[tokio::test]
     async fn a_listed_certificate_is_accepted_by_its_indexer_alone() {
         let pki = crate::tls::testing::pki();
@@ -1753,10 +1690,6 @@ pub(crate) mod tests {
         );
     }
 
-    /// The certificate validation setting: a site addressed as this machine is not
-    /// checked under any setting, other loopback addresses are under "enabled" only (they are
-    /// local), and "disabled" accepts any certificate. Checked or not, an accepted connection is
-    /// kept and used again.
     #[tokio::test]
     async fn the_validation_setting_skips_the_checks_it_names() {
         use crate::tls::Validation::{self, *};
@@ -1807,9 +1740,6 @@ pub(crate) mod tests {
         }
     }
 
-    /// The setting changed live: tightened, no connection made unchecked under
-    /// the looser one carries another request (the next request connects anew and is checked;
-    /// the sweep closes such a connection too); loosened, checked connections are kept.
     #[tokio::test]
     async fn a_tightened_setting_retires_the_unchecked_connections() {
         use crate::tls::Validation::*;
@@ -1846,8 +1776,6 @@ pub(crate) mod tests {
         assert_eq!(accepted.load(SeqCst), 1, "loosened: a checked connection carries on");
     }
 
-    /// A site that accepts the connection but never answers the TLS handshake is cut at the
-    /// connect limit: the handshake is part of connecting.
     #[tokio::test]
     async fn a_handshake_that_never_comes_is_cut_at_the_connect_limit() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
@@ -1867,7 +1795,6 @@ pub(crate) mod tests {
         assert!(started.elapsed() < Duration::from_secs(1));
     }
 
-    /// Without a port the scheme's is used, and `Host` leaves out the scheme's own port.
     #[test]
     fn ports_follow_the_scheme() {
         let address = |url: &str| Site::of(url).map(|s| s.address().into_owned());
@@ -1891,8 +1818,6 @@ pub(crate) mod tests {
         assert_eq!(host("http://h.example/x"), "host: h.example");
     }
 
-    /// The sweep closes an idle connection once it is past the idle limit, or as soon as the
-    /// site has closed it, and keeps it otherwise.
     #[tokio::test]
     async fn the_sweep_closes_expired_and_site_closed_idle_connections() {
         let (url, _) = counting_site(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok", false).await;
@@ -1950,8 +1875,6 @@ pub(crate) mod tests {
         assert_eq!(accepted.load(std::sync::atomic::Ordering::SeqCst), 3);
     }
 
-    /// A compressed answer reaches the engine decoded, its `Content-Encoding` and
-    /// `Content-Length` gone; a broken one fails the request once, unretried.
     #[tokio::test]
     async fn compressed_answers_are_decoded_and_broken_ones_not_retried() {
         let page = b"<html>a page, a page, a page</html>".repeat(20);
@@ -2147,10 +2070,6 @@ pub(crate) mod tests {
         log.lock().expect("log").clone()
     }
 
-    /// The proxy test's reach: through each protocol a site is reached as a
-    /// request would reach it (the tunnel; TLS spoken through it, the certificate checked) and
-    /// no request is sent; a plain site through an HTTP proxy gets only `HEAD` (the proxy's
-    /// answer given); a refusal is the proxy's; [`crate::proxy::greet`] tries a proxy alone.
     #[tokio::test]
     async fn the_proxy_test_reaches_sites_without_a_request() {
         use std::sync::atomic::Ordering::SeqCst;
@@ -2243,9 +2162,6 @@ pub(crate) mod tests {
         );
     }
 
-    /// What an HTTP proxy receives for a plain site: the target in absolute form with
-    /// the URL's host and port, no user info or fragment; the site's headers as sent straight;
-    /// the proxy's credentials last. The site's name is not resolved by dredgr.
     #[tokio::test]
     async fn what_an_http_proxy_receives() {
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
@@ -2299,10 +2215,6 @@ pub(crate) mod tests {
         );
     }
 
-    /// A proxy that refuses (the tunnel, the credentials, or wants some it was not given) fails
-    /// the request with [`TransportError::Proxy`] after one attempt, as Prowlarr asks a refusing
-    /// proxy once; a proxy that cannot be reached is a broken connection, retried
-    /// as a site's.
     #[tokio::test]
     async fn a_refusing_proxy_fails_the_request_once() {
         use crate::proxy::testing::Rules;
@@ -2409,10 +2321,6 @@ pub(crate) mod tests {
         );
     }
 
-    /// What connections through a proxy show of it: failing from its own failure on
-    /// (the first time kept), working again from the next tunnel it opens, whatever the site
-    /// then does (a certificate refused is the site's); the last failure kept. A proxy that
-    /// does not answer within the connect limit failed; a site it refuses does not make it so.
     #[tokio::test]
     async fn connections_through_a_proxy_tell_whether_it_works() {
         use crate::proxy::testing::{Rules, start};
@@ -2475,9 +2383,6 @@ pub(crate) mod tests {
         drop(silent);
     }
 
-    /// Connections are kept apart by the way they went (pools keyed by proxy): one made straight
-    /// never carries a request meant for a proxy, nor the other way round, nor one made through
-    /// another proxy, also to the same site.
     #[tokio::test]
     async fn connections_are_kept_apart_by_proxy() {
         use std::sync::atomic::Ordering::SeqCst;
@@ -2505,10 +2410,6 @@ pub(crate) mod tests {
         assert_eq!(t.idle.lock().expect("idle").len(), 3);
     }
 
-    /// Through a proxy that resolves the site's name, the site's address is not known: its
-    /// certificate is checked unless validation is disabled, where straight a site addressed as
-    /// this machine is not (the proxy's `localhost` is not this machine). An address in the URL,
-    /// or SOCKS4's own lookup, is the site's, as straight.
     #[tokio::test]
     async fn certificates_through_a_proxy_are_checked_by_what_dredgr_knows() {
         use crate::tls::Validation::*;
@@ -2650,9 +2551,6 @@ pub(crate) mod tests {
         crate::solver::Solver { url: url.to_string(), timeout: Duration::from_secs(5) }
     }
 
-    /// An indexer's requests challenged at once share one call; a POST is asked as
-    /// `request.post` with its form; a failing solver fails the request, which is not sent
-    /// again; a request challenged again after a solved call is not solved twice.
     #[tokio::test]
     async fn challenges_at_once_share_a_call_and_failures_end_the_request() {
         let (site, solver, _, site_log, solver_log) = checked_site(false, Duration::from_millis(200)).await;
@@ -2719,10 +2617,6 @@ pub(crate) mod tests {
         assert!(started.elapsed() < Duration::from_secs(3));
     }
 
-    /// What a call says of the solver itself, for the health check. Not asked, or an
-    /// answer that is not FlareSolverr's: failing, why kept; FlareSolverr's own answer, a
-    /// solution or an error about the page: it works (the challenge is the site's failure),
-    /// and it is failing no more; a wait the request's deadline cut short says nothing.
     #[tokio::test]
     async fn a_solver_is_failing_only_when_it_does_not_answer_as_flaresolverr() {
         let (site, _, _, _, _) = checked_site(false, Duration::ZERO).await;

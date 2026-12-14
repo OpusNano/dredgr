@@ -1,15 +1,5 @@
 //! `POST /import`: a Prowlarr backup, posted as the zip's bytes, written into
 //! the store by [`crate::import::apply`] and served at once.
-//!
-//! Under the edit lock from the read to the swap, so no indexer, app, tag or profile is added
-//! between the store's check that it holds none and the snapshot taking the imported indexers.
-//! The running service then takes what a start would read from the store: the proxies,
-//! the indexers (with the last day's uses counted against their limits, each carried as its
-//! proxies say), the live settings (the global proxy among them) (deadline, certificate
-//! validation) where the config file does not set them. Apps, tags and profiles are read from the
-//! store when used. The address, the URL base and the API key are read at start only: the
-//! answer's settings and notes say so. No app is synced by the import.
-//! Indexers whose definition dredgr lacks have the definitions source asked first.
 
 use std::sync::Arc;
 
@@ -108,9 +98,6 @@ fn count(n: usize) -> u32 {
     u32::try_from(n).unwrap_or(u32::MAX)
 }
 
-/// Read, plan and apply the posted backup, then serve what it brought. When its indexers lack
-/// definitions and a source is set, the source is asked first, outside the edit
-/// lock (a refresh takes it to settle the files the source dropped).
 pub(super) async fn import_backup(call: Call) -> Result<ImportReport, Problem> {
     let store = super::indexers::store_of(&call)?;
     let mut edit = call.state.system.edit.lock().await;
@@ -222,9 +209,6 @@ type Loaded = (
     std::collections::HashMap<u32, crate::store::sessions::Cookies>,
 );
 
-/// Put what the import wrote in use, as a start reads it from the store: the indexers (returned,
-/// to be compiled), the live settings, the apps' health, the key of Prowlarr's download links.
-/// Under the edit lock.
 #[inline(never)]
 fn serve(
     call: &Call,
@@ -291,8 +275,6 @@ fn failed(e: impl std::fmt::Display) -> Problem {
     )
 }
 
-/// The plan's notes, then what is given at start over the import, then the API key's wait for
-/// the next start.
 fn notes(call: &Call, plan: &Plan) -> Vec<Note> {
     let sys = &call.state.system;
     let given: Vec<(crate::settings::Name, String, Source)> = {

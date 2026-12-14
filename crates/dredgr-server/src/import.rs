@@ -3,11 +3,6 @@
 //! `prowlarr.db` (SQLite: everything else). Prowlarr's API cannot replace it: the API shows every
 //! secret field as `********` (`verify/golden/<prowlarr>/import/api.json`), the backup has them.
 //!
-//! [`read`] takes every table apart into plain rows; what the importer makes of each
-//! table and `config.xml` key, and what it reports as not imported, is [`TABLES`] and
-//! [`CONFIG_XML`], checked against the recorded backup so that a Prowlarr version with a new
-//! table fails a test instead of being skipped without a word. A Prowlarr on Postgres has no
-//! `prowlarr.db` in its backup: refused with that reason.
 
 pub mod apply;
 pub mod plan;
@@ -21,11 +16,9 @@ use serde_json::Value;
 pub enum Use {
     Imported,
     Reported,
-    /// Prowlarr's own bookkeeping: nothing a user set.
     Ignored,
 }
 
-/// Every table of Prowlarr's database (2.7.0's migrations), with what the importer makes of it.
 pub const TABLES: &[(&str, Use, &str)] = &[
     ("Indexers", Use::Imported, "indexers, with their ids, settings, credentials and options"),
     ("Applications", Use::Imported, "the apps and their sync settings"),
@@ -66,7 +59,6 @@ pub const TABLES: &[(&str, Use, &str)] = &[
     ("sqlite_sequence", Use::Ignored, "SQLite's own"),
 ];
 
-/// Every `config.xml` setting Prowlarr writes, with what the importer makes of it.
 pub const CONFIG_XML: &[(&str, Use, &str)] = &[
     ("ApiKey", Use::Imported, "dredgr's API key: the apps keep working"),
     ("Port", Use::Imported, "the port dredgr listens on"),
@@ -119,12 +111,8 @@ impl From<rusqlite::Error> for ImportError {
 pub struct Indexer {
     pub id: u32,
     pub name: String,
-    /// `Cardigann` (a definition: `settings.definitionFile`), `Torznab`, `Newznab`, or a
-    /// tracker's own implementation (`FileList`, ...).
     pub implementation: String,
     pub config_contract: String,
-    /// The settings as Prowlarr keeps them: camel-case names, nested (`baseSettings.queryLimit`);
-    /// a definition's own settings under `extraFieldData`, a select as its option's index.
     pub settings: Value,
     pub enable: bool,
     pub priority: i64,
@@ -141,10 +129,8 @@ pub struct Indexer {
 pub struct App {
     pub id: u32,
     pub name: String,
-    /// `Sonarr`, `Radarr`, `Lidarr`, `Readarr`, `Whisparr`, `LazyLibrarian`, `Mylar`.
     pub implementation: String,
     pub config_contract: String,
-    /// `prowlarrUrl`, `baseUrl`, `apiKey`, `syncCategories`, ...
     pub settings: Value,
     /// 0 disabled, 1 add and remove only, 2 full sync.
     pub sync_level: u8,
@@ -173,7 +159,6 @@ pub struct SyncProfile {
 pub struct Proxy {
     pub id: u32,
     pub name: String,
-    /// `Http`, `Socks4`, `Socks5`, `FlareSolverr`.
     pub implementation: String,
     pub settings: Value,
     pub tags: Vec<u32>,
@@ -193,7 +178,6 @@ pub struct Event {
 pub struct Notification {
     pub id: u32,
     pub name: String,
-    /// `Webhook`, `Discord`, `Telegram`, `Email`, ...
     pub implementation: String,
     /// A webhook's: `url`, `method` (1 POST, 2 PUT), `username`, `password`.
     pub settings: Value,
@@ -235,13 +219,9 @@ impl std::fmt::Debug for User {
 
 #[derive(Clone, Debug, Default)]
 pub struct Backup {
-    /// `INFO`'s first line, such as `v2.7.0.5723`.
     pub version: String,
-    /// `config.xml`'s settings in their order, names as written.
     pub config_xml: Vec<(String, String)>,
-    /// Every table of the database and its rows, in name order.
     pub tables: Vec<(String, u64)>,
-    /// The `Config` table: lower-case keys.
     pub config: Vec<(String, String)>,
     pub indexers: Vec<Indexer>,
     pub apps: Vec<App>,
@@ -250,22 +230,17 @@ pub struct Backup {
     pub tags: Vec<(u32, String)>,
     pub proxies: Vec<Proxy>,
     pub history: Vec<Event>,
-    /// `IndexerStatus` rows that hold cookies.
     pub sessions: Vec<Session>,
     pub notifications: Vec<Notification>,
-    /// The `Users` row (the first by id; Prowlarr keeps one).
     pub user: Option<User>,
 }
 
-/// The largest database read out of a backup: one with a long history.
 const LIMIT: usize = 1 << 30;
 
 /// The largest `config.xml` or `INFO` read out of a backup (Prowlarr writes a few hundred bytes
 /// of each), so a small archive cannot unpack them to a gigabyte.
 const SMALL: usize = 16 << 20;
 
-/// Read a backup (the zip's bytes). The database is written to `scratch` (a file path, replaced,
-/// removed afterwards) for SQLite to open.
 pub fn read(backup: &[u8], scratch: &Path) -> Result<Backup, ImportError> {
     let entries = zip::entries(backup)?;
     let file = |name: &str| -> Result<Option<Vec<u8>>, ImportError> {
@@ -551,7 +526,6 @@ fn read_db(path: &Path, out: &mut Backup) -> Result<(), ImportError> {
     Ok(())
 }
 
-/// Prowlarr's `Cookies` object as name and value pairs; what is not text is left out.
 fn cookie_pairs(v: &Value) -> Vec<(String, String)> {
     v.as_object()
         .map(|o| {
@@ -567,8 +541,6 @@ fn cookie_pairs(v: &Value) -> Vec<(String, String)> {
 mod tests {
     use super::*;
 
-    /// A database in WAL mode (as Prowlarr keeps its own) imports with no side files beside it,
-    /// opened read-only, defensive and with its schema untrusted, and the scratch copy is gone.
     #[test]
     fn a_wal_database_is_read_read_only() {
         let d = crate::testkit::dir("import-wal");
@@ -634,7 +606,6 @@ mod tests {
         assert!(read(b"not a zip", &scratch).is_err());
     }
 
-    /// `config.xml` and `INFO` are read only up to [`SMALL`] bytes each.
     #[test]
     fn small_files_unpack_to_at_most_small() {
         let scratch = std::env::temp_dir().join(format!("dredgr-import-small-{}.db", std::process::id()));

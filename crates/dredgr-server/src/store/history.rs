@@ -1,27 +1,15 @@
 //! The history of queries and grabs in the store (`crate::history`): table `history`.
-//!
-//! - Written off the request path, many entries in one transaction ([`write`]) by the
-//!   [`Saver`](super::Saver): with its next job, queued by the idle sweep every 15 s or as soon
-//!   as 256 entries wait. A crash loses at most those; a clean stop writes them. An entry of an
-//!   indexer no longer in the store is skipped.
-//! - Read newest first ([`list`]), pruned by age ([`prune_old`], from the idle sweep).
 
 use rusqlite::{Connection, params, params_from_iter};
 
 use crate::history::{Entry, Event, Route, Upstream, What};
 
-/// History entries waiting for the store, packed: each one's fixed fields a [`Row`],
-/// its texts one after another in one buffer. The [`Saver`](super::Saver) keeps two and reuses
-/// them from write to write, so an entry waiting holds no allocation of its own: the request's
-/// query and strings are freed with the request, not up to 15 s later amid the heap the next
-/// searches reuse.
 #[derive(Debug, Default)]
 pub struct Packed {
     rows: Vec<Row>,
     text: String,
 }
 
-/// An entry's fixed fields; its texts are in [`Packed`]'s buffer.
 #[derive(Debug)]
 pub struct Row {
     pub at_ms: i64,
@@ -34,19 +22,13 @@ pub struct Row {
     pub upstream: Upstream,
     status: Option<u16>,
     error: bool,
-    /// The glimpse's status and size, when there is one.
     answer: Option<(u16, u64)>,
-    /// Where its source, query, error, content type and excerpt end in the buffer, each
-    /// starting where the one before ended (the first where the row before ended).
     ends: [usize; 5],
 }
 
-/// An entry's texts: source, query (or grab title), error, content type, excerpt; those it does
-/// not have are empty.
 pub type Texts<'a> = [&'a str; 5];
 
 impl Packed {
-    /// Add `e` at the end: its texts copied in, the query's put together.
     pub fn push(&mut self, e: &Entry) {
         let t = &mut self.text;
         let mut ends = [0; 5];
@@ -90,13 +72,11 @@ impl Packed {
         self.rows.is_empty()
     }
 
-    /// Empty, its buffers kept for the next entries.
     pub fn clear(&mut self) {
         self.rows.clear();
         self.text.clear();
     }
 
-    /// The entries in the order added.
     pub fn iter(&self) -> impl Iterator<Item = (&Row, Texts<'_>)> {
         let mut from = 0;
         self.rows.iter().map(move |r| {
@@ -109,14 +89,12 @@ impl Packed {
         })
     }
 
-    /// Where the buffers are and what they hold room for (a test of their reuse).
     #[cfg(test)]
     pub(crate) fn buffers(&self) -> ((*const Row, usize), (*const u8, usize)) {
         ((self.rows.as_ptr(), self.rows.capacity()), (self.text.as_ptr(), self.text.capacity()))
     }
 }
 
-/// Write `entries` (in the order they ended) in one transaction.
 pub fn write(conn: &mut Connection, entries: &Packed) -> rusqlite::Result<()> {
     let tx = conn.transaction()?;
     {
@@ -149,8 +127,6 @@ pub fn write(conn: &mut Connection, entries: &Packed) -> rusqlite::Result<()> {
 
 pub const PRUNE_EVERY: std::time::Duration = std::time::Duration::from_secs(3600);
 
-/// Queue the pruning of the entries more than `days` days before `now_ms` (none with 0 days);
-/// never waits for the store.
 pub fn prune_old(store: &super::Store, days: u32, now_ms: i64) {
     if days == 0 {
         return;
@@ -163,33 +139,27 @@ pub fn prune_old(store: &super::Store, days: u32, now_ms: i64) {
     });
 }
 
-/// Drop the entries that ended before `before_ms` (Unix milliseconds); how many.
 pub fn prune(conn: &Connection, before_ms: i64) -> rusqlite::Result<usize> {
     conn.execute("DELETE FROM history WHERE at_ms < ?1", [before_ms])
 }
 
 #[derive(Clone, Debug, Default)]
 pub struct Filter {
-    /// These indexers only; all when empty.
     pub indexers: Vec<u32>,
-    /// These events only; all when empty.
     pub events: Vec<Event>,
     pub successful: Option<bool>,
     /// These sources only (the `User-Agent`'s product; `""` the entries that had none); all
     /// when empty.
     pub sources: Vec<String>,
-    /// Entries older than this one (by id) only: the next page.
     pub before: Option<i64>,
     /// Entries newer than this one (by id) only: the page before. Alone (no `before`), the
     /// `limit` entries just after it, not the newest.
     pub after: Option<i64>,
-    /// Entries that ended at or after this time (Unix milliseconds) only.
     pub since_ms: Option<i64>,
     pub limit: u32,
 }
 
 impl Filter {
-    /// The filters but `before`, `after` and `limit`, as `AND ...` with their values.
     fn picks(&self) -> (String, Vec<rusqlite::types::Value>) {
         let (mut sql, mut values) = (String::new(), Vec::new());
         let mut list_of = |sql: &mut String, column: &str, items: Vec<rusqlite::types::Value>| {
@@ -212,23 +182,16 @@ impl Filter {
         (sql, values)
     }
 
-    /// Whether the page runs up from `after` (only `after` given).
     fn upward(&self) -> bool {
         self.after.is_some() && self.before.is_none()
     }
 }
 
-/// A page of [`list`] and where it stands among all the entries the filter picks.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Page {
-    /// Newest first.
     pub entries: Vec<Listed>,
-    /// The `before` that asks for the older entries; None when no older one is picked.
     pub older: Option<i64>,
-    /// The `after` that asks for the newer entries; None when no newer one is picked (a page
-    /// asked without `before` or `after` is the newest).
     pub newer: Option<i64>,
-    /// Every entry the filter picks, without `before`, `after` and `limit`.
     pub total: u64,
 }
 
@@ -259,7 +222,6 @@ fn word<T: Copy>(all: &[T], word: fn(T) -> &'static str, text: &str) -> rusqlite
         .ok_or_else(|| rusqlite::Error::InvalidColumnType(0, text.to_string(), rusqlite::types::Type::Text))
 }
 
-/// The entries `filter` picks, newest first, at most `filter.limit`.
 pub fn list(conn: &Connection, filter: &Filter) -> rusqlite::Result<Vec<Listed>> {
     let (picks, mut values) = filter.picks();
     let mut sql = format!(
@@ -307,9 +269,6 @@ pub fn list(conn: &Connection, filter: &Filter) -> rusqlite::Result<Vec<Listed>>
     Ok(rows)
 }
 
-/// The page `filter` picks ([`list`]), with whether older and newer entries are picked and how
-/// many are in all: one entry more than the page is read in the direction it runs, the other
-/// way is asked, so neither link leads to an empty page.
 pub fn page(conn: &Connection, filter: &Filter) -> rusqlite::Result<Page> {
     let limit = filter.limit as usize;
     let mut entries = list(conn, &Filter { limit: filter.limit.saturating_add(1), ..filter.clone() })?;
@@ -350,12 +309,10 @@ pub fn page(conn: &Connection, filter: &Filter) -> rusqlite::Result<Page> {
     Ok(Page { entries, older, newer, total })
 }
 
-/// One kind of entry's counts and times.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Tally {
     pub count: u64,
     pub failed: u64,
-    /// The elapsed milliseconds of those that worked, in no order until [`Tally::p95_ms`].
     times: Vec<u32>,
 }
 
@@ -369,13 +326,11 @@ impl Tally {
         }
     }
 
-    /// The mean time of those that worked, rounded to the millisecond; none when none worked.
     pub fn average_ms(&self) -> Option<u32> {
         let n = self.times.len() as u64;
         (n > 0).then(|| ((self.times.iter().map(|&t| u64::from(t)).sum::<u64>() + n / 2) / n) as u32)
     }
 
-    /// How many worked, and their times summed in milliseconds (to average several tallies).
     pub fn worked_ms(&self) -> (u64, u64) {
         (self.times.len() as u64, self.times.iter().map(|&t| u64::from(t)).sum())
     }
@@ -409,17 +364,12 @@ impl Events {
     }
 }
 
-/// The history summed by indexer, by indexer and source, and by source.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Summary {
-    /// By indexer id: its totals, and the same by source.
     pub indexers: std::collections::BTreeMap<u32, (Events, std::collections::BTreeMap<String, Events>)>,
-    /// By source, over every indexer summed.
     pub sources: std::collections::BTreeMap<String, Events>,
 }
 
-/// The entries that ended from `since_ms` (all kept when none) to before `until_ms`, of
-/// `indexers` (every one when empty), summed.
 pub fn summary(conn: &Connection, since_ms: Option<i64>, until_ms: i64, indexers: &[u32]) -> rusqlite::Result<Summary> {
     let mut sql = String::from(
         "SELECT indexer, source, event, successful, elapsed_ms FROM history WHERE at_ms >= ? AND at_ms < ?",
@@ -503,9 +453,6 @@ mod tests {
         }
     }
 
-    /// Entries reach the store through the saver, every field as given; read back newest first,
-    /// filtered and paged; an unknown indexer's skipped; a deleted indexer's go with it; pruned
-    /// by age, none with 0 days.
     #[test]
     fn entries_are_written_listed_and_pruned() {
         let d = dir("roundtrip");
@@ -632,10 +579,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// Entries waiting hold no allocation of their own: they are packed into two sets
-    /// of buffers the saver swaps at each write and reuses, so after the first two batches every
-    /// batch of the same entries lands in the same two buffers without growing them, and every
-    /// entry is written.
     #[test]
     fn waiting_entries_reuse_two_sets_of_buffers() {
         let d = dir("reuse");

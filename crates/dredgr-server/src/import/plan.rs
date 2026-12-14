@@ -4,10 +4,6 @@
 //! not take or takes changed, with the reason. Nothing is written here: applying a plan is
 //! [`super::apply`]'s.
 //!
-//! - Ids are kept (indexers, apps, tags, profiles): the apps' entries point at
-//!   `{url}/{indexer id}/api`, and the sync's known pairs are Prowlarr's mappings.
-//! - Every indexer and app goes through the API's own checks (`native::indexers::configure`,
-//!   `native::apps::configure`): an import holds nothing the API would refuse.
 //! - A definition's select is kept by Prowlarr as the option's place in Prowlarr's own order of
 //!   the option keys, not the file's ([`prowlarr_order`]).
 //! - Proxies, FlareSolverrs and the global proxy are imported, each through the
@@ -17,7 +13,6 @@
 //!   so it does not reach the site from the user's own address.
 //! - A tracker Prowlarr runs with its own code is imported as dredgr's native tracker of that
 //!   name, its settings read by the names Prowlarr stores ([`native_settings`]).
-//! - What dredgr cannot do is reported, not guessed.
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::Arc;
@@ -33,23 +28,16 @@ use crate::native::indexers::{GenericInput, IndexerInput, IndexerKind, LimitsUni
 use crate::settings::{Name, Values};
 use crate::store::apps::{App, DEFAULT_PROFILE, Entry, SyncProfile, key_digest};
 
-/// What a backup becomes.
 #[derive(Clone, Debug, Default)]
 pub struct Plan {
-    /// Prowlarr's API key (`config.xml`): the apps' entries carry it, so they keep working.
     pub api_key: Option<String>,
     /// The key of the download links Prowlarr minted (its `Config` table's
     /// `downloadprotectionkey`): the links the apps still hold are served with it.
     pub prowlarr_link_key: Option<String>,
-    /// Service settings, each checked by [`Values::set`].
     pub settings: Vec<(Name, String)>,
-    /// Tags with their ids and labels as stored.
     pub tags: Vec<(u32, String)>,
-    /// Sync profiles with their ids; Prowlarr's profile 1 is dredgr's default.
     pub profiles: Vec<SyncProfile>,
-    /// Indexers with their ids, made by the API's checks.
     pub indexers: Vec<IndexerConfig>,
-    /// Apps with their ids, made by the API's checks.
     pub apps: Vec<App>,
     /// Per app id, the entries it holds of imported indexers (the sync's known pairs), the key
     /// digest that of the key Prowlarr wrote into them (its own API key).
@@ -57,26 +45,21 @@ pub struct Plan {
     /// The last day's queries and grabs of imported indexers, oldest first, as the limits count
     /// them (`store::uses`).
     pub uses: Vec<(u32, Use, i64)>,
-    /// Proxies and FlareSolverrs with their ids, made by the API's checks.
     pub proxies: Vec<crate::proxy::Configured>,
     /// The login sessions Prowlarr held for imported definition indexers, unexpired,
     /// and native trackers (AvistaZ's family's token), by indexer id: written bound to
     /// the indexer as imported, so its first search needs no login (none for a captcha site,
     /// whose login waits for the user).
     pub sessions: Vec<(u32, crate::store::sessions::Cookies)>,
-    /// Prowlarr's Webhook notifications with their ids, made by the API's checks.
     pub webhooks: Vec<crate::store::webhooks::Webhook>,
     /// The web interface's user: its username and Prowlarr's PBKDF2 hash as
     /// `auth::Hash::text` writes it, rehashed at its first good sign-in.
     pub user: Option<crate::auth::User>,
-    /// What is not imported, or imported changed, and why.
     pub notes: Vec<Note>,
 }
 
-/// One line of the import's report.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Note {
-    /// What it is about: `indexer 7 (FileList)`, `app 3 (Lidarr)`, `config.xml EnableSsl`.
     pub subject: String,
     pub outcome: Outcome,
     pub why: String,
@@ -84,9 +67,7 @@ pub struct Note {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
-    /// Not taken into dredgr.
     NotImported,
-    /// Taken, with a difference the user should know of.
     Changed,
 }
 
@@ -149,16 +130,13 @@ const RETIRED: &[(&str, Option<&str>)] = &[
     ("ZonaQ", None),
 ];
 
-/// A backup's indexer that runs on a definition dredgr does not have.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Lacking {
     pub indexer: u32,
     pub name: String,
-    /// Prowlarr's `definitionFile`: the definition's id.
     pub definition: String,
 }
 
-/// The backup's definition indexers whose definition `has` does not find, in the backup's order.
 pub fn lacking(backup: &Backup, has: &dyn Fn(&str) -> bool) -> Vec<Lacking> {
     backup
         .indexers
@@ -173,14 +151,10 @@ fn definition_file(ix: &super::Indexer) -> &str {
     ix.settings.get("definitionFile").and_then(Value::as_str).unwrap_or("")
 }
 
-/// Turn `backup` into dredgr's rows. `definition` finds a definition by its id (the catalogue);
-/// `now` (unix seconds) bounds the history kept for the limits.
 pub fn plan(backup: &Backup, definition: impl Fn(&str) -> Option<Arc<Summary>>, now: i64) -> Plan {
     planned(backup, &definition, now)
 }
 
-/// [`plan`]'s work, compiled once: each caller's lookup is its own closure type, and a generic
-/// body would be one copy of the planner per caller.
 fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, now: i64) -> Plan {
     let mut out = Plan::default();
     let mut note = |subject: String, outcome: Outcome, why: String| out.notes.push(Note { subject, outcome, why });
@@ -228,9 +202,6 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
             Err(why) => note("config.xml UrlBase".into(), Outcome::NotImported, why),
         }
     }
-    // Prowlarr writes `debug` at its first start (observed in the rig's backup, which never set
-    // it): that says nothing of the user's wish, and dredgr's `debug` logs every request, so it
-    // stays at dredgr's default. `trace` (turned up) is dredgr's `debug`, its most.
     match xml("LogLevel").filter(|l| !l.is_empty()) {
         Some(level) if level.eq_ignore_ascii_case("debug") => note(
             "config.xml LogLevel".into(),
@@ -346,8 +317,6 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
             Err(why) => note("certificate validation".into(), Outcome::NotImported, why),
         }
     }
-    // How long Prowlarr keeps its history: in the table only once changed from
-    // its default, 30 days, which is dredgr's; 0 keeps everything in both.
     if let Some(v) = config("historycleanupdays") {
         match values.set(Name::HistoryDays, v) {
             Ok(()) => settings.push((Name::HistoryDays, values.text(Name::HistoryDays))),
@@ -358,9 +327,6 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
             ),
         }
     }
-    // Scheduled backups: the interval and the retention, in the table only once changed
-    // from Prowlarr's 7 and 28 days, dredgr's defaults too. Prowlarr's folder is one on its side
-    // (relative: to its data folder), so dredgr keeps its own.
     for (key, name, subject) in [
         ("backupinterval", Name::BackupIntervalDays, "backup interval"),
         ("backupretention", Name::BackupRetentionDays, "backup retention"),
@@ -688,8 +654,6 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
         out.entries.push((app.id, entries));
     }
 
-    // The last day's queries and grabs of imported indexers (History's kinds as recorded: 1 a
-    // grab, 2 a query, 3 an app's query without terms; the others count nothing).
     for e in &backup.history {
         let kind = match e.kind {
             1 => Use::Grab,
@@ -837,8 +801,6 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
     out
 }
 
-/// The global proxy of Prowlarr's Config table as the `globalProxy` setting's text, or why not.
-/// `bypass`: its bypass list, split.
 fn global_of(table: &[(String, String)], bypass: &[String]) -> Result<String, String> {
     use crate::proxy::{Global, Kind, Proxy};
     let config = |k: &str| table.iter().find(|(n, _)| n == k).map(|(_, v)| v.trim());
@@ -868,7 +830,6 @@ fn global_of(table: &[(String, String)], bypass: &[String]) -> Result<String, St
     Ok(g.text())
 }
 
-/// A row of `IndexerProxies` as the API's input, or why not.
 fn proxy_input(
     p: &super::Proxy,
     known_tags: &dyn Fn(&[u32]) -> Vec<u32>,
@@ -923,13 +884,11 @@ fn proxy_input(
     Ok(input)
 }
 
-/// `DisabledForLocalAddresses` as dredgr writes it: `disabledForLocalAddresses`.
 fn lower_first(v: &str) -> String {
     let mut c = v.chars();
     c.next().map(|f| f.to_lowercase().chain(c).collect()).unwrap_or_default()
 }
 
-/// The host of an address, lower case, without port or brackets.
 fn host_of(url: &str) -> String {
     let rest = url.split_once("://").map_or(url, |(_, r)| r);
     let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
@@ -941,13 +900,10 @@ fn host_of(url: &str) -> String {
     host.to_ascii_lowercase()
 }
 
-/// Whether the global proxy's bypass list lets `host` go direct: an entry is a host, `*` any run
-/// of characters (`*.example.org`, `192.168.1.*`).
 fn bypassed(host: String, bypass: &[String]) -> bool {
     bypass.iter().any(|p| crate::proxy::wildcard(p, &host))
 }
 
-/// A number as `u32`, or a change noted.
 fn count(v: Option<&Value>, what: &str, changes: &mut Vec<String>) -> Option<u32> {
     let v = v.filter(|v| !v.is_null())?;
     let n = v.as_u64().and_then(|n| u32::try_from(n).ok());
@@ -957,8 +913,6 @@ fn count(v: Option<&Value>, what: &str, changes: &mut Vec<String>) -> Option<u32
     n
 }
 
-/// Prowlarr's indexer as the API's input: settings, options, tags as Prowlarr has them; what
-/// cannot be carried over noted in `changes`.
 fn indexer_input(
     ix: &super::Indexer,
     kind: IndexerKind,
@@ -1018,8 +972,6 @@ fn indexer_input(
         query_limit,
         grab_limit,
         limits_unit,
-        // Kept only where it differs from the kind's default (an API-made indexer leaves it
-        // unset); a Usenet indexer cannot have it off.
         redirect: (ix.redirect != usenet && !usenet).then_some(ix.redirect),
         vip_expiration: vip_expiration(s.get("vipExpiration"), changes),
     };
@@ -1129,9 +1081,6 @@ fn native_settings(stored: &Value, spec: &dredgr_native::Spec, changes: &mut Vec
     out
 }
 
-/// A definition indexer's settings from Prowlarr's `extraFieldData`, by the definition's
-/// declarations: a checkbox's `true`/`false`, a select's option by its place in Prowlarr's order
-/// ([`prowlarr_order`]), text as written. What is null or missing takes the definition's default.
 fn definition_settings(extra: Option<&Value>, def: &Summary, changes: &mut Vec<String>) -> Vec<SettingInput> {
     let mut out = Vec::new();
     let Some(extra) = extra.and_then(Value::as_object) else { return out };
@@ -1514,10 +1463,6 @@ mod tests {
         );
     }
 
-    /// Prowlarr's Webhook notifications become webhooks with their ids, method,
-    /// credentials, health and grab flags and tags (`WebhookSettings`: `url`, `method` 1 POST or
-    /// 2 PUT, `username`, `password`); the events dredgr does not send and the tags not imported
-    /// are reported, other kinds not imported.
     #[test]
     fn webhooks_imported_with_their_ids() {
         let n = |id: u32, name: &str, implementation: &str, settings: Value| crate::import::Notification {
@@ -1639,9 +1584,6 @@ mod tests {
         );
     }
 
-    /// An imported definition indexer's session is taken while Prowlarr did not count it
-    /// expired (no date counts as not); none of an indexer not imported, of a Generic site or
-    /// of a native tracker.
     #[test]
     fn sessions_of_imported_definition_indexers_taken_while_unexpired() {
         let def = summary();
@@ -1684,10 +1626,6 @@ mod tests {
         assert!(p.notes.iter().all(|n| !n.subject.contains("IndexerStatus")), "{:?}", p.notes);
     }
 
-    /// An imported tracker of AvistaZ's family starts with the token Prowlarr kept in its
-    /// stored settings (`token`, golden `native/avistaz.json` group `kept`), and the setting is
-    /// not reported dropped; an empty one is no session; another tracker's `token`, an indexer
-    /// not imported and a Prowlarr `IndexerStatus` row of a native tracker give none.
     #[test]
     fn avistaz_family_token_taken_as_its_session() {
         let creds = |extra: Value| {
@@ -1721,9 +1659,6 @@ mod tests {
         assert!(dropped[0].subject.contains("FL"), "{dropped:?}");
     }
 
-    /// Prowlarr's Lidarr and Whisparr apps are imported with their settings as its app
-    /// schema names them (golden `sync/syncmore.json`, `app_schema`); an anime setting stored
-    /// with them is not carried; an app dredgr does not sync is reported, not imported.
     #[test]
     fn lidarr_and_whisparr_imported() {
         let backup = Backup {
@@ -1812,12 +1747,6 @@ mod tests {
         );
     }
 
-    /// A tracker Prowlarr runs with its own code that dredgr has natively is imported
-    /// as dredgr's native tracker, its settings read by the names Prowlarr stores them under
-    /// (its schema's): the default address when none is stored, limits and seed options as for
-    /// any indexer, its app entries kept. One without a required credential is refused naming
-    /// it; a value of the wrong kind is left unset and reported (a secret's value never shown);
-    /// a setting dredgr's tracker lacks is dropped and reported.
     #[test]
     fn native_trackers_imported() {
         let rows = NATIVE_ROWS.lines().map(expand_repeats).collect::<Vec<_>>();
@@ -1896,7 +1825,6 @@ mod tests {
         assert_eq!(changes, ["setting \"password\": a value is not what it takes: left unset"]);
     }
 
-    /// `<p48>` stands for 48 times `p`, so no row holds a key-like literal.
     fn expand_repeats(line: &str) -> String {
         let mut out = String::new();
         let mut rest = line;
@@ -1915,9 +1843,6 @@ mod tests {
         out + rest
     }
 
-    /// One tracker per row: id | name | Prowlarr's implementation | its stored settings | what
-    /// dredgr makes of it: native tracker, base URL, settings in order (`-` for a refused one),
-    /// then the notes (`N` not imported, `C` changed; `-` for none).
     const NATIVE_ROWS: &str = r#"1 | AvistaZ | AvistaZ | {"username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": true, "baseSettings": {"queryLimit": 100, "limitsUnit": 1}, "torrentBaseSettings": {"seedRatio": 1.5, "preferMagnetUrl": false}} | avistaz | https://avistaz.to/ | username=me & password=pw & pid=p1d & freeleechOnly=true | -
 2 | Mirror | AvistaZ | {"baseUrl": "https://avistaz.example/", "username": "me", "password": "pw", "pid": "p1d", "freeleechOnly": null, "vipExpiration": "2027-01-01", "ratioGuard": "on"} | avistaz | https://avistaz.example/ | username=me & password=pw & pid=p1d | C setting "ratioGuard": dredgr's AvistaZ has no such setting: dropped
 3 | NoPid | AvistaZ | {"username": "me", "password": "pw", "pid": null} | - | - | - | N settings: AvistaZ: setting pid is required.
@@ -1977,8 +1902,6 @@ mod tests {
         p.indexers.iter().map(|i| (i.id, i.options.enable)).collect()
     }
 
-    /// Prowlarr's history cleanup days are dredgr's `historyDays`, 0 (keep all)
-    /// included; a value dredgr cannot take is reported and its default kept.
     #[test]
     fn the_history_is_kept_as_long_as_prowlarr_kept_it() {
         let def = summary();
@@ -2006,8 +1929,6 @@ mod tests {
         }
     }
 
-    /// Prowlarr's backup interval and retention are dredgr's, a value dredgr cannot take
-    /// reported and its default kept; Prowlarr's folder is reported, not taken.
     #[test]
     fn scheduled_backups_as_prowlarr_made_them() {
         let def = summary();
@@ -2066,8 +1987,6 @@ mod tests {
         assert!(notes_of(&p, "backup folder").is_empty());
     }
 
-    /// The key of Prowlarr's download links is taken as Prowlarr made it (32 characters);
-    /// any other value is reported, not taken; none, nothing said.
     #[test]
     fn prowlarrs_link_key_is_taken() {
         let def = summary();
@@ -2095,8 +2014,6 @@ mod tests {
         }
     }
 
-    /// Prowlarr's `LogLevel`: its default `debug` leaves dredgr's default (and
-    /// says so), `trace` is dredgr's `debug`, `info` is taken; a level dredgr has not is reported.
     #[test]
     fn the_log_level_as_the_user_chose_it_in_prowlarr() {
         let def = summary();
@@ -2122,9 +2039,6 @@ mod tests {
         }
     }
 
-    /// Prowlarr's own HTTPS is one warning, only with `EnableSsl` true: dredgr serves
-    /// plain HTTP, a reverse proxy adds HTTPS (the user docs named); the certificate's path and
-    /// password are never in the report.
     #[test]
     fn prowlarr_s_https_is_one_warning_naming_the_proxy() {
         let def = summary();
@@ -2173,10 +2087,6 @@ mod tests {
         }
     }
 
-    /// The sign-in as Prowlarr's `config.xml` and `Users` row hold it: Basic and
-    /// an older Prowlarr's `AuthenticationEnabled` become forms; `AllowedHosts` without its IP
-    /// addresses (dredgr takes them always); a salted row is the user, an unsalted legacy one is
-    /// not (the method kept, so the GUI asks for a login); `TrustedNetworks` stays reported.
     #[test]
     fn the_sign_in_as_prowlarr_holds_it() {
         let def = summary();
@@ -2278,10 +2188,6 @@ mod tests {
         assert!(p.user.is_none() && notes_of(&p, "table Users").len() == 1, "a hash dredgr does not read is reported");
     }
 
-    /// Proxies, FlareSolverrs and the global proxy are imported with their ids,
-    /// and the indexers they carry stay on; an indexer whose requests would go another way than
-    /// Prowlarr's (its proxy or the global proxy not imported, or another proxy carrying it) is
-    /// switched off and says why.
     #[test]
     fn proxies_imported_and_indexers_carried_as_in_prowlarr() {
         use crate::proxy::{Kind, Via};

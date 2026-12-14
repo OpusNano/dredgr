@@ -1,18 +1,8 @@
 //! The store: one SQLite file, `dredgr.db` in the data directory, compiled in.
 //!
-//! - One writer thread owns the only connection; everything else hands it work through
-//!   [`Store::call`] and awaits the answer. The request path never touches the store: it reads a
-//!   [`Current`] configuration snapshot in memory, which the code that changes the store replaces
-//!   whole once the change is committed.
 //! - WAL journal, `synchronous=FULL` (a change the API has confirmed survives a power cut),
 //!   exclusive locking (a second dredgr on the same data directory is refused at start instead of
 //!   writing the same file).
-//! - The file and its journal are the owner's only (mode 0600): they will hold the indexers'
-//!   credentials.
-//! - Migrations are embedded and forward-only: `PRAGMA user_version` counts the ones applied, each
-//!   runs in its own transaction, and a file that already holds data is copied first
-//!   (`dredgr.db.v<N>.bak`, a consistent copy through `VACUUM INTO`). A file from a newer dredgr,
-//!   or one that is not dredgr's, is refused, never changed.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, PoisonError, RwLock};
@@ -44,13 +34,6 @@ pub use saver::Saver;
 /// The schema, as forward-only steps: step `i` takes the file from version `i` to `i + 1`. Never
 /// edit or remove a step once committed; add one.
 pub const MIGRATIONS: &[&str] = &[
-    // 1: the indexers. `id` is the one in the apps' feed URLs; AUTOINCREMENT so an id is
-    // never given again after its indexer is deleted (an app still holding the old feed URL must
-    // not reach another indexer). `kind` says which of the other columns apply: a definition's
-    // file and its `settings` (a JSON array of [name, value] pairs, in order), or a Generic
-    // Torznab or Newznab site's API path, key and additional parameters. `source`: `file` for an
-    // indexer the config file lists (written from the file at each start), `api` for one added
-    // through the API.
     "CREATE TABLE indexer (
         id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 0 AND 4294967295),
         name TEXT NOT NULL,
@@ -67,21 +50,12 @@ pub const MIGRATIONS: &[&str] = &[
         CHECK ((kind = 'definition') = (api_path IS NULL)),
         CHECK (kind <> 'definition' OR (api_key IS NULL AND additional_parameters IS NULL))
     ) STRICT;",
-    // 2: a definition indexer's session cookies, so a restart needs no login while the
-    // site still honours them. `credentials`: the SHA-256 of what the session was got with (the
-    // definition's file, base URL and settings, `sessions::credentials`); a session whose
-    // indexer now has other values is dropped at the next start, not sent. `cookies`: a JSON
-    // array of [name, value] pairs in the order they were set. `saved`: Unix seconds.
     "CREATE TABLE session (
         indexer INTEGER PRIMARY KEY REFERENCES indexer (id) ON DELETE CASCADE,
         credentials BLOB NOT NULL CHECK (length(credentials) = 32),
         cookies TEXT NOT NULL,
         saved INTEGER NOT NULL
     ) STRICT;",
-    // 3: an indexer's back-off and status, so a restart neither asks a site that is in
-    // back-off nor forgets what the API shows about it (Prowlarr keeps both, observed). `level`:
-    // the step on the back-off ladder (`indexer::LADDER`); times are Unix seconds; the reason
-    // is stored redacted, as the status holds it. No row: at the ladder's foot, nothing to show.
     "CREATE TABLE indexer_status (
         indexer INTEGER PRIMARY KEY REFERENCES indexer (id) ON DELETE CASCADE,
         level INTEGER NOT NULL CHECK (level >= 0),
@@ -107,10 +81,6 @@ pub const MIGRATIONS: &[&str] = &[
         PRIMARY KEY (indexer, tag)
     ) STRICT, WITHOUT ROWID;
     CREATE INDEX indexer_tag_by_tag ON indexer_tag (tag);",
-    // 5: the service settings set through the API, by their API name, as text
-    // (`settings::Values::set` reads them). No row: the default, or the config file's value,
-    // which wins over the row (the row is kept and applies again once the file drops the
-    // setting). Names are not listed in a CHECK: a later setting needs no migration.
     "CREATE TABLE setting (
         name TEXT PRIMARY KEY CHECK (name <> ''),
         value TEXT NOT NULL
@@ -162,10 +132,6 @@ pub const MIGRATIONS: &[&str] = &[
         key BLOB NOT NULL CHECK (length(key) = 32),
         PRIMARY KEY (app, entry)
     ) STRICT, WITHOUT ROWID;",
-    // 7: an indexer's options (`config::IndexerOptions`): the enable switch, Prowlarr's
-    // priority (1 to 50), and the torrent options the apps are given; NULL: unset (the sync
-    // profile's minimum seeders, the download client's seeding). Within the apps' whole-number
-    // range; a Generic Newznab indexer has no torrent options.
     "ALTER TABLE indexer ADD COLUMN enable INTEGER NOT NULL DEFAULT 1 CHECK (enable IN (0, 1));
     ALTER TABLE indexer ADD COLUMN priority INTEGER NOT NULL DEFAULT 25 CHECK (priority BETWEEN 1 AND 50);
     ALTER TABLE indexer ADD COLUMN minimum_seeders INTEGER CHECK (minimum_seeders IS NULL OR (minimum_seeders BETWEEN 0 AND 2147483647 AND kind <> 'newznab'));
@@ -173,10 +139,6 @@ pub const MIGRATIONS: &[&str] = &[
     ALTER TABLE indexer ADD COLUMN seed_time INTEGER CHECK (seed_time IS NULL OR (seed_time BETWEEN 1 AND 2147483647 AND kind <> 'newznab'));
     ALTER TABLE indexer ADD COLUMN pack_seed_time INTEGER CHECK (pack_seed_time IS NULL OR (pack_seed_time BETWEEN 1 AND 2147483647 AND kind <> 'newznab'));
     ALTER TABLE indexer ADD COLUMN prefer_magnet INTEGER NOT NULL DEFAULT 0 CHECK (prefer_magnet IN (0, 1) AND (prefer_magnet = 0 OR kind <> 'newznab'));",
-    // 8: an indexer's query and grab limits (NULL: none; Prowlarr's 1 or more, an
-    // `int`) and their window; and the uses counted against them (`crate::limits`), the last
-    // day's, kept whether a limit is set or not: `at` when the query or grab ended, Unix
-    // seconds; `grab` 0 for a query. Not unique: two uses may end in the same second.
     "ALTER TABLE indexer ADD COLUMN query_limit INTEGER CHECK (query_limit IS NULL OR query_limit BETWEEN 1 AND 2147483647);
     ALTER TABLE indexer ADD COLUMN grab_limit INTEGER CHECK (grab_limit IS NULL OR grab_limit BETWEEN 1 AND 2147483647);
     ALTER TABLE indexer ADD COLUMN limits_unit TEXT NOT NULL DEFAULT 'day' CHECK (limits_unit IN ('hour', 'day'));
@@ -190,11 +152,6 @@ pub const MIGRATIONS: &[&str] = &[
     // 9: an indexer's redirect option (`IndexerOptions::redirect`); NULL: the kind's
     // default. A Newznab indexer cannot have it off (Prowlarr's rule).
     "ALTER TABLE indexer ADD COLUMN redirect INTEGER CHECK (redirect IS NULL OR (redirect IN (0, 1) AND (redirect = 1 OR kind <> 'newznab')));",
-    // 10: proxies (`crate::proxy::Configured`). AUTOINCREMENT: a deleted proxy's id is
-    // never given again (the binding rule orders by id). `username` and `password` empty: none.
-    // `indexers`: a JSON array of the indexer ids a config file's proxy names (the file's
-    // indexers hold no tags), NULL for the API's, which are bound by `proxy_tag` (as
-    // `indexer_tag`: a tag a proxy holds cannot be deleted).
     "CREATE TABLE proxy (
         id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 1 AND 4294967295),
         name TEXT NOT NULL UNIQUE COLLATE NOCASE CHECK (name <> ''),
@@ -247,11 +204,6 @@ pub const MIGRATIONS: &[&str] = &[
     INSERT INTO proxy_tag (proxy, tag) SELECT proxy, tag FROM temp.proxy_tag_kept;
     DROP TABLE temp.proxy_tag_kept;
     DROP TABLE temp.proxy_seq_kept;",
-    // 12: native trackers among the indexers (`dredgr-native`): `kind` 'native' with the
-    // tracker's id in `native` and its settings in `settings`, no definition, API path, key or
-    // additional parameters. The table is made anew (SQLite cannot change a CHECK), as the
-    // proxies' in 11: its rows, its AUTOINCREMENT counter, and the sessions, status, tags and
-    // uses of its indexers (the drop's cascade takes them) kept.
     "CREATE TABLE indexer_new (
         id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 0 AND 4294967295),
         name TEXT NOT NULL,
@@ -303,15 +255,8 @@ pub const MIGRATIONS: &[&str] = &[
     DROP TABLE temp.indexer_tag_kept;
     DROP TABLE temp.indexer_use_kept;
     DROP TABLE temp.indexer_seq_kept;",
-    // 13: the back-off's end to the millisecond (`indexer::UnixMs`), so the time left
-    // it tells the apps is never short of it; whole seconds before, taken as their start.
     "ALTER TABLE indexer_status RENAME COLUMN disabled_until TO disabled_until_ms;
     UPDATE indexer_status SET disabled_until_ms = disabled_until_ms * 1000 WHERE disabled_until_ms IS NOT NULL;",
-    // 14: the history of queries and grabs (`crate::history`): `at_ms` when it ended,
-    // Unix milliseconds; `query` the query's feed parameters or a grab's release title; the
-    // words of `history::Event`, `Route` and `Upstream`; `status`, `content_type`, `bytes` and
-    // `excerpt` the site's answer to a search that found nothing, `status` alone a
-    // failure's. Goes with its indexer; kept for `historyDays`.
     "CREATE TABLE history (
         id INTEGER PRIMARY KEY,
         at_ms INTEGER NOT NULL,
@@ -332,9 +277,6 @@ pub const MIGRATIONS: &[&str] = &[
     ) STRICT;
     CREATE INDEX history_by_at ON history (at_ms);
     CREATE INDEX history_by_indexer ON history (indexer, id);",
-    // 15: Lidarr and Whisparr among the apps (`sync::AppKind`). The table is made anew
-    // (SQLite cannot change a CHECK), as the proxies' in 11: its rows, its AUTOINCREMENT counter
-    // and its apps' tags and entries (the drop's cascade takes them) kept.
     "CREATE TABLE app_new (
         id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 1 AND 4294967295),
         name TEXT NOT NULL UNIQUE COLLATE NOCASE CHECK (name <> ''),
@@ -361,11 +303,7 @@ pub const MIGRATIONS: &[&str] = &[
     DROP TABLE temp.app_tag_kept;
     DROP TABLE temp.app_entry_kept;
     DROP TABLE temp.app_seq_kept;",
-    // 16: an indexer's VIP expiry (`IndexerOptions::vip_expiration`), its last day as
-    // `YYYY-MM-DD`; NULL: none.
     "ALTER TABLE indexer ADD COLUMN vip_expiration TEXT CHECK (vip_expiration IS NULL OR vip_expiration GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]');",
-    // 17: webhooks for health events (`store::webhooks`). AUTOINCREMENT: a deleted
-    // webhook's id is never given again.
     "CREATE TABLE webhook (
         id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id BETWEEN 1 AND 4294967295),
         name TEXT NOT NULL UNIQUE COLLATE NOCASE CHECK (name <> ''),
@@ -386,8 +324,6 @@ pub const MIGRATIONS: &[&str] = &[
         PRIMARY KEY (webhook, tag)
     ) STRICT, WITHOUT ROWID;
     CREATE INDEX webhook_tag_by_tag ON webhook_tag (tag);",
-    // 19: the GUI's login sessions (`store::logins`), keyed by the SHA-256 of the
-    // cookie, which is never stored.
     "CREATE TABLE login_session (
         key BLOB PRIMARY KEY CHECK (length(key) = 32),
         created INTEGER NOT NULL,
@@ -456,8 +392,6 @@ pub fn read_start(
     }))
 }
 
-/// Work queued for the writer thread before senders wait (each job is small; the API awaits its
-/// answer, so the queue rarely holds more than a few).
 const QUEUE: usize = 256;
 
 /// How long the open waits for a file another process holds before refusing it ([`Error::InUse`]).
@@ -467,7 +401,6 @@ type Job = Box<dyn FnOnce(&mut Connection) + Send>;
 
 enum Msg {
     Job(Job),
-    /// Close the file after the work queued before, then say so.
     Close(tokio::sync::oneshot::Sender<()>),
 }
 
@@ -580,8 +513,6 @@ impl Store {
         self.submit(|_| crate::alloc::trim());
     }
 
-    /// Whether the writer still takes work (false once it has stopped, by [`Store::close`] or a
-    /// panic).
     pub fn running(&self) -> bool {
         !self.jobs.is_closed()
     }
@@ -801,7 +732,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// A new file: created owner-only, WAL, marked as dredgr's, every step applied, nothing copied.
     #[test]
     fn a_new_store_is_owner_only_wal_and_fully_migrated() {
         let d = dir("new");
@@ -842,9 +772,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// A file with data at an older version: copied first (the copy holds the data and the old
-    /// version), then migrated; the data survives. A second copy at the same version does not
-    /// replace the first.
     #[test]
     fn an_older_store_is_copied_then_migrated() {
         let d = dir("older");
@@ -886,7 +813,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// A step that fails leaves the file at the last step that worked; the data is untouched.
     #[test]
     fn a_failing_step_changes_nothing_of_its_own() {
         let d = dir("failing");
@@ -905,8 +831,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// Files dredgr must not change: one from a newer dredgr, another program's database, a file
-    /// that is not a database, one held by another open store.
     #[test]
     fn refuses_files_it_must_not_change() {
         let d = dir("refuses");
@@ -928,8 +852,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// A store left readable by others (copied in, restored) is made owner-only at open, with its
-    /// journal.
     #[cfg(unix)]
     #[test]
     fn an_open_store_is_made_owner_only() {

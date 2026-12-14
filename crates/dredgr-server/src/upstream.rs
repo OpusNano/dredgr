@@ -30,30 +30,6 @@
 //! bypasses the host (as Prowlarr's, recorded), under the certificate validation setting. The
 //! sources due are asked together: one that fails or hangs holds up no other. Offline, a folder
 //! is used as it is and its source asked again after 5 min, doubling up to the 24 h.
-//!
-//! The catalogue reads `definitions/custom` first, then the sources' folders in the listed
-//! order: for an id that several hold, the first wins. A folder is mirrored from its archive: a
-//! file is written only when its bytes changed (a temporary file, synced, then renamed over it),
-//! so an unchanged definition keeps its modification time and nothing that reads it reads it
-//! again; a file the archive no longer holds is removed. The whole archive is checked (every
-//! file's CRC-32) before the folder changes; a damaged, empty or unreadable one changes nothing.
-//! The record is written after the folder: a refresh cut short by a crash is done again at the
-//! next start.
-//!
-//! A file the archive no longer holds that a configured indexer uses is kept: named in the
-//! folder's `.dropped` (`catalogue::DROPPED`), it is no longer offered, while its indexers go on
-//! reading it by their path, a restart included. After each refresh, an indexer of the store
-//! whose downloaded file is not the one the folders offer for its id (dropped, or an earlier
-//! folder now holds the id) runs the offered one instead ([`retarget`]); a dropped file goes once
-//! no indexer uses it. A folder whose source is no longer listed (`definitions/upstream`, the
-//! single folder of dredgr before 1.4, among them) is still read after the listed ones until each
-//! listed source was asked once since the start; then its indexers move to the listed sources'
-//! files and it goes, but for the files an indexer still needs that no source offers. A file a
-//! refresh changed (or a user changed: a custom definition) is taken by the indexers that use it
-//! at once ([`take_changed`], also on the idle sweep). "Refresh now" and each source's state are
-//! the API's `/definition-refresh`.
-//!
-//! Nothing here runs on the request path or before the socket listens.
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -63,7 +39,6 @@ use std::time::Duration;
 use crate::import::zip;
 use crate::transport::Transport;
 
-/// Prowlarr/Indexers' repository on GitHub, its default branch.
 pub const PROWLARR: &str = "https://codeload.github.com/Prowlarr/Indexers/zip/refs/heads/master";
 /// Jackett's repository on GitHub, its default branch: the whole repository, as GitHub offers
 /// no archive of one folder.
@@ -72,21 +47,15 @@ pub const DEFAULT_URL: &str = "https://codeload.github.com/Prowlarr/Indexers/zip
 /// The schema versions read from Prowlarr/Indexers' archive, the highest first: those of
 /// `package.zip`'s `12` (its v12 files over its v11 ones).
 pub const SCHEMAS: [u32; 2] = [12, 11];
-/// How often a source is asked (Prowlarr's 1440 min).
 pub const EVERY_S: i64 = 24 * 3600;
-/// The first wait after a failed download; doubled after each further one, up to [`EVERY_S`].
 pub const RETRY_S: i64 = 5 * 60;
-/// The whole download, connection included.
 const LIMIT: Duration = Duration::from_secs(120);
-/// Redirects followed (a release asset behind a redirect).
 const REDIRECTS: usize = 5;
 /// Bounds on what an archive may hold: definitions, one file's size, all of them (upstream:
 /// 585 files, 3.7 MB, the largest under 64 kB).
 const MAX_FILES: usize = 10_000;
 pub(crate) const MAX_FILE: usize = 4 << 20;
 const MAX_TOTAL: usize = 64 << 20;
-/// The file of a Prowlarr/Indexers source's folder holding its `scripts/blocklist.txt`: the
-/// Jackett ids it does not copy, one file name a line.
 pub const BLOCKLIST: &str = ".blocklist";
 /// Prowlarr/Indexers' `scripts/blocklist.txt` as of 2026-12-06, for when no listed source brings
 /// it.
@@ -117,17 +86,14 @@ const BLOCKLIST_COPY: &[&str] = &[
 /// refused page, since 2026-11). Each is replayed against Prowlarr in the corpus recording.
 pub const TAKEN_DESPITE_BLOCKLIST: &[&str] = &["anirena.yml", "magnetz.yml", "rutracker-ru.yml"];
 
-/// The blocklist `names` without [`TAKEN_DESPITE_BLOCKLIST`].
 fn blocked_by(names: impl Iterator<Item = String>) -> HashSet<String> {
     names.filter(|n| !TAKEN_DESPITE_BLOCKLIST.contains(&n.as_str())).collect()
 }
 
-/// The sources a `definitionsUrl` lists, in order (the setting keeps them apart by spaces).
 pub fn sources(text: &str) -> impl Iterator<Item = &str> {
     text.split_ascii_whitespace()
 }
 
-/// The folder holding the definitions downloaded: the user's own (`custom`) and one per source.
 pub fn root(data_dir: &Path) -> PathBuf {
     data_dir.join("definitions")
 }
@@ -160,22 +126,16 @@ pub fn dirs(data_dir: &Path, text: &str) -> Vec<PathBuf> {
     sources(text).map(|u| dir(data_dir, u)).collect()
 }
 
-/// The folders the catalogue reads after `definitions/custom`: the listed sources' in order,
-/// then those of sources no longer listed that are still there (by name).
 pub fn catalogue_dirs(data_dir: &Path, text: &str) -> Vec<PathBuf> {
     let mut out = dirs(data_dir, text);
     out.extend(retired(data_dir, text));
     out
 }
 
-/// Whether `folder` (in `definitions/`) is one dredgr downloads into: it has a record beside it,
-/// or it is `upstream`, the single folder of dredgr before 1.4. A folder of the user's own there
-/// (one the config file names) is neither, and left alone.
 fn ours(folder: &Path) -> bool {
     meta_path(folder).is_file() || folder.file_name().is_some_and(|n| n == "upstream")
 }
 
-/// The folders of `definitions/` dredgr downloaded into for sources no longer listed, by name.
 pub fn retired(data_dir: &Path, text: &str) -> Vec<PathBuf> {
     let listed = dirs(data_dir, text);
     let custom = crate::config::custom_dir(data_dir);
@@ -191,20 +151,15 @@ pub fn retired(data_dir: &Path, text: &str) -> Vec<PathBuf> {
     out
 }
 
-/// Whether `path` lies in a folder a source's definitions are downloaded into (not
-/// `definitions/custom`, nor a folder of the user's own).
 pub fn downloaded(data_dir: &Path, path: &Path) -> bool {
     let Some(folder) = path.parent() else { return false };
     folder.parent() == Some(root(data_dir).as_path()) && folder != crate::config::custom_dir(data_dir) && ours(folder)
 }
 
-/// Mark `folder` as one dredgr downloads into when nothing does yet (a restore put files there):
-/// a record of no source, so the folder's source, listed, is asked again and records itself.
 pub fn claim(folder: &Path) -> std::io::Result<()> {
     if ours(folder) { Ok(()) } else { write_meta(folder, &Meta::default()) }
 }
 
-/// The record of `folder`: `<its whole name>.json` beside it (a source's folder name holds dots).
 fn meta_path(folder: &Path) -> PathBuf {
     beside(folder, ".json")
 }
@@ -215,18 +170,13 @@ fn beside(folder: &Path, suffix: &str) -> PathBuf {
     PathBuf::from(name)
 }
 
-/// What the last complete refresh of a source left: written after its folder.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Meta {
     pub url: String,
-    /// The source's `ETag` and `Last-Modified`, sent back as `If-None-Match` and
-    /// `If-Modified-Since`.
     pub etag: Option<String>,
     pub last_modified: Option<String>,
-    /// When the source was last asked successfully (Unix seconds).
     pub checked: i64,
     pub files: usize,
-    /// What the archive holds that dredgr does not read (a newer schema version).
     pub note: Option<String>,
     /// For a Jackett archive, whether the definitions Prowlarr/Indexers' blocklist names were
     /// taken (the setting `offerBlocklistedDefinitions` then); none for an archive of another
@@ -235,7 +185,6 @@ pub struct Meta {
     pub blocklisted: Option<bool>,
 }
 
-/// `url`'s record in `data_dir`, if there is a readable one of that source.
 pub fn read_meta(data_dir: &Path, url: &str) -> Option<Meta> {
     read_meta_at(&dir(data_dir, url)).filter(|m| m.url == url)
 }
@@ -268,48 +217,35 @@ fn write_meta(folder: &Path, meta: &Meta) -> std::io::Result<()> {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Installed {
     pub files: usize,
-    /// Of those, written because they were new or changed.
     pub written: usize,
-    /// Removed: the archive holds them no more and no indexer uses them.
     pub removed: usize,
-    /// Kept: the archive holds them no more, but an indexer uses them (no longer offered).
     pub kept: usize,
-    /// Entries of the archive that are not a definition taken (`schema.json`, folders, the rest of
-    /// a repository).
     pub skipped: usize,
-    /// Definitions not taken because Prowlarr/Indexers' blocklist names them (Jackett's).
     pub blocked: usize,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Done {
-    /// The source answered that nothing changed since the last download.
     Unchanged,
     Installed(Installed),
 }
 
-/// The state of the refresh since the start, and the bell that wakes it (a changed setting).
 #[derive(Debug, Default)]
 pub struct Refresh {
     wake: tokio::sync::Notify,
     status: Mutex<HashMap<String, Status>>,
-    /// Held by the round under way: the schedule's and the API's "refresh now" one at a time.
     running: tokio::sync::Mutex<()>,
 }
 
-/// A source's refresh state since the start.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Status {
     pub last_try: Option<i64>,
-    /// What the last successful ask did.
     pub last_done: Option<Done>,
-    /// Failed asks since the last successful one, and the last one's reason.
     pub failures: u32,
     pub error: Option<String>,
 }
 
 impl Refresh {
-    /// Look again at the setting and the schedule now (the setting changed).
     pub fn wake(&self) {
         self.wake.notify_one();
     }
@@ -326,8 +262,6 @@ impl Refresh {
     }
 }
 
-/// When a source is next asked (Unix seconds), from its record, whether its folder is there, its
-/// failures since the last success and the setting `offerBlocklistedDefinitions`.
 pub fn due(meta: Option<&Meta>, folder: bool, status: &Status, offer: bool) -> i64 {
     let scheduled = match meta {
         Some(m) if folder && current(m, offer) => m.checked.saturating_add(EVERY_S),
@@ -339,13 +273,10 @@ pub fn due(meta: Option<&Meta>, folder: bool, status: &Status, offer: bool) -> i
     }
 }
 
-/// Whether the folder `meta` records was filled as the setting `offerBlocklistedDefinitions`
-/// (`offer`) asks.
 fn current(meta: &Meta, offer: bool) -> bool {
     meta.blocklisted.is_none_or(|b| b == offer)
 }
 
-/// The wait after `n` failed asks in a row: 5 min, doubled each time, at most 24 h.
 pub fn retry_after(n: u32) -> i64 {
     RETRY_S.saturating_mul(1i64 << n.saturating_sub(1).min(20)).min(EVERY_S)
 }
@@ -358,7 +289,6 @@ fn offered(state: &crate::api::State) -> bool {
     state.system.settings.lock().expect("settings lock").values.offer_blocklisted_definitions
 }
 
-/// The refresh, for as long as dredgr runs: on the schedule, or when woken.
 pub async fn run(state: Arc<crate::api::State>) {
     let sys = &state.system;
     loop {
@@ -376,7 +306,6 @@ pub async fn run(state: Arc<crate::api::State>) {
     }
 }
 
-/// When `url` is next asked (Unix seconds), by its record, its folder and its failures.
 pub fn next(state: &crate::api::State, url: &str) -> i64 {
     let sys = &state.system;
     due(
@@ -387,22 +316,14 @@ pub fn next(state: &crate::api::State, url: &str) -> i64 {
     )
 }
 
-/// Ask the sources `text` lists now (`when_due`: those still due once the round under way, if
-/// any, has ended), together, through the apps' transport; record each outcome, move the
-/// indexers to the files the folders now offer, and have those whose definition changed take
-/// it. Answers each source's state after, in the listed order.
 pub fn once<'a>(state: &'a Arc<crate::api::State>, text: &'a str, when_due: bool) -> Round<'a> {
     Box::pin(round(state, None, text, when_due))
 }
 
-/// [`once`] at once (not only when due), one source after another through `via` rather than
-/// the apps' transport: an import asks with the certificate validation and global proxy it
-/// brings.
 pub fn once_via<'a>(state: &'a Arc<crate::api::State>, via: &'a Transport, text: &'a str) -> Round<'a> {
     Box::pin(round(state, Some(via), text, false))
 }
 
-/// A round under way: each listed source's state after it, in order.
 pub type Round<'a> = std::pin::Pin<Box<dyn std::future::Future<Output = Vec<(String, Status)>> + Send + 'a>>;
 
 async fn round(
@@ -441,7 +362,6 @@ async fn round(
     sources(text).map(|u| (u.to_string(), sys.definitions.status(u))).collect()
 }
 
-/// Ask `url` through `via` and record the outcome. Whether a file of its folder was written.
 async fn ask(state: &Arc<crate::api::State>, via: &Transport, url: &str) -> bool {
     let sys = &state.system;
     let meta = read_meta(&sys.data_dir, url);
@@ -468,11 +388,6 @@ async fn ask(state: &Arc<crate::api::State>, via: &Transport, url: &str) -> bool
     matches!(done, Ok(Done::Installed(i)) if i.written > 0)
 }
 
-/// After a round: the catalogue reads the listed sources' folders and those still there of
-/// sources no longer listed; the store's indexers move to the files the folders offer for their
-/// ids ([`retarget`]); once each listed source was asked since the start (or holds a download),
-/// the folders of sources no longer listed go, but for the files an indexer still needs; and the
-/// files a source dropped that no indexer uses any more go. How many indexers moved.
 async fn tidy(state: &Arc<crate::api::State>, text: &str) -> usize {
     let sys = &state.system;
     let data_dir = sys.data_dir.clone();
@@ -484,8 +399,6 @@ async fn tidy(state: &Arc<crate::api::State>, text: &str) -> usize {
     });
     let (st, text) = (Arc::clone(state), text.to_string());
     let tidied = tokio::task::spawn_blocking(move || {
-        // Under the edit lock: no indexer is made on a file between the look at what is used and
-        // its removal (an API change checks its file is there under the lock).
         let _edit = st.system.edit.blocking_lock();
         let old = if asked && sources(&text).next().is_some() { retired(&data_dir, &text) } else { Vec::new() };
         for folder in &old {
@@ -523,11 +436,6 @@ async fn tidy(state: &Arc<crate::api::State>, text: &str) -> usize {
     moved
 }
 
-/// Move every indexer of the store whose definition is a downloaded file that is not the one
-/// the folders offer for its id (its source dropped it, an earlier folder now holds the id, or
-/// its source is no longer listed) to the offered one, in the store and in the running indexer
-/// (its session, back-off and counted uses carry over). An indexer of the config file names its
-/// file itself and is left alone. How many moved.
 pub async fn retarget(state: &Arc<crate::api::State>) -> usize {
     let sys = &state.system;
     let data_dir = sys.data_dir.clone();
@@ -598,10 +506,6 @@ pub async fn retarget(state: &Arc<crate::api::State>) -> usize {
     renewed.len()
 }
 
-/// Make anew every indexer whose definition file changed since it was compiled, so it runs the
-/// file as it is now (a refresh wrote it, a user edited it); its session, back-off and counted
-/// uses carry over, as for a change through the API. Then the apps are synced (the categories
-/// may have changed). How many were made anew.
 pub fn take_changed(
     state: &Arc<crate::api::State>,
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = usize> + Send + '_>> {
@@ -636,8 +540,6 @@ async fn take_changed_now(state: &Arc<crate::api::State>) -> usize {
     renewed.len()
 }
 
-/// Ask `url` through `via` for its archive (conditionally on the one its folder holds) and
-/// mirror a new one into the folder, keeping the dropped files an indexer uses; then record it.
 pub async fn refresh(
     state: &Arc<crate::api::State>,
     via: &Transport,
@@ -655,9 +557,6 @@ pub async fn refresh(
     fetch(via, &state.system.data_dir, url, meta, now, blocked, settle).await
 }
 
-/// [`refresh`] of each source `text` lists, one after another, for a dredgr that is not running
-/// (`dredgr import`): no indexer runs, so every file a source dropped is removed. `offer`: the
-/// setting `offerBlocklistedDefinitions`. Each source's outcome, in order.
 pub async fn refresh_stopped(
     via: &Transport,
     data_dir: &Path,
@@ -683,9 +582,6 @@ pub async fn refresh_stopped(
     out
 }
 
-/// The definitions a Jackett archive's are not taken for: Prowlarr/Indexers' blocklist as the
-/// folders of the sources `text` lists keep it, else the copy here; less
-/// [`TAKEN_DESPITE_BLOCKLIST`].
 fn blocklist(data_dir: &Path, text: &str) -> HashSet<String> {
     let kept: Vec<String> = dirs(data_dir, text)
         .iter()
@@ -700,12 +596,8 @@ fn blocklist(data_dir: &Path, text: &str) -> HashSet<String> {
     }
 }
 
-/// What becomes of the files the source no longer holds: given the folder and the archive's names
-/// (none: unchanged), how many were removed and kept.
 type Settle = Box<dyn FnOnce(&Path, Option<&HashSet<String>>) -> Result<(usize, usize), String> + Send>;
 
-/// `blocked`: the definitions a Jackett archive's are not taken for; none: all are taken (the
-/// setting `offerBlocklistedDefinitions`).
 fn fetch<'a>(
     transport: &'a Transport,
     data_dir: &'a Path,
@@ -798,14 +690,12 @@ async fn fetch_now(
     .map_err(|e| format!("the refresh panicked: {e}"))?
 }
 
-/// The names of the files in `folder` the configured indexers run on.
 fn used_in(state: &crate::api::State, folder: &Path) -> HashSet<String> {
     let paths: Vec<PathBuf> =
         state.config.with(|c| c.indexers.values().filter_map(|ix| ix.cfg.definition.clone()).collect());
     files_in(&paths, folder)
 }
 
-/// The names of the files of `paths` that lie in `folder` (also through another spelling of it).
 pub(crate) fn files_in(paths: &[PathBuf], folder: &Path) -> HashSet<String> {
     let canonical = folder.canonicalize().ok();
     paths
@@ -847,19 +737,12 @@ fn write_synced(path: &Path, data: &[u8]) -> std::io::Result<()> {
     f.sync_all()
 }
 
-/// The suffix of a file being written; a name the catalogue never reads (not `.yml`).
 const NEW: &str = ".new";
 
-/// Mirror the archive `zip` into `dir` (made if missing): changed and new files written, files it
-/// no longer holds removed unless `keep` says an indexer uses them (then named in the folder's
-/// `.dropped`), unchanged ones left alone. Every file is read and checked before the first rename,
-/// so an archive that fails leaves the folder as it was.
 pub fn install(dir: &Path, zip: &[u8], keep: &dyn Fn(&str) -> bool) -> Result<Installed, String> {
     install_blocking(dir, zip, &blocked_by(BLOCKLIST_COPY.iter().map(|s| s.to_string())), keep)
 }
 
-/// [`install`] with a Jackett archive's definitions taken as when a listed Prowlarr/Indexers
-/// source holds `blocklist` (its `scripts/blocklist.txt`), as a refresh takes them.
 pub fn install_listed(
     dir: &Path,
     zip: &[u8],
@@ -880,9 +763,6 @@ fn install_blocking(
     Ok(Installed { files: s.names.len(), written: s.written, removed, kept, skipped: s.skipped, blocked: s.blocked })
 }
 
-/// An archive's definitions written into the folder: their names, how many were written (new or
-/// changed), the entries that are not definitions taken, those blocked, what the archive holds
-/// that is not read, and whether it is Jackett's.
 struct Staged {
     names: HashSet<String>,
     written: usize,
@@ -892,9 +772,6 @@ struct Staged {
     jackett: bool,
 }
 
-/// The definitions an archive holds, by its shape (the module's documentation): each one's file
-/// name and entry; the blocked ones' count; the archive's blocklist (Prowlarr/Indexers'); and
-/// what it holds that is not read; whether it is Jackett's.
 struct Taken<'z> {
     files: Vec<(String, &'z zip::Entry)>,
     jackett: bool,
@@ -904,7 +781,6 @@ struct Taken<'z> {
     newer: Option<u32>,
 }
 
-/// Where Jackett keeps its definitions in its repository.
 const JACKETT_DIR: &str = "src/Jackett.Common/Definitions/";
 
 fn take<'z>(entries: &'z [zip::Entry], blocked: &HashSet<String>) -> Result<Taken<'z>, String> {
@@ -957,8 +833,6 @@ fn max_version(text: &str) -> Option<u32> {
     text.lines().find_map(|l| l.trim().strip_prefix("MAX_VERSION=")?.trim().parse().ok())
 }
 
-/// The file names a `scripts/blocklist.txt` lists: one a line, `#` comments and blank lines
-/// aside.
 fn blocklist_names(text: &str) -> Vec<String> {
     let mut names: Vec<String> = text.lines().map(str::trim).filter(|l| is_definition(l)).map(str::to_string).collect();
     names.sort_unstable();
@@ -966,7 +840,6 @@ fn blocklist_names(text: &str) -> Vec<String> {
     names
 }
 
-/// The archive's new and changed files written into `dir` (made if missing); nothing removed.
 fn stage(dir: &Path, zip: &[u8], blocked: &HashSet<String>) -> Result<Staged, String> {
     let entries = zip::entries(zip).map_err(|e| e.to_string())?;
     let t = take(&entries, blocked)?;
@@ -1041,9 +914,6 @@ fn stage(dir: &Path, zip: &[u8], blocked: &HashSet<String>) -> Result<Staged, St
     })
 }
 
-/// The definitions of `dir` its source no longer holds: those not in `holds` (the archive just
-/// installed), or, without one, those `.dropped` names. The ones `keep` asks for are named in
-/// `.dropped` (written first), the others removed. How many were removed and kept.
 fn settle_dropped(
     dir: &Path,
     holds: Option<&HashSet<String>>,

@@ -4,15 +4,6 @@
 //! `crate::auth`'s; the method and `required` are settings (`crate::settings`), saved with the
 //! user in one transaction ([`super::settings::apply`]). Neither the password nor its hash is
 //! ever in an answer or the log.
-//!
-//! The sessions: `POST /auth/login` opens one (`crate::auth::logins`) and sends its
-//! cookie; [`via`] finds it again for each request to this API (never the feeds), and [`csrf`]
-//! holds a change signed in with it to its CSRF token and to this host's `Origin`.
-//!
-//! Local addresses and slowed failures: under `disabledForLocalAddresses`, [`via`] lets
-//! a request in as local by `crate::auth::local`'s rule, its changes held to a per-process CSRF
-//! token; a failed login (or a wrong `currentPassword`) is counted per client
-//! (`crate::auth::failures`), and a blocked client gets 429 `too-many-logins` before any hash.
 
 use std::sync::Arc;
 
@@ -87,7 +78,6 @@ api_input! {
     }
 }
 
-/// `GET /auth`'s answer, with a cookie to set when there is one.
 pub struct LoggedIn {
     pub auth: Auth,
     pub cookie: Option<String>,
@@ -110,13 +100,11 @@ impl crate::openapi::Schema for LoggedIn {
     }
 }
 
-/// Whether the login sessions count now: under `forms` with a user.
 fn sessions_count(state: &State) -> bool {
     state.system.settings.lock().expect("settings lock").values.authentication_method == Method::Forms
         && state.system.auth.user().is_some()
 }
 
-/// The values of every `DredgrAuth` cookie the request sends.
 fn cookies(headers: &HeaderMap) -> impl Iterator<Item = &str> {
     headers
         .get_all(COOKIE)
@@ -128,8 +116,6 @@ fn cookies(headers: &HeaderMap) -> impl Iterator<Item = &str> {
         .map(|(_, value)| value.trim_matches('"'))
 }
 
-/// Whether a request from `peer` with `headers` is let in as local now: under `forms` with a
-/// user and `disabledForLocalAddresses`, by `crate::auth::local`'s rule.
 fn local(state: &State, peer: Option<std::net::IpAddr>, headers: &HeaderMap) -> bool {
     let rule = {
         let v = &state.system.settings.lock().expect("settings lock").values;
@@ -139,9 +125,6 @@ fn local(state: &State, peer: Option<std::net::IpAddr>, headers: &HeaderMap) -> 
     rule && sessions_count(state)
 }
 
-/// How the request is signed in: the API key first, then a login session's cookie (only when
-/// the sessions count), then as local. A session found used is written through when its last
-/// use moved far enough; one found ended is deleted.
 pub(super) fn via(
     state: &State,
     query: &std::collections::HashMap<String, String>,
@@ -160,14 +143,10 @@ pub(super) fn via(
     }
 }
 
-/// Whether a page asked by this request must sign in first, as Prowlarr's pages do: the
-/// sessions count (`forms` with a user) and the request is neither signed in (the API key, a
-/// login's cookie) nor let in as local.
 pub(crate) fn sign_in_needed(state: &State, headers: &HeaderMap, peer: Option<std::net::IpAddr>) -> bool {
     sessions_count(state) && matches!(via(state, &Default::default(), headers, peer), Via::Nobody)
 }
 
-/// The session a cookie of the request's opens.
 fn session(state: &State, headers: &HeaderMap) -> Option<Session> {
     let now = state.now();
     for cookie in cookies(headers) {
@@ -235,8 +214,6 @@ fn token<'a>(state: &'a State, via: &'a Via) -> Result<Option<&'a str>, ()> {
     }
 }
 
-/// 403 `csrf` unless a change signed in with a login or as local sends its CSRF token and,
-/// when it sends an `Origin`, this host's. The key needs neither.
 pub(super) fn csrf(state: &State, via: &Via, headers: &HeaderMap) -> Result<(), Problem> {
     let want = match token(state, via) {
         Ok(None) => return Ok(()),
@@ -279,8 +256,6 @@ fn https(headers: &HeaderMap) -> bool {
     proto.is_some_and(|p| p.eq_ignore_ascii_case("https"))
 }
 
-/// The `Set-Cookie` of the cookie `value`: for `max_age` seconds, or the browser's session
-/// when `None`.
 pub(super) fn set_cookie(state: &State, headers: &HeaderMap, value: &str, max_age: Option<i64>) -> String {
     let secure = if https(headers) { "; Secure" } else { "" };
     let age = max_age.map(|a| format!("; Max-Age={a}")).unwrap_or_default();
@@ -297,8 +272,6 @@ pub(super) fn refreshed(state: &State, headers: &HeaderMap, session: &Session) -
     HeaderValue::from_str(&set_cookie(state, headers, cookie, Some(session.cookie_age(state.now())))).ok()
 }
 
-/// A new session for a good login (or for the changer of the login), kept in the store first;
-/// its `Set-Cookie`.
 async fn open(call: &Call, remember: bool) -> Result<(Session, String), Problem> {
     let store = super::indexers::store_of(call)?;
     let logins = &call.state.system.auth.logins;
@@ -416,8 +389,6 @@ async fn checked(call: &Call, username: &str, password: &str) -> Result<Option<c
     }
 }
 
-/// Keep the stronger hash a good login made of an outdated one (an import's), while the user's
-/// hash is still the one checked. Not a change of the password: no session ends.
 async fn upgrade(call: &Call, checked: &Arc<crate::auth::Hash>, new: crate::auth::Hash) {
     let sys = &call.state.system;
     let _edit = sys.edit.lock().await;

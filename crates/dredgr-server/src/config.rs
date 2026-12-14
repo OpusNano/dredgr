@@ -1,12 +1,4 @@
 //! Service configuration, read once at start.
-//!
-//! One JSON file holds the service settings and, optionally, indexers. Over the file's settings
-//! and data directory, `DREDGR_*` environment variables, and over those command-line flags
-//! ([`Launch`]); the file is optional when they give what is needed, as in a container. A
-//! setting none of them sets may be set through the API (kept in the store); one they set is
-//! fixed (`crate::settings`). The indexers live in the store: those the file lists are written
-//! to it at each start and the file stays their authority (`store::indexers`); the bench, the
-//! comparison harness and the tests configure dredgr this way.
 
 use std::ffi::OsString;
 use std::net::SocketAddr;
@@ -27,10 +19,6 @@ pub enum Command {
     Help,
 }
 
-/// What the command line and the environment give at start: the config file,
-/// the data directory, the API key and the service settings, each over the config file's;
-/// a flag over a variable. A restart (`main::restart`) runs with the same arguments and
-/// environment, so a restore checks against this as the next start will read it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Launch {
     /// `--config`, else `DREDGR_CONFIG`; none: no config file.
@@ -40,7 +28,6 @@ pub struct Launch {
     /// `DREDGR_API_KEY`, over the file's `api_key`. Not taken as a flag: any user of the
     /// machine can read a process's command line.
     pub api_key: Option<Secret>,
-    /// The settings given, the variables' first, then the flags' (a later one wins).
     pub given: Vec<(Name, String, crate::settings::Source)>,
     pub ignored: Vec<String>,
 }
@@ -160,18 +147,14 @@ fn path(given_as: &str, text: String) -> Result<PathBuf, String> {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ServiceConfig {
-    /// Address and port to listen on; Prowlarr's port by default, so apps need no change.
     #[serde(default)]
     pub listen: Option<SocketAddr>,
     /// The API key the apps send (`apikey=` or `X-Api-Key`). Left out: the one an import of a
     /// Prowlarr backup stored; one of the two is needed.
     #[serde(default)]
     pub api_key: Option<String>,
-    /// Where dredgr keeps its state: the store, the download-link key. Left out of the file:
-    /// `DREDGR_DATA_DIR` or `--data-dir` give it (one of the three is needed).
     #[serde(default)]
     pub data_dir: PathBuf,
-    /// A path prefix when dredgr sits behind a reverse proxy under a sub-path (`/dredgr`).
     #[serde(default)]
     pub url_base: Option<String>,
     #[serde(default)]
@@ -190,53 +173,28 @@ pub struct ServiceConfig {
     pub indexers: Vec<IndexerConfig>,
     #[serde(default)]
     pub proxies: Vec<ProxyConfig>,
-    /// The global proxy, carrying the requests of indexers without a proxy of
-    /// their own: `{"kind": "http", "host": "proxy.lan", "port": 3128, "username": "",
-    /// "password": "", "bypass": ["*.example.org"], "bypass_local": true}` (`crate::proxy::Global`;
-    /// checked by `crate::settings`). Left out: none, or the one set through the API.
     #[serde(default)]
     pub global_proxy: Option<serde_json::Value>,
-    /// Where definitions are downloaded from: a list of sources in order (`crate::upstream`), or
-    /// one as a string (several apart by spaces); `""` or `[]`: none downloaded. Left out: the
-    /// default, or the one set through the API.
     #[serde(default)]
     pub definitions_url: Option<serde_json::Value>,
-    /// How many days of history are kept: 30 by default, 0 keeps everything. Left
-    /// out: the default, or the one set through the API.
     #[serde(default)]
     pub history_days: Option<u32>,
-    /// How much is logged: `error`, `warn`, `info` (the default) or `debug`.
-    /// Left out: the default, or the one set through the API.
     #[serde(default)]
     pub log_level: Option<String>,
-    /// Where scheduled backups are written: `""` is `backups` in the data directory, a
-    /// relative path is relative to the data directory. Left out: the default, or the one set
-    /// through the API.
     #[serde(default)]
     pub backup_folder: Option<String>,
-    /// Days between scheduled backups, 7 by default; 0 makes none. Left out: the
-    /// default, or the one set through the API.
     #[serde(default)]
     pub backup_interval_days: Option<u32>,
-    /// Days a scheduled backup is kept, 28 by default. Left out: the default, or the one
-    /// set through the API.
     #[serde(default)]
     pub backup_retention_days: Option<u32>,
-    /// How the GUI signs in: `none` (the default), `forms` or `external`. Left
-    /// out: the default, or the one set through the API.
     #[serde(default)]
     pub authentication_method: Option<String>,
-    /// When the login is asked for: `enabled` (the default) or `disabledForLocalAddresses`.
     #[serde(default)]
     pub authentication_required: Option<String>,
-    /// Host names a local request may name in `Host` and skip the login: `["nas.lan"]`.
     #[serde(default)]
     pub allowed_hosts: Option<Vec<String>>,
-    /// Whether 100.64.0.0/10 counts as local, false by default.
     #[serde(default)]
     pub trust_cgnat_ip_addresses: Option<bool>,
-    /// Whether Jackett's definitions that Prowlarr/Indexers' blocklist names are offered, false
-    /// by default (the few `upstream::TAKEN_DESPITE_BLOCKLIST` names are offered either way).
     #[serde(default)]
     pub offer_blocklisted_definitions: Option<bool>,
     #[serde(skip)]
@@ -245,8 +203,6 @@ pub struct ServiceConfig {
     pub api_key_from_env: bool,
 }
 
-/// A proxy the config file lists. The API's proxies are bound by tags; the file's indexers
-/// hold none, so a file's proxy names the indexers it carries. A FlareSolverr is one
 /// `{"id": 1, "name": "fs", "kind": "flaresolverr", "url": "http://localhost:8191/",
 /// "timeout": 60, "indexers": [4]}`.
 #[derive(Clone, PartialEq, Deserialize)]
@@ -265,8 +221,6 @@ pub struct ProxyConfig {
     pub password: String,
     #[serde(default)]
     pub url: String,
-    /// How long a FlareSolverr may take to solve a challenge, in seconds (Prowlarr's
-    /// `requestTimeout`; 60 when left out).
     #[serde(default)]
     pub timeout: Option<u64>,
     #[serde(default)]
@@ -363,16 +317,10 @@ pub struct IndexerConfig {
     pub base_url: String,
     #[serde(default)]
     pub settings: Vec<(String, String)>,
-    /// A fixed limit in seconds on each request to the site, instead of the one learned from
-    /// its answers; the service deadline still applies.
     #[serde(default)]
     pub request_timeout_s: Option<u64>,
-    /// The tags the indexer holds (`store::tags`), by id, ascending, each once. Set through the
-    /// API only: the config file's indexers hold none.
     #[serde(skip)]
     pub tags: Vec<u32>,
-    /// The sync profile (`store::apps`) that says which of the apps' searches it serves. Set
-    /// through the API only: the config file's indexers have the default.
     #[serde(skip, default = "default_sync_profile")]
     pub sync_profile: u32,
     #[serde(default)]
@@ -385,23 +333,15 @@ fn default_sync_profile() -> u32 {
     crate::store::apps::DEFAULT_PROFILE
 }
 
-/// An indexer's options besides the site's own (Prowlarr's `enable`, `priority` and torrent
-/// settings): whether it is used, and what the apps are told about it when it is
-/// synced to them. The torrent options are for torrent indexers only (a definition, Generic
-/// Torznab); a Generic Newznab indexer leaves them unset.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct IndexerOptions {
-    /// Whether the indexer is used: a disabled one is not added to the apps, and the entries
-    /// they hold for it are kept with their searches switched off (as Prowlarr's).
     #[serde(default = "yes")]
     pub enable: bool,
     /// Prowlarr's indexer priority, which the apps use to choose between equal releases: 1 (the
     /// first choice) to 50; 25 unless set.
     #[serde(default = "default_priority")]
     pub priority: u32,
-    /// The fewest seeders a release must have for the apps to take it; unset: the sync
-    /// profile's.
     #[serde(default)]
     pub minimum_seeders: Option<u32>,
     #[serde(default)]
@@ -417,10 +357,8 @@ pub struct IndexerOptions {
     /// 429 without asking the site (Prowlarr's).
     #[serde(default)]
     pub query_limit: Option<u32>,
-    /// At most this many grabs (files and magnets) in the last `limits_unit`; unset: no limit.
     #[serde(default)]
     pub grab_limit: Option<u32>,
-    /// The window both limits count back over from now: an hour or a day (Prowlarr's default).
     #[serde(default)]
     pub limits_unit: LimitsUnit,
     /// Whether a grab answers the app with a redirect to the site's own link instead of
@@ -437,8 +375,6 @@ pub struct IndexerOptions {
     pub vip_expiration: Option<String>,
 }
 
-/// The window an indexer's query and grab limits count back over from now (rolling, not the
-/// calendar hour or day; observed).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum LimitsUnit {
@@ -492,8 +428,6 @@ impl Default for IndexerOptions {
     }
 }
 
-/// The largest number the apps keep in their indexer entries' whole-number fields (.NET's
-/// `int`).
 const APP_INT_MAX: u32 = i32::MAX as u32;
 
 impl IndexerOptions {
@@ -509,9 +443,6 @@ impl IndexerOptions {
             || self.prefer_magnet_url
     }
 
-    /// What is wrong with these options for an indexer of the protocol given (`usenet`); None
-    /// when they are fine. The ranges are the apps' (Sonarr's seed criteria warn at zero and
-    /// below; unset means the download client's default) and Prowlarr's (priority 1 to 50).
     pub fn problem(&self, usenet: bool) -> Option<OptionProblem> {
         let p = |file, api, why| Some(OptionProblem { file, api, why });
         if !(1..=50).contains(&self.priority) {
@@ -587,8 +518,6 @@ impl IndexerOptions {
     }
 }
 
-/// The day an [`IndexerOptions::vip_expiration`] names, in days since 1970-01-01: a calendar date
-/// written `YYYY-MM-DD` (years 1000 to 9999), nothing else.
 pub fn vip_day(text: &str) -> Option<i64> {
     let b = text.as_bytes();
     if b.len() != 10

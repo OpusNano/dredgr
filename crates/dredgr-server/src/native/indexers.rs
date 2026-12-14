@@ -3,10 +3,6 @@
 //! An indexer is shown as dredgr serves it (the configuration snapshot), its secrets never: a
 //! setting's value is shown only for a checkbox or a select (the definition's own option keys),
 //! every other value only as set or not, as is a Generic site's API key.
-//!
-//! Indexers are made, changed and deleted here too: each change is written to the
-//! store, then the configuration snapshot the request path reads is swapped for one with the
-//! change, one change at a time. An indexer the config file lists is changed only in the file.
 
 use std::sync::Arc;
 
@@ -424,7 +420,6 @@ api_object! {
     }
 }
 
-/// A unix time in seconds as the API writes it.
 pub(super) fn at(secs: i64) -> DateTime {
     DateTime(std::time::UNIX_EPOCH + std::time::Duration::from_secs(secs.max(0) as u64))
 }
@@ -463,7 +458,6 @@ fn definition_of(s: &Summary) -> Definition {
                 name: d.name.clone(),
                 r#type: d.kind.clone(),
                 label: d.label.clone(),
-                // As the engine reads an unset setting (`search::Config::new`).
                 default: match d.kind.as_str() {
                     "checkbox" => Some(
                         if d.default.as_deref().is_some_and(|v| v.eq_ignore_ascii_case("true")) {
@@ -495,8 +489,6 @@ fn definition_of(s: &Summary) -> Definition {
     }
 }
 
-/// A native tracker as `/definitions` lists it: its settings from its schema, its level
-/// `prowlarrOnly`, or `jackettOnly` for one Prowlarr lacks.
 fn native_definition(spec: &dredgr_native::Spec) -> Definition {
     use dredgr_engine::definition::Privacy as P;
     use dredgr_native::SettingKind;
@@ -730,9 +722,6 @@ pub(super) async fn refresh_definitions(call: Call) -> Result<DefinitionRefresh,
     definition_refresh(call, true).await
 }
 
-/// The refresh's state; with `now`, after a refresh now: every source asked at once (each
-/// conditionally on what its folder holds), after the refresh under way if one is, and the
-/// indexers whose definition changed taking it.
 async fn definition_refresh(call: Call, now: bool) -> Result<DefinitionRefresh, Problem> {
     let text = definitions_url(&call);
     let sys = &call.state.system;
@@ -753,8 +742,6 @@ async fn definition_refresh(call: Call, now: bool) -> Result<DefinitionRefresh, 
     })
 }
 
-/// An indexer as the API shows it; `summary` is its definition as read (None when it cannot be
-/// read, and then every setting is a secret).
 fn indexer_of(ix: &crate::indexer::Indexer, summary: Option<&Summary>) -> Indexer {
     let c = &ix.cfg;
     let kind = kind_of(c);
@@ -822,7 +809,6 @@ fn indexer_of(ix: &crate::indexer::Indexer, summary: Option<&Summary>) -> Indexe
     }
 }
 
-/// The indexers as the API shows them, each definition read for which settings are secrets.
 async fn shown(call: &Call, indexers: Vec<Arc<crate::indexer::Indexer>>) -> Result<Vec<Indexer>, Problem> {
     let catalogue = Arc::clone(&call.state.system.catalogue);
     blocking(move || {
@@ -837,12 +823,10 @@ async fn shown(call: &Call, indexers: Vec<Arc<crate::indexer::Indexer>>) -> Resu
     .await
 }
 
-/// Every indexer as the configuration stands now, by id.
 pub(super) fn by_id(call: &Call) -> Vec<Arc<crate::indexer::Indexer>> {
     indexers_by_id(&call.state)
 }
 
-/// [`by_id`] from the state alone.
 pub(crate) fn indexers_by_id(state: &crate::api::State) -> Vec<Arc<crate::indexer::Indexer>> {
     state.config.with(|c| {
         let mut ids: Vec<u32> = c.indexers.keys().copied().collect();
@@ -1019,15 +1003,7 @@ pub(crate) fn base_url_problem(url: &str) -> Option<&'static str> {
     None
 }
 
-/// The indexer `input` describes, checked: `current` is the indexer it changes (None for a new
-/// one), `summary` its definition (for `definition`), `taken` whether another indexer has a
-/// name. Secrets the input leaves out are taken from `current`. Settings are kept in the
-/// definition's order, so their order in the request changes nothing (not the session's
-/// digest either). The importer (`crate::import::plan`) checks Prowlarr's indexers with it
-/// too.
 #[inline(never)]
-/// The indexer `input` describes, changing `current` when given. `keep`: settings the input does
-/// not name keep their value in `current` (a patch), not only the secrets.
 pub(crate) fn configure(
     input: &IndexerInput,
     current: Option<&IndexerConfig>,
@@ -1190,11 +1166,6 @@ pub(crate) fn configure(
     Ok(cfg)
 }
 
-/// A definition indexer's settings from the request, checked against the definition and in its
-/// order: names it declares (not its `info` texts), each once; a checkbox `true` or `false`; a
-/// select one of its options; a multi-select options joined by commas. A secret left out, and
-/// any setting sent as null, keeps the value in `held`, as does any setting left out when `keep`
-/// (a patch). A select whose default is not among its options must be set.
 fn settings(
     given: &[SettingInput],
     held: &[(String, String)],
@@ -1256,10 +1227,6 @@ fn settings(
     Ok(out)
 }
 
-/// A native tracker's settings from the request, in its schema's order: names it has, each once;
-/// a checkbox `true` or `false`; a multi-select options joined by commas. A secret left out, and any setting sent as null, keeps the
-/// value in `held` (any setting left out too when `keep`, a patch); the required ones are checked
-/// by the tracker ([`dredgr_native::Native::new`]).
 fn native_settings(
     given: &[SettingInput],
     held: &[(String, String)],
@@ -1347,9 +1314,6 @@ fn store_failed(e: impl std::fmt::Display) -> Problem {
     )
 }
 
-/// The definition an input names, read off the runtime's workers: one the folders offer, or, for
-/// a change, the file the indexer runs on now when it names that one (a definition its source
-/// dropped is kept for the indexers that use it, and they stay changeable).
 async fn definition_for(call: &Call, input: &IndexerInput, at: Option<&str>) -> Result<Option<Arc<Summary>>, Problem> {
     let Some(id) = input.definition.clone().filter(|_| input.kind == IndexerKind::Definition) else { return Ok(None) };
     let catalogue = Arc::clone(&call.state.system.catalogue);
@@ -1371,10 +1335,6 @@ fn name_taken(call: &Call, id: Option<u32>, name: &str) -> bool {
     })
 }
 
-/// The indexer `cfg` as the request path will run it: its connections validated as the service
-/// says and through the proxy or FlareSolverr that carries it (an indexer being
-/// added or changed is tested so, its test as its searches will run), its session saved, and
-/// taking over from `old` when it replaces one.
 pub(crate) fn build(
     state: &crate::api::State,
     cfg: IndexerConfig,
@@ -1408,7 +1368,6 @@ fn made(
     ix
 }
 
-/// Swap in a snapshot with indexer `id` put in (or taken out, with None). Under the edit lock.
 pub(crate) fn swap(state: &crate::api::State, id: u32, ix: Option<Arc<crate::indexer::Indexer>>) {
     let mut indexers = state.config.with(|c| c.indexers.clone());
     match ix {
@@ -1418,8 +1377,6 @@ pub(crate) fn swap(state: &crate::api::State, id: u32, ix: Option<Arc<crate::ind
     state.config.replace(crate::api::Snapshot { indexers });
 }
 
-/// Compile a definition indexer now, as a start does in the background, so its first
-/// search does not wait for it; a definition that fails is logged as at start.
 pub(crate) async fn compile(ix: &crate::indexer::Indexer) {
     if ix.is_generic() {
         return;
@@ -1467,8 +1424,6 @@ pub(super) async fn patch_indexer(call: Call, patch: IndexerPatch) -> Result<Ind
     saved(&call, Body::Patch(patch), Some(call.param("id"))).await
 }
 
-/// [`save`], then the apps synced when it changed anything: after the compile, as the sync reads
-/// the categories from the compiled definition.
 async fn saved(call: &Call, body: Body, at: Option<&str>) -> Result<Indexer, Problem> {
     let (ix, changed) = save(call, body, at).await?;
     if changed {
@@ -1477,8 +1432,6 @@ async fn saved(call: &Call, body: Body, at: Option<&str>) -> Result<Indexer, Pro
     Ok(ix)
 }
 
-/// Some of an indexer's values to change: a JSON merge patch (RFC 7396) over the
-/// indexer as an [`IndexerInput`] gives it, `settings` merged by name.
 #[derive(serde::Deserialize, Debug, Clone, PartialEq)]
 #[serde(transparent)]
 pub struct IndexerPatch(pub serde_json::Map<String, serde_json::Value>);
@@ -1497,9 +1450,6 @@ impl crate::openapi::Schema for IndexerPatch {
 }
 
 impl IndexerPatch {
-    /// The whole input the patch makes of the indexer `c`: `c` as an input (its secrets left out,
-    /// so kept), the patch merged over it but for `settings`, which are the patch's alone (the
-    /// others are kept by [`configure`]'s `keep`).
     fn over(&self, c: &IndexerConfig) -> Result<IndexerInput, Problem> {
         let mut patch = self.0.clone();
         let settings = patch.remove("settings");
@@ -1512,8 +1462,6 @@ impl IndexerPatch {
     }
 }
 
-/// The indexer `c` as an [`IndexerInput`] (JSON) that [`configure`] makes `c` of again, without
-/// its settings and its API key (kept when left out).
 fn input_of(c: &IndexerConfig) -> serde_json::Value {
     let o = &c.options;
     let mut v = serde_json::json!({
@@ -1552,24 +1500,12 @@ fn merge(target: &mut serde_json::Value, patch: &serde_json::Value) {
     }
 }
 
-/// What a request gives of the indexer: all of it (`POST`, `PUT`), a patch over it (`PATCH`), or
-/// the change of a bulk `PATCH /indexers` (made a patch over each indexer as it is).
 enum Body {
     Whole(Box<IndexerInput>),
     Patch(IndexerPatch),
     Bulk(Arc<IndexersChange>),
 }
 
-/// Make an indexer, or change the one the path names: checked, written to the store, then
-/// served. An
-/// indexer that is enabled, of any kind, is tested first unless the request says `forceSave`
-/// (as Prowlarr tests every enabled indexer it saves), outside the edit lock: on an
-/// indexer of its own that saves nothing, whose session (a login's cookies, a native tracker's
-/// token) and back-off the saved one takes over. A site that answers with no releases worked; one
-/// whose login shows a captcha is refused with the way to answer it. A patch applies over the
-/// indexer as it is; when another change came first, over that one instead. `at`: the id of the
-/// indexer to change (None: a new one). Also gives whether anything changed; the caller syncs the
-/// apps then.
 async fn save(call: &Call, body: Body, at: Option<&str>) -> Result<(Indexer, bool), Problem> {
     let change = at.is_some();
     let changeable = || changeable(call, at.unwrap_or_default());
@@ -1711,8 +1647,6 @@ pub(super) async fn delete_indexer(call: Call) -> Result<NoContent, Problem> {
     Ok(NoContent)
 }
 
-/// Indexers a bulk route works on at the same time: each test waits on its own site, and the
-/// edit lock keeps the changes themselves one at a time.
 const AT_ONCE: usize = 16;
 
 api_input! {
@@ -1792,7 +1726,6 @@ fn bulk_ids(ids: &[u32]) -> Result<(), Problem> {
 }
 
 impl IndexersChange {
-    /// The patch this change makes of the indexer `c`: its tags with those added and removed.
     fn patch(&self, c: &IndexerConfig) -> IndexerPatch {
         let mut p = serde_json::Map::new();
         if let Some(on) = self.enable {
@@ -1841,9 +1774,6 @@ where
     Ok(out)
 }
 
-/// Change several indexers at once: each as `PATCH /indexers/{id}` with the change (tested
-/// as it would test them, unless `forceSave`), one at a time under the edit lock and their tests
-/// [`AT_ONCE`] at a time; then one sync of the apps for all of them.
 pub(super) async fn change_indexers(call: Call, change: IndexersChange) -> Result<Vec<IndexerChanged>, Problem> {
     bulk_ids(&change.ids)?;
     let (added, removed) =
@@ -1907,9 +1837,6 @@ pub(super) async fn test_indexers(call: Call, which: IndexerIds) -> Result<Vec<I
     .await
 }
 
-/// Test every enabled indexer, each as `POST /indexers/{id}/test` does, from the state alone:
-/// Prowlarr's `POST /api/v1/indexer/testall` (`crate::prowlarr_api`), which tests only
-/// the enabled ones. By id; none enabled: none tested.
 pub(crate) async fn test_enabled(state: Arc<crate::api::State>) -> Result<Vec<IndexerTested>, Problem> {
     let ids: Vec<u32> = indexers_by_id(&state).iter().filter(|ix| ix.cfg.options.enable).map(|ix| ix.id).collect();
     if ids.is_empty() {
@@ -1929,8 +1856,6 @@ pub(crate) async fn test_enabled(state: Arc<crate::api::State>) -> Result<Vec<In
     test_indexers(call, IndexerIds { ids }).await
 }
 
-/// Delete several indexers at once: those the API made, in one write to the store (all or none),
-/// then one sync of the apps. The config file's and unknown ids are answered as not deleted.
 pub(super) async fn delete_indexers(call: Call, which: IndexerIds) -> Result<Vec<IndexerDeleted>, Problem> {
     bulk_ids(&which.ids)?;
     let store = store_of(&call)?;
@@ -1978,10 +1903,6 @@ api_object! {
     }
 }
 
-/// Test an indexer: one search as an app's RSS check sends it, sent even while the indexer is in
-/// back-off, its outcome put into the back-off (`Indexer::test`). A Generic site is run
-/// on an indexer made anew, so its caps are fetched again first. Works for the config file's
-/// indexers too: a test changes no setting.
 pub(super) async fn test_indexer(call: Call) -> Result<IndexerTest, Problem> {
     test_one(&call, call.param("id")).await
 }
@@ -2036,12 +1957,6 @@ async fn tested(call: &Call, ix: &crate::indexer::Indexer) -> Result<IndexerTest
     Ok(test)
 }
 
-/// Test the indexer `input` gives without saving it: made as a save makes it (its values checked
-/// as for `POST /indexers`, carried by the proxy its tags pick), tested as a save tests it, then
-/// dropped. Nothing outlives the call: no id, session, back-off or captcha to answer later, so the
-/// answer has no `disabledUntil` and a captcha is told as the reason. The name is not checked
-/// against the other indexers' (a test does not take it; the save does), nor the tags and sync
-/// profile against the store's (a save refuses unknown ones; a test runs the same without them).
 pub(super) async fn test_unsaved(call: Call, input: IndexerInput) -> Result<IndexerTest, Problem> {
     let summary = definition_for(&call, &input, None).await?;
     let cfg = configure(&input, None, summary.as_deref(), &|_| false, false)?;
@@ -2088,7 +2003,6 @@ pub(super) async fn test_unsaved(call: Call, input: IndexerInput) -> Result<Inde
 
 const EMPTY: &str = "The site answered, but with no releases: check the indexer's settings (categories, freeleech only and the like) and the site itself.";
 
-/// A test's reason when an unsaved indexer's login met a captcha: only a saved one can answer it.
 const UNSAVED_CAPTCHA: &str =
     "The site's login asks for a captcha, which can be answered only once the indexer is saved.";
 
@@ -2129,8 +2043,6 @@ fn captcha_of(c: crate::indexer::Captcha) -> Captcha {
     Captcha { id: c.id, content_type: c.content_type, image_data: dredgr_engine::filter::base64_encode(&c.image) }
 }
 
-/// The indexer the path names, when its login can show a captcha: 404 for no such indexer,
-/// 400 for one whose login shows none (compiled first: no request to the site).
 async fn captcha_indexer(call: &Call) -> Result<Arc<crate::indexer::Indexer>, Problem> {
     let raw = call.param("id");
     let ix = raw
@@ -2148,15 +2060,11 @@ async fn captcha_indexer(call: &Call) -> Result<Arc<crate::indexer::Indexer>, Pr
     Ok(ix)
 }
 
-/// The captcha waiting in the indexer's session: what its last login met, or the
-/// last fetch got. Nothing is asked of the site.
 pub(super) async fn get_captcha(call: Call) -> Result<CaptchaCheck, Problem> {
     let ix = captcha_indexer(&call).await?;
     Ok(CaptchaCheck { captcha: ix.captcha().map(captcha_of) })
 }
 
-/// Fetch the login page and its captcha now (Prowlarr's `checkCaptcha`), kept for
-/// the next login in place of any captcha kept before.
 pub(super) async fn fetch_captcha(call: Call) -> Result<CaptchaCheck, Problem> {
     let ix = captcha_indexer(&call).await?;
     let deadline = tokio::time::Instant::now() + call.state.deadline.get();
@@ -2178,8 +2086,6 @@ pub(super) async fn fetch_captcha(call: Call) -> Result<CaptchaCheck, Problem> {
     }
 }
 
-/// Answer the waiting captcha and log in with it at once, through the test action: the session
-/// that login gets is the indexer's from then on.
 pub(super) async fn answer_captcha(call: Call, input: CaptchaAnswer) -> Result<IndexerTest, Problem> {
     let ix = captcha_indexer(&call).await?;
     if input.answer.is_empty() {

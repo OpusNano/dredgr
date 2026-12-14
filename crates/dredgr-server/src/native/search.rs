@@ -4,10 +4,6 @@
 //! indexer's part is sent the moment it is there, so one slow site holds back no other, and the
 //! whole search ends at dredgr's deadline, not at a hung site's. Every indexer asked or skipped
 //! is named with what became of it: "no results" from a broken indexer is never silent.
-//!
-//! Two framings of the same parts: JSON (`{"indexers":[...]}`, the parts in the order they
-//! came), or server-sent events when the client accepts `text/event-stream` (`start` naming
-//! every indexer to be searched, an `indexer` event per part, then `end`).
 
 use std::sync::Arc;
 use std::time::{Duration, UNIX_EPOCH};
@@ -26,8 +22,6 @@ use crate::indexer::{Failure, Indexer};
 use crate::limits::Use;
 use crate::openapi::{DateTime, Schema, api_enum, api_object};
 
-/// The query parameters the route takes (names as documented; `Call::query` holds them in lower
-/// case), and the feed's name for each that goes to the indexers as it is.
 const PARAMETERS: &[(&str, Option<&str>)] = &[
     ("apikey", None),
     ("query", Some("q")),
@@ -99,14 +93,11 @@ impl SearchMode {
     }
 }
 
-/// Whether the feed parameter `feed` is taken by some search types and not by the others.
 fn specific(feed: &str) -> bool {
     let n = SearchMode::ALL.iter().filter(|m| m.takes().contains(&feed)).count();
     n > 0 && n < SearchMode::ALL.len()
 }
 
-/// The types that take the feed parameter `feed`, as `tvsearch, movie or book`; empty when every
-/// type takes it or none does (it is not type-specific).
 fn types_taking(feed: &str) -> String {
     let words: Vec<&str> = SearchMode::ALL.iter().filter(|m| m.takes().contains(&feed)).map(|m| m.word()).collect();
     if words.len() == SearchMode::ALL.len() {
@@ -119,7 +110,6 @@ fn types_taking(feed: &str) -> String {
     }
 }
 
-/// How many finished parts wait for a slow client before the indexers' tasks wait for it.
 const PIECES_WAITING: usize = 8;
 
 api_enum! {
@@ -282,21 +272,16 @@ api_object! {
     }
 }
 
-/// A search ready to run: its answer starts it ([`Body::into_answer`]).
 pub struct Search {
     state: Arc<State>,
     indexers: Vec<Arc<Indexer>>,
     query: Query,
-    /// `http://{host}{url base}`, where the download links point.
     link_root: Arc<str>,
     events: bool,
-    /// Who asked, for the history.
     source: String,
     offsets: Offsets,
 }
 
-/// The search's `offset`: one number for every indexer, or one per indexer (`3:100,7:50`), the
-/// two mixed (a number for every indexer not named).
 #[derive(Default)]
 struct Offsets {
     all: Option<u32>,
@@ -408,8 +393,6 @@ pub(crate) fn words(query: &str, name: &str) -> Vec<String> {
     out
 }
 
-/// The indexers a search asks, by id: every one switched on when none is named; `-1` every
-/// usenet one and `-2` every torrent one switched on (Prowlarr's); each once, in id order.
 fn chosen(state: &State, ids: &[i64]) -> Result<Vec<Arc<Indexer>>, String> {
     let all = state.config.with(|c| c.indexers.values().cloned().collect::<Vec<_>>());
     let mut out: Vec<Arc<Indexer>> = Vec::new();
@@ -435,7 +418,6 @@ fn chosen(state: &State, ids: &[i64]) -> Result<Vec<Arc<Indexer>>, String> {
     Ok(out)
 }
 
-/// Indexers in id order, each once.
 pub(crate) fn by_id(indexers: &mut Vec<Arc<Indexer>>) {
     indexers.sort_unstable_by_key(|ix| ix.id);
     indexers.dedup_by_key(|ix| ix.id);
@@ -468,8 +450,6 @@ impl Body for Search {
 }
 
 impl Search {
-    /// Search every indexer at once and send each part as it is there; stop early when the
-    /// client has gone (the indexers' searches go on: an app may share them).
     async fn run(self, tx: tokio::sync::mpsc::Sender<Bytes>) {
         let started = std::time::Instant::now();
         let deadline = Instant::now() + self.state.deadline.get();
@@ -533,23 +513,17 @@ fn framed(event: &[u8], data: &[u8]) -> Vec<u8> {
     p
 }
 
-/// How a route writes one release as a JSON object (this one's [`SearchRelease`], Prowlarr's
-/// ReleaseResource).
 pub(crate) type Writer = fn(&ReleaseRef<'_>, &Around<'_>, &mut Vec<u8>);
 
-/// What a release's JSON takes besides the release itself.
 pub(crate) struct Around<'a> {
     /// dredgr's grab link for it, empty when it has neither a file nor a magnet link.
     pub link: &'a str,
     pub usenet: bool,
     pub id: u32,
     pub name: &'a str,
-    /// When the indexer's part was written (Prowlarr's ages).
     pub now_ms: i64,
 }
 
-/// One indexer's part of a search as it is sent: [`SearchIndexer`] with its releases already
-/// written by the route's [`Writer`].
 pub(crate) struct Part {
     pub id: u32,
     pub name: String,
@@ -560,7 +534,6 @@ pub(crate) struct Part {
     pub elapsed_ms: u64,
     pub next_offset: Option<u32>,
     pub count: u32,
-    /// The releases' JSON objects, separated by commas (no brackets).
     pub releases: Vec<u8>,
 }
 
@@ -598,8 +571,6 @@ fn write_part(p: &Part, out: &mut Vec<u8>) {
     o.end();
 }
 
-/// A JSON object written straight into a buffer: keys as given (camelCase, nothing to escape),
-/// values as serde_json writes them; `None` is `null`.
 pub(crate) struct Obj<'a> {
     out: &'a mut Vec<u8>,
     first: bool,
@@ -611,7 +582,6 @@ impl<'a> Obj<'a> {
         Self { out, first: true }
     }
 
-    /// `"key":`, after a comma when a field came before; the buffer to write its value to.
     #[inline(never)]
     pub(crate) fn key(&mut self, key: &str) -> &mut Vec<u8> {
         if !self.first {
@@ -660,13 +630,11 @@ impl<'a> Obj<'a> {
         let _ = serde_json::to_writer(self.key(key), &v);
     }
 
-    /// A number as serde_json writes an `f64` (`null` when not finite).
     #[inline(never)]
     pub(crate) fn opt_f64(&mut self, key: &str, v: Option<f64>) {
         let _ = serde_json::to_writer(self.key(key), &v);
     }
 
-    /// The lines of a text as a list of texts (none: an empty list).
     #[inline(never)]
     pub(crate) fn lines(&mut self, key: &str, v: Option<&str>) {
         let out = self.key(key);
@@ -680,7 +648,6 @@ impl<'a> Obj<'a> {
         out.push(b']');
     }
 
-    /// A release's text by its accessor.
     #[inline(never)]
     pub(crate) fn text<'r>(&mut self, key: &str, r: &ReleaseRef<'r>, get: fn(&ReleaseRef<'r>) -> Option<&'r str>) {
         self.opt_str(key, get(r));
@@ -691,13 +658,11 @@ impl<'a> Obj<'a> {
     }
 }
 
-/// `v` as a JSON string, escaped as serde_json escapes it.
 #[inline(never)]
 pub(crate) fn json_str(out: &mut Vec<u8>, v: &str) {
     let _ = serde_json::to_writer(out, v);
 }
 
-/// One indexer's part, by the deadline, its releases written by `write`.
 #[allow(clippy::too_many_arguments, reason = "the search's values, as `spawn` moved them")]
 async fn one(
     state: &Arc<State>,
@@ -748,9 +713,6 @@ async fn one(
 
 type Skipped = (SearchStatus, String, Option<u64>);
 
-/// How an indexer pages: not at all (a page past the first answered empty), by the offset
-/// itself (a Torznab or Newznab site), or by a page number from `offset` and `limit` (a native
-/// site; without a `limit` it is asked for its first page again).
 #[derive(Clone, Copy)]
 enum Paging {
     No,
@@ -758,10 +720,6 @@ enum Paging {
     Page,
 }
 
-/// The search on one indexer, as a feed request runs it (`api::handle`): the switch, the query
-/// limit, then the back-off; a Generic site's caps; a page past the first answered empty where
-/// the indexer does not page; the search shared with identical ones; counted as a query when let
-/// through.
 #[allow(clippy::too_many_arguments, reason = "the search's values, as `spawn` moved them")]
 async fn searched(
     state: &Arc<State>,
@@ -844,8 +802,6 @@ async fn searched(
     }
 }
 
-/// A failed search's part: the reason (secrets left out), and the back-off's time left when the
-/// failure put the indexer there.
 fn failed(state: &State, ix: &Indexer, f: &Failure) -> Skipped {
     let message = ix.redact(&f.message).into_owned();
     if !f.unsupported {
@@ -900,12 +856,10 @@ fn write_release(r: &ReleaseRef<'_>, a: &Around<'_>, out: &mut Vec<u8>) {
     o.end();
 }
 
-/// The release's publication time as the API writes a date (RFC 3339).
 pub(crate) fn published(r: &ReleaseRef<'_>) -> String {
     crate::openapi::rfc3339(UNIX_EPOCH + Duration::from_secs(r.published.0.max(0) as u64))
 }
 
-/// `indexerFlags`: the flags the feed writes as `tag` attributes, in its order; none for usenet.
 pub(crate) fn write_flags(o: &mut Obj<'_>, r: &ReleaseRef<'_>, usenet: bool) {
     let out = o.key("indexerFlags");
     out.push(b'[');
@@ -921,8 +875,6 @@ pub(crate) fn write_flags(o: &mut Obj<'_>, r: &ReleaseRef<'_>, usenet: bool) {
     out.push(b']');
 }
 
-/// The release as the struct the OpenAPI document describes, through serde: the oracle
-/// `write_release` is held to.
 #[cfg(test)]
 pub(crate) fn release(r: &ReleaseRef<'_>, links: &mut crate::links::FeedLinks<'_>, usenet: bool) -> SearchRelease {
     let text = |s: Option<&str>| s.map(str::to_string);
@@ -977,9 +929,6 @@ pub(crate) fn release(r: &ReleaseRef<'_>, links: &mut crate::links::FeedLinks<'_
     }
 }
 
-/// Releases for the tests of the written JSON: every field set (texts to escape, a
-/// non-finite factor, a negative size, lines of languages), none set, a magnet alone, a date
-/// before 1970, flags of a native tracker.
 #[cfg(test)]
 pub(crate) fn samples() -> dredgr_engine::release::Releases {
     use dredgr_engine::date::Timestamp;
@@ -1068,8 +1017,6 @@ mod tests {
     use crate::transport::HostQueue;
     use crate::tz::LocalZone;
 
-    /// A site of the JSON bench definition: answers its search after `delay` with `status` (a
-    /// row on 200), or never when `delay` is `None`; counts the searches it was sent.
     struct Site {
         base: String,
         hits: Arc<AtomicU32>,
@@ -1146,7 +1093,6 @@ mod tests {
         })
     }
 
-    /// The search's answer: status, content type, and each piece with when it came.
     async fn ask(state: &Arc<State>, query: &str, events: bool) -> (StatusCode, String, Vec<(Duration, String)>) {
         let mut req = hyper::Request::builder()
             .uri(format!("/b/dredgr/v1/search?{query}"))
@@ -1175,7 +1121,6 @@ mod tests {
         serde_json::from_str(&pieces.iter().map(|(_, p)| p.as_str()).collect::<String>()).expect("JSON")
     }
 
-    /// Server-sent events, each as its name, its data and when it came.
     fn events(pieces: &[(Duration, String)]) -> Vec<(String, Value, Duration)> {
         pieces
             .iter()
@@ -1189,9 +1134,6 @@ mod tests {
             .collect()
     }
 
-    /// Streamed: the fast indexer's part comes as soon as it answered, the slow one's when it
-    /// answered, the hung one's at the deadline as `timedOut`, then `end`; nothing waits for
-    /// another indexer.
     #[tokio::test]
     async fn parts_come_as_each_indexer_answers() {
         let fast = site(Some(Duration::ZERO), 200, "Fast One").await;
@@ -1252,8 +1194,6 @@ mod tests {
         );
     }
 
-    /// A release written straight from the engine's row is, byte for byte, the
-    /// documented struct as serde writes it; so is a part.
     #[test]
     fn releases_are_written_as_the_struct_documents() {
         let key = LinkKey::from_bytes([7; crate::links::KEY_LEN]);
@@ -1309,8 +1249,6 @@ mod tests {
             }
         }
     }
-    /// A release as the API sends it: its link is dredgr's (as the feed's, to the same site
-    /// link), its fields as the definition read them, its flags as the feed's tags.
     #[tokio::test]
     async fn releases_carry_what_the_feed_carries() {
         let fast = site(Some(Duration::ZERO), 200, "Row & One").await;
@@ -1357,9 +1295,6 @@ mod tests {
         assert_eq!(fast.hits.load(SeqCst), 1, "the feed's search shared with the API's");
     }
 
-    /// Every indexer asked for is named with what became of it: a failing site `failed` (its
-    /// back-off's time left given), then `backoff` and not asked again; one switched off
-    /// `disabled` when named, left out when not.
     #[tokio::test]
     async fn failed_and_skipped_indexers_are_named() {
         let good = site(Some(Duration::ZERO), 200, "Good").await;
@@ -1460,8 +1395,6 @@ mod tests {
         assert!(rest.contains("\"id\":2,") && rest.contains("event: end\n"), "{rest}");
     }
 
-    /// A Torznab site that has `total` releases and gives at most `page` a request (fewer when
-    /// asked for a smaller `limit`) from the `offset` asked; every search's target is kept.
     async fn torznab(total: u32, page: u32) -> (String, Arc<std::sync::Mutex<Vec<String>>>) {
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
@@ -1512,10 +1445,6 @@ mod tests {
         IndexerConfig { definition: None, torznab: Some(tz), base_url: base.into(), ..indexer(id, base, true) }
     }
 
-    /// Paging per indexer: each part says where its next releases start while it may
-    /// have more, and one search asks each indexer from its own offset; an indexer that does
-    /// not page is offered no next page (its query limit is not spent on a page it answers
-    /// empty), nor is one that gave less than the `limit` asked.
     #[tokio::test]
     async fn each_indexer_pages_from_its_own_offset() {
         let (base_a, asked_a) = torznab(130, 50).await;
@@ -1592,7 +1521,6 @@ mod tests {
         }
     }
 
-    /// What the search does not take is refused, naming it, before any site is asked.
     #[tokio::test]
     async fn bad_parameters_are_refused() {
         let good = site(Some(Duration::ZERO), 200, "Good").await;
@@ -1614,9 +1542,6 @@ mod tests {
         assert_eq!(good.hits.load(SeqCst), 0);
     }
 
-    /// Each type-specific parameter is taken with the types whose feed mode lists it and refused
-    /// with every other type (none given included), naming it and the types that take it, before
-    /// any site is asked.
     #[tokio::test]
     async fn type_specific_parameters_go_with_their_types() {
         let good = site(Some(Duration::ZERO), 200, "Good").await;
@@ -1647,8 +1572,6 @@ mod tests {
         assert_eq!(checked, 80);
     }
 
-    /// The document gives `type` as the search types and says, for each parameter, the types
-    /// that take it, as the route checks them.
     #[test]
     fn the_document_says_which_types_take_each_parameter() {
         let doc = super::super::document("");

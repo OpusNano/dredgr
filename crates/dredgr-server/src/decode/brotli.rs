@@ -1,17 +1,4 @@
 //! Brotli (RFC 7932), dredgr's own decoder.
-//!
-//! The whole answer is in memory, so the output is the answer itself: no ring buffer, no wrap
-//! checks; copies and dictionary words go straight into it. Each meta-block states its size
-//! (MLEN) first, so the output gets its room once per meta-block, the size limit is checked
-//! there, and inside a meta-block nothing checks for room again: only that a command stays
-//! within the meta-block, which the format demands anyway.
-//!
-//! The bit reader never fails: past the input's end it reads zeros and counts them, and the
-//! decoder checks that none were used at the end of every meta-block and of the stream (a
-//! stream cut short is [`Error::Cut`], whatever the zeros decoded to). So the hot loop has no
-//! data-dependent checks for input; the one per refill, whether 8 input
-//! bytes are left, is always true until the last few bytes.
-//!
 //! RFC 7932's windows only (no large-window streams), as browsers. Bytes after the stream's
 //! end are ignored (as after a gzip member).
 
@@ -24,7 +11,6 @@ static DICTIONARY: &[u8; 122_784] = include_bytes!("brotli.dict");
 /// Bits of the word index per word length (RFC 7932 section 8, NDBITS).
 const SIZE_BITS: [u8; 25] = [0, 0, 0, 0, 10, 10, 11, 11, 10, 10, 10, 10, 10, 9, 9, 8, 7, 7, 8, 7, 7, 6, 6, 5, 5];
 
-/// Where the words of each length start in [`DICTIONARY`] (DOFFSET).
 const OFFSETS: [u32; 25] = {
     let mut o = [0u32; 25];
     let mut l = 4;
@@ -63,8 +49,6 @@ const TRANSFORMS: [(&[u8], u8, &[u8]); 121] = [
     (b" ", 10, b"='"),
 ];
 
-/// A dictionary word, transformed, written at the start of `dst` (37 bytes at most); returns
-/// its length.
 pub(super) fn transform(dst: &mut [u8], word: &[u8], id: usize) -> usize {
     let (prefix, kind, suffix) = TRANSFORMS[id];
     let mut n = prefix.len();
@@ -121,7 +105,6 @@ fn uppercase(w: &mut [u8], i: usize) -> usize {
 static CONTEXT: [[u8; 512]; 4] = context_tables();
 
 const fn context_tables() -> [[u8; 512]; 4] {
-    // UTF8: Lut0 (p1) and Lut1 (p2); Signed: Lut2.
     #[rustfmt::skip]
     const LUT0_LOW: [u8; 128] = [
          0,  0,  0,  0,  0,  0,  0,  0,  0,  4,  4,  0,  0,  4,  0,  0,
@@ -190,8 +173,6 @@ const COUNT_BASE: [u32; 26] = [
 ];
 const COUNT_EXTRA: [u8; 26] = [2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 7, 8, 9, 10, 11, 12, 13, 24];
 
-/// An insert-and-copy command code taken apart: insert base, copy base, insert extra bits,
-/// copy extra bits, and whether the distance is the last one without a distance code.
 #[derive(Clone, Copy)]
 struct Command {
     insert: u32,
@@ -201,11 +182,9 @@ struct Command {
     last_distance: bool,
 }
 
-/// Padded to 1024 so that a masked symbol needs no bounds check.
 static COMMANDS: [Command; 1024] = command_table();
 
 const fn command_table() -> [Command; 1024] {
-    // Per 64 codes: insert code offset, copy code offset, distance code 0 implied.
     const CELLS: [(usize, usize, bool); 11] = [
         (0, 0, true),
         (0, 8, true),
@@ -237,12 +216,10 @@ const fn command_table() -> [Command; 1024] {
     t
 }
 
-/// The input as bits, least significant first; past its end it reads zeros (see the module
 /// documentation). After [`Bits::refill`] at least 56 bits are held.
 #[derive(Clone, Copy)]
 struct Bits<'a> {
     input: &'a [u8],
-    /// The next input byte not yet in `buf` (may pass the input's end: zeros were read).
     pos: usize,
     buf: u64,
     n: u32,
@@ -269,7 +246,6 @@ impl Bits<'_> {
         v
     }
 
-    /// [`Bits::take`] of up to 56 bits.
     #[inline(always)]
     fn take_wide(&mut self, k: u32) -> u64 {
         debug_assert!(k <= self.n);
@@ -279,7 +255,6 @@ impl Bits<'_> {
         v
     }
 
-    /// Refills, then takes `k` bits (56 at most).
     fn bits(&mut self, k: u32) -> u32 {
         self.refill();
         self.take(k)
@@ -307,7 +282,6 @@ impl Bits<'_> {
         }
     }
 
-    /// RFC 7932's 1-to-11-bit numbers 0 to 255 (NBLTYPES, NTREES).
     fn var_u8(&mut self) -> u32 {
         self.refill();
         if self.take(1) == 0 {
@@ -318,8 +292,6 @@ impl Bits<'_> {
     }
 }
 
-/// [`Bits::refill`] in the input's last 8 bytes and past its end (zeros there). The state goes
-/// in and out by value: with a pointer to it, the hot loops kept it in memory, not registers.
 #[cold]
 #[inline(never)]
 fn tail(input: &[u8], mut pos: usize, mut buf: u64, mut n: u32) -> (usize, u64, u32) {
@@ -333,7 +305,6 @@ fn tail(input: &[u8], mut pos: usize, mut buf: u64, mut n: u32) -> (usize, u64, 
     (pos, buf, n)
 }
 
-/// Bits looked up at once; longer codes take a second table.
 const ROOT: u32 = 8;
 
 /// The prefix codes of one kind in a meta-block, in one table: entry = value << 16 | bits, and
@@ -364,7 +335,6 @@ impl Codes {
     }
 }
 
-/// The symbol whose code starts the bits held (at least 15 of them).
 #[inline(always)]
 fn symbol(table: &[u32], start: usize, b: &mut Bits<'_>) -> u32 {
     let mut e = table[start + (b.buf & ((1 << ROOT) - 1)) as usize];
@@ -377,7 +347,6 @@ fn symbol(table: &[u32], start: usize, b: &mut Bits<'_>) -> u32 {
     e >> 16
 }
 
-/// One prefix code: its root table, and the table it is part of (for its second tables).
 #[derive(Clone, Copy)]
 struct Code<'t> {
     root: &'t [u32; 1 << ROOT],
@@ -391,13 +360,11 @@ impl<'t> Code<'t> {
         Code { root: table[start..start + (1 << ROOT)].try_into().expect("a root table"), table, start }
     }
 
-    /// [`symbol`], without a bounds check on the root table.
     #[inline(always)]
     fn symbol(self, b: &mut Bits<'_>) -> u32 {
         self.entry(b) >> 16
     }
 
-    /// The entry of the symbol whose code starts the bits held, its code taken.
     #[inline(always)]
     fn entry(self, b: &mut Bits<'_>) -> u32 {
         let mut e = self.root[(b.buf & ((1 << ROOT) - 1)) as usize];
@@ -411,8 +378,6 @@ impl<'t> Code<'t> {
     }
 }
 
-/// Puts `extra(symbol)` in bits 8 to 15 of each entry of the code that starts at `start`, so
-/// that a symbol's extra bits can be taken before anything else about it is looked up.
 fn tag_extra(table: &mut [u32], start: usize, extra: impl Fn(u32) -> u32) {
     for r in start..start + (1 << ROOT) {
         let e = table[r];
@@ -434,13 +399,10 @@ const CODE_LENGTH_ORDER: [usize; 18] = [1, 2, 3, 4, 0, 5, 17, 6, 16, 7, 8, 9, 10
 const CODE_LENGTH_BITS: [u8; 16] = [2, 2, 2, 3, 2, 2, 2, 4, 2, 2, 2, 3, 2, 2, 2, 4];
 const CODE_LENGTH_VALUE: [u8; 16] = [0, 4, 3, 2, 0, 4, 3, 1, 0, 4, 3, 2, 0, 4, 3, 5];
 
-/// Bits that hold a symbol of an alphabet of `size` (2 or more).
 fn alphabet_bits(size: usize) -> u32 {
     usize::BITS - (size - 1).leading_zeros()
 }
 
-/// Reads a prefix code (simple or complex, RFC 7932 sections 3.4 and 3.5) and appends its
-/// table to `table`.
 #[inline(never)]
 fn read_code(b: &mut Bits<'_>, size: usize, table: &mut Vec<u32>, lengths: &mut [u8; 704]) -> Result<(), Error> {
     let hskip = b.bits(2);
@@ -512,7 +474,6 @@ fn read_code(b: &mut Bits<'_>, size: usize, table: &mut Vec<u32>, lengths: &mut 
     if used != 1 && space != 0 {
         return Err(Error::Bad("has an invalid code length code"));
     }
-    // Its table: 5 bits at most, so one level of 32 entries (symbol << 8 | length).
     let mut cl_table = [0u16; 32];
     if used == 1 {
         let sym = cl.iter().position(|&l| l != 0).expect("one length") as u16;
@@ -541,7 +502,6 @@ fn read_code(b: &mut Bits<'_>, size: usize, table: &mut Vec<u32>, lengths: &mut 
     let mut repeat_len = 0u8;
     let mut counts = [0u16; 16];
     while sym < size && space > 0 {
-        // 8 bits at most a round: a code length code and its extra bits.
         if b.n < 8 {
             b.refill();
         }
@@ -590,8 +550,6 @@ fn read_code(b: &mut Bits<'_>, size: usize, table: &mut Vec<u32>, lengths: &mut 
     Ok(())
 }
 
-/// The symbols in canonical order (by length, then symbol) into `sorted`; `counts`: of each
-/// length 1 to 15 in `lengths`.
 fn canonical(lengths: &[u8], counts: &[u16; 16], sorted: &mut [u16; 704]) {
     let mut offs = [0usize; 16];
     for l in 1..15 {
@@ -605,7 +563,6 @@ fn canonical(lengths: &[u8], counts: &[u16; 16], sorted: &mut [u16; 704]) {
     }
 }
 
-/// Appends the table of a complete code to `table` (see [`Codes`]).
 fn build(table: &mut Vec<u32>, counts: &[u16; 16], sorted: &[u16]) {
     let base = table.len();
     table.resize(base + (1 << ROOT), 0);
@@ -634,7 +591,6 @@ fn build(table: &mut Vec<u32>, counts: &[u16; 16], sorted: &[u16]) {
             let (offset, bits) = match sub {
                 Some((r, offset, bits)) if r == root => (offset, bits),
                 _ => {
-                    // A second table big enough for every code left that starts so.
                     let mut bits = len - ROOT;
                     let mut room: i32 = 1 << bits;
                     while ROOT + bits < 15 {
@@ -666,13 +622,10 @@ fn build(table: &mut Vec<u32>, counts: &[u16; 16], sorted: &[u16]) {
     }
 }
 
-/// Block types and counts of one category (literals, commands, distances; RFC 7932 section 6).
 struct Blocks {
     types: u32,
-    /// The type before the current one, and the current one.
     ring: [u32; 2],
     left: u32,
-    /// Where the type code and the count code start in the meta-block's switch codes.
     type_code: usize,
     count_code: usize,
 }
@@ -716,20 +669,15 @@ fn count(table: &[u32], start: usize, b: &mut Bits<'_>) -> u32 {
     COUNT_BASE[c] + b.take(u32::from(COUNT_EXTRA[c]))
 }
 
-/// The tables a stream's meta-blocks are read into, kept from one to the next.
 struct Tables {
     switch: Codes,
     literals: Codes,
     commands: Codes,
     distances: Codes,
-    /// Literal context map: per block type, 64 contexts, each the start of its code.
     literal_map: Vec<u32>,
-    /// Per literal block type: the start of the one code all its contexts use, or `u32::MAX`.
     single: Vec<u32>,
-    /// Distance context map: per block type, 4 contexts, each the start of its code.
     distance_map: Vec<u32>,
     modes: Vec<u8>,
-    /// The context maps as read (code numbers), and the code they are read with.
     map: Vec<u8>,
     dmap: Vec<u8>,
     scratch: Codes,
@@ -758,7 +706,6 @@ impl Default for Tables {
     }
 }
 
-/// Reads a context map of `size` entries for `trees` codes into `map` (RFC 7932 section 7.3).
 #[inline(never)]
 fn context_map(
     b: &mut Bits<'_>,
@@ -809,7 +756,6 @@ fn context_map(
 
 struct Stream {
     window: usize,
-    /// The last four distances, last first.
     distances: [i64; 4],
     /// Commands with an empty dictionary word left before the stream is refused as one that
     /// makes no progress.
@@ -858,7 +804,6 @@ fn stream(b: &mut Bits<'_>, out: &mut Vec<u8>, start: usize, limit: usize) -> Re
         }
         let nibbles = b.take(2);
         if nibbles == 3 {
-            // Metadata: skipped.
             if b.take(1) != 0 {
                 return Err(Error::Bad("has a reserved bit set"));
             }
@@ -922,9 +867,6 @@ fn stream(b: &mut Bits<'_>, out: &mut Vec<u8>, start: usize, limit: usize) -> Re
     Ok(at)
 }
 
-/// A compressed meta-block's header after its length: block types, context maps and the
-/// prefix codes (RFC 7932 section 9.2). Returns the blocks of literals, commands and distances,
-/// and NPOSTFIX.
 #[inline(never)]
 fn header(b: &mut Bits<'_>, t: &mut Tables, lengths: &mut [u8; 704]) -> Result<([Blocks; 3], u32), Error> {
     t.switch.clear();
@@ -987,13 +929,10 @@ fn header(b: &mut Bits<'_>, t: &mut Tables, lengths: &mut [u8; 704]) -> Result<(
     Ok(([lit, cmd, dist], postfix))
 }
 
-/// The number of extra bits of distance code `code` (RFC 7932 section 4), given NDIRECT and
-/// NPOSTFIX.
 fn distance_extra(code: u32, direct: u32, postfix: u32) -> u32 {
     if code < 16 + direct { 0 } else { 1 + ((code - direct - 16) >> (postfix + 1)) }
 }
 
-/// Distance codes 0 to 15: which of the last distances, and what is added to it.
 const LAST: [(usize, i64); 16] = [
     (0, 0),
     (1, 0),
@@ -1013,7 +952,6 @@ const LAST: [(usize, i64); 16] = [
     (1, 3),
 ];
 
-/// The two bytes before `at` in this stream's output (zeros before its start).
 #[inline(always)]
 fn last_two(out: &[u8], start: usize, at: usize) -> (u8, u8) {
     let p1 = if at > start { out[at - 1] } else { 0 };
@@ -1023,9 +961,6 @@ fn last_two(out: &[u8], start: usize, at: usize) -> (u8, u8) {
 
 /// Copies `len` bytes from `distance` back to `at` (`out` has [`ROOM`] bytes after
 /// `at + len`). Short copies are one fixed move of 16 or 32 bytes (possibly past their end);
-/// longer ones that do not overlap themselves are one `memmove` (glibc's moves 32 or 64 bytes an
-/// instruction; a per-copy branch on its size is cheaper than a loop of 16-byte chunks over a
-/// long copy); copies that overlap themselves go in chunks ([`copy`]).
 #[inline(always)]
 fn copy_back(out: &mut [u8], at: usize, distance: usize, len: usize) {
     let from = at - distance;
@@ -1042,8 +977,6 @@ fn copy_back(out: &mut [u8], at: usize, distance: usize, len: usize) {
     }
 }
 
-/// What decoding a literal of one block type needs: its context map, its context mode's
-/// table, and the one code when all its contexts use the same (no context to work out).
 #[derive(Clone, Copy)]
 struct Literals<'t> {
     map: &'t [u32; 64],
@@ -1064,12 +997,6 @@ impl<'t> Literals<'t> {
 
 /// A compressed meta-block's commands (RFC 7932 section 9.3), from `at` to `end` in `out`,
 /// which has [`ROOM`] bytes of room after `end`. Returns `end`.
-///
-/// Every read of bits follows a refill that left at least 56: a block switch takes 54 at most,
-/// a command code with its insert extra bits 39, its copy extra bits 24, a literal 15, a
-/// distance code with its extra bits 39. Literals go in runs up to the next literal block
-/// switch, each run in a small loop of its own (in one large loop the bit reader did not stay
-/// in registers); a block type whose contexts all use one code skips the context.
 #[allow(clippy::too_many_arguments, reason = "the decoder's state, split so that its parts stay in registers")]
 #[inline(never)]
 fn commands(
@@ -1102,8 +1029,6 @@ fn commands(
         let e = cmd_code.entry(&mut bits);
         let extra = (e >> 8) & 0xff;
         let c = COMMANDS[(e >> 16) as usize & 1023];
-        // Both extra-bit fields in one take when they fit the 41 bits left (all but the rare
-        // longest lengths).
         let (ie, ce) = (u32::from(c.insert_extra), u32::from(c.copy_extra));
         let (insert, len) = if extra <= 41 {
             let v = bits.take_wide(extra);
@@ -1126,7 +1051,6 @@ fn commands(
             lit.left -= run as u32;
             left -= run;
             if let Some(code) = literals.single {
-                // Three literals (15 bits each at most) a refill; short runs one by one.
                 let (threes, rest) = out[at..at + run].as_chunks_mut::<3>();
                 if run >= 3 {
                     for d in threes {
@@ -1192,7 +1116,6 @@ fn commands(
             copy_back(out, at, distance, len);
             at += len;
         } else {
-            // A word of the static dictionary (RFC 7932 section 8).
             if !(4..=24).contains(&len) {
                 break Err(Error::Bad("refers to a dictionary word of a length it has none of"));
             }
@@ -1234,7 +1157,6 @@ mod tests {
     use brotli::enc::BrotliEncoderParams;
     use brotli::enc::backward_references::BrotliEncoderMode;
 
-    /// Larger than anything here decodes to, so that only a stream's own size claims hit it.
     const LIMIT: usize = 64 << 20;
 
     fn ours(data: &[u8], limit: usize) -> Result<Vec<u8>, Error> {
@@ -1254,7 +1176,6 @@ mod tests {
         out
     }
 
-    /// splitmix64: reproducible bytes without a dependency.
     struct Rng(u64);
     impl Rng {
         fn next(&mut self) -> u64 {
@@ -1278,9 +1199,6 @@ mod tests {
         s.into_bytes()
     }
 
-    /// Text in several scripts (two- and three-byte UTF-8, so every context the UTF-8 mode
-    /// knows), and English prose built from dictionary words (references to the dictionary,
-    /// with transforms: capitals, spaces, punctuation).
     fn text(n: usize) -> Vec<u8> {
         let words = [
             "Größe",
@@ -1327,9 +1245,6 @@ mod tests {
         s.into_bytes()
     }
 
-    /// Inputs that reach every part of the format: nothing, one byte, markup, text (UTF-8 and
-    /// dictionary words), random bytes (uncompressed meta-blocks), skewed binary (long codes,
-    /// the signed context), long runs (overlapping copies), zeros (long copies).
     fn inputs() -> Vec<Vec<u8>> {
         let mut r = Rng(7);
         let random: Vec<u8> = (0..40_000).map(|_| r.next() as u8).collect();
@@ -1355,7 +1270,6 @@ mod tests {
         assert_eq!(OFFSETS[24] as usize + (24 << SIZE_BITS[24]), DICTIONARY.len());
     }
 
-    /// Every word of every length under every transform, against the reference's.
     #[test]
     fn transforms_equal_the_references() {
         let (mut ours, mut theirs) = ([0u8; 64], [0u8; 64]);
@@ -1373,8 +1287,6 @@ mod tests {
         }
     }
 
-    /// Every quality at every window, and every encoder mode (each literal context mode, the
-    /// font mode's distance parameters) at a few qualities: each decodes to its input.
     #[test]
     fn every_quality_window_and_mode_round_trips() {
         use BrotliEncoderMode::*;
@@ -1494,17 +1406,13 @@ mod tests {
         }
     }
 
-    /// Hand-written streams for the rare parts: metadata, uncompressed meta-blocks, empty
-    /// streams, the window bits, padding, bytes after the end; each as the reference reads it.
     #[test]
     fn rare_stream_parts_as_the_reference_reads_them() {
         let empty_last = |w: &mut Writer| {
             w.put(1, 1).put(1, 1);
         };
-        // Name, stream, what it decodes to (`None`: refused).
         type Case<'a> = (&'a str, Vec<u8>, Option<&'a [u8]>);
         let mut cases: Vec<Case> = Vec::new();
-        // The window bits: 16, 17, 18 to 24, 10 to 15; 9 (the large window's mark) is refused.
         for (bits, k) in [(0u64, 1), (0b0000001, 7), (0b0011, 4), (0b1111, 4), (0b0100001, 7), (0b1110001, 7)] {
             let mut w = Writer::new();
             w.put(bits, k);
@@ -1515,19 +1423,15 @@ mod tests {
         w.put(0b0010001, 7);
         empty_last(&mut w);
         cases.push(("large window", w.done(), None));
-        // Metadata of 3 bytes, then an uncompressed meta-block, then the empty last one.
         let mut w = Writer::new();
         w.put(0, 1).put(0, 1).put(3, 2).put(0, 1).put(1, 2).put(2, 8).pad(0).bytes(b"xyz");
         w.put(0, 1).put(0, 2).put(4, 16).put(1, 1).pad(0).bytes(b"hello");
         empty_last(&mut w);
         cases.push(("metadata, uncompressed", w.done(), Some(b"hello")));
-        // Metadata of no bytes; metadata as the last meta-block.
         let mut w = Writer::new();
         w.put(0, 1).put(0, 1).put(3, 2).put(0, 1).put(0, 2).pad(0);
         w.put(1, 1).put(0, 1).put(3, 2).put(0, 1).put(1, 2).put(0, 8).pad(0).bytes(b"m");
         cases.push(("metadata last", w.done(), Some(b"")));
-        // A reserved bit set; a needless zero byte in the metadata length; nonzero padding
-        // before an uncompressed block and at the end; a needless zero nibble in MLEN.
         let mut w = Writer::new();
         w.put(0, 1).put(0, 1).put(3, 2).put(1, 1).put(0, 2).pad(0);
         empty_last(&mut w);
@@ -1571,9 +1475,6 @@ mod tests {
         assert_eq!(ours(&s, 99), Err(Error::TooLarge), "a size past the limit refused before decoding");
     }
 
-    /// A meta-block of `mlen` bytes with one literal code, one command code and one distance
-    /// code, each a single symbol (no bits a symbol), and one `command` (with `extra`, the
-    /// 1-bit distance extra, when it has a distance code); then the empty last meta-block.
     fn one_command(mlen: u64, command: u64, extra: Option<u64>) -> Vec<u8> {
         let mut w = Writer::new();
         w.put(0, 1); // window 16
@@ -1596,15 +1497,12 @@ mod tests {
     /// invalid stream (brotli-decompressor 5.0 took it; 6.3 and dredgr refuse it).
     #[test]
     fn commands_past_their_meta_block_are_refused() {
-        // Insert 2 (insert code 2, copy code 0, last distance): "aa" fits a meta-block of 2...
         let fits = one_command(2, 2 << 3, None);
         assert_eq!(ours(&fits, LIMIT).expect("fits"), b"aa");
         assert_eq!(reference(&fits).expect("the reference"), b"aa");
-        // ...insert 3 does not.
         let over = one_command(2, 3 << 3, None);
         assert_eq!(ours(&over, LIMIT), Err(Error::Bad("inserts past its meta-block's end")));
         assert_eq!(reference(&over), None);
-        // Insert 1, copy 4 at distance 1 (code 16, extra bit 0): 5 bytes, not 3.
         let cmd = 128 + (1 << 3) + 2;
         let fits = one_command(5, cmd, Some(0));
         assert_eq!(ours(&fits, LIMIT).expect("fits"), b"aaaaa");

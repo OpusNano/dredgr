@@ -2,25 +2,11 @@
 //! never appears in an app's logs or database, and deterministic, so the same release gets the
 //! same link on every request (the apps compare links to find where an RSS sync left off;
 //! Prowlarr 2.7.0's links change on every request, observed 2026-11-11).
-//!
-//! The token is AES-SIV (RFC 5297, deterministic authenticated encryption) of the site's link,
-//! with the indexer id as associated data, under a key that is created on first start and kept
-//! in the data directory. The tokens are byte for byte those of the `aes-siv` crate (checked
-//! against it in the tests), so the links the apps already hold keep opening. Only dredgr can
-//! mint a token, a token only works for its indexer, and
-//! a changed token is rejected. Unlike Prowlarr's links, they do not carry the API key: the token
-//! itself is what the download route checks.
-//!
-//! A link that starts with the indexer's base URL is sealed without it: the plain text is
-//! [`AFTER_BASE`] and the rest of the link, and the download route puts the indexer's base URL of
-//! that moment back in front, so a changed address is followed by links handed out before the
-//! change. Other links (magnets, other hosts) are sealed whole.
 
 use aes::Aes128;
 use aes::cipher::{BlockCipherEncrypt as _, KeyInit as _};
 use dredgr_engine::release::ReleaseRef;
 
-/// Key length of AES-SIV-128 (two AES-128 keys).
 pub const KEY_LEN: usize = 32;
 
 /// First byte of a token's plain text that holds only what follows the indexer's base URL. It
@@ -30,13 +16,10 @@ pub const AFTER_BASE: u8 = 0xFF;
 #[derive(Debug, PartialEq, Eq)]
 pub enum SiteLink {
     Whole(String),
-    /// What followed the indexer's base URL when the token was minted.
     AfterBase(String),
 }
 
 impl SiteLink {
-    /// The link to fetch, with `base` (the indexer's base URL now) in front of an
-    /// [`SiteLink::AfterBase`] rest.
     pub fn with_base(self, base: &str) -> String {
         match self {
             SiteLink::Whole(link) => link,
@@ -64,8 +47,6 @@ impl LinkKey {
         LinkKey(bytes)
     }
 
-    /// The key in `path`, created with fresh random bytes (owner-only permissions) if the file
-    /// does not exist.
     pub fn load_or_create(path: &std::path::Path) -> std::io::Result<LinkKey> {
         match std::fs::read(path) {
             Ok(b) if b.len() == KEY_LEN => Ok(LinkKey(b.try_into().expect("checked length"))),
@@ -83,20 +64,16 @@ impl LinkKey {
         }
     }
 
-    /// The token for a site link of an indexer whose base URL is `base` (the part after `base`
-    /// is sealed if the link starts with it, the whole link otherwise; `""` seals it whole).
     pub fn seal(&self, indexer: u32, base: &str, link: &str) -> String {
         let mut out = String::new();
         self.sealer().seal_into(indexer, base, link, &mut out);
         out
     }
 
-    /// A sealer for many links (a feed's): the cipher's MAC key is set up once, not per link.
     pub fn sealer(&self) -> Sealer {
         Sealer { siv: Siv::new(&self.0), ad: None, buf: Vec::new() }
     }
 
-    /// The site link inside a token, if the token is one this key minted for this indexer.
     pub fn open(&self, indexer: u32, token: &str) -> Option<SiteLink> {
         let mut plain = base64url_decode(token)?;
         let siv = Siv::new(&self.0);
@@ -112,7 +89,6 @@ impl LinkKey {
 
 pub struct Sealer {
     siv: Siv,
-    /// The last indexer sealed for and its associated data's part of S2V ([`Siv::ad`]).
     ad: Option<(u32, u128)>,
     buf: Vec<u8>,
 }
@@ -145,14 +121,10 @@ impl Sealer {
 /// indexer id, 4 bytes big-endian) and no nonce. Blocks
 /// are 128-bit big-endian numbers, so XOR and doubling are plain integer operations.
 struct Siv {
-    /// K1, the S2V (CMAC) key.
     mac: Aes128,
-    /// K2, the CTR key.
     ctr: Aes128,
-    /// CMAC's subkeys of K1: the complete last block's and the padded one's.
     k1: u128,
     k2: u128,
-    /// S2V's first step, `dbl(CMAC(K1, <zero>))`.
     zero: u128,
 }
 
@@ -161,7 +133,6 @@ fn dbl(x: u128) -> u128 {
     (x << 1) ^ ((x >> 127) * 0x87)
 }
 
-/// A block of up to 16 bytes as a number, padded on the right with zeros.
 fn load(b: &[u8]) -> u128 {
     let mut a = [0u8; 16];
     a[..b.len()].copy_from_slice(b);
@@ -181,35 +152,28 @@ impl Siv {
         let ctr = Aes128::new_from_slice(k_ctr).expect("16 bytes");
         let k1 = dbl(encrypt(&mac, 0));
         let k2 = dbl(k1);
-        // CMAC of one complete block: the block XOR K1, encrypted.
         let zero = dbl(encrypt(&mac, k1));
         Siv { mac, ctr, k1, k2, zero }
     }
 
-    /// S2V up to the last string for the header `indexer`: `dbl(CMAC(<zero>)) XOR CMAC(header)`
-    /// (the 4-byte header is a padded last block: XOR K2).
     fn ad(&self, indexer: u32) -> u128 {
         let header = u128::from(indexer) << 96 | 1 << 95;
         self.zero ^ encrypt(&self.mac, header ^ self.k2)
     }
 
-    /// The synthetic IV of `plain` after the header's `ad` (RFC 5297 2.4, the last string).
     fn s2v(&self, ad: u128, plain: &[u8]) -> u128 {
         let n = plain.len();
         if n < 16 {
-            // T = dbl(D) XOR pad(plain), one complete block.
             let mut padded = [0u8; 16];
             padded[..n].copy_from_slice(plain);
             padded[n] = 0x80;
             return encrypt(&self.mac, dbl(ad) ^ u128::from_be_bytes(padded) ^ self.k1);
         }
-        // T = plain XOR D on its last 16 bytes ("xorend"), then CMAC(T).
         let blocks = n.div_ceil(16);
         let end = n - 16;
         let mut x = 0u128;
         for j in 0..blocks - 1 {
             let mut m = u128::from_be_bytes(plain[16 * j..16 * j + 16].try_into().expect("16 bytes"));
-            // D starts within this block when the last block is incomplete.
             if 16 * j + 16 > end {
                 m ^= ad >> (8 * (end - 16 * j));
             }
@@ -227,7 +191,6 @@ impl Siv {
         encrypt(&self.mac, x ^ m)
     }
 
-    /// XOR `data` with the CTR key stream from the synthetic IV `v` (bits 63 and 31 cleared).
     fn ctr(&self, v: u128, data: &mut [u8]) {
         let q = v & !(1 << 63 | 1 << 31);
         let mut counter = 0u128;
@@ -245,7 +208,6 @@ impl Siv {
         }
     }
 
-    /// Seal `buf[16..]` in place, the synthetic IV written into `buf[..16]`.
     fn seal(&self, ad: u128, buf: &mut [u8]) {
         let (iv, plain) = buf.split_at_mut(16);
         let v = self.s2v(ad, plain);
@@ -253,8 +215,6 @@ impl Siv {
         iv.copy_from_slice(&v.to_be_bytes());
     }
 
-    /// Open `sealed` (synthetic IV, then the text) in place: the plain text left in it, or
-    /// `None` if it is not one this key sealed under this header.
     fn open(&self, ad: u128, sealed: &mut Vec<u8>) -> Option<()> {
         let v = u128::from_be_bytes(sealed.get(..16)?.try_into().expect("16 bytes"));
         self.ctr(v, &mut sealed[16..]);
@@ -325,7 +285,6 @@ impl ProwlarrLinks {
 
 #[cfg(test)]
 impl ProwlarrLinks {
-    /// A `link` value as Prowlarr mints it ([`ProwlarrLinks::open`]'s form), with the IV given.
     pub(crate) fn seal(&self, iv: [u8; 16], site: &str) -> String {
         use aes::cipher::BlockCipherEncrypt as _;
         let mut plain = site.as_bytes().to_vec();
@@ -348,22 +307,15 @@ impl ProwlarrLinks {
 /// `enclosure` attribute as it is ([`crate::torznab::write_feed`]). The token (base64url) and the
 /// URL-encoded title never need escaping; only the base, once per feed, and the `&` between them.
 pub struct FeedLinks<'a> {
-    /// `{base}?link=`, escaped.
     base: String,
     indexer: u32,
-    /// The indexer's base URL, left out of the links that start with it.
     site_base: &'a str,
-    /// The indexer's `prefer_magnet_url` option: a release's magnet before its download link.
     prefer_magnet: bool,
     sealer: Sealer,
-    /// Between the token and the title: `&amp;` in XML text, `&` in plain text ([`Self::plain`]).
     amp: &'static str,
 }
 
 impl<'a> FeedLinks<'a> {
-    /// Links to `base` (`http://{host}{url base}/{id}/download`) for releases of `indexer`,
-    /// whose base URL is `site_base`; to a release's magnet rather than its file when
-    /// `prefer_magnet` (the indexer's option; Prowlarr's, observed: `cargo xt compare options`).
     pub fn new(key: &LinkKey, base: &str, indexer: u32, site_base: &'a str, prefer_magnet: bool) -> FeedLinks<'a> {
         let mut escaped = String::with_capacity(base.len() + 6);
         crate::torznab::push_attr(&mut escaped, base);
@@ -371,14 +323,10 @@ impl<'a> FeedLinks<'a> {
         FeedLinks { base: escaped, indexer, site_base, prefer_magnet, sealer: key.sealer(), amp: "&amp;" }
     }
 
-    /// The same links as plain text, unescaped (the aggregate search's JSON, `native::search`).
     pub fn plain(key: &LinkKey, base: &str, indexer: u32, site_base: &'a str, prefer_magnet: bool) -> FeedLinks<'a> {
         FeedLinks { base: format!("{base}?link="), indexer, site_base, prefer_magnet, sealer: key.sealer(), amp: "&" }
     }
 
-    /// Append a release's link to `out`, escaped as XML text (unless [`Self::plain`]); nothing
-    /// for a release with neither a download nor a magnet link. The download link first, or the
-    /// magnet when the indexer prefers magnets; the other when the release has only that.
     pub fn write(&mut self, r: &ReleaseRef<'_>, out: &mut String) {
         let site_link = if self.prefer_magnet { r.magnet().or(r.download()) } else { r.download().or(r.magnet()) };
         if let Some(site_link) = site_link {
@@ -434,7 +382,6 @@ pub fn random_bytes(buf: &mut [u8]) -> std::io::Result<()> {
     urandom(buf)
 }
 
-/// Random bytes from the operating system (Windows: ring's, the system's preferred generator).
 #[cfg(windows)]
 pub fn random_bytes(buf: &mut [u8]) -> std::io::Result<()> {
     use ring::rand::SecureRandom as _;
@@ -451,7 +398,6 @@ fn urandom(buf: &mut [u8]) -> std::io::Result<()> {
 
 const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
-/// Base64 with the URL alphabet and no padding, so a token needs no escaping in a query.
 pub fn base64url(data: &[u8]) -> String {
     let mut out = String::new();
     push_base64url(data, &mut out);
@@ -552,10 +498,6 @@ mod tests {
         assert_ne!(key.seal(3, base, "magnet:?xt=urn:btih:a"), key.seal(3, base, "magnet:?xt=urn:btih:b"));
     }
 
-    /// A link Prowlarr minted (recorded from Prowlarr 2.7.0.5723 in the rig, its feed answer
-    /// for `probeenc1255bytes`; the key from that rig Prowlarr's `Config` table,
-    /// loopback only) opens to the site's link; another key, an altered link, a link of dredgr's
-    /// own and a key Prowlarr does not make open nothing.
     #[test]
     fn prowlarrs_links_open_with_its_key() {
         const KEY: &str = "18b401d57d3b46f5a533c78e2ff7904b";
@@ -569,7 +511,6 @@ mod tests {
             None,
             "another key"
         );
-        // The inner text with a space where Prowlarr's reader puts back a `+`.
         let inner = String::from_utf8(base64url_decode(LINK).expect("outer")).expect("text");
         assert!(inner.contains('+'));
         let iv: [u8; 16] = dredgr_engine::filter::base64_decode(&inner).expect("inner")[..16].try_into().expect("IV");
@@ -603,10 +544,6 @@ mod tests {
         assert_eq!(format!("{key:?}"), "ProwlarrLinks(..)");
     }
 
-    /// The tokens are the `aes-siv` crate's for every length around the block edges and beyond
-    /// the CTR's 8-block runs, both plain-text forms, several keys and indexers (the sealer's
-    /// cached header changes between links), and the crate's tokens open; an altered tag or text,
-    /// another indexer or key opens nothing.
     #[test]
     fn tokens_are_the_aes_siv_crates() {
         use aes_siv::KeyInit as _;
@@ -653,9 +590,6 @@ mod tests {
         assert_eq!(LinkKey::from_bytes([1; KEY_LEN]).open(0, "AAAA"), None, "shorter than a tag");
     }
 
-    /// A feed's link is the site link sealed into `/download?link=...&file=...`, escaped once so
-    /// it reads the same as element text and as an attribute value; the magnet before the file
-    /// only when the indexer prefers magnets.
     #[test]
     fn feed_links_are_escaped_links() {
         use dredgr_engine::release::{Release, Releases};

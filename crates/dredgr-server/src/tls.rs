@@ -19,12 +19,6 @@
 //! counts, not an issuer's; the handshake's signature is still checked against it; other
 //! indexers keep full validation. Prowlarr 2.7.0 ignores the list: a deliberate
 //! difference (`verify/EXPLAINED.toml`).
-//!
-//! The service's certificate validation setting ([`Validation`], Prowlarr's three values)
-//! skips the certificate checks for some connections: those it covers use one shared
-//! configuration that accepts any certificate but still checks the handshake's signature against
-//! the certificate presented ([`unchecked`]), with a session cache of its own, so a session made
-//! without checks is never resumed by a checked connection.
 
 use std::collections::{HashMap, VecDeque};
 use std::net::IpAddr;
@@ -38,7 +32,6 @@ use rustls::client::{
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::{ClientConfig, DigitallySignedStruct, RootCertStore, SignatureScheme};
 
-/// A certificate's SHA-1 thumbprint, as definitions list them.
 pub type Thumbprint = [u8; 20];
 
 /// The client configuration of HTTPS connections trusting `roots`, and also the certificates
@@ -142,20 +135,12 @@ impl ServerCertVerifier for Installing {
     }
 }
 
-/// The sites a [`Sessions`] keeps sessions for: more than a user's indexers and their other hosts
-/// (download links, mirrors).
 pub const SITES: usize = 1024;
 
 /// The TLS 1.3 tickets kept a site: the newest, enough for two new connections at once (sites
 /// hand out two a handshake, rustls's and OpenSSL's default).
 pub const TICKETS: usize = 2;
 
-/// The sessions a client configuration keeps for resumption. rustls's own cache
-/// (`in_memory_sessions(256)`) keeps 8 tickets for each of 32 sites and forgets the site it added
-/// first: with more than 32 HTTPS sites asked in turn, as the schedule and the apps do, it never
-/// holds the one asked next, and every new connection is a full handshake. Each
-/// ticket holds its own copy of the site's certificate chain, so this keeps [`TICKETS`] a site,
-/// for up to `sites` sites, forgetting the one used longest ago.
 pub struct Sessions {
     sites: usize,
     kept: Mutex<Kept>,
@@ -163,7 +148,6 @@ pub struct Sessions {
 
 #[derive(Default)]
 struct Kept {
-    /// Counts uses, for [`Site::used`].
     clock: u64,
     by_name: HashMap<ServerName<'static>, Site>,
 }
@@ -173,7 +157,6 @@ struct Site {
     used: u64,
     kx_hint: Option<NamedGroup>,
     tls12: Option<Tls12ClientSessionValue>,
-    /// The newest last.
     tls13: VecDeque<Tls13ClientSessionValue>,
 }
 
@@ -182,8 +165,6 @@ impl Sessions {
         Sessions { sites, kept: Mutex::default() }
     }
 
-    /// Change what is kept for `name`, made if new (the site used longest ago forgotten when
-    /// `sites` are kept already).
     fn edit(&self, name: ServerName<'static>, f: impl FnOnce(&mut Site)) {
         let mut kept = self.kept.lock().expect("sessions lock");
         kept.clock += 1;
@@ -269,7 +250,6 @@ pub fn thumbprints(listed: &[String]) -> Vec<Thumbprint> {
         .collect()
 }
 
-/// The system's validation, and where it refuses, the certificates a definition names.
 #[derive(Debug)]
 struct Excepting {
     system: Arc<dyn ServerCertVerifier>,
@@ -369,8 +349,6 @@ impl From<Validation> for Shared {
 }
 
 impl Validation {
-    /// Whether the certificate of the site the URL's `host` (port and brackets allowed) names,
-    /// reached at `peer`, is checked.
     pub fn checks(self, host: &str, peer: IpAddr) -> bool {
         let peer = peer.to_canonical();
         let this_machine = ["localhost", "127.0.0.1", "::1"].iter().any(|h| bare_host(host).eq_ignore_ascii_case(h));
@@ -411,8 +389,6 @@ pub fn is_local(ip: IpAddr) -> bool {
 
 /// The configuration of connections whose certificate is not checked ([`Validation`]): any
 /// certificate is accepted, the handshake's signature is still verified against it. One for all
-/// indexers, with its own session cache; it needs no roots, so the system's store is not read
-/// for it.
 pub fn unchecked() -> Arc<ClientConfig> {
     static UNCHECKED: OnceLock<Arc<ClientConfig>> = OnceLock::new();
     UNCHECKED
@@ -432,7 +408,6 @@ pub fn unchecked() -> Arc<ClientConfig> {
         .clone()
 }
 
-/// Accepts any certificate; checks the handshake's signature as rustls's own verifier does.
 #[derive(Debug)]
 struct Unchecked {
     algorithms: rustls::crypto::WebPkiSupportedAlgorithms,
@@ -473,7 +448,6 @@ impl ServerCertVerifier for Unchecked {
     }
 }
 
-/// Roots from certificates, how many could not be used, or why there are none.
 pub fn roots(certs: Vec<CertificateDer<'static>>) -> Result<Arc<RootCertStore>, String> {
     let mut store = RootCertStore::empty();
     let (added, _ignored) = store.add_parsable_certificates(certs);
@@ -483,13 +457,10 @@ pub fn roots(certs: Vec<CertificateDer<'static>>) -> Result<Arc<RootCertStore>, 
     Ok(Arc::new(store))
 }
 
-/// The system's roots, and the configuration trusting them that indexers without exceptions
-/// share (one session cache).
 pub type System = (Arc<RootCertStore>, Arc<ClientConfig>);
 
 static SYSTEM: OnceLock<Result<System, String>> = OnceLock::new();
 
-/// The system's roots and the shared configuration trusting them; read on first use, then kept.
 pub async fn system() -> Result<System, String> {
     if let Some(c) = SYSTEM.get() {
         return c.clone();
@@ -502,14 +473,12 @@ pub async fn system() -> Result<System, String> {
     SYSTEM.get_or_init(|| built).clone()
 }
 
-/// The name the certificate must be valid for: the URL's host without port and brackets.
 pub fn server_name(host: &str) -> Result<ServerName<'static>, String> {
     let name = bare_host(host);
     ServerName::try_from(name.to_string())
         .map_err(|e| format!("{name} is not a name a certificate can be checked against: {e}"))
 }
 
-/// A URL's host without port and brackets.
 fn bare_host(host: &str) -> &str {
     match host.strip_prefix('[') {
         Some(v6) => v6.split_once(']').map_or(v6, |(a, _)| a),
@@ -554,7 +523,6 @@ mod tests {
         assert_eq!(parsed, [want, want]);
     }
 
-    /// Local as Prowlarr counts it, IPv4-mapped addresses as IPv4.
     #[test]
     fn local_addresses_are_prowlarrs() {
         let local = [
@@ -592,9 +560,6 @@ mod tests {
         }
     }
 
-    /// Which connections each setting checks: sites addressed as this machine and reached
-    /// at loopback never; local peers under "disabled for local addresses"; none under "disabled".
-    /// The peer decides locality, the URL's host only the exemption for this machine.
     #[test]
     fn each_setting_checks_what_it_says() {
         use Validation::*;
@@ -634,7 +599,6 @@ mod tests {
     }
 }
 
-/// Certificates for tests: a CA, sites it signed, and a site no trusted CA signed.
 #[cfg(test)]
 pub(crate) mod testing {
     use std::sync::{Arc, OnceLock};
@@ -643,17 +607,11 @@ pub(crate) mod testing {
     use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
 
     pub struct Pki {
-        /// The test CA, as a store of roots.
         pub roots: Arc<rustls::RootCertStore>,
-        /// Trusts the test CA only.
         pub client: Arc<rustls::ClientConfig>,
-        /// A site for `localhost`, `127.0.0.1` and `127.0.0.2`, signed by the test CA.
         pub site: Arc<rustls::ServerConfig>,
-        /// The same CA's certificate for `other.example` only.
         pub other_name: Arc<rustls::ServerConfig>,
-        /// The same CA's certificate for `*.sites.test`: any number of sites.
         pub many: Arc<rustls::ServerConfig>,
-        /// A certificate for the same names that signed itself.
         pub self_signed: Arc<rustls::ServerConfig>,
         /// The self-signed certificate, the handshake signed with another key: a site that does
         /// not hold the certificate's key.
@@ -676,8 +634,6 @@ pub(crate) mod testing {
         )
     }
 
-    /// A server presenting `chain` and signing with `key`, whether or not the key is the
-    /// certificate's (rustls's own builder refuses a key that is not).
     fn server_signing_with(chain: Vec<CertificateDer<'static>>, key: &KeyPair) -> Arc<rustls::ServerConfig> {
         #[derive(Debug)]
         struct Fixed(Arc<rustls::sign::CertifiedKey>);
@@ -735,17 +691,12 @@ pub(crate) mod testing {
     }
 }
 
-/// Sessions are resumed for every one of many sites asked in turn, where rustls's own cache
-/// (32 sites, the first added forgotten) resumes none of 60; two tickets a site, so two new
-/// connections at once resume and a third does not; past `sites` the site used longest ago is
-/// the one forgotten. In memory, no sockets.
 #[cfg(test)]
 #[test]
 fn sessions_resume_across_many_sites() {
     fn open(client: &Arc<ClientConfig>, name: &str) -> rustls::ClientConnection {
         rustls::ClientConnection::new(client.clone(), server_name(name).unwrap()).unwrap()
     }
-    /// Completes `c`'s handshake and takes the site's tickets; whether it resumed.
     fn finish(mut c: rustls::ClientConnection, server: &Arc<rustls::ServerConfig>) -> bool {
         fn pass(from: &mut dyn FnMut(&mut Vec<u8>), to: &mut dyn FnMut(&mut &[u8])) {
             let mut wire = Vec::new();
@@ -826,10 +777,6 @@ fn sessions_resume_across_many_sites() {
     assert!(!visit("b.sites.test"), "b forgotten");
 }
 
-/// The system's trust accepts what its roots sign and refuses what they do not, also on Windows,
-/// where the refusal is the chain engine's: the test CA is in no Windows store and Windows
-/// Update has no such root to install. A definition's thumbprints still accept a site the roots
-/// refuse. In memory, no sockets.
 #[cfg(test)]
 #[test]
 fn system_trust_is_the_roots_and_the_systems() {
@@ -923,7 +870,6 @@ fn handshake_cost() {
         let ns = |f: FILETIME| (u64::from(f.dwHighDateTime) << 32 | u64::from(f.dwLowDateTime)) * 100;
         ns(kernel) + ns(user)
     }
-    /// One connection: handshake, one request and a 46 kB answer; the client's CPU in ns.
     fn one(client: &Arc<ClientConfig>, server: &Arc<rustls::ServerConfig>) -> (u64, bool) {
         let mut spent = 0;
         let mut timed = |f: &mut dyn FnMut()| {

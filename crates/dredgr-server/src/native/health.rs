@@ -1,10 +1,3 @@
-//! Health checks: what keeps dredgr, an indexer, an app or a definition from
-//! working, as a list of issues, empty when nothing does. Worked out when asked, from what dredgr
-//! already holds (the back-offs, the apps' health, the store's writer) and the definition folders
-//! (read as the definitions list reads them: the first answer after a start reads every file,
-//! later ones a stat each). An app's failure is reported as soon as a sync or test of it fails,
-//! and cleared as soon as one works (Prowlarr waits for the back-off and lags an event).
-
 use std::sync::Arc;
 
 use super::indexers::{blocking, indexers_by_id as by_id};
@@ -156,8 +149,6 @@ pub(super) async fn health_checks(call: Call) -> Result<Vec<HealthIssue>, Proble
     issues(&call.state).await
 }
 
-/// The issues as they stand: what `GET /health/checks` answers, and what the webhooks watch
-/// (`crate::webhook`).
 pub(crate) fn issues(
     state: &State,
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Vec<HealthIssue>, Problem>> + Send + '_>> {
@@ -313,10 +304,8 @@ async fn worked_out(state: &State) -> Result<Vec<HealthIssue>, Problem> {
     Ok(most_severe_first(issues))
 }
 
-/// Where a refused definition file lies, which sets who can act on it.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Origin {
-    /// The custom folder: the user's own files.
     Custom,
     /// A folder dredgr downloads definitions into.
     Downloaded,
@@ -335,8 +324,6 @@ fn most_severe_first(mut issues: Vec<HealthIssue>) -> Vec<HealthIssue> {
     sorted
 }
 
-/// The address or URL base saved for the next start, when it is not the one in use
-/// ([`HealthCheck::RestartPending`]).
 fn restart(state: &State, issues: &mut Vec<HealthIssue>) {
     let said = {
         let s = state.system.settings.lock().expect("settings lock");
@@ -373,7 +360,6 @@ pub fn vip_standing(day: i64, today: i64) -> Option<HealthCheck> {
     }
 }
 
-/// The indexers switched on whose VIP has expired or expires within a week, each with its date.
 fn vip(state: &State, all: &[Arc<crate::indexer::Indexer>], issues: &mut Vec<HealthIssue>) {
     use dredgr_engine::date::Zone;
     let now = state.now();
@@ -403,8 +389,6 @@ fn vip(state: &State, all: &[Arc<crate::indexer::Indexer>], issues: &mut Vec<Hea
     }
 }
 
-/// The proxies failing, FlareSolverrs among them, the global one last, each with why
-/// ([`crate::proxy::Shared::seen`], [`crate::proxy::Shared::solver_seen`]).
 fn proxies(state: &State, issues: &mut Vec<HealthIssue>) {
     let sys = &state.system;
     let all = sys.proxies.lock().expect("proxies lock").clone();
@@ -438,8 +422,6 @@ fn proxies(state: &State, issues: &mut Vec<HealthIssue>) {
     }
 }
 
-/// The apps not disabled that are failing (none when the store has stopped: that is an issue of
-/// its own).
 async fn apps(state: &State, issues: &mut Vec<HealthIssue>) {
     let Some(store) = state.system.store.as_ref().filter(|s| s.running()) else { return };
     let Ok(all) = store.call(|c| crate::store::apps::apps(c)).await else { return };
@@ -471,7 +453,6 @@ async fn apps(state: &State, issues: &mut Vec<HealthIssue>) {
     }
 }
 
-/// The indexers switched on that no app is sent, while an app syncs ([`HealthCheck::IndexersNotSynced`]).
 async fn not_synced(state: &State, all: &[Arc<crate::indexer::Indexer>], issues: &mut Vec<HealthIssue>) {
     let Ok(t) = crate::sync::run::targets(state).await else { return };
     let none: Vec<(u32, String)> =
@@ -495,8 +476,6 @@ async fn not_synced(state: &State, all: &[Arc<crate::indexer::Indexer>], issues:
     }
 }
 
-/// The webhooks failing ([`crate::webhook::record`]), each named with why, by id; none when the
-/// store has stopped before the webhooks were read (an issue of its own). Prowlarr's levels
 /// (`NotificationStatusCheck`): an error when every webhook is failing, else a warning.
 async fn webhooks(state: &State, issues: &mut Vec<HealthIssue>) {
     let failing = crate::webhook::failing(state);

@@ -1,20 +1,9 @@
-//! Waits for a host's turn that end on time.
-//!
 //! tokio's timer counts in 1 ms ticks: a wait ends at the first tick after its instant and the
 //! runtime parks for whole milliseconds, so a spaced request would go out about a millisecond
 //! late; on Windows the park itself is rounded up to the system's timer tick, 15.6 ms by default.
-//! So the wait also arms an operating system timer that wakes it as soon as the instant comes:
-//! on Linux a `timerfd` (a high-resolution timer the kernel never fires early) registered with
-//! the runtime's I/O driver; on Windows a waitable timer created with
-//! `CREATE_WAITABLE_TIMER_HIGH_RESOLUTION` (Windows 10 version 1803 and Server 2019 or newer)
-//! whose signal the system's thread pool turns into a wake. Whichever of the two ends first ends
-//! the wait. tokio's own sleep stays in the race, so the wait works where no such timer could be
-//! made, on other systems, and on a paused test clock (the system timer runs on real time and
-//! loses there). Neither ends before the instant.
 
 use tokio::time::Instant;
 
-/// Sleep until `at`, waking within microseconds of it rather than at tokio's next tick.
 pub async fn sleep_until(at: Instant) {
     let now = Instant::now();
     if at <= now {
@@ -49,7 +38,6 @@ mod linux {
     use tokio::io::Interest;
     use tokio::io::unix::AsyncFd;
 
-    /// A one-shot `timerfd` on `CLOCK_MONOTONIC`, readable once it has fired.
     pub struct Timer(AsyncFd<OwnedFd>);
 
     impl Timer {
@@ -131,7 +119,6 @@ mod windows {
         }
     }
 
-    /// Runs on the thread-pool wait thread, once the timer has expired.
     unsafe extern "system" fn expired(context: *mut c_void, _timed_out: bool) {
         // SAFETY: `context` is the `Notify` the wait was registered with, which the `Timer`
         // keeps alive until the wait is unregistered.
@@ -189,8 +176,6 @@ mod tests {
     use super::*;
     use std::time::Duration;
 
-    /// Where an operating system timer ends the wait (Linux, Windows) it is within a fraction of a
-    /// millisecond; elsewhere tokio's tick does.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn wakes_on_time_never_early() {
         let mut late = Vec::new();
