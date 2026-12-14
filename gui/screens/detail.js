@@ -23,7 +23,6 @@ export const fact = (label, value) => value === null ? null : h("div", {class: "
 export const quiet = text => h("span", {class: "muted"}, text);
 
 const absFmt = new Intl.DateTimeFormat("en", {dateStyle: "medium", timeStyle: "medium"});
-/** An ISO time as a date and time to the second, for a tooltip. */
 export const abs = iso => absFmt.format(new Date(iso));
 
 const left = st => `${span(Date.parse(st.disabledUntil) - Date.now())} left`;

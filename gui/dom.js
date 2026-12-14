@@ -123,7 +123,6 @@ export function focusSoon(signal, target) {
   if (matchMedia("(hover: hover) and (pointer: fine)").matches) setTimeout(() => { if (!signal.aborted) target()?.focus(); }, 0);
 }
 
-/** A grey bar standing for text still being read. */
 export const bar = () => h("span", {class: "skeleton-bar"});
 
 export async function pending(el, promise, skeleton) {
@@ -135,7 +134,6 @@ export async function pending(el, promise, skeleton) {
   }
 }
 
-/** The theme in effect: "system", "light" or "dark". */
 export const theme = () => document.documentElement.dataset.theme || "system";
 
 export function setTheme(t) {

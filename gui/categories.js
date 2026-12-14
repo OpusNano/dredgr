@@ -1,5 +1,3 @@
-// The Newznab standard categories (the specs' table).
-
 const NAMES = {
   1000: "Console", 1010: "Console/NDS", 1020: "Console/PSP", 1030: "Console/Wii", 1040: "Console/XBox",
   1050: "Console/XBox 360", 1060: "Console/Wiiware", 1070: "Console/XBox 360 DLC", 1080: "Console/PS3",

@@ -1,6 +1,5 @@
 import {h} from "./dom.js";
 
-/** Leaving a form with changes not saved: a promise of whether to leave, asked. */
 export function discard(name) {
   const dialog = h("dialog", {class: "dialog", "aria-labelledby": "leave-title", "aria-describedby": "leave-what"},
     h("form", {method: "dialog"},
