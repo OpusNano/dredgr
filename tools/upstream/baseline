@@ -275,7 +275,7 @@ watch speedcd prowlarr SpeedCD.cs 19a196e2c7eba0306fc0a38384e97d07872be260
 watch subsplease jackett SubsPlease.cs 4575ff29794159d93406e3ae8a305fe74cae13af
 watch subsplease prowlarr SubsPlease.cs bdc3b63df22f40cb4b8f53c2ecea99dbeda07132
 watch toloka jackett Toloka.cs 84f86cb3cd02fadc71b860801647d4f7a2ae2b3c
-watch toloka prowlarr Toloka.cs 52e21b3dfce742c45964bdfaaa0ced9310be4471
+watch toloka prowlarr Toloka.cs ce202bf3d6f3cd2a689bb0f19292f4d1a640da5e
 watch torrentbytes jackett TorrentBytes.cs 4575ff29794159d93406e3ae8a305fe74cae13af
 watch torrentbytes prowlarr TorrentBytes.cs 878818e950dd253b0a9672b7052182eac4d1dd89
 watch torrentday jackett TorrentDay.cs 3eb3cf9ad19898fe6e7f2e857d426a8569fb3c1e

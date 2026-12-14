@@ -15,6 +15,7 @@
 //!   its file link skipped; the forum (`f=`) its category, the title through Prowlarr's Toloka
 //!   title parser ([`parse_title`]), size, seeders, leechers, grabs, the date's text; a gold,
 //!   authors', silver or bronze image the download factor; in the page's order.
+//!   The cookies the answer sets join the session.
 //! - Grab: the list's `download.php?id=<n>` with the session.
 
 #[rustfmt::skip]
@@ -77,7 +78,10 @@ const FORUM: Forum = Forum {
     list_redirects: ListRedirects::FollowOrFail,
     relogin_failing: false,
     asks_5xx: 1,
-    list_cookies: false,
+    // An expired session is started again from the `autologin` cookie by the search itself,
+    // whose answer sets the new `toloka_sid` and `toloka_data`; downloads need them (Prowlarr's
+    // commit ce202bf3d6).
+    list_cookies: true,
     newest_first: false,
 };
 
@@ -381,4 +385,46 @@ pub fn parse_title(title: &str, categories: &[u32], strip_cyrillic: bool) -> Res
     t = t.trim_matches(TRIMMED).to_string();
     t = apply(t, &r.spaces)?;
     Ok(net_trim(&t).to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dredgr_engine::date::{Timestamp, UTC};
+    use dredgr_engine::search::{Response, Run, Step};
+
+    fn page(status: u16, set_cookies: &[&str], body: &str) -> Response {
+        let mut headers = vec![("content-type".to_string(), "text/html; charset=utf-8".to_string())];
+        headers.extend(set_cookies.iter().map(|c| ("Set-Cookie".to_string(), (*c).to_string())));
+        Response { status, headers, body: body.as_bytes().to_vec() }
+    }
+
+    fn request(step: Step) -> Request {
+        match step {
+            Step::Request(r) => r,
+            Step::Done(d) => panic!("done early: {:?}", d.map(|o| o.releases.len())),
+        }
+    }
+
+    #[test]
+    fn the_session_a_search_answer_starts_is_kept() {
+        let t = Toloka::new("https://toloka.test/".into(), |_| "");
+        let query = Query { q: Some("anora".into()), ..Query::default() };
+        let mut session = Session::new();
+        session.absorb(&[
+            ("Set-Cookie".into(), "toloka_sid=old; path=/".into()),
+            ("Set-Cookie".into(), "toloka_data=autologin-1; path=/".into()),
+        ]);
+        let mut run = t.search(&mut session, &query, Clock { now: Timestamp(1_800_000_000), zone: &UTC });
+        let list = request(run.step());
+        assert!(list.url.contains("tracker.php"), "searched with the stored session: {}", list.url);
+        run.feed(page(
+            200,
+            &["toloka_sid=new; path=/", "toloka_data=autologin-2; path=/"],
+            r#"<html><body><a href="login.php?logout=true&amp;sid=new">Вихід</a></body></html>"#,
+        ));
+        assert!(matches!(run.step(), Step::Done(Ok(_))));
+        drop(run);
+        assert_eq!(session.header().as_deref(), Some("toloka_sid=new; toloka_data=autologin-2"));
+    }
 }
