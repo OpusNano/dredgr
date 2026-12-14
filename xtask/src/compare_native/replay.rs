@@ -2325,7 +2325,9 @@ const SENT_TOGETHER: &[&str] = &["anilibria", "tamilmv"];
 /// digest ([`crate::feeds::digest`]) of their text>` added, nothing when it was asked nothing.
 /// The text holds each request's method and URI, its headers sorted and its body, in the order
 /// they came (sorted for [`SENT_TOGETHER`]), with the site's address (new each run) written as
-/// `site` and a JSON-RPC call's random id masked ([`without_call_id`]).
+/// `site`, dredgr's version in a `dredgr/<version>` user agent as `dredgr/version` (so a
+/// release does not change every digest) and a JSON-RPC call's random id masked
+/// ([`without_call_id`]).
 pub(crate) fn take_sent(site: &Site, t: &Tracker, step: usize, addr: &str, sent: &mut String) {
     let asked = std::mem::take(&mut *site.asked.lock().unwrap());
     if asked.is_empty() {
@@ -2342,7 +2344,10 @@ pub(crate) fn take_sent(site: &Site, t: &Tracker, step: usize, addr: &str, sent:
     if SENT_TOGETHER.contains(&t.name) {
         requests.sort();
     }
-    let text = requests.concat().replace(addr, "site");
+    let text = requests
+        .concat()
+        .replace(addr, "site")
+        .replace(&format!("dredgr/{}", env!("CARGO_PKG_VERSION")), "dredgr/version");
     sent.push_str(&format!(" {step}:{}", crate::feeds::digest(0, "", text.as_bytes())));
 }
 

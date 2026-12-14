@@ -1,8 +1,9 @@
 //! What a user or client can reach, as one list in `verify/surface.tsv`: the settings with their
 //! flags, variables and config keys, every route of both APIs, each native tracker with its
 //! settings and a digest of its caps document, the keys a definition may use, the GUI's screens
-//! and a digest of the OpenAPI document. A test fails when the file differs from what the code
-//! gives; `cargo xt surface` rewrites it, and its diff is the change in what dredgr offers.
+//! and a digest of the OpenAPI document (its `info.version` masked, so a release leaves it
+//! alone). A test fails when the file differs from what the code gives; `cargo xt surface`
+//! rewrites it, and its diff is the change in what dredgr offers.
 
 use std::fmt::Write;
 
@@ -111,7 +112,10 @@ pub(crate) fn build() -> String {
     for (name, op) in gui_screens(&gui) {
         row(&mut out, &["gui-route", name, op]);
     }
-    row(&mut out, &["openapi", &digest(&read("crates/dredgr-server/src/openapi.json"))]);
+    let openapi = String::from_utf8(read("crates/dredgr-server/src/openapi.json")).expect("UTF-8");
+    let unversioned =
+        openapi.replace(&format!("\"version\": \"{}\"", env!("CARGO_PKG_VERSION")), "\"version\": \"version\"");
+    row(&mut out, &["openapi", &digest(unversioned.as_bytes())]);
     out
 }
 
