@@ -388,12 +388,7 @@ pub(crate) fn import_app(conn: &Connection, a: &App) -> Result<(), Error> {
 mod tests {
     use super::*;
     use crate::store::Store;
-
-    fn dir(name: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("dredgr-apps-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&d);
-        d
-    }
+    use crate::testkit::dir;
 
     fn sonarr(name: &str, tags: Vec<u32>) -> App {
         let (base, sync, anime) = AppKind::Sonarr.defaults();
@@ -414,7 +409,7 @@ mod tests {
     }
 
     fn with_store(name: &str, work: impl FnOnce(&mut Connection) -> rusqlite::Result<()> + Send + 'static) {
-        let d = dir(name);
+        let d = dir(&format!("apps-{name}"));
         let store = Store::open(&d).expect("store");
         let rt = tokio::runtime::Builder::new_current_thread().build().expect("rt");
         rt.block_on(store.call(work)).expect("store work");
@@ -475,7 +470,7 @@ mod tests {
 
     #[test]
     fn indexers_from_before_have_the_default_profile() {
-        let d = dir("migrate");
+        let d = dir("apps-migrate");
         let path = d.join(crate::store::FILE_NAME);
         let rt = tokio::runtime::Builder::new_current_thread().build().expect("rt");
         let old = Store::open_with(&path, &crate::store::MIGRATIONS[..5]).expect("v5");
@@ -492,7 +487,7 @@ mod tests {
 
     #[test]
     fn migration_15_keeps_the_apps_and_takes_lidarr_and_whisparr() {
-        let d = dir("migrate15");
+        let d = dir("apps-migrate15");
         let path = d.join(crate::store::FILE_NAME);
         let rt = tokio::runtime::Builder::new_current_thread().build().expect("rt");
         let old = Store::open_with(&path, &crate::store::MIGRATIONS[..14]).expect("v14");

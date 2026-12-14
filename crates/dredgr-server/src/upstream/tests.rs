@@ -197,32 +197,15 @@ pub(crate) struct Source {
 }
 
 pub(crate) async fn source(answer: impl Fn(usize, &str) -> Vec<u8> + Send + Sync + 'static) -> Source {
-    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-    let addr = listener.local_addr().expect("addr");
     let heads = Arc::new(Mutex::new(Vec::new()));
-    let (answer, kept, count) = (Arc::new(answer), Arc::clone(&heads), Arc::new(AtomicUsize::new(0)));
-    tokio::spawn(async move {
-        loop {
-            let Ok((mut s, _)) = listener.accept().await else { return };
-            let (answer, kept, count) = (Arc::clone(&answer), Arc::clone(&kept), Arc::clone(&count));
-            tokio::spawn(async move {
-                let mut buf = Vec::new();
-                let mut chunk = [0u8; 4096];
-                while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
-                    match s.read(&mut chunk).await {
-                        Ok(0) | Err(_) => return,
-                        Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                    }
-                }
-                let head = String::from_utf8_lossy(&buf).into_owned();
-                kept.lock().expect("heads").push(head.clone());
-                let bytes = answer(count.fetch_add(1, Ordering::SeqCst), &head);
-                let _ = s.write_all(&bytes).await;
-            });
-        }
-    });
-    Source { url: format!("http://{addr}/master/12/package.zip"), heads }
+    let (kept, count) = (Arc::clone(&heads), AtomicUsize::new(0));
+    let options = crate::testkit::site::Options { close: true, ..Default::default() };
+    let site = crate::testkit::site::serve_with(options, move |r| {
+        kept.lock().expect("heads").push(r.head.clone());
+        Some(answer(count.fetch_add(1, Ordering::SeqCst), &r.head))
+    })
+    .await;
+    Source { url: format!("http://{}/master/12/package.zip", site.addr), heads }
 }
 
 pub(crate) fn ok(last_modified: &str, body: &[u8]) -> Vec<u8> {

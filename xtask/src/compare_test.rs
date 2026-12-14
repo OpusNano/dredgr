@@ -296,7 +296,7 @@ mod replay {
     }
 
     async fn serve(site: Arc<Site>) -> std::net::SocketAddr {
-        crate::site::serve(false, move |r| {
+        dredgr_server::testkit::site::serve(false, move |r| {
             let target = r.target().to_string();
             let mode = *site.mode.lock().unwrap();
             site.asked.lock().unwrap().push(target.clone());
@@ -306,7 +306,7 @@ mod replay {
                 (false, "empty") => (200, crate::compare_newznab::page("tz-emptychannel.xml")),
                 (false, _) => (200, crate::compare_newznab::page("tz-small.xml")),
             };
-            Some(crate::site::plain(status, body))
+            Some(dredgr_server::testkit::site::plain(status, body))
         })
         .await
     }

@@ -525,13 +525,13 @@ mod replay {
     }
 
     async fn serve(sites: Arc<Sites>) -> String {
-        let addr = crate::site::serve(false, move |r| {
+        let addr = dredgr_server::testkit::site::serve(false, move |r| {
             let target = r.target();
             let cookie = r.header("cookie").is_some_and(|c| c.contains(COOKIE));
             let site = target.strip_prefix("/site/").and_then(|r| r.split('/').next()).unwrap_or("").to_string();
             let (status, headers, body) = sites.answer(&format!("http://{}", r.addr), &site, target, cookie);
             sites.asked.lock().unwrap().push((site, target.to_string(), cookie));
-            Some(crate::site::reply(status, headers, body))
+            Some(dredgr_server::testkit::site::reply(status, headers, body))
         })
         .await;
         format!("http://{addr}")

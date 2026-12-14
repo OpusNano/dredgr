@@ -59,8 +59,6 @@ mod package;
 mod pgo;
 mod rig;
 mod scenario;
-#[cfg(test)]
-mod site;
 mod soak;
 mod stats;
 mod summary;

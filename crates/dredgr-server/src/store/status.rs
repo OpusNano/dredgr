@@ -71,10 +71,7 @@ mod tests {
     use crate::config::IndexerConfig;
     use crate::store::indexers::sync_file;
     use crate::store::{Saver, Store};
-
-    fn dir(name: &str) -> std::path::PathBuf {
-        crate::testkit::dir(&format!("store-status-{name}"))
-    }
+    use crate::testkit::dir;
 
     fn rt() -> tokio::runtime::Runtime {
         tokio::runtime::Builder::new_current_thread().enable_all().build().expect("runtime")
@@ -113,7 +110,7 @@ mod tests {
     /// the foot deletes its row; a removed indexer's goes with it, a late save for it is skipped.
     #[test]
     fn statuses_survive_a_restart() {
-        let d = dir("restart");
+        let d = dir("store-status-restart");
         let store = Store::open(&d).expect("open");
         let file = vec![generic(1), generic(2), generic(3)];
         assert!(start(&store, file.clone()).is_empty());
@@ -148,7 +145,7 @@ mod tests {
     /// The table's checks hold, and a level past the ladder is read at its top.
     #[test]
     fn the_table_keeps_its_rules() {
-        let d = dir("rules");
+        let d = dir("store-status-rules");
         let store = Store::open(&d).expect("open");
         start(&store, vec![generic(1)]);
         let bad = |sql: &'static str| rt().block_on(store.call(move |c| c.execute(sql, []))).is_err();
@@ -169,7 +166,7 @@ mod tests {
     /// of that second, the rest of the row as it was.
     #[test]
     fn migration_13_takes_whole_seconds_to_milliseconds() {
-        let d = dir("migrate13");
+        let d = dir("store-status-migrate13");
         let old = Store::open_with(&d.join(crate::store::FILE_NAME), &crate::store::MIGRATIONS[..12]).expect("v12");
         rt().block_on(old.call(|c| {
             c.execute_batch(

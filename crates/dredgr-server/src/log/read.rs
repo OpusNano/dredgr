@@ -197,13 +197,7 @@ impl Back<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn dir(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("dredgr-logread-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(&d).unwrap();
-        d
-    }
+    use crate::testkit::dir;
 
     const AT: i64 = 1_795_005_296_789;
 
@@ -229,7 +223,7 @@ mod tests {
 
     #[test]
     fn newest_first_paged_across_the_files_with_their_own_lines() {
-        let d = dir("pages");
+        let d = dir("logread-pages");
         // dredgr.1.txt the older, a two-line message in it; then dredgr.txt.
         std::fs::write(
             d.join("dredgr.1.txt"),
@@ -277,7 +271,7 @@ mod tests {
 
     #[test]
     fn a_page_goes_on_after_new_lines_and_a_rotation_and_ends_when_its_file_is_gone() {
-        let d = dir("rotation");
+        let d = dir("logread-rotation");
         std::fs::write(
             d.join(FILE_NAME),
             text(&[(AT, Level::Info, "a"), (AT + 1, Level::Info, "b"), (AT + 2, Level::Info, "c")]),
@@ -312,7 +306,7 @@ mod tests {
 
     #[test]
     fn long_lines_across_chunks_no_files_and_stray_lines() {
-        let d = dir("edges");
+        let d = dir("logread-edges");
         assert!(read(&d, None, Level::Debug, 10).unwrap().entries.is_empty(), "no file yet");
         let long = "y".repeat(CHUNK as usize * 2 + 7);
         // Stray lines first (no entry before them), the last line without its line end.

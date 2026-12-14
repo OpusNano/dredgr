@@ -224,7 +224,7 @@ pub(crate) mod replay {
     /// Newznab feed that also states seeders; `aged` two releases, one published a day before the
     /// answer list's held clock and one a second earlier.
     pub(crate) async fn serve_sites() -> std::net::SocketAddr {
-        crate::site::serve(false, |r| {
+        dredgr_server::testkit::site::serve(false, |r| {
                             let target = r.target();
                             let name = target.trim_start_matches("/site/").split('/').next().unwrap_or("").to_string();
                             let base = format!("http://{}/site/{name}/", r.addr);
@@ -264,7 +264,7 @@ pub(crate) mod replay {
                             } else {
                                 (200, super::torznab_feed(&base, &format!("{base}dl/1.torrent")))
                             };
-                    Some(crate::site::plain(status, body))
+                    Some(dredgr_server::testkit::site::plain(status, body))
                 })
                 .await
     }

@@ -239,10 +239,7 @@ fn read(path: &Path, id: &str) -> Result<Summary, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn dir(name: &str) -> PathBuf {
-        crate::testkit::dir(&format!("catalogue-{name}"))
-    }
+    use crate::testkit::dir;
 
     const RIG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs");
 
@@ -285,7 +282,7 @@ mod tests {
         let pins = include_str!("../../../rig/pins.env");
         let jackett_version =
             pins.lines().find_map(|l| l.strip_prefix("JACKETT_VERSION=")).expect("JACKETT_VERSION pinned");
-        let jackett = dir("jackett-taken");
+        let jackett = dir("catalogue-jackett-taken");
         for name in crate::upstream::TAKEN_DESPITE_BLOCKLIST {
             let from = vendor.join(format!("jackett/{jackett_version}/Jackett/Definitions/{name}"));
             std::fs::copy(&from, jackett.join(name))
@@ -340,7 +337,7 @@ mod tests {
 
     #[test]
     fn folders_in_order_and_changes() {
-        let (custom, more) = (dir("custom"), dir("more"));
+        let (custom, more) = (dir("catalogue-custom"), dir("catalogue-more"));
         std::fs::write(custom.join("same.yml"), def("same", "settings: []\n")).expect("write");
         std::fs::write(
             more.join("same.yml"),

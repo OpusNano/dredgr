@@ -602,9 +602,9 @@ mod replay {
     type Answer = Arc<dyn Fn(&str) -> (u16, Vec<(String, String)>, Vec<u8>) + Send + Sync>;
 
     async fn serve(answer: Answer) -> String {
-        let addr = crate::site::serve(false, move |r| {
+        let addr = dredgr_server::testkit::site::serve(false, move |r| {
             let (status, headers, body) = answer(&r.head);
-            Some(crate::site::reply(status, headers, body))
+            Some(dredgr_server::testkit::site::reply(status, headers, body))
         })
         .await;
         format!("http://{addr}")

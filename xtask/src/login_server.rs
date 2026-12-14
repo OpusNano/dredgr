@@ -93,7 +93,7 @@ impl Site {
 }
 
 async fn serve(site: Arc<Site>) -> std::net::SocketAddr {
-    crate::site::serve(false, move |r| {
+    dredgr_server::testkit::site::serve(false, move |r| {
         let method = r.head.split(' ').next().unwrap_or("");
         let sent = String::from_utf8_lossy(&r.body);
         let (status, headers, body) = site.answer_with(method, r.target(), r.header("cookie").unwrap_or(""), &sent);
@@ -102,7 +102,7 @@ async fn serve(site: Arc<Site>) -> std::net::SocketAddr {
                 && !k.eq_ignore_ascii_case("transfer-encoding")
                 && !k.eq_ignore_ascii_case("content-encoding")
         });
-        Some(crate::site::reply(status, kept.map(|(k, v)| (k, v)), body))
+        Some(dredgr_server::testkit::site::reply(status, kept.map(|(k, v)| (k, v)), body))
     })
     .await
 }

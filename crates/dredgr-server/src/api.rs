@@ -1354,35 +1354,14 @@ mod tests {
     }
 
     async fn fixed_site(answer: &'static [u8]) -> (String, Arc<std::sync::atomic::AtomicUsize>) {
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let base = format!("http://{}/", listener.local_addr().expect("addr"));
         let count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let counted = Arc::clone(&count);
-        tokio::spawn(async move {
-            loop {
-                let (mut s, _) = listener.accept().await.expect("accept");
-                let counted = Arc::clone(&counted);
-                tokio::spawn(async move {
-                    let mut head = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    loop {
-                        while let Some(end) = head.windows(4).position(|w| w == b"\r\n\r\n") {
-                            head.drain(..end + 4);
-                            counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                            if s.write_all(answer).await.is_err() {
-                                return;
-                            }
-                        }
-                        match s.read(&mut chunk).await {
-                            Ok(0) | Err(_) => return,
-                            Ok(n) => head.extend_from_slice(&chunk[..n]),
-                        }
-                    }
-                });
-            }
-        });
-        (base, count)
+        let addr = crate::testkit::site::serve(false, move |_| {
+            counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            Some(answer.to_vec())
+        })
+        .await;
+        (format!("http://{addr}/"), count)
     }
 
     fn one_indexer(base: String, deadline: Duration) -> Arc<State> {
@@ -1712,102 +1691,70 @@ mod tests {
 
     async fn login_site() -> (String, Arc<LoginSite>) {
         use std::sync::atomic::Ordering::SeqCst;
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         const ROW: &str = "<html><body><a href=\"logout.php\">Logout</a><table id=\"torrents\"><tbody>\
 <tr class=\"torrent\"><td><a href=\"browse.php?cat=1\">Movies</a></td><td><a href=\"details.php?id=7\" title=\"Row One 2024 1080p\">Row One</a></td>\
 <td><a href=\"download.php?id=7\">DL</a></td><td class=\"files\">3</td><td class=\"added\"><span title=\"2024-05-06 07:08:09\">x</span></td>\
 <td class=\"size\">1.5 GB</td><td class=\"snatched\">4</td><td class=\"seeders\">5</td><td class=\"leechers\">6</td></tr></tbody></table></body></html>";
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let base = format!("http://{}/", listener.local_addr().expect("addr"));
         let site = Arc::new(LoginSite::default());
         let shared = Arc::clone(&site);
-        tokio::spawn(async move {
-            loop {
-                let (mut s, _) = listener.accept().await.expect("accept");
-                let site = Arc::clone(&shared);
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    loop {
-                        while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                            let head = String::from_utf8_lossy(&buf[..end]).to_string();
-                            let length = head
-                                .lines()
-                                .find_map(|l| {
-                                    l.to_ascii_lowercase()
-                                        .strip_prefix("content-length:")
-                                        .and_then(|v| v.trim().parse::<usize>().ok())
-                                })
-                                .unwrap_or(0);
-                            if buf.len() < end + 4 + length {
-                                break;
-                            }
-                            buf.drain(..end + 4 + length);
-                            let line = head.lines().next().unwrap_or_default().to_string();
-                            let current = site.session.load(SeqCst);
-                            let cookie = format!("sid={current}");
-                            let has_session = current != 0
-                                && head.lines().any(|l| {
-                                    l.to_ascii_lowercase().starts_with("cookie:")
-                                        && l.split([':', ';']).any(|c| c.trim() == cookie)
-                                });
-                            let answer = if line.starts_with("POST /takelogin.php") {
-                                site.logins.fetch_add(1, SeqCst);
-                                if site.refuse.load(SeqCst) {
-                                    let page = "<html><body><div class=\"error\">Wrong password</div></body></html>";
-                                    format!(
-                                        "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\n\r\n{page}",
-                                        page.len()
-                                    )
-                                } else {
-                                    let n = site.session.fetch_add(1, SeqCst) + 1;
-                                    format!(
-                                        "HTTP/1.1 302 Found\r\nlocation: welcome.php\r\nset-cookie: sid={n}; path=/\r\ncontent-length: 0\r\n\r\n"
-                                    )
-                                }
-                            } else if line.starts_with("GET /download.php") {
-                                site.grabs.fetch_add(1, SeqCst);
-                                if has_session {
-                                    let file = "d8:announce23:http://tracker.invalid/4:infod6:lengthi1e4:name4:file12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee";
-                                    format!(
-                                        "HTTP/1.1 200 OK\r\ncontent-type: application/x-bittorrent\r\ncontent-length: {}\r\n\r\n{file}",
-                                        file.len()
-                                    )
-                                } else {
-                                    "HTTP/1.1 302 Found\r\nlocation: login.php?returnto=%2Fdownload.php\r\ncontent-length: 0\r\n\r\n".to_string()
-                                }
-                            } else if line.starts_with("GET /magnet.php") {
-                                "HTTP/1.1 302 Found\r\nlocation: magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567\r\ncontent-length: 0\r\n\r\n".to_string()
-                            } else if line.starts_with("GET /browse.php") {
-                                site.searches.fetch_add(1, SeqCst);
-                                if has_session {
-                                    format!(
-                                        "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\n\r\n{ROW}",
-                                        ROW.len()
-                                    )
-                                } else {
-                                    "HTTP/1.1 302 Found\r\nlocation: login.php\r\ncontent-length: 0\r\n\r\n".to_string()
-                                }
-                            } else {
-                                let page = "<html><body><a href=\"logout.php\">Logout</a></body></html>";
-                                format!(
-                                    "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\n\r\n{page}",
-                                    page.len()
-                                )
-                            };
-                            if s.write_all(answer.as_bytes()).await.is_err() {
-                                return;
-                            }
-                        }
-                        match s.read(&mut chunk).await {
-                            Ok(0) | Err(_) => return,
-                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                        }
-                    }
+        let addr = crate::testkit::site::serve(false, move |r| {
+            let (head, site) = (&r.head, &shared);
+            let line = head.lines().next().unwrap_or_default().to_string();
+            let current = site.session.load(SeqCst);
+            let cookie = format!("sid={current}");
+            let has_session = current != 0
+                && head.lines().any(|l| {
+                    l.to_ascii_lowercase().starts_with("cookie:")
+                        && l.split([':', ';']).any(|c| c.trim() == cookie)
                 });
-            }
-        });
-        (base, site)
+            let answer = if line.starts_with("POST /takelogin.php") {
+                site.logins.fetch_add(1, SeqCst);
+                if site.refuse.load(SeqCst) {
+                    let page = "<html><body><div class=\"error\">Wrong password</div></body></html>";
+                    format!(
+                        "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\n\r\n{page}",
+                        page.len()
+                    )
+                } else {
+                    let n = site.session.fetch_add(1, SeqCst) + 1;
+                    format!(
+                        "HTTP/1.1 302 Found\r\nlocation: welcome.php\r\nset-cookie: sid={n}; path=/\r\ncontent-length: 0\r\n\r\n"
+                    )
+                }
+            } else if line.starts_with("GET /download.php") {
+                site.grabs.fetch_add(1, SeqCst);
+                if has_session {
+                    let file = "d8:announce23:http://tracker.invalid/4:infod6:lengthi1e4:name4:file12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee";
+                    format!(
+                        "HTTP/1.1 200 OK\r\ncontent-type: application/x-bittorrent\r\ncontent-length: {}\r\n\r\n{file}",
+                        file.len()
+                    )
+                } else {
+                    "HTTP/1.1 302 Found\r\nlocation: login.php?returnto=%2Fdownload.php\r\ncontent-length: 0\r\n\r\n".to_string()
+                }
+            } else if line.starts_with("GET /magnet.php") {
+                "HTTP/1.1 302 Found\r\nlocation: magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567\r\ncontent-length: 0\r\n\r\n".to_string()
+            } else if line.starts_with("GET /browse.php") {
+                site.searches.fetch_add(1, SeqCst);
+                if has_session {
+                    format!(
+                        "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\n\r\n{ROW}",
+                        ROW.len()
+                    )
+                } else {
+                    "HTTP/1.1 302 Found\r\nlocation: login.php\r\ncontent-length: 0\r\n\r\n".to_string()
+                }
+            } else {
+                let page = "<html><body><a href=\"logout.php\">Logout</a></body></html>";
+                format!(
+                    "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\n\r\n{page}",
+                    page.len()
+                )
+            };
+            Some(answer.into_bytes())
+        })
+        .await;
+        (format!("http://{addr}/"), site)
     }
 
     fn login_indexer(base: String) -> Arc<State> {
@@ -2047,67 +1994,35 @@ mod tests {
 
     async fn native_login_site(kind: &'static NativeLogin) -> (String, Arc<LoginSite>) {
         use std::sync::atomic::Ordering::SeqCst;
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let base = format!("http://{}/", listener.local_addr().expect("addr"));
         let site = Arc::new(LoginSite::default());
         let shared = Arc::clone(&site);
-        tokio::spawn(async move {
-            loop {
-                let (mut s, _) = listener.accept().await.expect("accept");
-                let site = Arc::clone(&shared);
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    loop {
-                        while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                            let head = String::from_utf8_lossy(&buf[..end]).to_string();
-                            let length = head
-                                .lines()
-                                .find_map(|l| {
-                                    l.to_ascii_lowercase()
-                                        .strip_prefix("content-length:")
-                                        .and_then(|v| v.trim().parse::<usize>().ok())
-                                })
-                                .unwrap_or(0);
-                            if buf.len() < end + 4 + length {
-                                break;
-                            }
-                            buf.drain(..end + 4 + length);
-                            let line = head.lines().next().unwrap_or_default().to_string();
-                            let current = site.session.load(SeqCst);
-                            let (status, headers, body) = if line.starts_with(kind.login) {
-                                site.logins.fetch_add(1, SeqCst);
-                                let (headers, body) = (kind.logs_in)(site.session.fetch_add(1, SeqCst) + 1);
-                                (200, headers, body)
-                            } else if line.starts_with(kind.search) {
-                                site.searches.fetch_add(1, SeqCst);
-                                if current != 0 && (kind.carries)(&head, current) {
-                                    (200, String::new(), kind.rows.to_string())
-                                } else {
-                                    (kind.turned_away.0, String::new(), kind.turned_away.1.to_string())
-                                }
-                            } else {
-                                (404, String::new(), String::new())
-                            };
-                            let answer = format!(
-                                "HTTP/1.1 {status} X\r\ncontent-type: {}\r\n{headers}content-length: {}\r\n\r\n{body}",
-                                kind.content_type,
-                                body.len()
-                            );
-                            if s.write_all(answer.as_bytes()).await.is_err() {
-                                return;
-                            }
-                        }
-                        match s.read(&mut chunk).await {
-                            Ok(0) | Err(_) => return,
-                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                        }
-                    }
-                });
-            }
-        });
-        (base, site)
+        let addr = crate::testkit::site::serve(false, move |r| {
+            let (head, site) = (&r.head, &shared);
+            let line = head.lines().next().unwrap_or_default().to_string();
+            let current = site.session.load(SeqCst);
+            let (status, headers, body) = if line.starts_with(kind.login) {
+                site.logins.fetch_add(1, SeqCst);
+                let (headers, body) = (kind.logs_in)(site.session.fetch_add(1, SeqCst) + 1);
+                (200, headers, body)
+            } else if line.starts_with(kind.search) {
+                site.searches.fetch_add(1, SeqCst);
+                if current != 0 && (kind.carries)(head, current) {
+                    (200, String::new(), kind.rows.to_string())
+                } else {
+                    (kind.turned_away.0, String::new(), kind.turned_away.1.to_string())
+                }
+            } else {
+                (404, String::new(), String::new())
+            };
+            let answer = format!(
+                "HTTP/1.1 {status} X\r\ncontent-type: {}\r\n{headers}content-length: {}\r\n\r\n{body}",
+                kind.content_type,
+                body.len()
+            );
+            Some(answer.into_bytes())
+        })
+        .await;
+        (format!("http://{addr}/"), site)
     }
 
     #[tokio::test]
@@ -2155,57 +2070,34 @@ mod tests {
     }
 
     async fn anilibria_site(releases: u64) -> (String, Arc<std::sync::Mutex<Vec<(Instant, String)>>>) {
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let base = format!("http://{}/", listener.local_addr().expect("addr"));
         let asked = Arc::new(std::sync::Mutex::new(Vec::new()));
         let shared = Arc::clone(&asked);
-        tokio::spawn(async move {
-            loop {
-                let (mut s, _) = listener.accept().await.expect("accept");
-                let asked = Arc::clone(&shared);
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    loop {
-                        while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                            let line =
-                                String::from_utf8_lossy(&buf[..end]).lines().next().unwrap_or_default().to_string();
-                            buf.drain(..end + 4);
-                            let path = line.split(' ').nth(1).unwrap_or_default().to_string();
-                            asked.lock().expect("asked").push((Instant::now(), path.clone()));
-                            let body = if path.starts_with("/api/v1/app/search/releases?") {
-                                serde_json::Value::from(
-                                    (1..=releases).map(|id| serde_json::json!({"id": id})).collect::<Vec<_>>(),
-                                )
-                                .to_string()
-                            } else if let Some(id) = path
-                                .strip_prefix("/api/v1/anime/torrents/release/")
-                                .and_then(|id| id.parse::<u64>().ok())
-                            {
-                                serde_json::json!([{"id": id, "hash": format!("{id:040x}"), "size": 1000 + id, "label": format!("Show {id} - AniLiberty.TOP [WEBRip 1080p][HEVC][1-12]"), "seeders": 5, "leechers": 2, "completed_times": 9,
-                                    "updated_at": "2026-10-16T04:50:14+00:00", "created_at": "2026-07-09T18:27:17+00:00",
-                                    "release": {"id": id, "type": {"value": "TV"}, "name": {"main": "Шоу", "english": format!("Show {id}")}, "alias": "show", "year": 2026, "poster": {"src": "/p.jpg"}}}]).to_string()
-                            } else {
-                                String::from("[]")
-                            };
-                            let answer = format!(
-                                "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}",
-                                body.len()
-                            );
-                            if s.write_all(answer.as_bytes()).await.is_err() {
-                                return;
-                            }
-                        }
-                        match s.read(&mut chunk).await {
-                            Ok(0) | Err(_) => return,
-                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                        }
-                    }
-                });
-            }
-        });
-        (base, asked)
+        let addr = crate::testkit::site::serve(false, move |r| {
+            let (path, asked) = (r.target().to_string(), &shared);
+            asked.lock().expect("asked").push((Instant::now(), path.clone()));
+            let body = if path.starts_with("/api/v1/app/search/releases?") {
+                serde_json::Value::from(
+                    (1..=releases).map(|id| serde_json::json!({"id": id})).collect::<Vec<_>>(),
+                )
+                .to_string()
+            } else if let Some(id) = path
+                .strip_prefix("/api/v1/anime/torrents/release/")
+                .and_then(|id| id.parse::<u64>().ok())
+            {
+                serde_json::json!([{"id": id, "hash": format!("{id:040x}"), "size": 1000 + id, "label": format!("Show {id} - AniLiberty.TOP [WEBRip 1080p][HEVC][1-12]"), "seeders": 5, "leechers": 2, "completed_times": 9,
+                    "updated_at": "2026-10-16T04:50:14+00:00", "created_at": "2026-07-09T18:27:17+00:00",
+                    "release": {"id": id, "type": {"value": "TV"}, "name": {"main": "Шоу", "english": format!("Show {id}")}, "alias": "show", "year": 2026, "poster": {"src": "/p.jpg"}}}]).to_string()
+            } else {
+                String::from("[]")
+            };
+            let answer = format!(
+                "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}",
+                body.len()
+            );
+            Some(answer.into_bytes())
+        })
+        .await;
+        (format!("http://{addr}/"), asked)
     }
 
     #[tokio::test]
@@ -2247,54 +2139,32 @@ mod tests {
 
     async fn torznab_site(caps_status: u16) -> (String, Arc<[std::sync::atomic::AtomicUsize; 3]>) {
         use std::sync::atomic::Ordering::SeqCst;
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let base = format!("http://{}/tz", listener.local_addr().expect("addr"));
         let counts: Arc<[std::sync::atomic::AtomicUsize; 3]> = Arc::new(Default::default());
-        let (shared, site_base) = (Arc::clone(&counts), base.clone());
-        tokio::spawn(async move {
-            loop {
-                let (mut s, _) = listener.accept().await.expect("accept");
-                let (counts, base) = (Arc::clone(&shared), site_base.clone());
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    loop {
-                        while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                            let target =
-                                String::from_utf8_lossy(&buf[..end]).split(' ').nth(1).unwrap_or("").to_string();
-                            buf.drain(..end + 4);
-                            let (status, body) = if target.contains("t=caps") {
-                                counts[0].fetch_add(1, SeqCst);
-                                (caps_status, "<caps><searching><search available=\"yes\"/></searching><categories><category id=\"5000\" name=\"TV\"/></categories></caps>".to_string())
-                            } else if target.starts_with("/tz/api?") {
-                                counts[1].fetch_add(1, SeqCst);
-                                (
-                                    200,
-                                    format!(
-                                        "<rss version=\"2.0\"><channel><item><title>Show S01E01</title><guid>g1</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"{base}/download/1.torrent\" length=\"5\" type=\"application/x-bittorrent\"/><category>5000</category></item></channel></rss>"
-                                    ),
-                                )
-                            } else if target == "/tz/download/1.torrent" {
-                                counts[2].fetch_add(1, SeqCst);
-                                (200, "d4:infod6:lengthi1eee".to_string())
-                            } else {
-                                (404, String::new())
-                            };
-                            let answer = format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\n\r\n{body}", body.len());
-                            if s.write_all(answer.as_bytes()).await.is_err() {
-                                return;
-                            }
-                        }
-                        match s.read(&mut chunk).await {
-                            Ok(0) | Err(_) => return,
-                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                        }
-                    }
-                });
-            }
-        });
-        (base, counts)
+        let shared = Arc::clone(&counts);
+        let addr = crate::testkit::site::serve(false, move |r| {
+            let (target, counts, base) = (r.target(), &shared, format!("http://{}/tz", r.addr));
+            let (status, body) = if target.contains("t=caps") {
+                counts[0].fetch_add(1, SeqCst);
+                (caps_status, "<caps><searching><search available=\"yes\"/></searching><categories><category id=\"5000\" name=\"TV\"/></categories></caps>".to_string())
+            } else if target.starts_with("/tz/api?") {
+                counts[1].fetch_add(1, SeqCst);
+                (
+                    200,
+                    format!(
+                        "<rss version=\"2.0\"><channel><item><title>Show S01E01</title><guid>g1</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"{base}/download/1.torrent\" length=\"5\" type=\"application/x-bittorrent\"/><category>5000</category></item></channel></rss>"
+                    ),
+                )
+            } else if target == "/tz/download/1.torrent" {
+                counts[2].fetch_add(1, SeqCst);
+                (200, "d4:infod6:lengthi1eee".to_string())
+            } else {
+                (404, String::new())
+            };
+            let answer = format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\n\r\n{body}", body.len());
+            Some(answer.into_bytes())
+        })
+        .await;
+        (format!("http://{addr}/tz"), counts)
     }
 
     #[tokio::test]
@@ -2658,59 +2528,37 @@ mod tests {
     async fn shared_searches_and_counted_requests_reach_the_history_and_metrics() {
         use crate::store::{Saver, Store, indexers::sync_file};
         use http_body_util::BodyExt as _;
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         let dir = std::env::temp_dir().join(format!("dredgr-api-history-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let base = format!("http://{}/tz", listener.local_addr().expect("addr"));
-        let site_base = base.clone();
-        tokio::spawn(async move {
-            loop {
-                let (mut s, _) = listener.accept().await.expect("accept");
-                let base = site_base.clone();
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    loop {
-                        while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                            let target =
-                                String::from_utf8_lossy(&buf[..end]).split(' ').nth(1).unwrap_or("").to_string();
-                            buf.drain(..end + 4);
-                            let (status, ctype, body) = if target.contains("t=caps") {
-                                (200, "text/xml", "<caps><searching><search available=\"yes\"/><tv-search available=\"yes\" supportedParams=\"q,season,ep\"/></searching><categories><category id=\"5000\" name=\"TV\"/></categories></caps>".to_string())
-                            } else if target.contains("q=found") {
-                                (
-                                    200,
-                                    "application/rss+xml",
-                                    format!(
-                                        "<rss version=\"2.0\"><channel><item><title>Show S01E02</title><guid>g1</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"{base}/download/1.torrent\" length=\"5\" type=\"application/x-bittorrent\"/><category>5000</category></item></channel></rss>"
-                                    ),
-                                )
-                            } else if target.contains("q=fail") {
-                                (503, "text/plain", "down".to_string())
-                            } else if target.starts_with("/tz/api?") {
-                                (200, "application/rss+xml; charset=utf-8", "<rss version=\"2.0\"><channel><title>none for site-KEY-123</title></channel></rss>".to_string())
-                            } else if target == "/tz/download/1.torrent" {
-                                (200, "application/x-bittorrent", "d4:infod6:lengthi1eee".to_string())
-                            } else {
-                                (404, "text/plain", String::new())
-                            };
-                            let answer = format!(
-                                "HTTP/1.1 {status} X\r\ncontent-type: {ctype}\r\ncontent-length: {}\r\n\r\n{body}",
-                                body.len()
-                            );
-                            if s.write_all(answer.as_bytes()).await.is_err() {
-                                return;
-                            }
-                        }
-                        match s.read(&mut chunk).await {
-                            Ok(0) | Err(_) => return,
-                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                        }
-                    }
-                });
-            }
-        });
+        let addr = crate::testkit::site::serve(false, move |r| {
+            let (target, base) = (r.target(), format!("http://{}/tz", r.addr));
+            let (status, ctype, body) = if target.contains("t=caps") {
+                (200, "text/xml", "<caps><searching><search available=\"yes\"/><tv-search available=\"yes\" supportedParams=\"q,season,ep\"/></searching><categories><category id=\"5000\" name=\"TV\"/></categories></caps>".to_string())
+            } else if target.contains("q=found") {
+                (
+                    200,
+                    "application/rss+xml",
+                    format!(
+                        "<rss version=\"2.0\"><channel><item><title>Show S01E02</title><guid>g1</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"{base}/download/1.torrent\" length=\"5\" type=\"application/x-bittorrent\"/><category>5000</category></item></channel></rss>"
+                    ),
+                )
+            } else if target.contains("q=fail") {
+                (503, "text/plain", "down".to_string())
+            } else if target.starts_with("/tz/api?") {
+                (200, "application/rss+xml; charset=utf-8", "<rss version=\"2.0\"><channel><title>none for site-KEY-123</title></channel></rss>".to_string())
+            } else if target == "/tz/download/1.torrent" {
+                (200, "application/x-bittorrent", "d4:infod6:lengthi1eee".to_string())
+            } else {
+                (404, "text/plain", String::new())
+            };
+            let answer = format!(
+                "HTTP/1.1 {status} X\r\ncontent-type: {ctype}\r\ncontent-length: {}\r\n\r\n{body}",
+                body.len()
+            );
+            Some(answer.into_bytes())
+        })
+        .await;
+        let base = format!("http://{addr}/tz");
         let tz = crate::config::TorznabConfig {
             api_path: "/api".into(),
             api_key: Some("site-KEY-123".into()),

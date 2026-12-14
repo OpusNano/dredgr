@@ -1,5 +1,7 @@
 //! Fixtures the server's tests and `xtask`'s replays share. Not part of the public API.
 
+pub mod site;
+
 use crate::config::IndexerConfig;
 
 impl IndexerConfig {

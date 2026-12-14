@@ -48,10 +48,7 @@ mod tests {
     use crate::config::IndexerConfig;
     use crate::store::indexers::sync_file;
     use crate::store::{Saver, Store};
-
-    fn dir(name: &str) -> std::path::PathBuf {
-        crate::testkit::dir(&format!("store-uses-{name}"))
-    }
+    use crate::testkit::dir;
 
     fn rt() -> tokio::runtime::Runtime {
         tokio::runtime::Builder::new_current_thread().enable_all().build().expect("runtime")
@@ -71,7 +68,7 @@ mod tests {
     /// removed indexer's go with it.
     #[test]
     fn uses_are_kept_through_a_restart_for_a_day() {
-        let d = dir("restart");
+        let d = dir("store-uses-restart");
         let rt = rt();
         let now = crate::indexer::unix_now();
         {

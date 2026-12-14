@@ -1322,44 +1322,14 @@ pub(crate) mod tests {
         assert_eq!(host_of("nope"), None);
     }
 
-    /// A local site: for each request on a connection, `answer(n)` (n counts requests over all
-    /// connections) says what to send: `Some((head_and_body, then_hang))`, or `None` to never
-    /// answer.
-    async fn site(answer: impl Fn(usize) -> Option<(Vec<u8>, bool)> + Send + Sync + 'static) -> String {
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let addr = listener.local_addr().expect("addr");
-        let answer = Arc::new(answer);
-        let count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-        tokio::spawn(async move {
-            loop {
-                let (mut s, _) = listener.accept().await.expect("accept");
-                let (answer, count) = (Arc::clone(&answer), Arc::clone(&count));
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    loop {
-                        while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
-                            match s.read(&mut chunk).await {
-                                Ok(0) | Err(_) => return,
-                                Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                            }
-                        }
-                        buf.clear();
-                        let n = count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                        match answer(n) {
-                            Some((bytes, hang)) => {
-                                s.write_all(&bytes).await.expect("write");
-                                if hang {
-                                    std::future::pending::<()>().await;
-                                }
-                            }
-                            None => std::future::pending::<()>().await,
-                        }
-                    }
-                });
-            }
-        });
+    /// A local site: for each request, `answer(n)` (n counts requests over all connections) says
+    /// what to send, or None to never answer. A connection stays open after an answer, so one
+    /// whose body falls short of its `content-length` leaves the client waiting.
+    async fn site(answer: impl Fn(usize) -> Option<Vec<u8>> + Send + Sync + 'static) -> String {
+        let count = std::sync::atomic::AtomicUsize::new(0);
+        let addr =
+            crate::testkit::site::serve(true, move |_| answer(count.fetch_add(1, std::sync::atomic::Ordering::SeqCst)))
+                .await;
         format!("http://{addr}/x")
     }
 
@@ -1386,7 +1356,7 @@ pub(crate) mod tests {
 
     #[tokio::test]
     async fn a_stalled_body_is_cut() {
-        let url = site(|_| Some((b"HTTP/1.1 200 OK\r\ncontent-length: 100\r\n\r\nfirst ten.".to_vec(), true))).await;
+        let url = site(|_| Some(b"HTTP/1.1 200 OK\r\ncontent-length: 100\r\n\r\nfirst ten.".to_vec())).await;
         let t = Transport::new(short(1000, 200, 10_000));
         let started = Instant::now();
         let r = get(&t, &url, Duration::from_secs(10)).await;
@@ -1423,7 +1393,7 @@ pub(crate) mod tests {
 
     #[tokio::test]
     async fn the_learned_limit_cuts_a_hung_answer() {
-        let url = site(|n| (n < LEARN_AFTER).then(|| (ok_answer(), false))).await;
+        let url = site(|n| (n < LEARN_AFTER).then(ok_answer)).await;
         let t = Transport::new(short(1000, 1000, 250));
         for i in 0..LEARN_AFTER {
             assert_eq!(get(&t, &url, Duration::from_secs(10)).await.expect("answer").body, b"ok", "answer {i}");
@@ -1505,38 +1475,14 @@ pub(crate) mod tests {
     /// connection when `close_after` says so. Returns its URL and the count of connections it
     /// accepted.
     async fn counting_site(answer: &'static [u8], close_after: bool) -> (String, Arc<std::sync::atomic::AtomicUsize>) {
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let url = format!("http://{}/x?a=1", listener.local_addr().expect("addr"));
-        let accepted = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-        let count = Arc::clone(&accepted);
-        tokio::spawn(async move {
-            loop {
-                let (mut s, _) = listener.accept().await.expect("accept");
-                count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    loop {
-                        while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
-                            match s.read(&mut chunk).await {
-                                Ok(0) | Err(_) => return,
-                                Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                            }
-                        }
-                        let head = String::from_utf8_lossy(&buf).to_string();
-                        assert!(head.starts_with("GET /x?a=1 HTTP/1.1\r\n"), "origin-form target: {head}");
-                        assert!(head.to_ascii_lowercase().contains("\r\nhost: 127.0.0.1:"), "host header: {head}");
-                        buf.clear();
-                        s.write_all(answer).await.expect("write");
-                        if close_after {
-                            return;
-                        }
-                    }
-                });
-            }
-        });
-        (url, accepted)
+        let options = crate::testkit::site::Options { close: close_after, ..Default::default() };
+        let site = crate::testkit::site::serve_with(options, move |r| {
+            assert!(r.head.starts_with("GET /x?a=1 HTTP/1.1\r\n"), "origin-form target: {}", r.head);
+            assert!(r.head.to_ascii_lowercase().contains("\r\nhost: 127.0.0.1:"), "host header: {}", r.head);
+            Some(answer.to_vec())
+        })
+        .await;
+        (format!("http://{}/x?a=1", site.addr), site.connections)
     }
 
     /// A local HTTPS site with `config`'s certificate, at 127.0.0.2 (a loopback address the
@@ -2078,7 +2024,7 @@ pub(crate) mod tests {
         let seen = Arc::clone(&requests);
         let plain = site(move |_| {
             seen.fetch_add(1, SeqCst);
-            Some((b"HTTP/1.1 200 OK\r\ncontent-length: 0\r\n\r\n".to_vec(), false))
+            Some(b"HTTP/1.1 200 OK\r\ncontent-length: 0\r\n\r\n".to_vec())
         })
         .await;
         let port = plain.split(':').nth(2).and_then(|p| p.split('/').next()).expect("port").to_string();
@@ -2445,59 +2391,12 @@ pub(crate) mod tests {
     pub(crate) async fn server(
         handle: impl Fn(&str, &[u8]) -> (u16, Vec<(String, String)>, Vec<u8>, Duration) + Send + Sync + 'static,
     ) -> String {
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let addr = listener.local_addr().expect("addr");
-        let handle = Arc::new(handle);
-        tokio::spawn(async move {
-            while let Ok((mut s, _)) = listener.accept().await {
-                let handle = Arc::clone(&handle);
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    loop {
-                        let end = loop {
-                            if let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                                break i + 4;
-                            }
-                            match s.read(&mut chunk).await {
-                                Ok(0) | Err(_) => return,
-                                Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                            }
-                        };
-                        let head = String::from_utf8_lossy(&buf[..end]).into_owned();
-                        let len: usize = head
-                            .lines()
-                            .find_map(|l| {
-                                l.to_ascii_lowercase()
-                                    .strip_prefix("content-length:")
-                                    .map(|v| v.trim().parse().unwrap_or(0))
-                            })
-                            .unwrap_or(0);
-                        while buf.len() < end + len {
-                            match s.read(&mut chunk).await {
-                                Ok(0) | Err(_) => return,
-                                Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                            }
-                        }
-                        let body: Vec<u8> = buf.drain(..end + len).skip(end).collect();
-                        let (status, headers, answer, delay) = handle(&head, &body);
-                        tokio::time::sleep(delay).await;
-                        let mut out = format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\n", answer.len());
-                        for (k, v) in headers {
-                            out.push_str(&format!("{k}: {v}\r\n"));
-                        }
-                        out.push_str("\r\n");
-                        let mut bytes = out.into_bytes();
-                        bytes.extend_from_slice(&answer);
-                        if s.write_all(&bytes).await.is_err() {
-                            return;
-                        }
-                    }
-                });
-            }
-        });
-        format!("http://{addr}/")
+        let site = crate::testkit::site::serve_after(Default::default(), move |r| {
+            let (status, headers, body, delay) = handle(&r.head, &r.body);
+            Some((delay, crate::testkit::site::reply(status, headers, body)))
+        })
+        .await;
+        format!("http://{}/", site.addr)
     }
 
     fn head_value(head: &str, name: &str) -> String {

@@ -304,7 +304,7 @@ pub(crate) mod replay {
     }
 
     pub(crate) async fn serve(site: Arc<Site>) -> std::net::SocketAddr {
-        crate::site::serve(false, move |r| {
+        dredgr_server::testkit::site::serve(false, move |r| {
             let target = r.target().to_string();
             site.asked.lock().unwrap().push(target.clone());
             let failing = *site.failing.lock().unwrap();
@@ -320,7 +320,7 @@ pub(crate) mod replay {
             if let Some(f) = site.answered.lock().unwrap().as_ref() {
                 f();
             }
-            Some(crate::site::plain(status, body))
+            Some(dredgr_server::testkit::site::plain(status, body))
         })
         .await
     }

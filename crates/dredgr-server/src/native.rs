@@ -4099,61 +4099,20 @@ mod tests {
     }
 
     async fn receiver() -> (u16, Arc<std::sync::Mutex<Vec<(String, String, Vec<(String, String)>, Value)>>>) {
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let port = listener.local_addr().expect("addr").port();
         let got = Arc::new(std::sync::Mutex::new(Vec::new()));
         let log = Arc::clone(&got);
-        tokio::spawn(async move {
-            while let Ok((mut sock, _)) = listener.accept().await {
-                let log = Arc::clone(&log);
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    loop {
-                        let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") else {
-                            match sock.read(&mut chunk).await {
-                                Ok(n @ 1..) => buf.extend_from_slice(&chunk[..n]),
-                                _ => return,
-                            }
-                            continue;
-                        };
-                        let head = String::from_utf8_lossy(&buf[..end]).to_string();
-                        let mut lines = head.split("\r\n");
-                        let mut first = lines.next().unwrap_or("").split(' ');
-                        let (method, path) =
-                            (first.next().unwrap_or("").to_string(), first.next().unwrap_or("").to_string());
-                        let headers: Vec<(String, String)> = lines
-                            .filter_map(|l| l.split_once(':'))
-                            .map(|(k, v)| (k.trim().to_ascii_lowercase(), v.trim().to_string()))
-                            .collect();
-                        let len: usize = headers
-                            .iter()
-                            .find(|h| h.0 == "content-length")
-                            .and_then(|h| h.1.parse().ok())
-                            .unwrap_or(0);
-                        while buf.len() < end + 4 + len {
-                            match sock.read(&mut chunk).await {
-                                Ok(n @ 1..) => buf.extend_from_slice(&chunk[..n]),
-                                _ => return,
-                            }
-                        }
-                        let body = serde_json::from_slice(&buf[end + 4..end + 4 + len]).unwrap_or(Value::Null);
-                        buf.drain(..end + 4 + len);
-                        let status = if path.starts_with("/down") { "500 Internal Server Error" } else { "200 OK" };
-                        log.lock().expect("log").push((method, path, headers, body));
-                        if sock
-                            .write_all(format!("HTTP/1.1 {status}\r\ncontent-length: 0\r\n\r\n").as_bytes())
-                            .await
-                            .is_err()
-                        {
-                            return;
-                        }
-                    }
-                });
-            }
-        });
-        (port, got)
+        let addr = crate::testkit::site::serve(false, move |r| {
+            let headers: Vec<(String, String)> = (r.head.split("\r\n").skip(1))
+                .filter_map(|l| l.split_once(':'))
+                .map(|(k, v)| (k.trim().to_ascii_lowercase(), v.trim().to_string()))
+                .collect();
+            let body = serde_json::from_slice(&r.body).unwrap_or(Value::Null);
+            let status = if r.target().starts_with("/down") { "500 Internal Server Error" } else { "200 OK" };
+            log.lock().expect("log").push((r.method().to_string(), r.target().to_string(), headers, body));
+            Some(format!("HTTP/1.1 {status}\r\ncontent-length: 0\r\n\r\n").into_bytes())
+        })
+        .await;
+        (addr.port(), got)
     }
 
     #[tokio::test]
@@ -5174,33 +5133,17 @@ mod tests {
     async fn a_proxy_is_tested_on_the_sites_it_carries() {
         use crate::proxy::testing;
         use std::sync::atomic::Ordering::SeqCst;
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         let fx = Stored::empty("proxytest").await;
         let s = &fx.state;
         let doc = document("");
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let site_port = listener.local_addr().expect("addr").port();
-        let (connections, requests) =
-            (Arc::new(std::sync::atomic::AtomicUsize::new(0)), Arc::new(std::sync::atomic::AtomicUsize::new(0)));
-        let (c, r) = (Arc::clone(&connections), Arc::clone(&requests));
-        tokio::spawn(async move {
-            while let Ok((mut sock, _)) = listener.accept().await {
-                c.fetch_add(1, SeqCst);
-                let r = Arc::clone(&r);
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 1024];
-                    while let Ok(n @ 1..) = sock.read(&mut chunk).await {
-                        buf.extend_from_slice(&chunk[..n]);
-                        while let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                            buf.drain(..i + 4);
-                            r.fetch_add(1, SeqCst);
-                            let _ = sock.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 0\r\n\r\n").await;
-                        }
-                    }
-                });
-            }
-        });
+        let requests = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let r = Arc::clone(&requests);
+        let site = crate::testkit::site::serve_with(Default::default(), move |_| {
+            r.fetch_add(1, SeqCst);
+            Some(b"HTTP/1.1 200 OK\r\ncontent-length: 0\r\n\r\n".to_vec())
+        })
+        .await;
+        let (site_port, connections) = (site.addr.port(), site.connections);
         assert_eq!(
             send_json(s, "POST", "/dredgr/v1/tags", json!({ "label": "vpn" })).await.status,
             StatusCode::CREATED
@@ -5426,72 +5369,40 @@ mod tests {
 
     async fn tracker_site() -> (String, Arc<TrackerSite>) {
         use std::sync::atomic::Ordering::SeqCst;
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         const ROW: &str = r#"{"url":"https://a.test/torrents/1","download":"https://a.test/dl/1.torrent","created_at_iso":"2026-11-10T12:00:00+00:00","file_name":"Row One 1080p","file_size":1073741824,"seed":5,"leech":1,"type":"Movie","video_quality":"1080p"}"#;
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let base = format!("http://{}/", listener.local_addr().expect("addr"));
         let site = Arc::new(TrackerSite::default());
         let shared = Arc::clone(&site);
-        tokio::spawn(async move {
-            loop {
-                let (mut s, _) = listener.accept().await.expect("accept");
-                let site = Arc::clone(&shared);
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    loop {
-                        while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                            let head = String::from_utf8_lossy(&buf[..end]).to_string();
-                            let length = head
-                                .lines()
-                                .find_map(|l| {
-                                    l.to_ascii_lowercase()
-                                        .strip_prefix("content-length:")
-                                        .and_then(|v| v.trim().parse::<usize>().ok())
-                                })
-                                .unwrap_or(0);
-                            if buf.len() < end + 4 + length {
-                                break;
-                            }
-                            buf.drain(..end + 4 + length);
-                            let line = head.lines().next().unwrap_or_default().to_string();
-                            let token = format!("authorization: bearer t{}", site.logins.load(SeqCst));
-                            let (status, body) = if line.starts_with("POST /api/v1/jackett/auth") {
-                                if site.refuse.load(SeqCst) {
-                                    (401, r#"{"message":"Invalid username or password."}"#.to_string())
-                                } else {
-                                    let n = site.logins.fetch_add(1, SeqCst) + 1;
-                                    (200, format!("{{\"token\":\"t{n}\"}}"))
-                                }
-                            } else if line.starts_with("GET /api/v1/jackett/torrents?") {
-                                site.searches.fetch_add(1, SeqCst);
-                                if !head.lines().any(|l| l.to_ascii_lowercase() == token) {
-                                    (401, r#"{"message":"Unauthenticated."}"#.to_string())
-                                } else if site.fail.load(SeqCst) {
-                                    (500, r#"{"message":"Server Error"}"#.to_string())
-                                } else {
-                                    (200, format!("{{\"data\":[{}]}}", if site.empty.load(SeqCst) { "" } else { ROW }))
-                                }
-                            } else {
-                                (404, String::new())
-                            };
-                            let answer = format!(
-                                "HTTP/1.1 {status} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}",
-                                body.len()
-                            );
-                            if s.write_all(answer.as_bytes()).await.is_err() {
-                                return;
-                            }
-                        }
-                        match s.read(&mut chunk).await {
-                            Ok(0) | Err(_) => return,
-                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                        }
-                    }
-                });
-            }
-        });
-        (base, site)
+        let addr = crate::testkit::site::serve(false, move |r| {
+            let (head, site) = (&r.head, &shared);
+            let line = head.lines().next().unwrap_or_default().to_string();
+            let token = format!("authorization: bearer t{}", site.logins.load(SeqCst));
+            let (status, body) = if line.starts_with("POST /api/v1/jackett/auth") {
+                if site.refuse.load(SeqCst) {
+                    (401, r#"{"message":"Invalid username or password."}"#.to_string())
+                } else {
+                    let n = site.logins.fetch_add(1, SeqCst) + 1;
+                    (200, format!("{{\"token\":\"t{n}\"}}"))
+                }
+            } else if line.starts_with("GET /api/v1/jackett/torrents?") {
+                site.searches.fetch_add(1, SeqCst);
+                if !head.lines().any(|l| l.to_ascii_lowercase() == token) {
+                    (401, r#"{"message":"Unauthenticated."}"#.to_string())
+                } else if site.fail.load(SeqCst) {
+                    (500, r#"{"message":"Server Error"}"#.to_string())
+                } else {
+                    (200, format!("{{\"data\":[{}]}}", if site.empty.load(SeqCst) { "" } else { ROW }))
+                }
+            } else {
+                (404, String::new())
+            };
+            let answer = format!(
+                "HTTP/1.1 {status} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}",
+                body.len()
+            );
+            Some(answer.into_bytes())
+        })
+        .await;
+        (format!("http://{addr}/"), site)
     }
 
     #[tokio::test]
@@ -6833,80 +6744,45 @@ mod tests {
     impl CaptchaSite {
         async fn start() -> CaptchaSite {
             use std::sync::atomic::Ordering::SeqCst;
-            use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
             const PAGE: &str = "<html><body><form id=\"loginform\" action=\"takelogin.php\" method=\"post\"><input type=\"text\" name=\"username\"><input type=\"password\" name=\"password\"><img class=\"captcha\" src=\"captcha.php?r=1\"><input type=\"text\" name=\"code\" value=\"\"></form></body></html>";
             const ROWS: &str = r#"{"data":[{"id":1,"name":"Some.Show.S01E01.1080p","category_id":2,"size":1000,"seeders":3,"leechers":0,"created_unix":1700000000}]}"#;
-            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-            let port = listener.local_addr().expect("addr").port();
-            let site =
-                CaptchaSite { port, images: Default::default(), logins: Default::default(), asked: Default::default() };
+            let mut site = CaptchaSite {
+                port: 0,
+                images: Default::default(),
+                logins: Default::default(),
+                asked: Default::default(),
+            };
             let (images, logins, asked) = (Arc::clone(&site.images), Arc::clone(&site.logins), Arc::clone(&site.asked));
-            tokio::spawn(async move {
-                while let Ok((mut sock, _)) = listener.accept().await {
-                    let (images, logins, asked) = (Arc::clone(&images), Arc::clone(&logins), Arc::clone(&asked));
-                    tokio::spawn(async move {
-                        let mut buf = Vec::new();
-                        let mut chunk = [0u8; 4096];
-                        loop {
-                            while let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                                let head = String::from_utf8_lossy(&buf[..end]).to_string();
-                                let length = head
-                                    .lines()
-                                    .find_map(|l| {
-                                        l.to_ascii_lowercase()
-                                            .strip_prefix("content-length:")
-                                            .map(|v| v.trim().parse::<usize>().unwrap_or(0))
-                                    })
-                                    .unwrap_or(0);
-                                if buf.len() < end + 4 + length {
-                                    break;
-                                }
-                                let body = String::from_utf8_lossy(&buf[end + 4..end + 4 + length]).to_string();
-                                buf.drain(..end + 4 + length);
-                                let target = head.split(' ').nth(1).unwrap_or("").to_string();
-                                let cookie = head
-                                    .lines()
-                                    .find_map(|l| {
-                                        l.get(..7)
-                                            .filter(|h| h.eq_ignore_ascii_case("cookie:"))
-                                            .map(|_| l[7..].trim().to_string())
-                                    })
-                                    .unwrap_or_default();
-                                asked.lock().expect("asked").push(target.clone());
-                                let path =
-                                    target.trim_start_matches("/site/").split('?').next().unwrap_or("").to_string();
-                                let session = cookie.contains("sid=good");
-                                let (status, headers, body): (u16, String, Vec<u8>) = match path.as_str() {
-                                    "login.php" => (200, "set-cookie: pre=1; path=/\r\ncontent-type: text/html\r\n".into(), PAGE.into()),
-                                    "captcha.php" => {
-                                        let n = images.fetch_add(1, SeqCst) + 1;
-                                        (200, format!("set-cookie: capsess=c{n}; path=/\r\ncontent-type: image/gif\r\n"), [b"GIF89a".as_slice(), &[n as u8]].concat())
-                                    }
-                                    "takelogin.php" if body.contains("code=XK7P2") && cookie.contains(&format!("capsess=c{}", images.load(SeqCst))) => {
-                                        logins.fetch_add(1, SeqCst);
-                                        (302, "location: index.php\r\nset-cookie: sid=good; path=/\r\n".into(), Vec::new())
-                                    }
-                                    "takelogin.php" => (200, "content-type: text/html\r\n".into(), b"<html><body><div class=\"error\"><span class=\"reason\">Wrong captcha</span></div></body></html>".to_vec()),
-                                    "index.php" if session => (200, "content-type: text/html\r\n".into(), b"<html><body><a href=\"logout.php\">Logout</a></body></html>".to_vec()),
-                                    "api/torrents" if session => (200, "content-type: application/json\r\n".into(), ROWS.into()),
-                                    _ => (302, "location: login.php\r\n".into(), Vec::new()),
-                                };
-                                let mut out =
-                                    format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\n{headers}\r\n", body.len())
-                                        .into_bytes();
-                                out.extend_from_slice(&body);
-                                if sock.write_all(&out).await.is_err() {
-                                    return;
-                                }
-                            }
-                            match sock.read(&mut chunk).await {
-                                Ok(0) | Err(_) => return,
-                                Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                            }
-                        }
-                    });
-                }
-            });
+            let addr = crate::testkit::site::serve(false, move |r| {
+                let (target, body) = (r.target().to_string(), String::from_utf8_lossy(&r.body).to_string());
+                let cookie = r.header("cookie").unwrap_or_default().to_string();
+                asked.lock().expect("asked").push(target.clone());
+                let path =
+                    target.trim_start_matches("/site/").split('?').next().unwrap_or("").to_string();
+                let session = cookie.contains("sid=good");
+                let (status, headers, body): (u16, String, Vec<u8>) = match path.as_str() {
+                    "login.php" => (200, "set-cookie: pre=1; path=/\r\ncontent-type: text/html\r\n".into(), PAGE.into()),
+                    "captcha.php" => {
+                        let n = images.fetch_add(1, SeqCst) + 1;
+                        (200, format!("set-cookie: capsess=c{n}; path=/\r\ncontent-type: image/gif\r\n"), [b"GIF89a".as_slice(), &[n as u8]].concat())
+                    }
+                    "takelogin.php" if body.contains("code=XK7P2") && cookie.contains(&format!("capsess=c{}", images.load(SeqCst))) => {
+                        logins.fetch_add(1, SeqCst);
+                        (302, "location: index.php\r\nset-cookie: sid=good; path=/\r\n".into(), Vec::new())
+                    }
+                    "takelogin.php" => (200, "content-type: text/html\r\n".into(), b"<html><body><div class=\"error\"><span class=\"reason\">Wrong captcha</span></div></body></html>".to_vec()),
+                    "index.php" if session => (200, "content-type: text/html\r\n".into(), b"<html><body><a href=\"logout.php\">Logout</a></body></html>".to_vec()),
+                    "api/torrents" if session => (200, "content-type: application/json\r\n".into(), ROWS.into()),
+                    _ => (302, "location: login.php\r\n".into(), Vec::new()),
+                };
+                let mut out =
+                    format!("HTTP/1.1 {status} X\r\ncontent-length: {}\r\n{headers}\r\n", body.len())
+                        .into_bytes();
+                out.extend_from_slice(&body);
+                Some(out)
+            })
+            .await;
+            site.port = addr.port();
             site
         }
 
@@ -7079,7 +6955,6 @@ mod tests {
     #[tokio::test]
     async fn no_secret_reaches_the_log() {
         use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         const USER: &str = "u7";
         const PASSWORD: &str = "Pw3 Xq+Rz/vK8n";
         const SITE_PASSKEY: &str = "sk9f3QwLeakPasskey7Z";
@@ -7233,33 +7108,18 @@ mod tests {
             assert_ne!(failed.status(), StatusCode::OK, "grab {n}");
         }
 
-        let listener = tokio::net::TcpListener::bind("127.0.0.3:0").await.expect("bind");
-        let proxy_port = listener.local_addr().expect("addr").port();
-        tokio::spawn(async move {
-            while let Ok((mut sock, _)) = listener.accept().await {
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
-                        match sock.read(&mut chunk).await {
-                            Ok(n @ 1..) => buf.extend_from_slice(&chunk[..n]),
-                            _ => return,
-                        }
-                    }
-                    let head = String::from_utf8_lossy(&buf).to_string();
-                    let auth = head
-                        .lines()
-                        .find_map(|l| l.split_once(':').filter(|(k, _)| k.eq_ignore_ascii_case("proxy-authorization")))
-                        .map_or("", |(_, v)| v.trim());
-                    let why = format!("Refused {PROXY_USER}:{PROXY_PASS} {auth}");
-                    let answer = format!(
-                        "HTTP/1.1 502 {why}\r\ncontent-type: text/plain\r\nconnection: close\r\ncontent-length: {}\r\n\r\n{why}",
-                        why.len()
-                    );
-                    let _ = sock.write_all(answer.as_bytes()).await;
-                });
-            }
-        });
+        let options = crate::testkit::site::Options { ip: [127, 0, 0, 3], close: true, ..Default::default() };
+        let proxy = crate::testkit::site::serve_with(options, |r| {
+            let auth = r.header("proxy-authorization").unwrap_or("");
+            let why = format!("Refused {PROXY_USER}:{PROXY_PASS} {auth}");
+            let answer = format!(
+                "HTTP/1.1 502 {why}\r\ncontent-type: text/plain\r\nconnection: close\r\ncontent-length: {}\r\n\r\n{why}",
+                why.len()
+            );
+            Some(answer.into_bytes())
+        })
+        .await;
+        let proxy_port = proxy.addr.port();
         let tag = send_json(s, "POST", "/dredgr/v1/tags", json!({ "label": "leakvpn" })).await.body["id"].clone();
         let proxy = json!({ "name": "leakproxy", "kind": "http", "host": "127.0.0.3", "port": proxy_port, "username": PROXY_USER, "password": PROXY_PASS, "tags": [tag] });
         let saved = send_json(s, "POST", "/dredgr/v1/proxies?forceSave=true", proxy).await;

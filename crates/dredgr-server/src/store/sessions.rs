@@ -132,10 +132,7 @@ mod tests {
     use super::*;
     use crate::store::indexers::sync_file;
     use crate::store::{Saver, Store};
-
-    fn dir(name: &str) -> std::path::PathBuf {
-        crate::testkit::dir(&format!("store-sess-{name}"))
-    }
+    use crate::testkit::dir;
 
     fn rt() -> tokio::runtime::Runtime {
         tokio::runtime::Builder::new_current_thread().enable_all().build().expect("runtime")
@@ -167,7 +164,7 @@ mod tests {
     /// deletes the row.
     #[test]
     fn sessions_survive_a_restart_unless_what_they_were_got_with_changed() {
-        let d = dir("restart");
+        let d = dir("store-sess-restart");
         let store = Store::open(&d).expect("open");
         let file = vec![definition(1, "alice"), definition(2, "bob"), definition(3, "carol"), definition(4, "dave")];
         assert!(start(&store, file.clone()).sessions.is_empty());
@@ -214,7 +211,7 @@ mod tests {
     /// of each indexer's session is the one stored.
     #[test]
     fn saves_from_many_threads_end_with_the_newest_copy() {
-        let d = dir("threads");
+        let d = dir("store-sess-threads");
         let store = Store::open(&d).expect("open");
         let file: Vec<IndexerConfig> = (1..=8).map(|i| definition(i, "u")).collect();
         start(&store, file.clone());

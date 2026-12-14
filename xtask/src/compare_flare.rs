@@ -1439,8 +1439,9 @@ mod replay {
     /// Serve `answer` (head, body) on a port of its own; None closes the connection, or keeps
     /// it silent when `hang`.
     async fn serve(answer: Answering, hang: bool) -> std::net::SocketAddr {
-        crate::site::serve(hang, move |r| {
-            answer(&r.head, &r.body).map(|(status, headers, text)| crate::site::reply(status, headers, text))
+        dredgr_server::testkit::site::serve(hang, move |r| {
+            answer(&r.head, &r.body)
+                .map(|(status, headers, text)| dredgr_server::testkit::site::reply(status, headers, text))
         })
         .await
     }

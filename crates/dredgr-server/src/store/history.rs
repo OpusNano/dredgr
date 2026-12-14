@@ -411,11 +411,8 @@ mod tests {
     use crate::history::Glimpse;
     use crate::store::indexers::sync_file;
     use crate::store::{Saver, Store};
+    use crate::testkit::dir;
     use dredgr_engine::search::{Query, SearchType};
-
-    fn dir(name: &str) -> std::path::PathBuf {
-        crate::testkit::dir(&format!("store-history-{name}"))
-    }
 
     fn rt() -> tokio::runtime::Runtime {
         tokio::runtime::Builder::new_current_thread().enable_all().build().expect("runtime")
@@ -455,7 +452,7 @@ mod tests {
 
     #[test]
     fn entries_are_written_listed_and_pruned() {
-        let d = dir("roundtrip");
+        let d = dir("store-history-roundtrip");
         let rt = rt();
         let store = Store::open(&d).expect("open");
         rt.block_on(store.call(|c| {
@@ -581,7 +578,7 @@ mod tests {
 
     #[test]
     fn waiting_entries_reuse_two_sets_of_buffers() {
-        let d = dir("reuse");
+        let d = dir("store-history-reuse");
         let rt = rt();
         let store = Store::open(&d).expect("open");
         rt.block_on(store.call(|c| {

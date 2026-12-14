@@ -1023,47 +1023,27 @@ mod tests {
     }
 
     async fn site(delay: Option<Duration>, status: u16, title: &'static str) -> Site {
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let base = format!("http://{}/", listener.local_addr().expect("addr"));
         let hits = Arc::new(AtomicU32::new(0));
         let counted = Arc::clone(&hits);
-        tokio::spawn(async move {
-            loop {
-                let (mut s, _) = listener.accept().await.expect("accept");
-                let hits = Arc::clone(&counted);
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
-                        match s.read(&mut chunk).await {
-                            Ok(0) | Err(_) => return,
-                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                        }
-                    }
-                    hits.fetch_add(1, SeqCst);
-                    let Some(delay) = delay else {
-                        let _ = s.read(&mut chunk).await;
-                        tokio::time::sleep(Duration::from_secs(60)).await;
-                        return;
-                    };
-                    tokio::time::sleep(delay).await;
-                    let body = if status == 200 {
-                        format!(
-                            r#"{{"data":[{{"category_id":1,"name":"{title}","id":7,"info_hash":"0123456789abcdef0123456789abcdef01234567","size":1000,"seeders":5,"leechers":1,"completed":2,"created_unix":1763000000,"freeleech":1}}]}}"#
-                        )
-                    } else {
-                        "{}".to_string()
-                    };
-                    let head = format!(
-                        "HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                        body.len()
-                    );
-                    let _ = s.write_all(format!("{head}{body}").as_bytes()).await;
-                });
-            }
-        });
-        Site { base, hits }
+        let options = crate::testkit::site::Options { hang: true, close: true, ..Default::default() };
+        let site = crate::testkit::site::serve_after(options, move |_| {
+            counted.fetch_add(1, SeqCst);
+            let delay = delay?;
+            let body = if status == 200 {
+                format!(
+                    r#"{{"data":[{{"category_id":1,"name":"{title}","id":7,"info_hash":"0123456789abcdef0123456789abcdef01234567","size":1000,"seeders":5,"leechers":1,"completed":2,"created_unix":1763000000,"freeleech":1}}]}}"#
+                )
+            } else {
+                "{}".to_string()
+            };
+            let head = format!(
+                "HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            );
+            Some((delay, format!("{head}{body}").into_bytes()))
+        })
+        .await;
+        Site { base: format!("http://{}/", site.addr), hits }
     }
 
     fn indexer(id: u32, base: &str, enable: bool) -> IndexerConfig {
@@ -1396,48 +1376,33 @@ mod tests {
     }
 
     async fn torznab(total: u32, page: u32) -> (String, Arc<std::sync::Mutex<Vec<String>>>) {
-        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-        let base = format!("http://{}/", listener.local_addr().expect("addr"));
         let asked = Arc::new(std::sync::Mutex::new(Vec::new()));
         let kept = Arc::clone(&asked);
-        tokio::spawn(async move {
-            loop {
-                let (mut s, _) = listener.accept().await.expect("accept");
-                let kept = Arc::clone(&kept);
-                tokio::spawn(async move {
-                    let mut buf = Vec::new();
-                    let mut chunk = [0u8; 4096];
-                    while !buf.windows(4).any(|w| w == b"\r\n\r\n") {
-                        match s.read(&mut chunk).await {
-                            Ok(0) | Err(_) => return,
-                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                        }
-                    }
-                    let target = String::from_utf8_lossy(&buf).split(' ').nth(1).unwrap_or("").to_string();
-                    let number = |name: &str| {
-                        target
-                            .split(['?', '&'])
-                            .find_map(|kv| kv.strip_prefix(name)?.strip_prefix('=')?.parse::<u32>().ok())
-                    };
-                    let body = if target.contains("t=caps") {
-                        "<caps><searching><search available=\"yes\" supportedParams=\"q\"/></searching><categories><category id=\"2000\" name=\"Movies\"/></categories></caps>".to_string()
-                    } else {
-                        kept.lock().expect("lock").push(target.clone());
-                        let from = number("offset").unwrap_or(0);
-                        let to = total.min(from.saturating_add(number("limit").unwrap_or(page).min(page)));
-                        let items: String = (from..to).map(|i| format!("<item><title>R{i}</title><guid>g{i}</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"http://x/{i}.torrent\" length=\"5\" type=\"application/x-bittorrent\"/><category>2000</category></item>")).collect();
-                        format!("<rss version=\"2.0\"><channel>{items}</channel></rss>")
-                    };
-                    let head = format!(
-                        "HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                        body.len()
-                    );
-                    let _ = s.write_all(format!("{head}{body}").as_bytes()).await;
-                });
-            }
-        });
-        (base, asked)
+        let options = crate::testkit::site::Options { close: true, ..Default::default() };
+        let site = crate::testkit::site::serve_with(options, move |r| {
+            let target = r.target().to_string();
+            let number = |name: &str| {
+                target
+                    .split(['?', '&'])
+                    .find_map(|kv| kv.strip_prefix(name)?.strip_prefix('=')?.parse::<u32>().ok())
+            };
+            let body = if target.contains("t=caps") {
+                "<caps><searching><search available=\"yes\" supportedParams=\"q\"/></searching><categories><category id=\"2000\" name=\"Movies\"/></categories></caps>".to_string()
+            } else {
+                kept.lock().expect("lock").push(target.clone());
+                let from = number("offset").unwrap_or(0);
+                let to = total.min(from.saturating_add(number("limit").unwrap_or(page).min(page)));
+                let items: String = (from..to).map(|i| format!("<item><title>R{i}</title><guid>g{i}</guid><pubDate>Tue, 10 Nov 2026 10:00:00 +0000</pubDate><enclosure url=\"http://x/{i}.torrent\" length=\"5\" type=\"application/x-bittorrent\"/><category>2000</category></item>")).collect();
+                format!("<rss version=\"2.0\"><channel>{items}</channel></rss>")
+            };
+            let head = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            );
+            Some(format!("{head}{body}").into_bytes())
+        })
+        .await;
+        (format!("http://{}/", site.addr), asked)
     }
 
     fn torznab_indexer(id: u32, base: &str) -> IndexerConfig {

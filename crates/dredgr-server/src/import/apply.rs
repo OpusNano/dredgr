@@ -309,10 +309,7 @@ mod tests {
     use crate::settings::Source as Given;
     use crate::store::Store;
     use crate::store::apps::{App, Entry, SyncProfile, key_digest};
-
-    fn dir(name: &str) -> std::path::PathBuf {
-        crate::testkit::dir(&format!("import-apply-{name}"))
-    }
+    use crate::testkit::dir;
 
     fn rt() -> tokio::runtime::Runtime {
         tokio::runtime::Builder::new_current_thread().enable_all().build().expect("runtime")
@@ -415,7 +412,7 @@ mod tests {
 
     #[test]
     fn a_plan_written_with_its_ids() {
-        let d = dir("ids");
+        let d = dir("import-apply-ids");
         let store = Store::open(&d).expect("open");
         let p = plan();
         let rt = rt();
@@ -517,7 +514,7 @@ mod tests {
 
     #[test]
     fn imported_sessions_are_loaded_by_the_next_start() {
-        let d = dir("sessions");
+        let d = dir("import-apply-sessions");
         let store = Store::open(&d).expect("open");
         let rt = rt();
         let mut p = plan();
@@ -556,7 +553,7 @@ mod tests {
 
     #[test]
     fn nothing_is_written_when_a_row_is_refused() {
-        let d = dir("atomic");
+        let d = dir("import-apply-atomic");
         let store = Store::open(&d).expect("open");
         let rt = rt();
         let mut p = plan();
@@ -647,7 +644,7 @@ mod tests {
 
     #[test]
     fn a_windows_prowlarrs_backup_imports_as_the_same_on_linux() {
-        let d = dir("windows-backup");
+        let d = dir("import-apply-windows-backup");
         let zip = std::fs::read(golden_backup()).expect("the recorded backup");
         let entries = super::super::zip::entries(&zip).expect("entries");
         let file = |name: &str| {
@@ -710,7 +707,7 @@ mod tests {
     #[test]
     fn the_command_downloads_the_definitions_it_lacks_first() {
         use crate::upstream::tests::{DAY1, ok, source, status};
-        let (d, rt) = (dir("lacking"), rt());
+        let (d, rt) = (dir("import-apply-lacking"), rt());
         let def = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"))
             .expect("rig definition");
         let package = crate::import::zip::tests::archive(&[

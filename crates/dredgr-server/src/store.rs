@@ -693,10 +693,7 @@ impl<T> Current<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn dir(name: &str) -> PathBuf {
-        crate::testkit::dir(&format!("store-{name}"))
-    }
+    use crate::testkit::dir;
 
     const V1: &str = "CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT NOT NULL);";
     const V2: &str = "ALTER TABLE t ADD COLUMN note TEXT NOT NULL DEFAULT '';";
@@ -714,7 +711,7 @@ mod tests {
     /// where SQLite's default VFS cut the name (on Unix SQLite takes 512 at most).
     #[test]
     fn the_store_opens_on_a_long_path() {
-        let d = dir("long");
+        let d = dir("store-long");
         let mut deep = d.clone();
         let depth = if cfg!(windows) { 1200 } else { 300 };
         while deep.as_os_str().len() < depth {
@@ -734,7 +731,7 @@ mod tests {
 
     #[test]
     fn a_new_store_is_owner_only_wal_and_fully_migrated() {
-        let d = dir("new");
+        let d = dir("store-new");
         let path = d.join(FILE_NAME);
         let store = Store::open_with(&path, &[V1, V2]).expect("open");
         assert_eq!(version(&store), 2);
@@ -774,7 +771,7 @@ mod tests {
 
     #[test]
     fn an_older_store_is_copied_then_migrated() {
-        let d = dir("older");
+        let d = dir("store-older");
         let path = d.join(FILE_NAME);
         let store = Store::open_with(&path, &[V1]).expect("open v1");
         rt().block_on(store.call(|c| c.execute("INSERT INTO t (name) VALUES ('kept')", []))).expect("insert");
@@ -815,7 +812,7 @@ mod tests {
 
     #[test]
     fn a_failing_step_changes_nothing_of_its_own() {
-        let d = dir("failing");
+        let d = dir("store-failing");
         let path = d.join(FILE_NAME);
         let store = Store::open_with(&path, &[V1]).expect("open v1");
         rt().block_on(store.call(|c| c.execute("INSERT INTO t (name) VALUES ('kept')", []))).expect("insert");
@@ -833,7 +830,7 @@ mod tests {
 
     #[test]
     fn refuses_files_it_must_not_change() {
-        let d = dir("refuses");
+        let d = dir("store-refuses");
         let path = d.join(FILE_NAME);
         wait_closed(Store::open_with(&path, &[V1, V2]).expect("open v2"));
         assert!(matches!(Store::open_with(&path, &[V1]), Err(Error::Newer { found: 2, known: 1 })));
@@ -856,7 +853,7 @@ mod tests {
     #[test]
     fn an_open_store_is_made_owner_only() {
         use std::os::unix::fs::PermissionsExt as _;
-        let d = dir("mode");
+        let d = dir("store-mode");
         let path = d.join(FILE_NAME);
         wait_closed(Store::open_with(&path, &[V1]).expect("open"));
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).expect("chmod");
@@ -883,7 +880,7 @@ mod tests {
     #[test]
     #[ignore = "a measurement, not a check"]
     fn store_open_cost() {
-        let d = dir("cost");
+        let d = dir("store-cost");
         for round in 0..5 {
             let path = d.join(format!("{round}.db"));
             let t = std::time::Instant::now();

@@ -10,7 +10,6 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde_json::{Value, json};
-use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 
 use super::*;
 use crate::api::System;
@@ -166,73 +165,30 @@ fn answer(m: &mut Mock, method: &str, target: &str, key: Option<&str>, body: &Va
 }
 
 async fn serve(mock: Shared) -> String {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
-    let base = format!("http://{}", listener.local_addr().expect("addr"));
-    tokio::spawn(async move {
-        loop {
-            let Ok((mut s, _)) = listener.accept().await else { return };
-            let mock = Arc::clone(&mock);
-            tokio::spawn(async move {
-                let mut buf = Vec::new();
-                loop {
-                    let end = loop {
-                        if let Some(i) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-                            break i + 4;
-                        }
-                        let mut chunk = [0u8; 4096];
-                        match s.read(&mut chunk).await {
-                            Ok(0) | Err(_) => return,
-                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                        }
-                    };
-                    let head = String::from_utf8_lossy(&buf[..end]).into_owned();
-                    let mut lines = head.lines();
-                    let mut first = lines.next().unwrap_or("").split(' ');
-                    let (method, target) =
-                        (first.next().unwrap_or("").to_string(), first.next().unwrap_or("").to_string());
-                    let header = |name: &str| {
-                        head.lines().skip(1).find_map(|l| {
-                            l.split_once(':')
-                                .filter(|(k, _)| k.eq_ignore_ascii_case(name))
-                                .map(|(_, v)| v.trim().to_string())
-                        })
-                    };
-                    let length: usize = header("content-length").and_then(|v| v.parse().ok()).unwrap_or(0);
-                    while buf.len() < end + length {
-                        let mut chunk = [0u8; 4096];
-                        match s.read(&mut chunk).await {
-                            Ok(0) | Err(_) => return,
-                            Ok(n) => buf.extend_from_slice(&chunk[..n]),
-                        }
-                    }
-                    let body: Value = serde_json::from_slice(&buf[end..end + length]).unwrap_or(Value::Null);
-                    buf.drain(..end + length);
-                    let (status, version, answer) = {
-                        let mut m = mock.lock().expect("mock");
-                        let (status, answer) = answer(&mut m, &method, &target, header("x-api-key").as_deref(), &body);
-                        (status, m.version.clone(), answer)
-                    };
-                    if status == 0 {
-                        return;
-                    }
-                    let (kind, text) = match answer {
-                        Value::String(xml) => ("application/xml", xml),
-                        Value::Null => ("application/json", String::new()),
-                        v => ("application/json", v.to_string()),
-                    };
-                    let version = version.map(|v| format!("X-Application-Version: {v}\r\n")).unwrap_or_default();
-                    let out = format!(
-                        "HTTP/1.1 {status} X\r\nContent-Type: {kind}\r\n{version}Content-Length: {}\r\n\r\n{text}",
-                        text.len()
-                    );
-                    if s.write_all(out.as_bytes()).await.is_err() {
-                        return;
-                    }
-                }
-            });
+    let addr = crate::testkit::site::serve(false, move |r| {
+        let body: Value = serde_json::from_slice(&r.body).unwrap_or(Value::Null);
+        let (status, version, answer) = {
+            let mut m = mock.lock().expect("mock");
+            let (status, answer) = answer(&mut m, r.method(), r.target(), r.header("x-api-key"), &body);
+            (status, m.version.clone(), answer)
+        };
+        if status == 0 {
+            return None;
         }
-    });
-    base
+        let (kind, text) = match answer {
+            Value::String(xml) => ("application/xml", xml),
+            Value::Null => ("application/json", String::new()),
+            v => ("application/json", v.to_string()),
+        };
+        let version = version.map(|v| format!("X-Application-Version: {v}\r\n")).unwrap_or_default();
+        let out = format!(
+            "HTTP/1.1 {status} X\r\nContent-Type: {kind}\r\n{version}Content-Length: {}\r\n\r\n{text}",
+            text.len()
+        );
+        Some(out.into_bytes())
+    })
+    .await;
+    format!("http://{addr}")
 }
 
 fn caps(categories: &[(u32, &str)]) -> String {

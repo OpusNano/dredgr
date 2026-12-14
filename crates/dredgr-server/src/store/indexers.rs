@@ -321,10 +321,7 @@ fn read(r: &Row<'_>, at: usize) -> rusqlite::Result<IndexerConfig> {
 mod tests {
     use super::*;
     use crate::store::{MIGRATIONS, Store};
-
-    fn dir(name: &str) -> std::path::PathBuf {
-        crate::testkit::dir(&format!("store-ix-{name}"))
-    }
+    use crate::testkit::dir;
 
     fn rt() -> tokio::runtime::Runtime {
         tokio::runtime::Builder::new_current_thread().enable_all().build().expect("runtime")
@@ -377,7 +374,7 @@ mod tests {
 
     #[test]
     fn the_file_indexers_are_stored_as_written() {
-        let d = dir("roundtrip");
+        let d = dir("store-ix-roundtrip");
         let store = Store::open(&d).expect("open");
         let mut seeded = generic(3, false);
         seeded.options = crate::config::IndexerOptions {
@@ -423,7 +420,7 @@ mod tests {
 
     #[test]
     fn the_file_wins_for_its_own_indexers_only() {
-        let d = dir("changes");
+        let d = dir("store-ix-changes");
         let store = Store::open(&d).expect("open");
         sync(&store, vec![definition(1, "a", &[]), definition(2, "b", &[("apikey", "old")]), generic(3, false)])
             .expect("first");
@@ -452,7 +449,7 @@ mod tests {
 
     #[test]
     fn a_file_that_changed_nothing_gives_what_the_store_holds() {
-        let d = dir("unchanged");
+        let d = dir("store-ix-unchanged");
         let store = Store::open(&d).expect("open");
         let file = vec![definition(1, "a", &[("apikey", "k")]), generic(3, true)];
         sync(&store, file.clone()).expect("first");
@@ -473,7 +470,7 @@ mod tests {
 
     #[test]
     fn an_id_taken_by_the_api_refuses_the_file() {
-        let d = dir("taken");
+        let d = dir("store-ix-taken");
         let store = Store::open(&d).expect("open");
         sync(&store, vec![definition(1, "a", &[])]).expect("first");
         rt().block_on(store.call(|c| c.execute("INSERT INTO indexer (id, name, kind, definition, base_url, source) VALUES (5, 'mine', 'definition', '/defs/x.yml', 'https://x.example/', 'api')", []))).expect("api row");
@@ -490,7 +487,7 @@ mod tests {
 
     #[test]
     fn the_table_keeps_its_rules() {
-        let d = dir("rules");
+        let d = dir("store-ix-rules");
         let store = Store::open(&d).expect("open");
         let bad = [
             "INSERT INTO indexer (name, kind, base_url, source) VALUES ('no file', 'definition', 'u', 'api')",
@@ -534,7 +531,7 @@ mod tests {
 
     #[test]
     fn indexers_from_before_have_the_default_options() {
-        let d = dir("migrate7");
+        let d = dir("store-ix-migrate7");
         let path = d.join(crate::store::FILE_NAME);
         let old = Store::open_with(&path, &MIGRATIONS[..6]).expect("v6");
         rt().block_on(old.call(|c| {
@@ -563,7 +560,7 @@ mod tests {
 
     #[test]
     fn native_indexers_are_stored_and_migration_12_keeps_everything() {
-        let d = dir("migrate12");
+        let d = dir("store-ix-migrate12");
         let path = d.join(crate::store::FILE_NAME);
         let old = Store::open_with(&path, &MIGRATIONS[..11]).expect("v11");
         rt().block_on(old.call(|c| {
@@ -609,7 +606,7 @@ mod tests {
 
     #[test]
     fn the_apis_indexers_are_added_changed_and_deleted() {
-        let d = dir("api");
+        let d = dir("store-ix-api");
         let store = Store::open(&d).expect("open");
         sync(&store, vec![definition(4, "file", &[])]).expect("file");
         type Change = Box<dyn FnOnce(&mut Connection) -> Result<bool, SyncError> + Send>;
