@@ -144,14 +144,16 @@ function show() {
 
 function pickBox(tags, signal) {
   const name = new Map(indexers.map(ix => [String(ix.id), ix.name]));
-  const boxes = [];
+  const order = [...indexers].sort((a, b) => b.enable - a.enable || collate(a.name, b.name))
+    .map(ix => [String(ix.id), ix.enable ? ix.name : `${ix.name} (disabled)`, !ix.enable]);
+  const picked = new Set();
+  // The ticks are made only while the list is open: Chromium's autofill reads every form field of
+  // the page on each history.replaceState, and one per indexer made each change of the URL slow.
   const list = h("div", {class: "ip-list", role: "group", "aria-label": "Indexers"});
-  const add = (id, words, off) => {
-    const b = h("input", {type: "checkbox", class: "pick", value: id});
-    boxes.push(b);
-    list.append(h("label", {class: off ? "check muted" : "check"}, b, h("span", null, words)));
+  const add = (id, words) => {
+    name.set(id, words);
+    order.push([id, words, false]);
   };
-  for (const ix of [...indexers].sort((a, b) => b.enable - a.enable || collate(a.name, b.name))) add(String(ix.id), ix.enable ? ix.name : `${ix.name} (disabled)`, !ix.enable);
   const holds = t => indexers.filter(ix => ix.enable && ix.tags?.includes(t.id)).map(ix => ix.id).sort((a, b) => a - b).join(",");
   const tagged = tags.map(t => [t.label, holds(t)]).filter(t => t[1]).sort((a, b) => collate(a[0], b[0]));
   const item = (v, words) => h("button", {type: "button", class: "menu-item", "data-in": v}, words);
@@ -163,7 +165,7 @@ function pickBox(tags, signal) {
   const sum = h("summary", {id: "search-in", class: "input"}, words, icon("chevron", "chev"));
   const box = h("details", {class: "ip"}, sum, panel);
   let scope = "all";
-  const value = () => boxes.filter(b => b.checked).map(b => b.value).sort((a, b) => a - b).join(",") || scope;
+  const value = () => [...picked].sort((a, b) => a - b).join(",") || scope;
   const label = v => {
     if (SCOPES[v]) return SCOPES[v];
     const ids = v.split(",");
@@ -180,12 +182,24 @@ function pickBox(tags, signal) {
   const set = v => {
     scope = SCOPES[v] ? v : "all";
     const ids = SCOPES[v] ? [] : v.split(",");
-    for (const id of ids) if (!name.has(id)) { name.set(id, `Indexer ${id}`); add(id, `Indexer ${id}`, false); }
-    for (const b of boxes) b.checked = ids.includes(b.value);
+    for (const id of ids) if (!name.has(id)) add(id, `Indexer ${id}`);
+    picked.clear();
+    for (const id of ids) picked.add(id);
+    for (const b of list.querySelectorAll("input")) b.checked = picked.has(b.value);
     tell();
   };
   const shut = () => { box.open = false; };
-  list.addEventListener("change", () => { scope = "all"; tell(); });
+  sum.addEventListener("click", () => {
+    if (!box.open) fill(list, order.map(([id, words, off]) => h("label", {class: off ? "check muted" : "check"},
+      h("input", {type: "checkbox", class: "pick", value: id, checked: picked.has(id)}), h("span", null, words))));
+  });
+  box.addEventListener("toggle", () => { if (!box.open) fill(list); });
+  list.addEventListener("change", e => {
+    if (e.target.checked) picked.add(e.target.value);
+    else picked.delete(e.target.value);
+    scope = "all";
+    tell();
+  });
   panel.addEventListener("click", e => {
     const b = e.target.closest("[data-in]");
     if (b) { set(b.dataset.in); shut(); sum.focus(); }
@@ -639,11 +653,11 @@ function draw(scroll = false) {
   if (!parts.hidden) drawParts(r);
 
   const found = r ? narrowed(r) : [];
-  const rows = sorted(found);
+  const rows = found;
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const page = Math.min(want.page, pages);
   const first = (page - 1) * PAGE;
-  const slice = rows.slice(first, first + PAGE);
+  const slice = leading(rows, first + PAGE).slice(first);
   const [key, dir] = want.sort.startsWith("-") ? [want.sort.slice(1), "descending"] : [want.sort, "ascending"];
   for (const th of ui.heads) {
     const on = th.dataset.key === key;
@@ -705,15 +719,30 @@ function narrowed(r) {
   return r.rows.filter(x => (!from || x.part.id === from) && (cat === null || x.cats.has(cat)) && words.every(w => x.title.includes(w)));
 }
 
-function sorted(rows) {
-  if (!want.sort) return rows;
+/** The first `n` of `rows` in the order asked (`want.sort`; ties and no order: as found). */
+function leading(rows, n) {
+  if (!want.sort) return rows.slice(0, n);
   const [key, dir] = want.sort.startsWith("-") ? [want.sort.slice(1), -1] : [want.sort, 1];
   const text = key === "title" || key === "indexer";
-  return [...rows].sort((a, b) => {
+  const before = (a, b) => {
     const x = a[key], y = b[key];
     if (x == null || y == null) return (x == null) - (y == null) || a.n - b.n;
     return dir * (text ? (x < y ? -1 : x > y ? 1 : 0) : x - y) || a.n - b.n;
-  });
+  };
+  if (n * 8 >= rows.length) return [...rows].sort(before).slice(0, n);
+  const best = [];
+  for (const x of rows) {
+    if (best.length === n && before(x, best[n - 1]) >= 0) continue;
+    let lo = 0, hi = best.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (before(x, best[mid]) < 0) hi = mid;
+      else lo = mid + 1;
+    }
+    best.splice(lo, 0, x);
+    if (best.length > n) best.pop();
+  }
+  return best;
 }
 
 const ORDER = {title: ["A to Z", "Z to A"], indexer: ["A to Z", "Z to A"], size: ["smallest first", "largest first"],
@@ -742,9 +771,14 @@ function narrowBox() {
     fill(sel, h("option", {value: ""}, all), list.map(([v, w]) => h("option", {value: v}, w)));
     sel.value = value;
   };
+  let drawnFor = [];
   return {el, refresh(r, n) {
     if (document.activeElement !== find) find.value = want.find;
     order.value = want.sort;
+    shown.textContent = narrowing(want) ? `${count(n)} of ${plural(r.rows.length, "release")}` : "";
+    const lists = [r, r.parts.length, r.rows.length, want.from, want.cat, document.activeElement === from || document.activeElement === cat];
+    if (lists.every((v, i) => v === drawnFor[i])) return;
+    drawnFor = lists;
     const ixs = r.parts.filter(p => p.releases.length).sort((a, b) => collate(a.name, b.name))
       .map(p => [String(p.id), `${p.name} (${count(p.releases.length)})`]);
     if (want.from && !ixs.some(x => x[0] === want.from)) ixs.push([want.from, `Indexer ${want.from} (0)`]);
@@ -752,7 +786,6 @@ function narrowBox() {
     const cs = [...r.cats].sort((a, b) => top(a[0]) - top(b[0]) || a[0] - b[0]).map(([c, k]) => [String(c), `${categoryName(c)} (${count(k)})`]);
     if (want.cat && !r.cats.has(Number(want.cat))) cs.push([want.cat, `${categoryName(Number(want.cat))} (0)`]);
     offer(cat, JSON.stringify([cs, want.cat]), "In all categories", cs, want.cat);
-    shown.textContent = narrowing(want) ? `${count(n)} of ${plural(r.rows.length, "release")}` : "";
   }};
 }
 function unnarrow() {
@@ -812,7 +845,7 @@ function row(x) {
   const leech = leechers(rel);
   if (torrent && leech != null) peers.title = `${plural(rel.seeders ?? 0, "seeder")}, ${plural(leech, "leecher")}`;
   const ageCell = x.age == null ? dash() : when(rel.publishDate);
-  title.lastChild.append(h("bdi", null, part.name), ` · ${nb(bytes(rel.size))} · `, x.age == null ? "—" : when(rel.publishDate),
+  title.lastChild.append(h("bdi", null, part.name), ` · ${nb(bytes(rel.size))} · `, x.age == null ? "—" : ageCell.cloneNode(true),
     torrent && rel.seeders != null ? ` · ${nb(plural(rel.seeders, "seeder"))}` : "");
   ix.firstChild.textContent = part.name;
   ix.title = part.name;

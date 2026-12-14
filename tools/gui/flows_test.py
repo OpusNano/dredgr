@@ -2118,6 +2118,8 @@ class Flows(unittest.TestCase):
         p.click("#search-in")
         p.click(".ip-panel [data-in=torrent]")
         self.assertEqual(p.text_content("#search-in"), "Torrent indexers")
+        p.click("#search-in")
+        self.assertGreater(p.locator(".ip-list input").count(), 0)
         self.assertEqual(p.locator(".ip-list input:checked").count(), 0)
 
     def test_search_options(self):
