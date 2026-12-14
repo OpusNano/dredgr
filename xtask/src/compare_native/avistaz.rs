@@ -22,22 +22,9 @@ pub const TRACKER: Tracker = Tracker {
 mod tests {
     use serde_json::Value;
 
+    use super::super::Phase;
+    use super::super::lookup::{golden, group};
     use crate::rig;
-
-    fn golden() -> Value {
-        let path =
-            rig::root().join(format!("verify/golden/prowlarr-{}/native/avistaz.json", rig::pin("PROWLARR_VERSION")));
-        serde_json::from_str(&std::fs::read_to_string(path).expect("avistaz.json")).expect("JSON")
-    }
-
-    fn group<'a>(doc: &'a Value, name: &str) -> &'a Value {
-        doc["groups"]
-            .as_array()
-            .expect("groups")
-            .iter()
-            .find(|g| g["name"] == name)
-            .unwrap_or_else(|| panic!("no group {name}"))
-    }
 
     fn steps<'a>(g: &'a Value, kind: &'a str) -> impl Iterator<Item = &'a Value> + 'a {
         g["steps"].as_array().expect("steps").iter().filter(move |s| s["step"] == kind)
@@ -53,7 +40,7 @@ mod tests {
     /// cookies. What the import reads (`dredgr_native::stored_session`).
     #[test]
     fn the_token_is_kept_in_the_stored_settings() {
-        let doc = golden();
+        let doc = golden(&super::TRACKER, Phase::Cases);
         let g = group(&doc, "kept");
         let mut last_sent: Option<String> = None;
         let mut kept = Vec::new();
@@ -82,8 +69,8 @@ mod tests {
     #[test]
     fn the_golden_is_of_this_model() {
         assert_eq!(
-            golden()["digest"],
-            super::super::digest(&super::TRACKER, super::super::Phase::Cases).as_str(),
+            golden(&super::TRACKER, Phase::Cases)["digest"],
+            super::super::digest(&super::TRACKER, Phase::Cases).as_str(),
             "the model changed: `cargo xt compare native avistaz`"
         );
     }
@@ -94,7 +81,7 @@ mod tests {
     /// search's is), asks for JSON and has no body. Downloads carry neither.
     #[test]
     fn logins_are_forms_and_searches_carry_the_last_token() {
-        let doc = golden();
+        let doc = golden(&super::TRACKER, Phase::Cases);
         let mut searches = 0;
         for g in doc["groups"].as_array().expect("groups") {
             let mut token: Option<String> = None;
@@ -174,7 +161,7 @@ mod tests {
     /// `message`, or Prowlarr's own words.
     #[test]
     fn an_add_logs_in_twice() {
-        let doc = golden();
+        let doc = golden(&super::TRACKER, Phase::Cases);
         let ok = |q: &str| {
             [
                 "POST /api/v1/jackett/auth 200".to_string(),
@@ -238,7 +225,7 @@ mod tests {
     /// a category outside the caps asks nothing; a book search asks nothing).
     #[test]
     fn each_case_asks_its_query() {
-        let doc = golden();
+        let doc = golden(&super::TRACKER, Phase::Cases);
         let base = "/api/v1/jackett/torrents?in=1&";
         let want: &[(&str, &str, Option<&str>)] = &[
             ("modes-tv", "rss", Some("type=0&limit=50&search=")),
@@ -300,7 +287,7 @@ mod tests {
     /// releases (freeleech only).
     #[test]
     fn an_add_needs_its_credentials_and_a_test_with_releases() {
-        let doc = golden();
+        let doc = golden(&super::TRACKER, Phase::Cases);
         let add = |name: &str| steps(group(&doc, name), "add").next().unwrap_or_else(|| panic!("{name}: add")).clone();
         let fields = |s: &Value| -> Vec<String> {
             s["errors"]
@@ -345,7 +332,7 @@ mod tests {
     /// null); no other null drops one. Rows are newest first.
     #[test]
     fn a_row_without_a_size_is_dropped() {
-        let doc = golden();
+        let doc = golden(&super::TRACKER, Phase::Cases);
         let rows = steps(group(&doc, "rows"), "search").next().expect("rss");
         let titles: Vec<&str> =
             rows["items"].as_array().expect("items").iter().filter_map(|i| i["title"].as_str()).collect();
@@ -362,7 +349,7 @@ mod tests {
     /// fails at once. Every failure answers 429 "Indexer is disabled till ..." with `Retry-After`.
     #[test]
     fn failures_answer_as_a_back_off() {
-        let doc = golden();
+        let doc = golden(&super::TRACKER, Phase::Cases);
         for (name, asked) in [
             ("e404", 1),
             ("e429", 1),
@@ -393,15 +380,7 @@ mod tests {
     /// the site; once it ran out the site is asked again.
     #[test]
     fn the_back_off_follows_the_sites_limit_and_the_ladder() {
-        let path = rig::root()
-            .join(format!("verify/golden/prowlarr-{}/native/avistaz-clock.json", rig::pin("PROWLARR_VERSION")));
-        let doc: Value =
-            serde_json::from_str(&std::fs::read_to_string(path).expect("avistaz-clock.json")).expect("JSON");
-        assert_eq!(
-            doc["digest"],
-            super::super::digest(&super::TRACKER, super::super::Phase::Clocked).as_str(),
-            "the clocked model changed: `cargo xt compare native avistaz`"
-        );
+        let doc = golden(&super::TRACKER, Phase::Clocked);
         type Row = (&'static str, u64, usize, Option<i64>);
         let want: &[(&str, &[Row])] = &[
             (

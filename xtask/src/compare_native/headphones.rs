@@ -27,7 +27,7 @@ pub(super) const APP_KEY: &str = "964d601959918a578a670984bdee9357";
 #[cfg(test)]
 mod tests {
     use super::super::Phase;
-    use super::super::dicmusic::tests::{backoffs, golden, step};
+    use super::super::lookup::{backoffs, golden, step};
 
     /// The key the goldens name is the one dredgr sends, and they hold it only by name.
     #[test]

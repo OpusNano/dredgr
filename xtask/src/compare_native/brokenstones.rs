@@ -30,9 +30,8 @@ pub const TRACKER: Tracker = Tracker {
 #[cfg(test)]
 mod tests {
     use super::super::Phase;
-    use super::super::dicmusic::tests::{
-        Ask, common_asks, common_fails, common_rows, golden, item, items, one, step, upstream,
-    };
+    use super::super::dicmusic::tests::{common_asks, common_fails, common_rows, item, one};
+    use super::super::lookup::{Ask, golden, items, step, upstream};
 
     fn asked(doc: &serde_json::Value, g: &str, case: &str) -> Vec<Ask> {
         upstream(step(doc, g, "search", Some(case))).last().into_iter().cloned().collect()

@@ -25,7 +25,7 @@ mod tests {
     use serde_json::json;
 
     use super::super::Phase;
-    use super::super::dicmusic::tests::{backoffs, golden, step};
+    use super::super::lookup::{backoffs, golden, step};
 
     /// What the replay does not compare: the headers of Prowlarr's request, the text of the
     /// refused test of an add, the back-off of a failure.

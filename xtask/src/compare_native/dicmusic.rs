@@ -43,72 +43,8 @@ pub(super) mod tests {
     use serde_json::Value;
 
     use super::super::greatposterwall::{AJAX, FILES, PASS, USER};
-    use super::super::{Phase, Tracker, digest};
-    use crate::rig;
-
-    pub(in super::super) fn golden(t: &Tracker, phase: Phase) -> Value {
-        let path = rig::root().join(format!(
-            "verify/golden/prowlarr-{}/native/{}.json",
-            rig::pin("PROWLARR_VERSION"),
-            phase.stem(t)
-        ));
-        let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(doc["digest"], digest(t, phase).as_str(), "the model changed: `cargo xt compare native {}`", t.name);
-        doc
-    }
-
-    fn group<'a>(doc: &'a Value, g: &str) -> &'a Value {
-        doc["groups"]
-            .as_array()
-            .expect("groups")
-            .iter()
-            .find(|x| x["name"] == g)
-            .unwrap_or_else(|| panic!("no group {g}"))
-    }
-
-    pub(in super::super) fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        group(doc, g)["steps"]
-            .as_array()
-            .expect("steps")
-            .iter()
-            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
-            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
-    }
-
-    pub(in super::super) fn all<'a>(doc: &'a Value, g: &str, kind: &str) -> Vec<&'a Value> {
-        group(doc, g)["steps"].as_array().expect("steps").iter().filter(|s| s["step"] == kind).collect()
-    }
-
-    pub(in super::super) type Ask = (String, String);
-
-    pub(in super::super) fn upstream(s: &Value) -> Vec<Ask> {
-        s["upstream"]
-            .as_array()
-            .map(|u| {
-                u.iter()
-                    .map(|x| {
-                        (x["method"].as_str().unwrap_or("").to_string(), x["uri"].as_str().unwrap_or("").to_string())
-                    })
-                    .collect()
-            })
-            .unwrap_or_default()
-    }
-
-    pub(in super::super) fn asked(s: &Value) -> Vec<String> {
-        s["upstream"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|u| {
-                format!("{} {} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"])
-            })
-            .collect()
-    }
-
-    /// The status each upstream request was answered with, which the replay does not compare.
-    pub(in super::super) fn statuses(s: &Value) -> Vec<u64> {
-        s["upstream"].as_array().map_or(&[][..], Vec::as_slice).iter().filter_map(|u| u["status"].as_u64()).collect()
-    }
+    use super::super::lookup::{Ask, all, backoffs, golden, items, step, upstream};
+    use super::super::{Phase, Tracker};
 
     /// What the replay does not compare of an `ajax.php` tracker's golden: a grab that is
     /// asked once and refused (its request, with the token asked for), the `Authorization` of the
@@ -146,14 +82,6 @@ pub(super) mod tests {
         );
     }
 
-    /// The back-off in seconds of each clocked group's search, which the replay does not compare.
-    pub(in super::super) fn backoffs(clock: &Value, want: &[(&str, i64)]) {
-        for (g, backoff) in want {
-            let s = step(clock, g, "search", Some("limited"));
-            assert_eq!(s["indexer_status"]["backoff_s"].as_i64(), Some(*backoff), "{g}");
-        }
-    }
-
     fn cookies(s: &Value) -> Vec<String> {
         s["upstream"]
             .as_array()
@@ -168,10 +96,6 @@ pub(super) mod tests {
                     .to_string()
             })
             .collect()
-    }
-
-    pub(in super::super) fn items(s: &Value) -> &[Value] {
-        s["items"].as_array().map_or(&[], Vec::as_slice)
     }
 
     pub(in super::super) fn item(s: &Value, id: i64) -> &Value {

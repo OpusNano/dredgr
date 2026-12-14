@@ -31,8 +31,8 @@ pub const TRACKER: Tracker = Tracker {
 mod tests {
     use serde_json::Value;
 
-    use super::super::{Phase, digest};
-    use crate::rig;
+    use super::super::Phase;
+    use super::super::lookup::{golden, requests, step};
 
     const USER: &str = "dredgr-user";
     const PASS: &str = "dredgr-pass-fake-0000-0006";
@@ -41,51 +41,12 @@ mod tests {
     const PRE: &str = "PHPSESSID=dredgr-pre-fake-0002";
     const SESSION2: &str = "dle_password=dredgr-session-fake-0012";
 
-    fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!(
-            "verify/golden/prowlarr-{}/native/{}.json",
-            rig::pin("PROWLARR_VERSION"),
-            phase.stem(&super::TRACKER)
-        ));
-        let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(
-            doc["digest"],
-            digest(&super::TRACKER, phase).as_str(),
-            "the model changed: `cargo xt compare native anidub`"
-        );
-        doc
-    }
-
-    fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        let group = doc["groups"]
-            .as_array()
-            .expect("groups")
-            .iter()
-            .find(|x| x["name"] == g)
-            .unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"]
-            .as_array()
-            .expect("steps")
-            .iter()
-            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
-            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
-    }
-
-    fn requests(s: &Value) -> Vec<String> {
-        s["upstream"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|u| format!("{} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or("")))
-            .collect()
-    }
-
     /// The login: a list without the logout link logs in (the front page for its cookie, the
     /// form with it) and is asked again; every link's page fetched without cookies; the term's
     /// tail cut.
     #[test]
     fn anidub_logs_in_and_asks_as_prowlarr() {
-        let doc = golden(Phase::Cases);
+        let doc = golden(&super::TRACKER, Phase::Cases);
         let pages = ["GET /anime_tv/full/101-ataka-titanov.html", "GET /anime_movie/105-kimi-no-na-wa.html"];
         let renewed = step(&doc, "login", "search", Some("renewed"));
         let mut want = vec!["POST /index.php?do=search", "GET /", "POST /index.php", "POST /index.php?do=search"];
@@ -133,7 +94,7 @@ mod tests {
     /// page's redirect is not followed; a page whose path names no category gives nothing.
     #[test]
     fn anidub_fails_as_observed() {
-        let doc = golden(Phase::Cases);
+        let doc = golden(&super::TRACKER, Phase::Cases);
         let n = |s: &Value| s["items"].as_array().map_or(0, Vec::len);
         for (g, status) in [
             ("e403", 200),

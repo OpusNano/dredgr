@@ -30,58 +30,19 @@ pub const TRACKER: Tracker = Tracker {
 mod tests {
     use serde_json::Value;
 
-    use super::super::{Phase, digest};
-    use crate::rig;
+    use super::super::Phase;
+    use super::super::lookup::{golden, requests, step};
 
     const PRE: &str = "bbt_pre=dredgr-pre-fake-0001";
     /// The session cookie the login hands out, and another for a session renewed.
     const SESSION: &str = "bbt_session=dredgr-session-fake-0001";
-
-    fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!(
-            "verify/golden/prowlarr-{}/native/{}.json",
-            rig::pin("PROWLARR_VERSION"),
-            phase.stem(&super::TRACKER)
-        ));
-        let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(
-            doc["digest"],
-            digest(&super::TRACKER, phase).as_str(),
-            "the model changed: `cargo xt compare native bakabt`"
-        );
-        doc
-    }
-
-    fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        let group = doc["groups"]
-            .as_array()
-            .expect("groups")
-            .iter()
-            .find(|x| x["name"] == g)
-            .unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"]
-            .as_array()
-            .expect("steps")
-            .iter()
-            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
-            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
-    }
-
-    fn requests(s: &Value) -> Vec<String> {
-        s["upstream"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|u| format!("{} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or("")))
-            .collect()
-    }
 
     /// The login: a search without a session redirected to the login page, the page fetched for
     /// its key, the form posted with the page's cookie, its redirect followed; the add's session
     /// not kept for the first search; the search's term with its episode number cut.
     #[test]
     fn bakabt_logs_in_and_asks_as_prowlarr() {
-        let doc = golden(Phase::Cases);
+        let doc = golden(&super::TRACKER, Phase::Cases);
         let browse = "/browse.php?only=0&incomplete=1&lossless=1&hd=1&multiaudio=1&bonus=1&reorder=1&q=";
         let first = step(&doc, "login", "search", Some("first"));
         assert_eq!(
@@ -133,7 +94,7 @@ mod tests {
     /// file's do.
     #[test]
     fn bakabt_fails_as_observed() {
-        let doc = golden(Phase::Cases);
+        let doc = golden(&super::TRACKER, Phase::Cases);
         for (g, status) in [("e403", 200), ("e404", 200), ("e429", 429), ("e500", 429), ("login-page", 200)] {
             assert_eq!(step(&doc, g, "search", Some("keyword"))["status"], status, "{g}");
         }
@@ -160,7 +121,7 @@ mod tests {
         let romaji = step(&doc, "romaji", "search", Some("rss"))["items"].as_array().expect("items").len();
         let plain = step(&doc, "rows", "search", Some("rss"))["items"].as_array().expect("items").len();
         assert_eq!(romaji, plain, "one release a row: the names share the row's link");
-        let clock = golden(Phase::Clocked);
+        let clock = golden(&super::TRACKER, Phase::Clocked);
         for (g, backoff) in [
             ("c-logged-out", 60),
             ("c-login-429", 900),

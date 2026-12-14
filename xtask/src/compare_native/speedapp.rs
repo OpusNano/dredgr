@@ -36,7 +36,7 @@ pub const RETROFLIX: Tracker = Tracker {
 #[cfg(test)]
 mod tests {
     use super::super::Phase;
-    use super::super::dicmusic::tests::{all, golden, statuses, step, upstream};
+    use super::super::lookup::{all, golden, statuses, step, upstream};
 
     /// Prowlarr keeps the token of the indexer's last login in the stored setting `apiKey`
     /// (`kept`: after the add, and after the site's new token met by a test), always the token

@@ -24,7 +24,7 @@ pub const TRACKER: Tracker = Tracker {
 #[cfg(test)]
 mod tests {
     use super::super::Phase;
-    use super::super::dicmusic::tests::{backoffs, golden, step, upstream};
+    use super::super::lookup::{backoffs, golden, step, upstream};
 
     /// What the replay does not compare: the one request of a search whose list holds the
     /// refusal, and the back-off a row Prowlarr cannot read leaves.

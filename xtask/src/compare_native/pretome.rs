@@ -30,7 +30,7 @@ pub const TRACKER: Tracker = Tracker {
 #[cfg(test)]
 mod tests {
     use super::super::Phase;
-    use super::super::dicmusic::tests::{asked, golden, step};
+    use super::super::lookup::{asked, golden, step};
 
     const PASS: &str = "dredgr-pass-fake-0000-0014";
 

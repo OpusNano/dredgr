@@ -27,7 +27,8 @@ pub const TRACKER: Tracker = Tracker {
 #[cfg(test)]
 mod tests {
     use super::super::Phase;
-    use super::super::dicmusic::tests::{ajax_facts_the_replay_skips, golden, item, step};
+    use super::super::dicmusic::tests::{ajax_facts_the_replay_skips, item};
+    use super::super::lookup::{golden, step};
 
     /// Fake; the dashes keep it from looking like a secret to the pre-push check.
     const KEY: &str = "dredgr-ops-key-fake-0001";

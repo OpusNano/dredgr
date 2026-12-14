@@ -1220,6 +1220,20 @@ pub(crate) fn golden_json(file: &str, command: &str) -> Value {
     .expect("json")
 }
 
+/// The first of `doc`'s steps whose field `key` is `label`.
+///
+/// # Panics
+/// When there is none.
+#[cfg(test)]
+pub(crate) fn step_where<'a>(doc: &'a Value, key: &str, label: &str) -> &'a Value {
+    doc["steps"]
+        .as_array()
+        .expect("steps")
+        .iter()
+        .find(|s| s[key] == label)
+        .unwrap_or_else(|| panic!("no step {key} {label:?}"))
+}
+
 pub(crate) fn errors(body: &str) -> Value {
     match serde_json::from_str::<Value>(body) {
         Ok(Value::Array(a)) => Value::Array(

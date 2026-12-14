@@ -22,7 +22,7 @@ pub const TRACKER: Tracker = Tracker {
 #[cfg(test)]
 mod tests {
     use super::super::Phase;
-    use super::super::dicmusic::tests::{golden, step, upstream};
+    use super::super::lookup::{golden, step, upstream};
 
     /// What the replay does not compare: a term of an accented word asks nothing, and an answer
     /// with a torrent that is a number is asked once.

@@ -28,41 +28,11 @@ pub const TRACKER: Tracker = Tracker {
 mod tests {
     use serde_json::{Value, json};
 
-    use super::super::{Phase, digest};
-    use crate::rig;
+    use super::super::Phase;
+    use super::super::lookup::{golden, step};
 
     const API_KEY: &str = "dredgr-api-key-fake-0000-0000-01";
     const RSS_KEY: &str = "dredgr-rss-key-fake-0000-0000-01";
-
-    fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!(
-            "verify/golden/prowlarr-{}/native/{}.json",
-            rig::pin("PROWLARR_VERSION"),
-            phase.stem(&super::TRACKER)
-        ));
-        let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(
-            doc["digest"],
-            digest(&super::TRACKER, phase).as_str(),
-            "the model changed: `cargo xt compare native beyondhd`"
-        );
-        doc
-    }
-
-    fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        let group = doc["groups"]
-            .as_array()
-            .expect("groups")
-            .iter()
-            .find(|x| x["name"] == g)
-            .unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"]
-            .as_array()
-            .expect("steps")
-            .iter()
-            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
-            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
-    }
 
     fn bodies(s: &Value) -> Vec<String> {
         s["upstream"]
@@ -88,7 +58,7 @@ mod tests {
     /// music and book asked with their term; an id or category the caps lack asks nothing.
     #[test]
     fn beyondhd_asks_prowlarrs_bodies() {
-        let doc = golden(Phase::Cases);
+        let doc = golden(&super::TRACKER, Phase::Cases);
         let want: &[(&str, &str, &[&str])] = &[
             ("modes-a", "spaces", &[r#"{"search":"lead  and   trail"}"#]),
             ("modes-a", "movie-q", &[r#"{"search":"Some Film The Return (2019)"}"#]),
@@ -140,7 +110,7 @@ mod tests {
     /// `Retry-After`.
     #[test]
     fn beyondhd_fails_as_observed() {
-        let doc = golden(Phase::Cases);
+        let doc = golden(&super::TRACKER, Phase::Cases);
         for (g, asks) in [
             ("e401", 2),
             ("e500", 3),
@@ -164,7 +134,7 @@ mod tests {
                 .as_str()
                 .is_some_and(|m| m.contains("API Key invalid or not authorized"))
         );
-        let clock = golden(Phase::Clocked);
+        let clock = golden(&super::TRACKER, Phase::Clocked);
         for (g, backoff, asks) in [
             ("c-403", 60, 1),
             ("c-429-after", 300, 1),

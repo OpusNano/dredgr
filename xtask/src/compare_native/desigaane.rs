@@ -27,7 +27,8 @@ pub const TRACKER: Tracker = Tracker {
 #[cfg(test)]
 mod tests {
     use super::super::Phase;
-    use super::super::dicmusic::tests::{common_asks, common_fails, common_rows, golden};
+    use super::super::dicmusic::tests::{common_asks, common_fails, common_rows};
+    use super::super::lookup::golden;
 
     #[test]
     fn desigaane_asks_prowlarrs_requests() {

@@ -29,8 +29,8 @@ pub const TRACKER: Tracker = Tracker {
 mod tests {
     use serde_json::Value;
 
-    use super::super::{Phase, digest};
-    use crate::rig;
+    use super::super::Phase;
+    use super::super::lookup::{golden, step};
 
     const PASSKEY: &str = "dredgr-passkey-fake-0000-0001";
 
@@ -39,36 +39,6 @@ mod tests {
     /// The `Authorization` header the site takes for `user` and `passkey` (UTF-8 bytes).
     fn basic(user: &str, passkey: &str) -> String {
         format!("Basic {}", crate::login::base64(format!("{user}:{passkey}").as_bytes()))
-    }
-
-    fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!(
-            "verify/golden/prowlarr-{}/native/{}.json",
-            rig::pin("PROWLARR_VERSION"),
-            phase.stem(&super::TRACKER)
-        ));
-        let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(
-            doc["digest"],
-            digest(&super::TRACKER, phase).as_str(),
-            "the model changed: `cargo xt compare native filelist`"
-        );
-        doc
-    }
-
-    fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        let group = doc["groups"]
-            .as_array()
-            .expect("groups")
-            .iter()
-            .find(|x| x["name"] == g)
-            .unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"]
-            .as_array()
-            .expect("steps")
-            .iter()
-            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
-            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
     }
 
     /// Each request of `s` carries the credentials `auth` and asks for JSON.
@@ -84,7 +54,7 @@ mod tests {
     /// spaces kept), and the files fetched without them.
     #[test]
     fn filelist_asks_prowlarrs_queries() {
-        let doc = golden(Phase::Cases);
+        let doc = golden(&super::TRACKER, Phase::Cases);
         let auth = basic(USER, PASSKEY);
         for (g, case) in [
             ("modes-a", "rss"),
@@ -114,7 +84,7 @@ mod tests {
     /// replay compares none (`LEFT_OUT_WHERE_PROWLARR_FAILS`).
     #[test]
     fn filelist_reads_rows_as_observed() {
-        let doc = golden(Phase::Cases);
+        let doc = golden(&super::TRACKER, Phase::Cases);
         for case in [
             "id-neg",
             "freeleech-2",
@@ -136,7 +106,7 @@ mod tests {
     /// neither.
     #[test]
     fn filelist_fails_as_observed() {
-        let clock = golden(Phase::Clocked);
+        let clock = golden(&super::TRACKER, Phase::Clocked);
         for (g, backoff, asks) in [
             ("c-401", 60, 2),
             ("c-403", 60, 1),

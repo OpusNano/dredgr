@@ -344,7 +344,6 @@ mod tests {
     use serde_json::Value;
 
     use super::{CASES, First, MAGNET, OTHER, RESET, first_link, helper, site_config, site_url};
-    use crate::rig;
 
     /// A case reads the helper sites' log only when its grab can reach them (cases run at
     /// once, so another case's requests to a helper must not be counted as its own), and every
@@ -361,13 +360,7 @@ mod tests {
     }
 
     pub(super) fn golden() -> Value {
-        let version = rig::pin("PROWLARR_VERSION");
-        let path = rig::root().join(format!("verify/golden/prowlarr-{version}/grab/grabfail.json"));
-        serde_json::from_str(
-            &std::fs::read_to_string(&path)
-                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare grabfail`", path.display())),
-        )
-        .expect("json")
+        crate::compare::golden_json("grab/grabfail.json", "grabfail")
     }
 
     /// Prowlarr 2.7.0's answer to a failed grab, by the rule read from the recording: (status,

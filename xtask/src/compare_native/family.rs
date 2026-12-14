@@ -43,30 +43,8 @@ pub const EXOTICAZ: Tracker = Tracker {
 mod tests {
     use serde_json::Value;
 
-    use super::super::{Phase, Tracker, digest};
-    use crate::rig;
-
-    fn golden(t: &Tracker) -> Value {
-        let path =
-            rig::root().join(format!("verify/golden/prowlarr-{}/native/{}.json", rig::pin("PROWLARR_VERSION"), t.name));
-        let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(
-            doc["digest"],
-            digest(t, Phase::Cases).as_str(),
-            "the model changed: `cargo xt compare native {}`",
-            t.name
-        );
-        doc
-    }
-
-    fn group<'a>(doc: &'a Value, name: &str) -> &'a Value {
-        doc["groups"]
-            .as_array()
-            .expect("groups")
-            .iter()
-            .find(|g| g["name"] == name)
-            .unwrap_or_else(|| panic!("no group {name}"))
-    }
+    use super::super::Phase;
+    use super::super::lookup::{golden, group};
 
     fn search<'a>(doc: &'a Value, g: &str, case: &str) -> &'a Value {
         group(doc, g)["steps"]
@@ -81,7 +59,7 @@ mod tests {
     /// dredgr's search lists the row (`LEFT_OUT_WHERE_PROWLARR_FAILS`): the replay compares none.
     #[test]
     fn exoticaz_reads_categories_from_the_keys() {
-        let doc = golden(&super::EXOTICAZ);
+        let doc = golden(&super::EXOTICAZ, Phase::Cases);
         for case in ["cat-null", "cat-list", "cat-number-key"] {
             assert_eq!(search(&doc, case, case)["status"], 429, "{case}");
         }
@@ -91,7 +69,7 @@ mod tests {
     #[test]
     fn the_family_shares_avistazs_handshake_and_failures() {
         for t in [&super::CINEMAZ, &super::PRIVATEHD, &super::EXOTICAZ] {
-            let doc = golden(t);
+            let doc = golden(t, Phase::Cases);
             let refused = group(&doc, "auth401")["steps"]
                 .as_array()
                 .expect("steps")

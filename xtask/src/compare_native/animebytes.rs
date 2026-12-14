@@ -29,41 +29,11 @@ pub const TRACKER: Tracker = Tracker {
 mod tests {
     use serde_json::Value;
 
-    use super::super::{Phase, digest};
-    use crate::rig;
+    use super::super::Phase;
+    use super::super::lookup::{golden, step};
 
     /// 32 characters, as Prowlarr's validator wants (32, 48 or 56).
     const PASSKEY: &str = "dredgr-passkey-fake-0000-0000-01";
-
-    fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!(
-            "verify/golden/prowlarr-{}/native/{}.json",
-            rig::pin("PROWLARR_VERSION"),
-            phase.stem(&super::TRACKER)
-        ));
-        let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(
-            doc["digest"],
-            digest(&super::TRACKER, phase).as_str(),
-            "the model changed: `cargo xt compare native animebytes`"
-        );
-        doc
-    }
-
-    fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        let group = doc["groups"]
-            .as_array()
-            .expect("groups")
-            .iter()
-            .find(|x| x["name"] == g)
-            .unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"]
-            .as_array()
-            .expect("steps")
-            .iter()
-            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
-            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
-    }
 
     fn queries(s: &Value) -> Vec<String> {
         let head = format!("/scrape.php?username=dredgruser&torrent_pass={PASSKEY}&sort=grouptime&way=desc&");
@@ -90,7 +60,7 @@ mod tests {
     /// asked again).
     #[test]
     fn animebytes_asks_prowlarrs_queries() {
-        let doc = golden(Phase::Cases);
+        let doc = golden(&super::TRACKER, Phase::Cases);
         let want: &[(&str, &str, &[&str])] = &[
             ("modes-a", "rss", &[]),
             ("modes-a", "keyword", &["type=anime&searchstr=Some+Film&limit=50"]),
@@ -122,7 +92,7 @@ mod tests {
     /// RSS trim (20, or more of the last day); which values fail the search.
     #[test]
     fn animebytes_reads_rows_as_observed() {
-        let doc = golden(Phase::Cases);
+        let doc = golden(&super::TRACKER, Phase::Cases);
         let tv = step(&doc, "rows", "search", Some("tv"));
         let t = titles(tv);
         assert_eq!(
@@ -174,7 +144,7 @@ mod tests {
     /// passkey's `{"error": ..}` too; `Matches` 0 is no releases.
     #[test]
     fn animebytes_fails_as_observed() {
-        let doc = golden(Phase::Cases);
+        let doc = golden(&super::TRACKER, Phase::Cases);
         for (g, asks) in [
             ("e401", 1),
             ("e500", 3),
@@ -191,7 +161,7 @@ mod tests {
         for g in ["charset", "json-suffix", "matches-0", "error-200-blank", "keys-lower"] {
             assert_eq!(step(&doc, g, "search", Some("keyword"))["status"], 200, "{g}");
         }
-        let clock = golden(Phase::Clocked);
+        let clock = golden(&super::TRACKER, Phase::Clocked);
         for (g, backoff, asks) in [
             ("c-refused", 60, 1),
             ("c-401", 60, 1),

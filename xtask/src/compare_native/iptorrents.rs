@@ -26,7 +26,7 @@ pub const TRACKER: Tracker = Tracker {
 #[cfg(test)]
 mod tests {
     use super::super::Phase;
-    use super::super::dicmusic::tests::{backoffs, golden};
+    use super::super::lookup::{backoffs, golden};
 
     /// The back-off of a failure, which the replay does not compare: a page without `lout.php`
     /// is a refused cookie whatever its status; with it a 429 is an hour.

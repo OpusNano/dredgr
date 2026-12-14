@@ -24,7 +24,7 @@ pub const TRACKER: Tracker = Tracker {
 #[cfg(test)]
 mod tests {
     use super::super::Phase;
-    use super::super::dicmusic::tests::{backoffs, golden, step};
+    use super::super::lookup::{backoffs, golden, step};
 
     /// What the replay does not compare: the key header on the first request of a grab that is
     /// redirected, and the back-off of each failure.

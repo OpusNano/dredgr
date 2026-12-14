@@ -29,7 +29,7 @@ pub const TRACKER: Tracker = Tracker {
 #[cfg(test)]
 mod tests {
     use super::super::Phase;
-    use super::super::dicmusic::tests::{golden, step};
+    use super::super::lookup::{golden, step};
 
     const SESSION2: &str = "shazbat_session=dredgr-session-fake-0022";
 

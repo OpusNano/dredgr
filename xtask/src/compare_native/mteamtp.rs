@@ -30,7 +30,7 @@ mod tests {
     use serde_json::json;
 
     use super::super::Phase;
-    use super::super::dicmusic::tests::{backoffs, golden, statuses, step};
+    use super::super::lookup::{backoffs, golden, statuses, step};
 
     const FILE: &str = "api/rss/dlv2";
 

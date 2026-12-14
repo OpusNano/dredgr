@@ -45,7 +45,8 @@ pub(super) const PASS: &str = "dredgr-pass-fake-0000-0003";
 #[cfg(test)]
 mod tests {
     use super::super::Phase;
-    use super::super::dicmusic::tests::{all, common_backoffs, golden, item, step, upstream};
+    use super::super::dicmusic::tests::{common_backoffs, item};
+    use super::super::lookup::{all, golden, step, upstream};
     use super::{FILES, PASS, USER};
 
     /// The login form of a first search and the files asked with a token where Prowlarr's

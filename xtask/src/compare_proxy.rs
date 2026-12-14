@@ -1302,12 +1302,7 @@ mod tests {
     }
 
     fn step<'a>(doc: &'a Value, label: &str) -> &'a Value {
-        doc["steps"]
-            .as_array()
-            .expect("steps")
-            .iter()
-            .find(|s| s["step"] == label)
-            .unwrap_or_else(|| panic!("no step {label}"))
+        crate::compare::step_where(doc, "step", label)
     }
 
     /// Prowlarr tests a proxy before adding it (`forceSave` changes nothing) by fetching its

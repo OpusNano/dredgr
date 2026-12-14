@@ -26,60 +26,17 @@ pub const TRACKER: Tracker = Tracker {
 
 #[cfg(test)]
 mod tests {
-    use serde_json::Value;
-
-    use super::super::{Phase, digest};
-    use crate::rig;
+    use super::super::Phase;
+    use super::super::lookup::{asked, golden, step};
 
     const PASS: &str = "pass=dredgr-pass-fake-0000-0009";
-
-    fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!(
-            "verify/golden/prowlarr-{}/native/{}.json",
-            rig::pin("PROWLARR_VERSION"),
-            phase.stem(&super::TRACKER)
-        ));
-        let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(
-            doc["digest"],
-            digest(&super::TRACKER, phase).as_str(),
-            "the model changed: `cargo xt compare native bithdtv`"
-        );
-        doc
-    }
-
-    fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        let group = doc["groups"]
-            .as_array()
-            .expect("groups")
-            .iter()
-            .find(|x| x["name"] == g)
-            .unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"]
-            .as_array()
-            .expect("steps")
-            .iter()
-            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
-            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
-    }
-
-    fn asked(s: &Value) -> Vec<String> {
-        s["upstream"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|u| {
-                format!("{} {} {}", u["method"].as_str().unwrap_or(""), u["uri"].as_str().unwrap_or(""), u["status"])
-            })
-            .collect()
-    }
 
     /// Prowlarr's requests (what dredgr's BitHDTV is built on): the term's dots and spaces kept,
     /// an IMDb id instead of the term with `options=4`, one category or `0` (2050 asks its
     /// parent's `7` too), no paging; the cookie without a `Set-Cookie`'s attributes.
     #[test]
     fn bithdtv_asks_as_observed() {
-        let doc = golden(Phase::Cases);
+        let doc = golden(&super::TRACKER, Phase::Cases);
         let one = |g: &str, case: &str| asked(step(&doc, g, "search", Some(case)));
         assert_eq!(one("modes-a", "q-dots"), ["GET /torrents.php?cat=0&search=Some.Film.2020&options=0 200"]);
         assert_eq!(one("modes-c", "tv-imdb-q"), ["GET /torrents.php?cat=0&search=tt0320037&options=4 200"]);
@@ -99,7 +56,7 @@ mod tests {
     /// What Prowlarr fails and what it answers empty (the declared differences' evidence).
     #[test]
     fn bithdtv_failures_as_observed() {
-        let doc = golden(Phase::Cases);
+        let doc = golden(&super::TRACKER, Phase::Cases);
         let status = |g: &str, case: &str| step(&doc, g, "search", Some(case))["status"].as_u64();
         for (g, want) in [
             ("details-relative", 429),

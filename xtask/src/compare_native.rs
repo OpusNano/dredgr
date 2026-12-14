@@ -67,6 +67,8 @@ mod immortalseed;
 mod iptorrents;
 mod knaben;
 mod libble;
+#[cfg(test)]
+mod lookup;
 mod lostfilm;
 mod mejortorrent;
 mod mteamtp;

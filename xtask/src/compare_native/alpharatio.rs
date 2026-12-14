@@ -26,7 +26,8 @@ pub const TRACKER: Tracker = Tracker {
 #[cfg(test)]
 mod tests {
     use super::super::Phase;
-    use super::super::dicmusic::tests::{common_fails, common_rows, golden, item, items, step};
+    use super::super::dicmusic::tests::{common_fails, common_rows, item};
+    use super::super::lookup::{golden, items, step};
 
     /// Rows as every site on the base reads them ([`common_rows`]); AlphaRatio's categories by
     /// name in any case, none or containing "Select Category" its first (TvSD), each its

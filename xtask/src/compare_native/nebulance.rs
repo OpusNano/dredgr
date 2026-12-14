@@ -25,7 +25,7 @@ pub const TRACKER: Tracker = Tracker {
 #[cfg(test)]
 mod tests {
     use super::super::Phase;
-    use super::super::dicmusic::tests::{backoffs, golden, step};
+    use super::super::lookup::{backoffs, golden, step};
 
     /// What the replay does not compare: that the file is fetched with no header of the
     /// tracker's, and the back-off of each failure.

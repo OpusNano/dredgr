@@ -25,38 +25,8 @@ pub const TRACKER: Tracker = Tracker {
 mod tests {
     use serde_json::Value;
 
-    use super::super::{Phase, digest};
-    use crate::rig;
-
-    fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!(
-            "verify/golden/prowlarr-{}/native/{}.json",
-            rig::pin("PROWLARR_VERSION"),
-            phase.stem(&super::TRACKER)
-        ));
-        let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(
-            doc["digest"],
-            digest(&super::TRACKER, phase).as_str(),
-            "the model changed: `cargo xt compare native btn`"
-        );
-        doc
-    }
-
-    fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        let group = doc["groups"]
-            .as_array()
-            .expect("groups")
-            .iter()
-            .find(|x| x["name"] == g)
-            .unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"]
-            .as_array()
-            .expect("steps")
-            .iter()
-            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
-            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
-    }
+    use super::super::Phase;
+    use super::super::lookup::{golden, step};
 
     /// Each call's filter and count and offset, as one line (`{"search":"x"} 100 0`).
     fn calls(s: &Value) -> Vec<String> {
@@ -83,7 +53,7 @@ mod tests {
     /// ask nothing; the count the limit (any, 100 for none or 0), the offset as given.
     #[test]
     fn btn_asks_prowlarrs_calls() {
-        let doc = golden(Phase::Cases);
+        let doc = golden(&super::TRACKER, Phase::Cases);
         let want: &[(&str, &str, &[&str])] = &[
             ("modes-a", "rss", &["{} 100 0"]),
             ("modes-a", "q-special", &[r#"{"search":"Café%&%co%+1%\"quoted\"%a’b–c%100%"} 100 0"#]),
@@ -127,7 +97,7 @@ mod tests {
     /// file is gone or a magnet.
     #[test]
     fn btn_fails_as_observed() {
-        let doc = golden(Phase::Cases);
+        let doc = golden(&super::TRACKER, Phase::Cases);
         for (g, asks) in [("e401", 2), ("e500", 3), ("e503", 3), ("e404", 1), ("html", 1)] {
             assert_eq!(
                 (
@@ -160,7 +130,7 @@ mod tests {
             );
             assert_eq!(step(&doc, g, "search", Some("after"))["status"] == 429, backs_off, "{g}");
         }
-        let clock = golden(Phase::Clocked);
+        let clock = golden(&super::TRACKER, Phase::Clocked);
         for (g, backoff, asks) in [
             ("c-503", 60, 3),
             ("c-503-after", 60, 3),

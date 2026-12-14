@@ -31,8 +31,9 @@ pub const TRACKER: Tracker = Tracker {
 #[cfg(test)]
 mod tests {
     use super::super::Phase;
-    use super::super::dicmusic::tests::{all, golden, item, one, step, upstream};
+    use super::super::dicmusic::tests::{item, one};
     use super::super::greatposterwall::{FILES, PASS, USER};
+    use super::super::lookup::{all, golden, step, upstream};
 
     /// What the replay does not compare of the requests: the first search of a custom category
     /// asked as written, the login form, a grab with tokens preferred asked with `useToken=1`

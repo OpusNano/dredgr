@@ -24,7 +24,7 @@ pub const TRACKER: Tracker = Tracker {
 #[cfg(test)]
 mod tests {
     use super::super::Phase;
-    use super::super::dicmusic::tests::{backoffs, golden, step, upstream};
+    use super::super::lookup::{backoffs, golden, step, upstream};
 
     /// What the replay does not compare: the one request an accented term makes, that a limit of
     /// 0 asks nothing and a 401 twice, the protocol and redirect support stored with the

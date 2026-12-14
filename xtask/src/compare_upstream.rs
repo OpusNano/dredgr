@@ -425,22 +425,11 @@ mod tests {
     use crate::rig;
 
     pub(super) fn golden() -> Value {
-        let version = rig::pin("PROWLARR_VERSION");
-        let path = rig::root().join(format!("verify/golden/prowlarr-{version}/upstream/upstream.json"));
-        serde_json::from_str(
-            &std::fs::read_to_string(&path)
-                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare upstream`", path.display())),
-        )
-        .expect("json")
+        crate::compare::golden_json("upstream/upstream.json", "upstream")
     }
 
     pub(super) fn step<'g>(g: &'g Value, label: &str) -> &'g Value {
-        g["steps"]
-            .as_array()
-            .expect("steps")
-            .iter()
-            .find(|s| s["step"] == label)
-            .unwrap_or_else(|| panic!("no step {label:?} in the golden"))
+        crate::compare::step_where(g, "step", label)
     }
 
     fn uris(s: &Value) -> Vec<&str> {

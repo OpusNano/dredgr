@@ -23,7 +23,7 @@ pub const TRACKER: Tracker = Tracker {
 #[cfg(test)]
 mod tests {
     use super::super::Phase;
-    use super::super::dicmusic::tests::{golden, step};
+    use super::super::lookup::{golden, step};
 
     /// What the replay does not compare: an unknown release type is asked as written.
     #[test]

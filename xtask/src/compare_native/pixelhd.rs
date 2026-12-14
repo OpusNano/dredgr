@@ -30,7 +30,7 @@ pub const TRACKER: Tracker = Tracker {
 #[cfg(test)]
 mod tests {
     use super::super::Phase;
-    use super::super::dicmusic::tests::{asked, golden, step};
+    use super::super::lookup::{asked, golden, step};
 
     /// The status the site answered Prowlarr's request with, which the replay does not compare.
     #[test]

@@ -23,7 +23,7 @@ pub const TRACKER: Tracker = Tracker {
 #[cfg(test)]
 mod tests {
     use super::super::Phase;
-    use super::super::dicmusic::tests::{backoffs, golden};
+    use super::super::lookup::{backoffs, golden};
 
     /// The back-off a row Prowlarr cannot read leaves, which the replay does not compare.
     #[test]

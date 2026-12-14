@@ -862,22 +862,11 @@ mod tests {
     use super::*;
 
     pub(super) fn golden() -> Value {
-        let version = rig::pin("PROWLARR_VERSION");
-        let path = rig::root().join(format!("verify/golden/prowlarr-{version}/flare/flare.json"));
-        serde_json::from_str(
-            &std::fs::read_to_string(&path)
-                .unwrap_or_else(|_| panic!("{} is missing: run `cargo xt compare flare`", path.display())),
-        )
-        .expect("json")
+        crate::compare::golden_json("flare/flare.json", "flare")
     }
 
     pub(super) fn step<'a>(doc: &'a Value, label: &str) -> &'a Value {
-        doc["steps"]
-            .as_array()
-            .expect("steps")
-            .iter()
-            .find(|s| s["label"] == label)
-            .unwrap_or_else(|| panic!("no step {label}"))
+        crate::compare::step_where(doc, "label", label)
     }
 
     pub(super) fn list(v: &Value) -> &[Value] {

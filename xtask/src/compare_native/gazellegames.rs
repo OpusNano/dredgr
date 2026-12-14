@@ -26,37 +26,12 @@ pub const TRACKER: Tracker = Tracker {
 mod tests {
     use serde_json::Value;
 
-    use super::super::{Phase, digest};
-    use crate::rig;
+    use super::super::Phase;
+    use super::super::lookup::{all, golden};
 
     const KEY: &str = "dredgr-ggn-key-fake-0001";
 
     const PASSKEY: &str = "dredgr-ggn-pass-fake-0001";
-
-    fn golden(phase: Phase) -> Value {
-        let path = rig::root().join(format!(
-            "verify/golden/prowlarr-{}/native/{}.json",
-            rig::pin("PROWLARR_VERSION"),
-            phase.stem(&super::TRACKER)
-        ));
-        let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(
-            doc["digest"],
-            digest(&super::TRACKER, phase).as_str(),
-            "the model changed: `cargo xt compare native gazellegames`"
-        );
-        doc
-    }
-
-    fn steps<'a>(doc: &'a Value, g: &str, kind: &str) -> Vec<&'a Value> {
-        let group = doc["groups"]
-            .as_array()
-            .expect("groups")
-            .iter()
-            .find(|x| x["name"] == g)
-            .unwrap_or_else(|| panic!("no group {g}"));
-        group["steps"].as_array().expect("steps").iter().filter(|s| s["step"] == kind).collect()
-    }
 
     fn uris(s: &Value) -> Vec<String> {
         s["upstream"]
@@ -69,20 +44,20 @@ mod tests {
     /// none on the file.
     #[test]
     fn gazellegames_asks_prowlarrs_requests() {
-        let doc = golden(Phase::Cases);
+        let doc = golden(&super::TRACKER, Phase::Cases);
         assert_eq!(
-            steps(&doc, "rows", "add")[0]["upstream"][0]["headers"],
+            all(&doc, "rows", "add")[0]["upstream"][0]["headers"],
             serde_json::json!([["accept", "application/json"], ["x-api-key", KEY]])
         );
-        assert_eq!(steps(&doc, "rows", "grab")[0]["upstream"][0]["headers"], serde_json::json!([]));
+        assert_eq!(all(&doc, "rows", "grab")[0]["upstream"][0]["headers"], serde_json::json!([]));
     }
 
     /// The link of a file after the passkey was reset: Prowlarr's request is refused (500) and
     /// dredgr's is not (`DIFFERENT_GRABS`), so the replay does not compare it.
     #[test]
     fn gazellegames_fails_as_observed() {
-        let doc = golden(Phase::Cases);
-        let grab = steps(&doc, "passkey-reset", "grab")[0];
+        let doc = golden(&super::TRACKER, Phase::Cases);
+        let grab = all(&doc, "passkey-reset", "grab")[0];
         assert_eq!(
             (grab["status"].as_u64(), uris(grab)),
             (Some(500), vec![format!("/torrents.php?action=download&id=1002&authkey=prowlarr&torrent_pass={PASSKEY}")])

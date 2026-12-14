@@ -30,38 +30,8 @@ pub const TRACKER: Tracker = Tracker {
 mod tests {
     use serde_json::Value;
 
-    use super::super::{Phase, digest};
-    use crate::rig;
-
-    fn golden() -> Value {
-        let path =
-            rig::root().join(format!("verify/golden/prowlarr-{}/native/animez.json", rig::pin("PROWLARR_VERSION")));
-        let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).expect("JSON");
-        assert_eq!(
-            doc["digest"],
-            digest(&super::TRACKER, Phase::Cases).as_str(),
-            "the model changed: `cargo xt compare native animez`"
-        );
-        doc
-    }
-
-    fn group<'a>(doc: &'a Value, name: &str) -> &'a Value {
-        doc["groups"]
-            .as_array()
-            .expect("groups")
-            .iter()
-            .find(|g| g["name"] == name)
-            .unwrap_or_else(|| panic!("no group {name}"))
-    }
-
-    fn step<'a>(doc: &'a Value, g: &str, kind: &str, case: Option<&str>) -> &'a Value {
-        group(doc, g)["steps"]
-            .as_array()
-            .expect("steps")
-            .iter()
-            .find(|s| s["step"] == kind && case.is_none_or(|c| s["case"] == c))
-            .unwrap_or_else(|| panic!("{g} {kind} {case:?}"))
-    }
+    use super::super::Phase;
+    use super::super::lookup::{golden, step};
 
     fn requests(s: &Value) -> Vec<String> {
         s["upstream"]
@@ -85,7 +55,7 @@ mod tests {
     /// file gone (404: 410) and a login refused on the way (the next search is sent).
     #[test]
     fn animez_grabs_with_the_token() {
-        let doc = golden();
+        let doc = golden(&super::TRACKER, Phase::Cases);
         for (g, status, sent, backs_off) in [
             ("rows-all", 200, vec!["GET /rss/download/102/fakerow102.torrent 200"], false),
             (

@@ -24,7 +24,7 @@ mod tests {
     use serde_json::Value;
 
     use super::super::Phase;
-    use super::super::dicmusic::tests::{golden, items, step, upstream};
+    use super::super::lookup::{golden, items, step, upstream};
 
     fn col<'a>(items: &'a [Value], key: &str) -> Vec<&'a str> {
         items.iter().map(|i| i[key].as_str().unwrap_or("-")).collect()
