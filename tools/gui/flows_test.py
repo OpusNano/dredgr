@@ -1955,7 +1955,8 @@ class Flows(unittest.TestCase):
         """On `failing`: the field has the focus; a search goes into the URL and streams:
         the quick feed's releases show while the slow feed is still awaited (named), then every
         indexer that failed or was not asked is named, each one's outcome in the list opened from the
-        status; releases in the order found, a column sorts them (natural order, reverse, found);
+        status; releases in the order found (a title's break hints and the line under it only while the
+        list is narrow, also after a resize), a column sorts them (natural order, reverse, found);
         the title opens the release's detail (the site's page there; Escape closes it, the focus back on
         its row), the download link is copied; Back to a finished search
         shows it without asking again, the button asks anew; Stop ends one under way (the awaited
@@ -1987,6 +1988,17 @@ class Flows(unittest.TestCase):
         self.assertFalse(p.is_visible("#search-stop"))
         indexer = lambda: p.locator(".rel-table tbody td.c-indexer").all_text_contents()  # noqa: E731
         self.assertEqual(indexer()[0], "Quick feed")
+
+        first = ".rel-table tbody tr:first-child"
+        self.assertEqual(p.locator(".rel-title wbr").count(), 0)
+        self.assertEqual(p.text_content(f"{first} .rel-meta"), "")
+        p.set_viewport_size({"width": 390, "height": 844})
+        self.until(lambda: p.locator(f"{first} .rel-title wbr").count() > 0, "a title's break hints on a narrow list")
+        self.assertIn("Quick feed", p.text_content(f"{first} .rel-meta"))
+        self.assertTrue(p.is_visible(f"{first} .rel-meta"))
+        p.set_viewport_size({"width": 1280, "height": 720})
+        self.until(lambda: p.locator(".rel-title wbr").count() == 0, "no break hints on a wide list")
+        self.assertEqual(p.text_content(f"{first} .rel-meta"), "")
         self.assertEqual(indexer()[-1], "Slow feed")
 
         p.click("#search-parts-btn")

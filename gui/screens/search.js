@@ -395,7 +395,9 @@ function build(el, signal, tags) {
   const moreRow = h("p", {class: "rel-more", hidden: true}, moreBtn, h("span", {class: "muted"}, "Uses one more query from each one's limit."));
   const tools = narrowBox();
   const detail = h("aside", {class: "ix-detail", id: "rel-detail", "aria-labelledby": "rel-detail-title", hidden: true});
-  const wrap = h("div", {class: "ix rel-wrap"}, h("div", {class: "rel-list"}, tools.el, table, none, h("div", {class: "rel-foot"}, pager, moreRow)), detail);
+  const foot = h("div", {class: "rel-foot"}, pager, moreRow);
+  const list = h("div", {class: "rel-list"}, tools.el, table, none, foot);
+  const wrap = h("div", {class: "ix rel-wrap"}, list, detail);
   const root = h("div", {class: "search"}, form, status, said, parts, wrap);
   if (!indexers.length) {
     fill(root, h("div", {class: "search-none"}, h("h2", null, "No indexers to search yet"),
@@ -403,7 +405,14 @@ function build(el, signal, tags) {
       has("POST /indexers") ? h("p", {class: "empty-actions"}, h("a", {class: "btn primary", href: "#/add"}, h("span", null, "Add indexer"))) : null));
   }
   el.replaceChildren(root);
-  ui = {root, wrap, detail, field, pick, opts, tools, moreBtn, moreRow, line, more, stopBtn, partsBtn, parts, said, heads, tbody, table, none, pager, drawn: null, empty: !indexers.length};
+  ui = {root, wrap, detail, field, pick, opts, tools, moreBtn, moreRow, line, more, stopBtn, partsBtn, parts, said, heads, tbody, table, none, pager, foot, drawn: null, narrow: false, empty: !indexers.length};
+  const resized = new ResizeObserver(([e]) => {
+    if (ui?.foot !== foot || !e.contentRect.width || ui.narrow === narrow()) return;
+    ui.narrow = !ui.narrow;
+    ui.drawn?.forEach((x, i) => fit(ui.tbody.children[i], x));
+  });
+  resized.observe(list);
+  signal.addEventListener("abort", () => resized.disconnect());
 
   wrap.addEventListener("click", async e => {
     const b = e.target.closest("[data-part=copy]");
@@ -828,6 +837,20 @@ const COPY = !!navigator.clipboard && window.isSecureContext;
 
 const dash = () => h("span", {class: "muted"}, "—");
 
+/** Whether the list is narrow (search.css sets `--narrow` then). */
+const narrow = () => getComputedStyle(ui.foot).getPropertyValue("--narrow") === "1";
+
+/** Fills the parts of `tr`, the row of `x`, that only a narrow list shows: the title's break hints
+ * and the line under it (`.rel-meta`); empties them on a wide list, where they would be half of a
+ * row's elements. Keeps the row's elements, so the focus stays where it is. */
+function fit(tr, x) {
+  const {rel, part} = x;
+  const [link, meta] = tr.firstChild.children;
+  link.replaceChildren(...ui.narrow ? breaks(rel.title) : [rel.title]);
+  meta.replaceChildren(...ui.narrow ? [h("bdi", null, part.name), ` · ${nb(bytes(rel.size))} · `, x.age == null ? "—" : when(rel.publishDate),
+    part.protocol === "torrent" && rel.seeders != null ? ` · ${nb(plural(rel.seeders, "seeder"))}` : ""] : []);
+}
+
 let shape = null;
 function row(x) {
   const {rel, part} = x;
@@ -838,15 +861,13 @@ function row(x) {
   const tr = shape.cloneNode(true);
   const [title, ix, size, age, peers, grabs, actions] = tr.children;
   tr.dataset.rel = x.ref;
-  title.firstChild.append(...breaks(rel.title));
+  fit(tr, x);
   title.firstChild.title = rel.title;
   const torrent = part.protocol === "torrent";
   const peerText = !torrent || rel.seeders == null ? dash() : count(rel.seeders);
   const leech = leechers(rel);
   if (torrent && leech != null) peers.title = `${plural(rel.seeders ?? 0, "seeder")}, ${plural(leech, "leecher")}`;
   const ageCell = x.age == null ? dash() : when(rel.publishDate);
-  title.lastChild.append(h("bdi", null, part.name), ` · ${nb(bytes(rel.size))} · `, x.age == null ? "—" : ageCell.cloneNode(true),
-    torrent && rel.seeders != null ? ` · ${nb(plural(rel.seeders, "seeder"))}` : "");
   ix.firstChild.textContent = part.name;
   ix.title = part.name;
   size.textContent = bytes(rel.size);

@@ -68,6 +68,7 @@
   .rel-title { overflow-wrap: anywhere; }
   .rel-meta { display: block; }
   .rel-table col.c-actions { width: 5rem; }
+  .rel-foot { --narrow: 1; }
 }
 @media (max-width: 767.98px) {
   .part { grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1) var(--s3); }
