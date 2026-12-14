@@ -40,7 +40,11 @@
   .palette-foot > :not(.palette-keys) { grid-row: 1; min-width: 0; overflow: clip; white-space: nowrap; text-overflow: ellipsis; }
   .palette-keys { grid-row: 2; justify-self: end; }
 }
-@media (hover: none) { .palette-keys { display: none; } .palette-foot:not(:has(> :not(.palette-keys))) { display: none; } }
+@media (hover: none) {
+  .palette-keys { display: none; }
+  .palette-foot:not(:has(> :not(.palette-keys))) { display: none; }
+  .palette-foot > :not(.palette-keys) { min-height: calc(2em * var(--leading)); }
+}
 @media (max-width: 767.98px) {
   .palette { margin-top: var(--s4); max-height: calc(100vh - 2 * var(--s4)); }
   .palette-close { display: inline-flex; } /* no Escape key on a phone */
