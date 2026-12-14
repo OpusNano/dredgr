@@ -1,9 +1,8 @@
-import {h, icon} from "./dom.js";
+import {h, stylesheet, icon} from "./dom.js";
 import {api} from "./api.js";
 import * as auth from "./auth.js";
 
-const styled = new Promise(done => document.head.append(h("link", {rel: "stylesheet",
-  href: new URL("gate.css", import.meta.url).href, onload: done, onerror: done})));
+const styled = stylesheet(new URL("gate.css", import.meta.url).href);
 
 const why = e => e.kind === "unreachable" ? "dredgr is not answering. Is it running?"
   : [e.problem?.title, e.problem?.detail].filter(Boolean).join(": ") || String(e.message || e);

@@ -1,12 +1,10 @@
-import {h, icon, fill, clock, when, pending, bar} from "../dom.js";
+import {h, stylesheet, icon, fill, clock, when, pending, bar} from "../dom.js";
 import {api, watch} from "../api.js";
 import {has} from "../openapi.js";
 import {toast} from "../toast.js";
 import {ask, showDetail, statusMore} from "./detail.js";
 
-let sheet = null;
-export const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
-  href: new URL("../proxies.css", import.meta.url).href, onload: done, onerror: done})));
+export const styled = () => stylesheet(new URL("../proxies.css", import.meta.url).href);
 
 export const describe = e => e.kind === "unreachable" ? "dredgr is not answering." : e.problem?.detail || e.problem?.title || String(e.message || e);
 

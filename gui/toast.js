@@ -1,4 +1,4 @@
-import {h, icon} from "./dom.js";
+import {h, stylesheet, icon} from "./dom.js";
 
 // A refused test's own words as a sentence: ApiError.type is test-failed or captcha.
 export const testReason = e => (e = e?.type && e.problem.reason) && e[0].toUpperCase() + e.slice(1) + (/[.?!]$/.test(e) ? "" : ".");
@@ -6,9 +6,7 @@ export const testReason = e => (e = e?.type && e.problem.reason) && e[0].toUpper
 const LIFE = 6000;
 const MAX = 4;
 let region = null;
-let sheet = null;
-const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
-  href: new URL("toast.css", import.meta.url).href, onload: done, onerror: done})));
+const styled = () => stylesheet(new URL("toast.css", import.meta.url).href);
 
 /** Puts the region in the page ahead of the first note, so screen readers hear the first one too. */
 export function mount() {

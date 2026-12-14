@@ -6,10 +6,9 @@
 // An item: {label, target?, after?, keywords?, icon?, tone?, hint?, hintTone?, danger?, run()}; `target` (a
 // name from a tracker) is shown isolated (<bdi>), the words around it stay in their order.
 
-import {h, icon, fill, count} from "./dom.js";
+import {h, stylesheet, icon, fill, count} from "./dom.js";
 
-await new Promise(done => document.head.append(h("link", {rel: "stylesheet", href: new URL("palette.css", import.meta.url).href,
-  onload: done, onerror: done})));
+await stylesheet(new URL("palette.css", import.meta.url).href);
 
 const PER_FIND = 20;
 let ui = null;

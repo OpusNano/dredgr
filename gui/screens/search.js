@@ -3,7 +3,7 @@
 
 import {api, BASE, events} from "../api.js";
 import {headers} from "../auth.js";
-import {h, icon, fill, when, count, plural, pending, bar, focusSoon} from "../dom.js";
+import {h, stylesheet, icon, fill, when, count, plural, pending, bar, focusSoon} from "../dom.js";
 import {has} from "../openapi.js";
 import {categories, categoryName} from "../categories.js";
 
@@ -51,9 +51,7 @@ let want = null;
 let run = null;
 let again = false;
 let indexers = [];
-let sheet = null;
-const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
-  href: new URL("../search.css", import.meta.url).href, onload: done, onerror: done})));
+const styled = () => stylesheet(new URL("../search.css", import.meta.url).href);
 
 function parse(query) {
   const sort = query.get("sort") || "";

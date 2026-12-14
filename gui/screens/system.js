@@ -1,13 +1,11 @@
 import {api, watch} from "../api.js";
-import {h, icon, fill, when, count, plural, pending, path, bar} from "../dom.js";
+import {h, stylesheet, icon, fill, when, count, plural, pending, path, bar} from "../dom.js";
 import {has} from "../openapi.js";
 import {read, issueList, APP_STATUS, appStatus} from "../health.js";
 
 export const title = "Health";
 
-let sheet = null;
-const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
-  href: new URL("../system.css", import.meta.url).href, onload: done, onerror: done})));
+const styled = () => stylesheet(new URL("../system.css", import.meta.url).href);
 
 const IX = [["ok", "OK", "ok", "ok"], ["failing", "Failing", "warning", "warn"], ["unused", "Not used yet", "notice", "off"],
   ["disabled", "Disabled", "off", "off"]];

@@ -1,5 +1,5 @@
 import {api} from "../api.js";
-import {h, fill, count, plural, pending, bar, focusSoon} from "../dom.js";
+import {h, stylesheet, fill, count, plural, pending, bar, focusSoon} from "../dom.js";
 import {LEVELS, levelTitle} from "../levels.js";
 import {PRIVACY, collate, langName, fold, read, nav} from "./add.js";
 
@@ -7,9 +7,7 @@ const PAGE = 50;
 const PROTOCOLS = {all: "All", torrent: "Torrent", usenet: "Usenet"};
 let ui = null;
 let want = null;
-let sheet = null;
-const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
-  href: new URL("../picker.css", import.meta.url).href, onload: done, onerror: done})));
+const styled = () => stylesheet(new URL("../picker.css", import.meta.url).href);
 
 const hrefOf = it => `#/add/${it.kind}${it.id ? "/" + encodeURIComponent(it.id) : ""}`;
 

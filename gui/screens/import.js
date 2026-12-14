@@ -3,7 +3,7 @@
 // localStorage (`dredgr.import`).
 
 import {api, ApiError} from "../api.js";
-import {h, icon, fill, clock, when, count, plural} from "../dom.js";
+import {h, stylesheet, icon, fill, clock, when, count, plural} from "../dom.js";
 import {missing, explain} from "../form.js";
 import {toast} from "../toast.js";
 import {has} from "../openapi.js";
@@ -28,9 +28,7 @@ function kept() {
 const size = n => n >= 1048576 ? `${n < 104857600 ? (n / 1048576).toFixed(1) : Math.round(n / 1048576)} MiB`
   : n >= 1024 ? `${Math.round(n / 1024)} KiB` : plural(n, "byte");
 
-let sheet = null;
-const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
-  href: new URL("../import.css", import.meta.url).href, onload: done, onerror: done})));
+const styled = () => stylesheet(new URL("../import.css", import.meta.url).href);
 
 export async function render({el, params, signal}) {
   await styled();

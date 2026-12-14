@@ -2,7 +2,7 @@
 // the page after) and says how many match (`total`).
 
 import {api, watch} from "../api.js";
-import {h, icon, fill, when, clock, count, plural, pending, bar} from "../dom.js";
+import {h, stylesheet, icon, fill, when, clock, count, plural, pending, bar} from "../dom.js";
 import {has} from "../openapi.js";
 import {categoryName} from "../categories.js";
 
@@ -21,9 +21,7 @@ const WORDS = {imdbid: "IMDb", tvdbid: "TVDB", tmdbid: "TMDB", tvmazeid: "TVmaze
   author: "Author", title: "Title", publisher: "Publisher", offset: "From", limit: "Limit"};
 const QUIET = new Set(["t", "q", "cat", "season", "ep", "apikey", "extended"]);
 
-let sheet = null;
-const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
-  href: new URL("../history.css", import.meta.url).href, onload: done, onerror: done})));
+const styled = () => stylesheet(new URL("../history.css", import.meta.url).href);
 
 let ui = null;
 let want = null;

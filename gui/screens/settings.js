@@ -1,4 +1,4 @@
-import {h, pending, bar} from "../dom.js";
+import {h, stylesheet, pending, bar} from "../dom.js";
 import {guard, leave as formLeave, missing, explain} from "../form.js";
 import {has} from "../openapi.js";
 import {mount} from "../toast.js";
@@ -17,9 +17,7 @@ const TABS = [
 ];
 const tabOn = t => has(t.op) || (t.also && has(t.also));
 
-let sheet = null;
-export const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
-  href: new URL("../settings.css", import.meta.url).href, onload: done, onerror: done})));
+export const styled = () => stylesheet(new URL("../settings.css", import.meta.url).href);
 
 let sub = null;
 export const watch = guard;

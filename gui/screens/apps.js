@@ -1,4 +1,4 @@
-import {h} from "../dom.js";
+import {stylesheet} from "../dom.js";
 
 export const title = "Apps";
 export const KIND = {sonarr: "Sonarr", radarr: "Radarr", lidarr: "Lidarr", whisparr: "Whisparr"};
@@ -10,9 +10,7 @@ export const LEVEL_MEANS = {
 };
 export const SEARCHES = [["enableRss", "RSS"], ["enableAutomaticSearch", "Automatic search"], ["enableInteractiveSearch", "Interactive search"]];
 
-let sheet = null;
-export const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
-  href: new URL("../apps.css", import.meta.url).href, onload: done, onerror: done})));
+export const styled = () => stylesheet(new URL("../apps.css", import.meta.url).href);
 
 const list = () => import("./apps-list.js");
 let shown = null;

@@ -1,7 +1,6 @@
-import {h, icon} from "./dom.js";
+import {h, stylesheet, icon} from "./dom.js";
 
-const styled = new Promise(done => document.head.append(h("link", {rel: "stylesheet",
-  href: new URL("gate.css", import.meta.url).href, onload: done, onerror: done})));
+const styled = stylesheet(new URL("gate.css", import.meta.url).href);
 
 /**
  * The gate: asks for the key and resolves once dredgr accepts one. `verify(key)` calls dredgr with

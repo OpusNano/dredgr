@@ -1,7 +1,7 @@
 // GET /stats answers every indexer at once (no paging): the table pages and sorts here.
 
 import {api, watch} from "../api.js";
-import {h, icon, fill, clock, count, plural, pending, bar} from "../dom.js";
+import {h, stylesheet, icon, fill, clock, count, plural, pending, bar} from "../dom.js";
 import {has} from "../openapi.js";
 
 export const title = "Stats";
@@ -20,9 +20,7 @@ const COLUMNS = [["name", "Indexer", "c-name"], ["count", "Count", "c-count num"
 const TIPS = {failed: "Sorted by the share that failed", mean: "The mean time of those that worked",
   p95: "95% of those that worked took this long or less"};
 
-let sheet = null;
-const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
-  href: new URL("../history.css", import.meta.url).href, onload: done, onerror: done})));
+const styled = () => stylesheet(new URL("../history.css", import.meta.url).href);
 
 let ui = null;
 let want = null;

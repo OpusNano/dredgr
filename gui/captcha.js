@@ -7,7 +7,7 @@
 // the captcha, null when none waits, undefined when not known; test: a test's outcome or null}).
 
 import {api} from "./api.js";
-import {h, icon, fill, plural} from "./dom.js";
+import {h, stylesheet, icon, fill, plural} from "./dom.js";
 import {has} from "./openapi.js";
 import {field, say, input} from "./form.js";
 
@@ -29,8 +29,7 @@ const why = e => e.kind === "unreachable" ? "dredgr is not answering." : e.probl
 let current = null;
 let sheet = null;
 
-const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
-  href: new URL("captcha.css", import.meta.url).href, onload: done, onerror: done})));
+const styled = () => stylesheet(new URL("captcha.css", import.meta.url).href);
 
 /** Asks dredgr whether a captcha waits for indexer `id` (nothing is sent to the site) and tells. */
 export const ask = id => has("GET /indexers/{id}/captcha") && api(`indexers/${id}/captcha`).then(c => tell(id, c.captcha), () => {});

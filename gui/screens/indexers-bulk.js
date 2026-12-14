@@ -1,11 +1,10 @@
 import {api, ApiError} from "../api.js";
-import {h, icon, fill, count, plural} from "../dom.js";
+import {h, stylesheet, icon, fill, count, plural} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast} from "../toast.js";
 import {list as L, nameOf, describe} from "./indexers.js";
 
-await new Promise(done => document.head.append(h("link", {rel: "stylesheet", href: new URL("../bulk.css", import.meta.url).href,
-  onload: done, onerror: done})));
+await stylesheet(new URL("../bulk.css", import.meta.url).href);
 
 const CHUNK = 50;
 const NAMED = 3;

@@ -1,13 +1,11 @@
 import {api} from "../api.js";
-import {h, icon, fill, path, pending, bar} from "../dom.js";
+import {h, stylesheet, icon, fill, path, pending, bar} from "../dom.js";
 import {has} from "../openapi.js";
 import {follow} from "../live.js";
 
 export const title = "Logs";
 
-let sheet = null;
-const styled = () => sheet ||= new Promise(done => document.head.append(h("link", {rel: "stylesheet",
-  href: new URL("../system.css", import.meta.url).href, onload: done, onerror: done})));
+const styled = () => stylesheet(new URL("../system.css", import.meta.url).href);
 
 // Each adds to the one before (openapi.json's LogLevel).
 const LEVELS = {error: "Errors", warn: "Warnings", info: "Information", debug: "Debug"};

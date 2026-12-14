@@ -147,3 +147,11 @@ export function setTheme(t) {
   else document.documentElement.dataset.theme = t;
   for (const b of document.querySelectorAll("[data-theme-value]")) b.setAttribute("aria-pressed", String(b.dataset.themeValue === t));
 }
+
+const sheets = new Map();
+
+/** Loads the stylesheet at `href` once; resolves when it is applied or failed (a missing sheet must not block a screen). */
+export function stylesheet(href) {
+  if (!sheets.has(href)) sheets.set(href, new Promise(done => document.head.append(h("link", {rel: "stylesheet", href, onload: done, onerror: done}))));
+  return sheets.get(href);
+}
