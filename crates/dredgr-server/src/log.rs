@@ -360,6 +360,15 @@ mod tests {
     }
 
     #[test]
+    fn a_capture_gets_debug_lines_whatever_the_level_setting() {
+        let marker = format!("capture-debug-{}", std::process::id());
+        let capture = Capture::start();
+        assert!(enabled(Level::Debug), "set to {:?} by whichever test saved settings last", level());
+        crate::log!(Debug, "{marker}");
+        assert!(capture.lines().iter().any(|l| l.contains(" DEBUG ") && l.contains(&marker)), "{:?}", capture.lines());
+    }
+
+    #[test]
     fn levels_by_word_prowlarrs_trace_as_debug() {
         for l in Level::ALL {
             assert_eq!(Level::from_word(l.word()), Some(l));
