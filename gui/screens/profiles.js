@@ -13,7 +13,8 @@ const HINT = {
 
 /**
  * Opens the dialog for `p` (null: a new one; undefined: no profile has `id`); `names` the indexers'
- * (read first: names arriving later would move the dialog), or null; `done(changed, id)` when closed.
+ * (read first: names arriving later would move the dialog), or null; `done(changed, id)` when closed,
+ * `id` the profile to go back to (null once deleted).
  */
 export function profileDialog({p, id, names, done}) {
   const fresh = p === null;
@@ -96,6 +97,7 @@ export function profileDialog({p, id, names, done}) {
       try {
         await api(`syncprofiles/${p.id}`, {method: "DELETE"});
         changed = true;
+        savedId = null;
         toast(`Deleted ${p.name}.`);
         close();
       } catch (err) {

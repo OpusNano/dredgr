@@ -137,8 +137,9 @@ function drawProfiles(empty) {
   const f = document.activeElement;
   const had = box.contains(f) ? f.closest("tr")?.dataset.profile : null;
   fill(box.querySelector("tbody"), screen.data.profiles.map(profileRow));
-  if (back !== null) box.querySelector(`tr[data-profile="${back}"] .row-link`)?.focus();
-  else if (had) box.querySelector(`tr[data-profile="${had}"] .row-link`)?.focus({preventScroll: true});
+  const to = back !== null && profileLink(back);
+  if (to) to.focus();
+  else if (had) profileLink(had)?.focus({preventScroll: true});
   back = null;
   if (screen.want.profile !== undefined) openProfile();
 }
@@ -166,7 +167,10 @@ function profileRow(p) {
     h("td", {class: "c-held"}, p.indexerIds.length ? count(p.indexerIds.length) : none("0")));
 }
 
+const profileLink = id => screen.ui.root.querySelector(`#profiles tr[data-profile="${id}"] .row-link`);
+
 let dialogOpen = false;
+/** The profile whose row takes the focus when next drawn: the one the dialog closed on. */
 let back = null;
 async function openProfile() {
   if (dialogOpen) return;
@@ -176,10 +180,18 @@ async function openProfile() {
   const [m] = await Promise.all([import("./profiles.js"), p?.indexerIds.length && !names && has("GET /indexers")
     && api("indexers").then(l => { names = new Map(l.map(ix => [ix.id, ix.name])); }, () => {})]);
   m.profileDialog({p, id, names, done: async (changed, saved) => {
+    back = saved;
+    const to = location.hash === at && screen.ui && profileLink(saved);
+    if (to) {
+      to.focus();
+      back = null;
+    }
     if (changed) try { screen.data.profiles = (await api("syncprofiles")).toSorted((a, b) => a.id - b.id); } catch (e) {}
     dialogOpen = false;
-    if (location.hash !== at) return screen.redraw();
-    back = saved;
+    if (location.hash !== at) {
+      back = null;
+      return screen.redraw();
+    }
     location.hash = "#/apps";
   }});
 }
