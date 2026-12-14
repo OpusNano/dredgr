@@ -5,8 +5,8 @@
     [--target-dir D] [target ...]
 
 Builds the targets (`cargo fuzz build`, AddressSanitizer only for the targets in ASAN, debug
-assertions and overflow checks on), merges each target's committed seeds, regressions and the
-inputs `fuzz/seeds.py` built into its corpus (`fuzz/corpus/<target>/`, or under `--corpus`), then runs libFuzzer
+assertions and overflow checks on), merges each target's committed seeds and regressions
+into its corpus (`fuzz/corpus/<target>/`, or under `--corpus`), then runs libFuzzer
 processes on the corpus, as many at a time as there are workers. Every worker stays busy until
 every target has stopped: the running targets share the workers by the CPU budget each has left,
 never more than one worker per 10 CPU-minutes of it, and the workers are shared out again when a
@@ -314,7 +314,7 @@ class Target:
         self.features = max(self.features, ft)
 
     def seed_dirs(self) -> list[Path]:
-        return [FUZZ / "seeds" / self.name, self.regressions, self.run.seeds / self.name]
+        return [FUZZ / "seeds" / self.name, self.regressions]
 
     def merged(self) -> bool:
         """Whether the corpus has every input of the seed directories as they are now."""
@@ -401,7 +401,6 @@ class Runner:
     def __init__(self, args):
         self.args = args
         self.dir = args.dir.resolve()
-        self.seeds = args.seeds.resolve()
         self.corpus = args.corpus.resolve()
         self.cargo_target = args.target_dir.resolve()
         self.tmp = self.dir / "tmp"
@@ -698,8 +697,6 @@ class Runner:
         for t in self.targets:
             if t.state == "done":
                 self.log(f"{t.name}: done in an earlier run ({t.stop_reason}); --again to start it over")
-        if not self.seeds.is_dir():
-            self.log(f"run: no {self.seeds}: the targets start from their committed seeds (fuzz/seeds.py builds more)")
         self.build()
         self.save()
         last_save = last_status = now()
@@ -749,7 +746,6 @@ def main() -> int:
     ap.add_argument("--dir", type=Path, default=REPO / ".scratch" / "fuzz", help="results, logs, binaries")
     ap.add_argument("--corpus", type=Path, default=FUZZ / "corpus", help="the corpora, one directory a target (fuzz/corpus)")
     ap.add_argument("--target-dir", type=Path, default=FUZZ / "target", help="cargo's build directory (fuzz/target)")
-    ap.add_argument("--seeds", type=Path, default=REPO / ".scratch" / "fuzz" / "seeds", help="fuzz/seeds.py's output")
     args = ap.parse_args()
     args.targets = args.targets or list(BUDGET_H)
     unknown = [t for t in args.targets if t not in BUDGET_H]

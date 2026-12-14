@@ -63,18 +63,14 @@ selectors); `DICTS` in `run.py` says which a target gets.
 
 ## Long runs
 
-`seeds.py` builds more starting inputs from the recorded pages and answers in `verify/golden`,
-the rig's pages and definitions, html5lib-tests, the indexer definitions, the streams the
-decoders' unit tests decode and zlib streams of the recorded pages, into
-`.scratch/fuzz/seeds/<target>/` (never committed). `run.py` builds the targets, merges the
-committed seeds, the regressions and those inputs into `corpus/<target>/`, then fuzzes on a fixed
+`run.py` builds the targets, merges the
+committed seeds and the regressions into `corpus/<target>/`, then fuzzes on a fixed
 number of workers until every target stops: no new edge for 15 minutes of wall time, or its
 CPU-hour budget used (issue #109). The running targets share the workers by the budget each has
-left, shared out again when one begins or stops. Both use only Python's standard library (3.10
+left, shared out again when one begins or stops. It uses only Python's standard library (3.10
 or later); `--help` lists the options.
 
 ```sh
-fuzz/seeds.py
 tmux new -s fuzz 'fuzz/run.py --workers 14 inflate brotli html; exec bash'
 ```
 
@@ -103,4 +99,3 @@ time so far counted; one that stopped on its own stays done unless `--again` is 
   ```
 
 The minimized corpora of the long runs are not kept in this repository, to keep clones small.
-`fuzz/seeds.py` builds a starting corpus.
