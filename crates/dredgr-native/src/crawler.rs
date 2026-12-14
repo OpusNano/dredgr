@@ -29,10 +29,8 @@ use crate::mejortorrent::words;
 use crate::shared::{is_page, redirect_target};
 use crate::{Rows, Session, TrackerRun};
 
-/// Redirects followed on the site for one page or grab.
 pub(crate) const MAX_REDIRECTS: u32 = 4;
 
-/// What a row is, by its category or its page's address.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Kind {
     Movie,
@@ -54,14 +52,12 @@ impl Kind {
     }
 }
 
-/// A list's row, its page still to be read.
 #[derive(Debug)]
 pub(crate) struct Row {
     pub(crate) kind: Kind,
     pub(crate) title: String,
     pub(crate) quality: String,
     pub(crate) details: String,
-    /// The list's date of the row.
     pub(crate) date: Option<Timestamp>,
 }
 
@@ -81,7 +77,6 @@ pub(crate) enum Page {
         year: Option<String>,
         size: Option<i64>,
     },
-    /// The episode rows that have a download link.
     Episodes(Vec<Episode>),
     /// A row whose page is its download ([`Crawler::pageless`]): never asked.
     Own,
@@ -90,21 +85,16 @@ pub(crate) enum Page {
 #[derive(Debug)]
 pub(crate) struct Episode {
     pub(crate) link: String,
-    /// The episode's cell, as its member reads it.
     pub(crate) cell: String,
     pub(crate) date: Option<Timestamp>,
 }
 
-/// What a search asks and keeps, from its query.
 #[derive(Debug, Default, PartialEq)]
 pub(crate) struct Plan {
-    /// The term asked of the site; none: the newest torrents.
     pub(crate) term: Option<String>,
-    /// A year the term ended with.
     pub(crate) year: Option<String>,
     pub(crate) season: Option<u32>,
     pub(crate) episode: Option<u32>,
-    /// The words a row's title must hold.
     pub(crate) words: Vec<String>,
 }
 
@@ -136,7 +126,6 @@ impl Plan {
     }
 }
 
-/// Whether a search has a list page after the one read.
 pub(crate) enum Next {
     /// The page links to another (and shows rows).
     Linked(bool),
@@ -144,26 +133,16 @@ pub(crate) enum Next {
     Counted { items: u32, total: Option<u32> },
 }
 
-/// A list page read: its rows in the site's order (each read or why not), and what follows.
 pub(crate) type List = (Vec<Result<Row, SearchError>>, Next);
 
-/// A site crawled for its releases.
 pub(crate) trait Crawler: crate::Tracker {
-    /// The site's pages kept between searches.
     fn kept(&self) -> &Kept<Page>;
-    /// The search pages asked at most.
     fn pages(&self) -> u32;
-    /// The request of a list page: the search's page `page` (from 1), or the newest torrents.
     fn list_request(&self, plan: &Plan, page: u32) -> Request;
-    /// A list page's rows; an error fails the search.
     fn read_list(&self, page: &str, newest: bool) -> Result<List, SearchError>;
-    /// The categories of a row's releases.
     fn categories(&self, row: &Row) -> Vec<u32>;
-    /// The page of a row; an error leaves the row out.
     fn read_page(&self, row: &Row, page: &str) -> Result<Page, SearchError>;
-    /// The releases of a row and its page that `plan` keeps, `now` the search's time.
     fn releases_of(&self, plan: &Plan, now: Timestamp, row: &Row, page: &Page) -> Vec<Release>;
-    /// A link as the site writes it (absolute, or from its root), under the site's address.
     fn link(&self, href: &str) -> String {
         resolve_url(self.base_url(), href.trim())
     }
@@ -173,7 +152,6 @@ pub(crate) trait Crawler: crate::Tracker {
     }
 }
 
-/// A page's request, asking for HTML.
 pub(crate) fn get(url: String) -> Request {
     Request { method: Method::Get, url, headers: vec![("Accept".into(), "text/html".into())], body: None }
 }
@@ -193,9 +171,7 @@ pub(crate) fn search<'a>(
         let wanted = query.limit.filter(|&l| l > 0).map(|l| l as usize + query.offset.unwrap_or(0) as usize);
         let enough = |releases: &Releases| wanted.is_some_and(|n| releases.len() >= n);
         let (mut releases, mut tally) = (Releases::default(), Rows::default());
-        // The rows' pages already kept this search, and the releases' links.
         let (mut seen, mut guids) = (HashSet::new(), HashSet::new());
-        // The search's rows as the first page states them, and those read so far of every kind.
         let (mut total, mut read) = (None, 0u32);
         let mut page = 1;
         loop {
@@ -264,7 +240,6 @@ pub(crate) fn search<'a>(
                         }
                     }
                 };
-                // A row's releases into the answer (each link once), or the row left out.
                 for r in tally.count(page.map(|page| t.releases_of(&plan, clock.now, row, &page)))?.unwrap_or_default()
                 {
                     if guids.insert(r.guid.clone().unwrap_or_default()) {
@@ -347,7 +322,6 @@ pub(crate) fn grab_answer(url: &mut String, hops: &mut u32, resp: Response) -> O
     })
 }
 
-/// What a grab of the file at `url` got, redirects on the site followed ([`grab_answer`]).
 pub(crate) async fn fetch(asker: &Asker, mut url: String) -> Result<Grabbed, SearchError> {
     let mut hops = 0;
     loop {

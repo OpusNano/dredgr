@@ -264,7 +264,6 @@ impl GazelleGames {
         Some(url)
     }
 
-    /// A request to the API, with the key.
     fn api(&self, url: String) -> Request {
         let mut headers = vec![("Accept".to_string(), "application/json".to_string())];
         if !self.key.is_empty() {
@@ -315,7 +314,6 @@ impl Tracker for GazelleGames {
     }
 }
 
-/// The passkey the session keeps.
 fn kept_passkey(session: &Session) -> Option<&str> {
     session.cookies().iter().find(|(n, v)| n == PASSKEY_KEPT_AS && !v.is_empty()).map(|(_, v)| v.as_str())
 }
@@ -355,11 +353,9 @@ fn read_passkey(resp: &Response) -> Result<String, SearchError> {
     }
 }
 
-/// Redirects a grab follows before it fails.
 const MAX_REDIRECTS: u32 = 4;
 
 impl GazelleGames {
-    /// The passkey kept in `session`, or asked of the site and kept there.
     async fn passkey(&self, asker: &Asker, session: &mut Session) -> Result<String, SearchError> {
         if let Some(p) = kept_passkey(session) {
             return Ok(p.to_string());
@@ -435,7 +431,6 @@ fn read(
             }
         }
     }
-    // Newest first, ties in the site's order (a stable sort).
     page.sort_by_key(|(at, ..)| std::cmp::Reverse(*at));
     let mut releases = Releases::default();
     releases.reserve(page.len(), 256);
@@ -497,7 +492,6 @@ fn int32(v: Newton, field: &str) -> Result<i32, String> {
     }
 }
 
-/// An `int?`: null is none.
 fn int32_or_none(v: Newton, field: &str) -> Result<Option<i32>, String> {
     match v {
         Newton::Null => Ok(None),

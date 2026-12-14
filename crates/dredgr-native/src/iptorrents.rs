@@ -61,7 +61,6 @@ pub const SPEC: Spec = Spec {
     ..Spec::DEFAULT
 };
 
-/// What the caps offer.
 const PAGE: u32 = 100;
 
 /// The site's categories: its id, the standard category and its name, in Prowlarr's order.
@@ -272,7 +271,6 @@ selectors!("IPTorrents'";
     free: "span.free",
 );
 
-/// The page's releases, in the site's order.
 fn read(
     t: &IpTorrents,
     text: &str,
@@ -288,7 +286,6 @@ fn read(
     let size_at = column("Sort by size").unwrap_or(5);
     let files_at = column("Sort by files");
     let rows = sel.rows.select_all(&doc, DOCUMENT);
-    // A row's release and peers; none when a filter drops it.
     let torrent = |row: NodeId| -> Result<Option<(Release, Option<u64>)>, SearchError> {
         let Some(title_link) = sel.title.select_first(&doc, row) else { return Ok(None) };
         let title = clean_title(&doc.text(title_link));

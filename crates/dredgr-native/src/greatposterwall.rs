@@ -45,7 +45,6 @@ use crate::gazelle::{Body, Fed, FileGrab, Reading, TokenUse, read_answer};
 use crate::newton::{Item, ListOf, Newton, Unused, newton_fields};
 use crate::{Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
-/// When a freeleech token is spent (Prowlarr's `GazelleFreeleechTokenAction`).
 pub(crate) const TOKENS: &[(&str, &str)] = &[("0", "Never"), ("1", "Preferred"), ("2", "Required")];
 
 const SETTINGS: &[Setting] = &[
@@ -82,7 +81,6 @@ pub const SPEC: Spec = Spec {
     ..Spec::DEFAULT
 };
 
-/// What the caps offer (the site takes no page size).
 const PAGE: u32 = 100;
 
 /// The releases an RSS fetch keeps, newest first (Prowlarr's `CleanupReleases`, observed
@@ -96,7 +94,6 @@ const CHINA: FixedZone = FixedZone(8 * 3600);
 /// credentials no longer work).
 const LOGIN_PAGE: &str = "We are being redirected to the login page. Most likely your session expired or was killed. Recheck your cookie or credentials and try testing the indexer.";
 
-/// Which site an instance is: the runs are one, the addresses and answers each site's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Kind {
     GreatPosterWall,
@@ -129,11 +126,9 @@ pub struct GreatPosterWall {
     /// The `cookie` setting as its header sends it (trimmed pieces joined by `; `); none: the
     /// login's session.
     cookie: Option<String>,
-    /// The cookie setting's values, kept out of logs.
     cookie_values: Vec<String>,
     pub(crate) tokens: TokenUse,
     pub(crate) freeleech: bool,
-    /// AlphaRatio's `excludeScene`: `scene=0` asked.
     pub(crate) exclude_scene: bool,
     pub(crate) caps: Caps,
 }
@@ -250,7 +245,6 @@ impl GreatPosterWall {
         Some(url)
     }
 
-    /// The login: the form as given, asking for JSON, without the old session's cookies.
     fn login_request(&self) -> Request {
         let mut body = String::new();
         push_pair(&mut body, "username", &self.username);
@@ -265,7 +259,6 @@ impl GreatPosterWall {
         Request { method: Method::Post, url: login, headers, body: Some(body) }
     }
 
-    /// The cookies a request to the site carries: the setting's, or the session's.
     fn cookie_header(&self, session: &Session) -> Option<String> {
         self.cookie.clone().or_else(|| session.header())
     }
@@ -283,7 +276,6 @@ impl Tracker for GreatPosterWall {
         let url = self.search_url(query);
         TrackerRun::code(move |asker| async move {
             let Some(url) = url else { return Ok(Outcome::default()) };
-            // A login ran (or was adopted) in this search: the next refusal fails it.
             let mut logged_in = false;
             if self.cookie.is_none() && session.is_empty() {
                 asker.log_in(session, log_in(self, &asker)).await?;
@@ -296,7 +288,6 @@ impl Tracker for GreatPosterWall {
                 }
                 headers.push(("Accept".into(), "application/json".into()));
                 let resp = asker.ask(Request { method: Method::Get, url: url.clone(), headers, body: None }).await;
-                // Turned away: log in and ask once more (observed `login` `renewed`, `c-401`).
                 if self.cookie.is_none()
                     && !logged_in
                     && (is_redirect(resp.status) || names_bad_credentials(&resp.body))
@@ -342,7 +333,6 @@ impl Tracker for GreatPosterWall {
         let link = link.to_string();
         Some(TrackerRun::code(move |asker| async move {
             let mut file = FileGrab::new(link.clone(), self.tokens == TokenUse::Preferred);
-            // A login ran (or was adopted) in this grab: the next turn-away is followed and fails.
             let mut logged_in = false;
             if self.logs_in_for_grabs() && session.is_empty() {
                 asker.log_in(session, log_in(self, &asker)).await?;
@@ -361,7 +351,6 @@ impl Tracker for GreatPosterWall {
                     Fed::Ask => {}
                     Fed::Done(r) => return r.map(crate::grabbed),
                     Fed::SessionEnded => {
-                        // The token page's retry kept.
                         asker.log_in(session, log_in(self, &asker)).await?;
                         logged_in = true;
                         file.restart(&link);
@@ -378,7 +367,6 @@ impl Tracker for GreatPosterWall {
     }
 }
 
-/// Whether a search is an RSS fetch (cut to 50): no term and no id.
 fn is_rss(q: &Query) -> bool {
     let blank = |v: &Option<String>| v.as_deref().is_none_or(|v| v.trim().is_empty());
     let ids = [&q.imdbid, &q.tvdbid, &q.tmdbid, &q.rid, &q.tvmazeid, &q.traktid, &q.doubanid];
@@ -445,7 +433,6 @@ fn read(t: &GreatPosterWall, url: &str, resp: &Response, requested: &[u32], rss:
     )
 }
 
-/// What a group gives each of its torrents.
 struct GroupInfo {
     id: i32,
     poster: Option<String>,
@@ -589,8 +576,6 @@ fn china_time(time: &Newton) -> Option<Timestamp> {
     term::date(text, &Clock { now: Timestamp(0), zone: &CHINA })
 }
 
-/// Whether `url` is the site's login page (`login.php`, any case; a search's redirect there is
-/// [`LOGIN_PAGE`]).
 fn is_login_page(url: &str) -> bool {
     url.to_ascii_lowercase().contains("/login.php")
 }

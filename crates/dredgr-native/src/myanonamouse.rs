@@ -149,7 +149,6 @@ pub const SPEC: Spec = Spec {
 /// Least time between two requests: Prowlarr's for MyAnonamouse.
 pub const SPACING: Duration = Duration::from_secs(2);
 
-/// What the caps offer.
 const PAGE: u32 = 100;
 
 /// How long the user's class is kept (Prowlarr's hour, observed `c-429`).
@@ -471,7 +470,6 @@ fn cookie_value(setting: &str) -> &str {
 }
 
 impl MyAnonamouse {
-    /// A GET of `url` that accepts JSON, with the `mam_id`.
     fn json_get(&self, url: String, session: &Session) -> Request {
         let headers = vec![("Accept".into(), "application/json".into()), ("Cookie".into(), self.cookie(session))];
         Request { method: Method::Get, url, headers, body: None }
@@ -511,10 +509,8 @@ enum Scalar {
     Null,
     Bool(bool),
     Int(i64),
-    /// A number with a fraction or beyond 64 bits.
     Float,
     Text(String),
-    /// A list or an object.
     Other,
 }
 
@@ -652,7 +648,6 @@ impl<'de> ByKind<'de> for Torrent {
     }
 }
 
-/// The answer's `data`: absent or null, a list, or something else.
 #[derive(Debug, Default)]
 enum Data {
     #[default]
@@ -800,7 +795,6 @@ fn release_of(
     if categories.is_empty() || !dredgr_engine::categories::wanted(&categories, requested) {
         return Ok(None);
     }
-    // The title: the site's, its authors, its language and file type, `[VIP]` (`rows`).
     let mut name = title.clone().unwrap_or_default();
     let authors = author_info.as_deref().and_then(authors_of).filter(|a| !a.trim().is_empty());
     if let Some(a) = &authors {
@@ -848,7 +842,6 @@ fn release_of(
     Ok(Some((release, Some(u64::try_from(i64::from(seeders) + i64::from(leechers)).unwrap_or(0)))))
 }
 
-/// Whether the answer's type names JSON, in any case.
 fn is_json(resp: &Response) -> bool {
     resp.header("content-type").is_some_and(crate::names_json)
 }

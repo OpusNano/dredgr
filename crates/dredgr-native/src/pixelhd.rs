@@ -58,10 +58,8 @@ pub const SPEC: Spec = Spec {
 const MINIMUM_RATIO: f64 = 1.0;
 const MINIMUM_SEED_TIME: u64 = 259_200;
 
-/// Every torrent's categories: Movies and Movies/HD.
 const CATEGORIES: [u32; 2] = [2000, 2040];
 
-/// What a search says of a login form instead of the results.
 const REFUSED: &str = "PiXELHD answered with its login form: the cookie is not taken (expired or wrong)";
 
 pub type PixelHd = Indexer<Site>;
@@ -147,7 +145,6 @@ fn selectors() -> &'static Selectors {
 static DATES: std::sync::LazyLock<DateFormat> =
     std::sync::LazyLock::new(|| DateFormat::new("MMM dd yyyy, HH:mm").expect("PiXELHD's date format compiles"));
 
-/// The page's releases, in the site's order.
 fn read(t: &PixelHd, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
     let doc = Document::parse(text);
     let sel = selectors();

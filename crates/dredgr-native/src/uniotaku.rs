@@ -127,7 +127,6 @@ impl Uniotaku {
         }
     }
 
-    /// The search's address; none when the site is not asked (a category it does not have).
     pub fn search_url(&self, q: &Query) -> Option<String> {
         if self.caps.answers_empty(q) {
             return None;
@@ -184,7 +183,6 @@ impl Tracker for Uniotaku {
         let url = self.search_url(query);
         TrackerRun::code(move |asker| async move {
             let Some(url) = url else { return Ok(Outcome::default()) };
-            // A login ran (or was adopted) in this search: the next answer is read as it is.
             let mut logged_in = false;
             let mut due = session.is_empty();
             'search: loop {
@@ -291,8 +289,6 @@ fn wildcards(term: &str) -> String {
     out
 }
 
-/// Where an answer sends the client: its redirect's `Location`, or a `Refresh` header's `url=`,
-/// resolved against `from`.
 fn next_page(from: &str, resp: &Response) -> Option<String> {
     let to = if (300..400).contains(&resp.status) {
         resp.header("location")?
@@ -313,7 +309,6 @@ fn has_cookie(session: &Session, name: &str) -> bool {
     session.cookies().iter().any(|(n, _)| n == name)
 }
 
-/// The login page's reason, trimmed, or Prowlarr's words for none.
 fn error_text(page: &str) -> String {
     let doc = Document::parse(page);
     selectors()
@@ -334,7 +329,6 @@ selectors!("UniOtaku's";
     download: "a[href^=\"download.php?id=\"]",
 );
 
-/// The answer: its last `data` (a key given twice, as a `JObject` keeps it).
 #[derive(Default)]
 struct Page<'a> {
     data: Option<List<List<Field<'a>>>>,
@@ -469,7 +463,6 @@ fn cell_text(doc: &Document, id: dredgr_engine::html::NodeId) -> String {
     net_trim(&doc.text(id)).to_string()
 }
 
-/// A site category's standard and custom categories, found by its name in any case.
 fn categories(name: &str) -> Vec<u32> {
     CATEGORIES
         .iter()

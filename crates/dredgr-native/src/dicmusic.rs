@@ -51,10 +51,8 @@ pub const SPEC: Spec = Spec {
     ..Spec::DEFAULT
 };
 
-/// What the caps offer (the site takes no page size).
 const PAGE: u32 = 100;
 
-/// The site's categories: its id, the standard category, its name.
 const CATEGORIES: &[(&str, u32, &str)] = &[("1", 3000, "Music"), ("2", 4000, "Applications")];
 
 pub(crate) fn caps() -> Caps {

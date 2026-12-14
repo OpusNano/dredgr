@@ -87,13 +87,10 @@ pub const SPEC: Spec = Spec {
 /// the site tolerates; it turns away clients it takes for robots.
 pub const SPACING: Duration = Duration::from_millis(6100);
 
-/// The one category: Audio/Audiobook.
 const AUDIOBOOK: u32 = 3030;
 
-/// Redirects followed on the site for one page.
 const MAX_REDIRECTS: u32 = 4;
 
-/// What the caps offer.
 const PAGE: u32 = 100;
 
 /// The posts a full page shows: a first page with fewer is the last (Jackett's `PageSize`).
@@ -143,12 +140,10 @@ impl AudioBookBay {
         Some(url)
     }
 
-    /// A post's link as the site writes it (`/abss/<slug>/`), under the site's address.
     fn link(&self, href: &str) -> String {
         if href.contains("://") { href.to_string() } else { format!("{}{}", self.base, href.trim_start_matches('/')) }
     }
 
-    /// The post at `post` in `doc`; none when it is no post (no `div.postTitle`).
     fn post(&self, doc: &Document, post: NodeId, clock: &Clock<'_>) -> Option<Result<Release, SearchError>> {
         let sel = selectors();
         let title_box = sel.title.select_first(doc, post)?;
@@ -224,7 +219,6 @@ impl AudioBookBay {
 
 impl Tracker for AudioBookBay {
     caps_and_base!();
-    /// Page 1, then page 2 when page 1 is full.
     fn search<'a>(&'a self, _: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         TrackerRun::code(move |asker| async move {
             let Some(first) = self.search_url(query, 1) else { return Ok(Outcome::default()) };
@@ -318,7 +312,6 @@ fn patterns() -> &'static Patterns {
     })
 }
 
-/// The first group of `re` in `text`, trimmed; none when it does not match or is empty.
 fn group<'t>(re: &Regex, text: &'t str) -> Option<&'t str> {
     re.captures(text).ok().flatten().and_then(|c| c.get(1)).map(str::trim).filter(|v| !v.is_empty())
 }
@@ -334,14 +327,12 @@ fn genres(line: &str) -> Option<String> {
     Some(list.join(", ")).filter(|g| !g.is_empty())
 }
 
-/// A title as the user gets it: control characters out, white space runs one space, trimmed.
 fn clean_title(title: &str) -> String {
     let kept: String =
         title.chars().map(|c| if c.is_whitespace() { ' ' } else { c }).filter(|c| !c.is_control()).collect();
     kept.split(' ').filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ")
 }
 
-/// The post `hidden` holds in base64 (a `div.post.re-ab`'s text), parsed on its own.
 fn unhide(doc: &Document, hidden: NodeId) -> Result<Document, SearchError> {
     let text: String = doc.text(hidden).chars().filter(|c| !c.is_ascii_whitespace()).collect();
     let bytes = dredgr_engine::filter::base64_decode(&text)
@@ -350,7 +341,6 @@ fn unhide(doc: &Document, hidden: NodeId) -> Result<Document, SearchError> {
     Ok(Document::parse(&format!("<div class=\"post\">{html}</div>")))
 }
 
-/// A page's posts, in the site's order, into `releases`; how many posts it shows (read or not).
 fn read_page(
     t: &AudioBookBay,
     text: &str,
@@ -405,7 +395,6 @@ async fn follow(asker: &Asker, mut url: String, what: &str) -> Result<Response, 
     }
 }
 
-/// The magnet of a post's page: its `Info Hash:` cell and its title.
 fn magnet(page: &str) -> Result<Grabbed, SearchError> {
     let sel = selectors();
     let doc = Document::parse(page);

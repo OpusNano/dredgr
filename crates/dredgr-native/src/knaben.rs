@@ -53,7 +53,6 @@ pub const SPEC: Spec = Spec {
 /// The API every search asks, whatever the indexer's address (Prowlarr's, fixed).
 pub const API: &str = "https://api.knaben.org/v1";
 
-/// What one search asks for and the caps offer.
 const PAGE: u32 = 100;
 
 /// The site's categories: its id, the standard category, its name, in Prowlarr's order; each
@@ -308,7 +307,6 @@ fn date(text: &str, clock: &Clock<'_>) -> Option<Timestamp> {
     }
 }
 
-/// A hit's fields as Prowlarr's `KnabenRelease` holds them.
 #[derive(Default)]
 struct Hit {
     title: Option<String>,
@@ -343,7 +341,6 @@ impl strict::Read<Strict> for Option<Vec<i32>> {
     }
 }
 
-/// A list of 32-bit whole numbers, or null.
 struct Ints(Option<Vec<i32>>);
 
 impl<'de> serde::Deserialize<'de> for Ints {

@@ -116,7 +116,6 @@ pub fn md5(data: &[u8]) -> [u8; 16] {
     out
 }
 
-/// The digest in lowercase hex.
 pub fn md5_hex(data: &[u8]) -> String {
     use std::fmt::Write as _;
     md5(data).iter().fold(String::with_capacity(32), |mut s, b| {

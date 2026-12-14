@@ -63,13 +63,11 @@ pub const SPACING: Duration = Duration::from_secs(5);
 pub const AGENT: &str =
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/87.0.4280.88 Safari/537.35";
 
-/// What the caps offer, and the page always asked.
 const PAGE: u32 = 100;
 
 /// Times a search's request is asked when it fails with a 5xx (observed `e500`, `e503`: three).
 const ASKS_5XX: u32 = 3;
 
-/// Redirects a file's link may take.
 const MAX_GRAB_REDIRECTS: u32 = 4;
 
 /// The site's categories (its id, the standard category, its name), in Prowlarr's order; each
@@ -114,7 +112,6 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
     ("413", 6000, "H-Comic(漫畫)"),
 ];
 
-/// Where the adult categories start in [`CATEGORIES`]: those asked for in a request of their own.
 const ADULT_FROM: usize = 22;
 
 /// The API's address for a site at `base`: `https://api.` and the base URL past its first dot
@@ -126,9 +123,7 @@ pub fn api_of(base: &str) -> Option<String> {
 #[derive(Debug)]
 pub struct MTeamTp {
     pub(crate) base: String,
-    /// The API's address, with a trailing slash ([`api_of`]).
     api: String,
-    /// The key as the header sends it: trimmed.
     key: String,
     freeleech: bool,
     pub(crate) caps: Caps,
@@ -165,7 +160,6 @@ impl MTeamTp {
         Ok(MTeamTp { base, api, key, freeleech: get("freeleechOnly") == "true", caps })
     }
 
-    /// The headers of a search (`json`: with its body's type) and of a token request.
     fn headers(&self, json: bool) -> Vec<(String, String)> {
         let mut h = vec![
             ("Accept".to_string(), "application/json".to_string()),
@@ -266,7 +260,6 @@ impl Tracker for MTeamTp {
             rows.end(releases)
         })
     }
-    /// The download token, then the file it names (observed `rows`).
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
         let mut url = link.to_string();
         Some(TrackerRun::code(move |asker| async move {
@@ -450,8 +443,6 @@ fn token_answer(url: &mut String, resp: &Response) -> Result<Option<String>, Sea
     Ok(None)
 }
 
-/// The answer as Prowlarr's `MTeamTpApiResponse` holds it: the torrents (`data.data`) and the
-/// message.
 #[derive(Default)]
 struct Answer {
     data: Option<Data>,
@@ -469,7 +460,6 @@ struct Data {
 
 strict_fields!(Object Data "the answer's data" via Strict { "data" => data });
 
-/// A torrent's fields as Prowlarr's `MTeamTpApiTorrent` holds them, every one a text.
 #[derive(Default)]
 struct Torrent {
     id: Option<String>,
@@ -493,7 +483,6 @@ strict_fields!(Row Torrent "a torrent" via Strict {
     "status" => status,
 });
 
-/// A torrent's `status` as Prowlarr's `MTeamTpApiReleaseStatus` holds it.
 #[derive(Default)]
 struct Status {
     created: Option<String>,
@@ -511,7 +500,6 @@ strict_fields!(Row Status "a torrent's status" via Strict {
     "leechers" => leechers,
 });
 
-/// The token's answer: its `data`, a text; null is no answer.
 #[derive(Default)]
 struct Token {
     data: Option<String>,

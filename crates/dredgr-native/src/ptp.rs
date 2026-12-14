@@ -117,7 +117,6 @@ impl Ptp {
         h
     }
 
-    /// The search's URL, or none when the site is not asked.
     pub fn search_url(&self, q: &Query) -> Option<String> {
         if self.caps.answers_empty(q) {
             return None;
@@ -175,7 +174,6 @@ impl Tracker for Ptp {
     }
 }
 
-/// One request, no redirect followed.
 impl OneRequest for Ptp {
     fn request(&self, q: &Query) -> Option<Request> {
         Some(Request { method: Method::Get, url: self.search_url(q)?, headers: self.headers(true), body: None })
@@ -267,7 +265,6 @@ const CHECKED: usize = 14;
 const GOLDEN: usize = 15;
 const FREELEECH: usize = 16;
 
-/// The answer as read (`crate::shape`): each named field in its list's place, the rest skipped.
 #[derive(Default)]
 struct Page<'a> {
     f: [Option<Field<'a>>; PAGE_FIELDS.len()],
@@ -288,7 +285,6 @@ struct Torrent<'a> {
 
 object_fields!(Page { "TotalResults" => f[0], "Page" => f[1], "Movies" => movies });
 
-/// A film's field's place in [`FILM_FIELDS`].
 fn film_slot(key: &str) -> Option<usize> {
     Some(match key {
         "GroupId" => 0,
@@ -301,7 +297,6 @@ fn film_slot(key: &str) -> Option<usize> {
     })
 }
 
-/// A torrent's field's place in [`TORRENT_FIELDS`].
 fn torrent_slot(key: &str) -> Option<usize> {
     Some(match key {
         "Id" => 0,
@@ -333,7 +328,6 @@ fn bad(name: &str, v: &Value) -> String {
     format!("`{name}` is not what the API sends: {v}")
 }
 
-/// Every field present in `values` is of its kind in `fields`, checked in the list's order.
 fn check(values: &[Option<Field<'_>>], fields: &[(&str, Kind)]) -> Result<(), String> {
     for (v, &(name, kind)) in values.iter().zip(fields) {
         let Some(v) = v else { continue };
@@ -377,7 +371,6 @@ fn check_film(f: &Film<'_>) -> Result<(), String> {
     }
 }
 
-/// A text field (its kind checked before): none when absent or null.
 fn text<'v>(values: &'v [Option<Field<'_>>], i: usize) -> Option<&'v str> {
     values[i].as_ref().and_then(Field::as_str)
 }
@@ -435,7 +428,6 @@ fn fixed_utc(t: &str) -> Option<dredgr_engine::date::Timestamp> {
     Some(dredgr_engine::date::Timestamp(days * 86_400 + i64::from(h * 3600 + m * 60 + s)))
 }
 
-/// Write a text in place of the one in `slot`, keeping its buffer.
 fn write(slot: &mut Option<String>, f: impl FnOnce(&mut String)) {
     let s = slot.get_or_insert_default();
     s.clear();
@@ -447,7 +439,6 @@ fn eq_upper(k: &str, upper: &str) -> bool {
     if k.is_ascii() { k.eq_ignore_ascii_case(upper) } else { k.to_uppercase() == upper }
 }
 
-/// Room for a release's titles, links, tags and cover.
 const TEXT_BYTES_PER_RELEASE: usize = 320;
 
 /// The answer's releases, in the site's order (Prowlarr keeps it, observed `rows`).

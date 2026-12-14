@@ -33,7 +33,6 @@ impl<T> Entry<T> {
     }
 }
 
-/// Pages read, by address.
 pub(crate) struct Kept<T> {
     pages: Mutex<HashMap<String, Entry<T>>>,
 }

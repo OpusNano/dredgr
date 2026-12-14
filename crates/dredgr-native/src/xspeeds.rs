@@ -135,7 +135,6 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
 ];
 
 const SITE: Site = Site::new("XSpeeds", b"logout.php", b"sortabletable");
-/// What the login says when the page names no reason.
 const UNKNOWN: &str = "Unknown error message, please report.";
 
 #[derive(Debug)]
@@ -148,8 +147,6 @@ pub struct XSpeeds {
 }
 
 impl XSpeeds {
-    /// Both credentials required (Prowlarr's validator, `UserPassTorrentBaseSettings`: checked
-    /// by the [`Spec`]).
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> XSpeeds {
         let caps = Caps {
             search: Mode { params: vec!["q"] },
@@ -245,11 +242,9 @@ selectors!("XSpeeds'";
     leechers: "td:nth-of-type(8)",
 );
 
-/// A row's date, `dd-MM-yyyy HH:mm` (the first place the text has it).
 static DATES: std::sync::LazyLock<DateFormat> =
     std::sync::LazyLock::new(|| DateFormat::new("dd-MM-yyyy HH:mm").expect("XSpeeds' date format compiles"));
 
-/// The first `\d{2}-\d{2}-\d{4} \d{2}:\d{2}` in `text` (ASCII digits).
 fn date_text(text: &str) -> Option<&str> {
     const SHAPE: &[u8; 16] = b"00-00-0000 00:00";
     let b = text.as_bytes();

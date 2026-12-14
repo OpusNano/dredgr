@@ -12,7 +12,6 @@ use crate::shared::net_trim;
 use crate::single::{self, GrabRun, OneRequest, Urls};
 use crate::{Spec, TrackerRun};
 
-/// What a cookie tracker is and how its site answers.
 pub trait Site: Sized + Send + Sync + std::fmt::Debug {
     const SPEC: &'static Spec;
     /// The search's `Accept` header.
@@ -38,11 +37,9 @@ pub trait Site: Sized + Send + Sync + std::fmt::Debug {
     fn reads(resp: &Response) -> bool {
         !matches!(resp.status, 429 | 500..=599)
     }
-    /// An answer's outcome.
     fn read(t: &Indexer<Self>, resp: Response, q: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError>;
 }
 
-/// A cookie tracker: its site's address (with a trailing slash), its caps and its own settings.
 #[derive(Debug)]
 pub struct Indexer<M> {
     pub(crate) base: String,
@@ -84,7 +81,6 @@ impl<M: Site> crate::Tracker for Indexer<M> {
     }
 }
 
-/// One request, its redirects followed with the cookie and agent.
 impl<M: Site> OneRequest for Indexer<M> {
     fn request(&self, q: &Query) -> Option<Request> {
         let mut request = single::get(M::search_url(self, q)?, M::ACCEPT);

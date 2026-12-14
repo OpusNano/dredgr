@@ -187,7 +187,6 @@ impl FormLogin for NorBits {
         Some(format!("{}/browse.php?{query}", self.base.trim_end_matches('/')))
     }
 
-    /// The home page, then the login page.
     fn landing(&self, n: u8) -> Option<String> {
         match n {
             0 => Some(self.base.clone()),
@@ -196,7 +195,6 @@ impl FormLogin for NorBits {
         }
     }
 
-    /// The login's form, the cookies so far sent.
     fn form(&self, session: &Session, _: &str) -> Request {
         let mut body = String::new();
         push_pair(&mut body, "username", &self.username);
@@ -219,7 +217,6 @@ impl FormLogin for NorBits {
         FAILED.into()
     }
 
-    /// The table's rows but the first (its header).
     fn read(&self, page: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
         let doc = Document::parse(page);
         let rows = selectors().rows.select_all(&doc, DOCUMENT);
@@ -356,7 +353,6 @@ fn main_cat(href: &str) -> Option<&str> {
         .map(|p| &p[11..])
 }
 
-/// A site category's standard and custom categories.
 fn categories(id: &str) -> Vec<u32> {
     CATEGORIES
         .iter()

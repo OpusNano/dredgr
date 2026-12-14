@@ -47,7 +47,6 @@ pub const SPEC: Spec = Spec {
     ..Spec::DEFAULT
 };
 
-/// What the caps offer and what the API is asked for.
 const PAGE: u32 = 100;
 
 /// The shortest term the API is asked for (Prowlarr's rule, in .NET's UTF-16 units).
@@ -88,7 +87,6 @@ impl TorrentsCsv {
     }
 }
 
-// Magnets only.
 impl Tracker for TorrentsCsv {
     caps_and_base!();
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
@@ -117,12 +115,10 @@ impl OneRequest for TorrentsCsv {
     }
 }
 
-/// The answer's torrents, newest first (the API's order among equal dates).
 fn read(t: &TorrentsCsv, body: &[u8], _clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
     let answer: strict::Answer<Torrent> = crate::strict::from_slice_trailing(body)
         .map_err(|e| SearchError::Response(format!("TorrentsCSV's answer is not JSON as expected: {e}")))?;
     let torrents = answer.0.ok_or_else(|| SearchError::Response("TorrentsCSV's answer has no torrents".into()))?;
-    // A GUID twice (one info hash): the first kept.
     let listing = Listing { requested: Some(requested), newest_first: true, unique: true };
     Rows::read_list(torrents.into_iter(), listing, |h| release(t, h))
 }
@@ -168,7 +164,6 @@ fn release(t: &TorrentsCsv, h: Result<Option<Torrent>, String>) -> Result<Option
     Ok(Some((release, u64::try_from(seeders + leechers).unwrap_or(0))))
 }
 
-/// A torrent's fields as Prowlarr's `TorrentsCSVTorrent` holds them.
 #[derive(Default)]
 struct Torrent {
     infohash: Option<String>,

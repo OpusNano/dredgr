@@ -34,7 +34,6 @@ use dredgr_engine::search::{Method, Query, Request, Response, SearchError, Searc
 use crate::forumlogin::{self, Forum, ForumLogin, Linked, ListRedirects, Reading};
 use crate::{Rows, Setting, Spec, Tracker, TrackerRun, term};
 
-/// The setting of how many shows a search's answer is followed to.
 pub const FETCH_LIMIT: &str = "showPagesFetchLimit";
 
 const SETTINGS: &[Setting] = &[
@@ -89,7 +88,6 @@ pub const SPACING: Duration = Duration::from_millis(5100);
 
 const PAGE: u32 = 100;
 
-/// The shows followed when the setting is unset, and the setting's range.
 const SHOWS_DEFAULT: i64 = 2;
 const SHOWS_MAX: i64 = 5;
 
@@ -97,7 +95,6 @@ const SHOWS_MAX: i64 = 5;
 /// custom categories).
 const CATEGORIES: &[(&str, u32)] = &[("1", 5000), ("2", 5030), ("3", 5040), ("4", 5045)];
 
-/// The resolutions a title is HD by, then UHD's (case as written).
 const HD: [&str; 3] = ["1080p", "1080i", "720p"];
 const UHD: &str = "2160p";
 
@@ -110,7 +107,6 @@ pub struct Shazbat {
     pub(crate) base: String,
     username: String,
     password: String,
-    /// The shows a search follows (1 to 5).
     shows: usize,
     pub(crate) caps: Caps,
 }
@@ -167,7 +163,6 @@ impl Shazbat {
         Some(Request { method: Method::Get, url, headers: vec![xhr(), referer, accept()], body: None })
     }
 
-    /// A show's torrents tab.
     fn show_request(&self, id: &str, session: &Session) -> Request {
         let id = escaped(id);
         let url = format!("{}show?id={id}&show_mode=torrents&portlet=true&tab=true", self.base);
@@ -340,7 +335,6 @@ fn selectors() -> &'static Selectors {
     })
 }
 
-/// Whether a page shows the freeleech banner.
 fn free(doc: &Document) -> bool {
     selectors().free.select_first(doc, DOCUMENT).is_some()
 }
@@ -357,7 +351,6 @@ fn read(t: &Shazbat, doc: &Document, free: bool, clock: &Clock<'_>, tally: &mut 
     }
 }
 
-/// A row's first text of its own that is not blank, trimmed.
 fn own_text(doc: &Document, el: NodeId) -> Option<String> {
     doc.children(el).find_map(|c| match doc.kind(c) {
         Kind::Text(s) if !net_trim(s).is_empty() => Some(net_trim(s).to_string()),
@@ -365,7 +358,6 @@ fn own_text(doc: &Document, el: NodeId) -> Option<String> {
     })
 }
 
-/// A row's release and its peers.
 fn row_release(
     t: &Shazbat,
     doc: &Document,

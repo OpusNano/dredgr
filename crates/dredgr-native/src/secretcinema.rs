@@ -84,13 +84,11 @@ pub(crate) fn caps() -> Caps {
     }
 }
 
-/// A search's answer read: Prowlarr's checks, then every row newest first.
 pub(crate) fn read(t: &GreatPosterWall, url: &str, resp: &Response, requested: &[u32]) -> Result<Outcome, SearchError> {
     if resp.status != 200 {
         return Err(refused(url, resp));
     }
     let how = Reading { name: "Secret Cinema", check: Body::pages_as_text, keep: usize::MAX };
-    // No torrents: the group is the one row (observed `rows`, `torrents-null`).
     read_answer(
         &how,
         resp,
@@ -164,7 +162,6 @@ fn torrent(
     if let Some(e) = r.unused {
         return Err(row(e));
     }
-    // Every property of Prowlarr's class converted, used or not.
     let id = r.id.int32("torrentId").map_err(row)?;
     r.remaster_year.text("remasterYear").map_err(row)?;
     let remaster_title = r.remaster_title.text("remasterTitle").map_err(row)?;

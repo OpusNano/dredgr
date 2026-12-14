@@ -89,7 +89,6 @@ pub(crate) struct Reading<'r, 'c> {
     pub mark: &'r mut bool,
 }
 
-/// A forum tracker that logs in with a form.
 pub(crate) trait ForumLogin: crate::Tracker {
     /// The search's requests without the session, asked in order; none when the site is not
     /// asked.
@@ -112,12 +111,10 @@ pub(crate) trait ForumLogin: crate::Tracker {
     }
 }
 
-/// A `GET` of the search's `url` taking HTML, without the session.
 pub(crate) fn html_get(url: String) -> Request {
     Request { method: Method::Get, url, headers: vec![("Accept".to_string(), "text/html".to_string())], body: None }
 }
 
-/// The run of `t`'s search for `query`.
 pub(crate) fn search<'a>(
     t: &'a dyn ForumLogin,
     forum: &'static Forum,
@@ -298,7 +295,6 @@ async fn log_in(t: &dyn ForumLogin, forum: &Forum, asker: &Asker) -> Result<Sess
     }
 }
 
-/// The login form at `url`, in the forum's encoding, with the guest page's cookies `login`.
 fn login_request(t: &dyn ForumLogin, forum: &Forum, guest: &str, login: &Session, url: &str) -> Request {
     let encoding = dredgr_engine::encoding::lookup(forum.encoding).expect("a forum's encoding is known");
     let mut body = String::new();
@@ -335,7 +331,6 @@ pub(crate) fn redirect(from: &str, resp: &Response, with_300: bool) -> Option<St
     Some(dredgr_engine::release::resolve_url(from, location))
 }
 
-/// The grab of the file at `link` with the session's cookies, redirects followed.
 pub(crate) fn grab(session: &Session, link: &str) -> GrabRun {
     let headers = session.header().map(|c| vec![("Cookie".to_string(), c)]).unwrap_or_default();
     GrabRun::new(link, headers, MAX_REDIRECTS)

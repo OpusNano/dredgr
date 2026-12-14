@@ -162,7 +162,6 @@ impl Anilibria {
         Request { method: Method::Get, url, headers: vec![("Accept".into(), "application/json".into())], body: None }
     }
 
-    /// One torrent read: its release and peers; none when the categories asked leave it out.
     fn torrent(&self, v: &Value, requested: &[u32], clock: &Clock<'_>) -> Result<Option<(Release, u64)>, SearchError> {
         let row = |why: String| SearchError::Row(why);
         if !v.is_object() {
@@ -205,7 +204,6 @@ impl Anilibria {
             details: Some(details),
             download: Some(format!("{}api/v1/anime/torrents/{hash}/file", self.base)),
             infohash: Some(hash.to_string()),
-            // The site's magnet (its trackers in it), else one of the hash alone.
             magnet: Some(
                 text(v, "magnet")
                     .filter(|m| m.starts_with("magnet:"))
@@ -361,7 +359,6 @@ fn episodes(label: &str) -> Option<(u32, Option<u32>)> {
     rest.trim().is_empty().then_some((a, Some(b)))
 }
 
-/// A leading whole number and what follows it.
 fn split_number(s: &str) -> Option<(u32, &str)> {
     let end = s.find(|c: char| !c.is_ascii_digit()).unwrap_or(s.len());
     s[..end].parse().ok().map(|n| (n, &s[end..]))
@@ -380,7 +377,6 @@ fn stated_season(name: &str) -> Option<u32> {
     let small = |w: &str| w.parse::<u32>().ok().filter(|n| (1..=99).contains(n) && w.len() <= 2);
     for (i, w) in words.iter().enumerate() {
         let next_is_season = words.get(i + 1).is_some_and(|n| n.eq_ignore_ascii_case("season"));
-        // `2nd Season`, `2 Season`.
         if next_is_season {
             let digits = w.trim_end_matches(|c: char| c.is_ascii_alphabetic());
             let suffix = &w[digits.len()..].to_ascii_lowercase();
@@ -388,13 +384,11 @@ fn stated_season(name: &str) -> Option<u32> {
                 return Some(n);
             }
         }
-        // `Season 2`.
         if w.eq_ignore_ascii_case("season")
             && let Some(n) = words.get(i + 1).and_then(|n| small(n))
         {
             return Some(n);
         }
-        // `S2`, `S02`.
         if let Some(n) = w.strip_prefix(['S', 's']).and_then(small) {
             return Some(n);
         }
@@ -419,12 +413,10 @@ fn roman(w: &str) -> Option<u32> {
     })
 }
 
-/// A JSON object's text field, trimmed; none when missing, not text or blank.
 fn text<'v>(v: &'v Value, k: &str) -> Option<&'v str> {
     v.get(k).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty())
 }
 
-/// A whole number field: a number or a text of one; none when missing or null.
 fn number(v: &Value, k: &str) -> Result<Option<i64>, SearchError> {
     match v.get(k) {
         None | Some(Value::Null) => Ok(None),

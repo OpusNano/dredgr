@@ -16,12 +16,10 @@ use serde::de::value::{MapAccessDeserializer, SeqAccessDeserializer};
 use serde::de::{self, Deserialize, DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde_json::{Number, Value};
 
-/// A value where a scalar is read: its kind as a `Value` would hold it.
 #[derive(Debug)]
 pub(crate) enum Field<'a> {
     Null,
     Bool(bool),
-    /// A whole number a `Value` gives through `as_i64`.
     Int(i64),
     Text(Cow<'a, str>),
     /// Anything else: a number no `i64` holds, a list, an object.
@@ -48,20 +46,16 @@ impl Field<'_> {
     }
 }
 
-/// A list where one is read, of elements read as `T`.
 #[derive(Debug)]
 pub(crate) enum List<T> {
     Null,
     Items(Vec<T>),
-    /// Not a list (nor null).
     Other(Box<Value>),
 }
 
-/// An object where one is read, as `T`.
 #[derive(Debug)]
 pub(crate) enum Obj<T> {
     Is(T),
-    /// Not an object.
     Other(Box<Value>),
 }
 
@@ -93,7 +87,6 @@ impl<'a> Entries<'a, Field<'a>> {
     }
 }
 
-/// What a value at a place becomes, by its kind.
 pub(crate) trait Shape<'de>: Sized {
     fn scalar(f: Field<'de>) -> Self;
     fn seq<A: SeqAccess<'de>>(a: A) -> Result<Self, A::Error> {
@@ -104,9 +97,7 @@ pub(crate) trait Shape<'de>: Sized {
     }
 }
 
-/// An object's reader: its fields by name, the others skipped.
 pub(crate) trait Object<'de>: Sized + Default {
-    /// Read the value of `key` from `a` (with [`next`] or [`skip`]).
     fn field<A: MapAccess<'de>>(&mut self, key: &str, a: &mut A) -> Result<(), A::Error>;
 }
 
@@ -158,7 +149,6 @@ impl<'de, T: Shape<'de>> Shape<'de> for Entries<'de, T> {
     }
 }
 
-/// A key, borrowed where it has no escapes.
 struct Key<'a>(Cow<'a, str>);
 
 impl<'de> Shape<'de> for Key<'de> {
@@ -171,7 +161,6 @@ impl<'de> Shape<'de> for Key<'de> {
     }
 }
 
-/// A value nobody reads, parsed as a `Value` would be and dropped.
 struct Skip;
 
 impl<'de> Shape<'de> for Skip {
@@ -190,12 +179,10 @@ impl<'de> Shape<'de> for Skip {
     }
 }
 
-/// The value of the current key as `T`.
 pub(crate) fn next<'de, T: Shape<'de>, A: MapAccess<'de>>(a: &mut A) -> Result<T, A::Error> {
     a.next_value_seed(Seed::<T>(PhantomData))
 }
 
-/// The value of the current key, read and dropped.
 pub(crate) fn skip<'de, A: MapAccess<'de>>(a: &mut A) -> Result<(), A::Error> {
     a.next_value_seed(Seed::<Skip>(PhantomData)).map(|_| ())
 }
@@ -261,7 +248,6 @@ impl<'de, T: Shape<'de>> DeserializeSeed<'de> for Seed<T> {
     }
 }
 
-/// The calls `Value`'s own visitor gets, turned into `T`.
 impl<'de, T: Shape<'de>> Visitor<'de> for Seed<T> {
     type Value = T;
 
@@ -351,7 +337,6 @@ pub(crate) fn whole(v: Option<&Field>, field: &str, range: fn(i64) -> bool) -> R
     n.filter(|&n| range(n)).ok_or_else(|| bad("is not a whole number in range"))
 }
 
-/// `Value<int>`: [`whole`] within 32 bits.
 pub(crate) fn int(v: Option<&Field>, field: &str) -> Result<i32, SearchError> {
     whole(v, field, |n| i32::try_from(n).is_ok()).map(|n| n as i32)
 }

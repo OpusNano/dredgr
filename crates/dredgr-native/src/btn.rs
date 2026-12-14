@@ -53,10 +53,8 @@ pub const SPEC: Spec = Spec {
 /// The tracker's own limit between requests (Prowlarr's `RateLimit`).
 pub const SPACING: Duration = Duration::from_secs(5);
 
-/// Releases asked for when the search names no limit, and the most the caps offer.
 const LIMITS: (u32, u32) = (100, 1000);
 
-/// The tracker's categories: a torrent's `Resolution`, each with its standard category.
 const CATEGORIES: &[(&str, u32)] =
     &[("SD", 5030), ("720p", 5040), ("1080p", 5040), ("1080i", 5040), ("2160p", 5045), ("Portable Device", 5030)];
 
@@ -145,7 +143,6 @@ impl Btn {
         }
     }
 
-    /// The call's body, as Prowlarr's JSON-RPC writer indents it, with `id` its id.
     pub fn body(&self, filter: &Filter, q: &Query, id: &str) -> String {
         let count = q.limit.filter(|&l| l > 0).unwrap_or(LIMITS.0);
         let offset = q.offset.unwrap_or(0);
@@ -185,7 +182,6 @@ impl Btn {
 // Files at the torrent's link, the passkey in it (observed: no header).
 impl Tracker for Btn {
     caps_and_base!();
-    /// The calls one after another, their releases together.
     fn search<'a>(&'a self, _: &'a mut Session, query: &'a Query, _: Clock<'a>) -> TrackerRun<'a> {
         let calls: Vec<String> = self.filters(query).iter().map(|f| self.body(f, query, &call_id())).collect();
         TrackerRun::code(move |asker| async move {
@@ -267,7 +263,6 @@ pub(crate) fn push_json_string(out: &mut String, s: &str) {
     out.push('"');
 }
 
-/// A call's filter: the fields Prowlarr's `BroadcastheNetTorrentQuery` sends, in its order.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Filter {
     pub category: Option<&'static str>,
@@ -278,8 +273,6 @@ pub struct Filter {
     pub tvrage: Option<String>,
 }
 
-/// The answer's releases added to `out`, in the site's order (observed `rows`); its torrents
-/// counted in `rows`.
 fn read(
     map: &CategoryMap,
     resp: &Response,
@@ -456,7 +449,6 @@ fn contains_ignore_case(hay: &[u8], needle: &[u8]) -> bool {
     hay.windows(needle.len()).any(|w| w.eq_ignore_ascii_case(needle))
 }
 
-/// The JSON-RPC answer: whether `error` is set (not null), and `result`.
 #[derive(Default)]
 struct Answer {
     error: bool,
@@ -469,7 +461,6 @@ struct ResultBody {
     torrents: Torrents,
 }
 
-/// A torrent's fields as Prowlarr's reader holds them.
 #[derive(Default)]
 struct Torrent {
     torrent_id: i32,
@@ -500,12 +491,10 @@ fn is_set(v: Lenient, _: &str) -> Result<bool, Kind> {
     Ok(!matches!(v, Lenient::None))
 }
 
-/// A whole number of 32 bits, 0 for null or an empty text.
 fn int32_or_0(v: Lenient, k: &str) -> Result<i32, Kind> {
     v.int32(k).map(Option::unwrap_or_default)
 }
 
-/// A whole number of 64 bits, 0 for null or an empty text.
 fn int64_or_0(v: Lenient, k: &str) -> Result<i64, Kind> {
     v.int64(k).map(Option::unwrap_or_default)
 }
@@ -521,7 +510,6 @@ strict_fields!(Object ResultBody "the result object" via Lenient {
 #[derive(Default)]
 struct Torrents(Vec<Result<Torrent, String>>);
 
-/// None for null.
 impl Read<Lenient> for Torrents {
     fn read<'de, A: MapAccess<'de>>(a: &mut A, _: &str) -> Result<Result<Self, Kind>, A::Error> {
         Ok(Ok(a.next_value::<Option<Torrents>>()?.unwrap_or_default()))

@@ -10,7 +10,6 @@ use std::time::Duration;
 use dredgr_engine::login::Session;
 use dredgr_engine::search::{Outcome, Request, Response, Run, SearchError, Step};
 
-/// What a run's code asked and was answered, between the code and the run's driver.
 #[derive(Default)]
 struct Exchange {
     /// Requests asked and not yet given to the driver: a step's, then those sent alongside it.
@@ -34,7 +33,6 @@ struct Exchange {
     output: Option<Result<Outcome, SearchError>>,
 }
 
-/// The handle a run's code asks its requests through.
 #[derive(Clone, Default)]
 pub(crate) struct Asker(Arc<Mutex<Exchange>>);
 
@@ -43,7 +41,6 @@ impl Asker {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// The answer to `request`.
     pub(crate) async fn ask(&self, request: Request) -> Response {
         let mut answers = self.ask_together(vec![request], Duration::ZERO).await;
         answers.pop().expect("one answer to one request")
@@ -112,7 +109,6 @@ pub(crate) struct TrackerRun<'a> {
     asker: Asker,
     failed: bool,
     refusal: Option<String>,
-    /// The session of the run's last login.
     session: Session,
 }
 
@@ -228,7 +224,6 @@ impl Run for TrackerRun<'_> {
         &self.session
     }
 
-    /// Whether the code returned an error.
     fn failed(&self) -> bool {
         self.failed
     }

@@ -243,7 +243,6 @@ impl OneRequest for FileList {
     }
 }
 
-/// The answer's releases, in the site's order.
 fn read(t: &FileList, resp: &Response, requested: &[u32], words: Option<&term::Words>) -> Result<Outcome, SearchError> {
     if resp.body.starts_with(b"{\"error\"")
         && let Ok(Failure { error: Some(message) }) = serde_json::from_slice::<Failure>(&resp.body)
@@ -263,7 +262,6 @@ fn read(t: &FileList, resp: &Response, requested: &[u32], words: Option<&term::W
     Rows::collect(torrents.into_iter(), |r| torrent(t, r, requested, words, &mut categories))
 }
 
-/// A torrent's release and peers; none when a filter drops it.
 fn torrent(
     t: &FileList,
     r: Result<Torrent, String>,

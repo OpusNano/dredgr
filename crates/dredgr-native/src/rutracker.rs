@@ -241,7 +241,6 @@ selectors!("RuTracker's";
     magnet: "table.attach a.magnet-link[href^=\"magnet:?\"]",
 );
 
-/// A page's rows, appended to `out` with their peers.
 fn read(t: &RuTracker, text: &str, tally: &mut Rows, out: &mut Vec<(Release, u64)>) -> Result<(), SearchError> {
     let sel = selectors();
     let doc = Document::parse(text);
@@ -258,7 +257,6 @@ fn read(t: &RuTracker, text: &str, tally: &mut Rows, out: &mut Vec<(Release, u64
     Ok(())
 }
 
-/// A row's release and its peers.
 fn row_release(t: &RuTracker, doc: &Document, row: NodeId, dl: NodeId) -> Result<(Release, u64), SearchError> {
     let sel = selectors();
     let bad = |m: &str| SearchError::Row(m.to_string());
@@ -495,7 +493,6 @@ fn utf16_len(s: &str) -> usize {
     s.encode_utf16().count()
 }
 
-/// .NET's `string.Trim()` of an owned text.
 fn trimmed(s: String) -> String {
     net_trim(&s).to_string()
 }

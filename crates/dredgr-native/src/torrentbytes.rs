@@ -94,7 +94,6 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
 ];
 
 const SITE: Site = Site::new("TorrentBytes", b"my.php", b"colhead");
-/// What the login says when the page names no reason.
 const UNKNOWN: &str = "Unknown error message, please report.";
 
 #[derive(Debug)]
@@ -106,8 +105,6 @@ pub struct TorrentBytes {
 }
 
 impl TorrentBytes {
-    /// Both credentials required (Prowlarr's validator, `UserPassTorrentBaseSettings`: checked
-    /// by the [`Spec`]).
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> TorrentBytes {
         let caps = Caps {
             search: Mode { params: vec!["q"] },
@@ -210,7 +207,6 @@ selectors!("TorrentBytes'";
     free: "font[color=\"green\" i]:contains(\"F\"):contains(\"L\")",
 );
 
-/// A row's date, `yyyy-MM-ddHH:mm:ss` (the cell's text, its date and time run together).
 static DATES: std::sync::LazyLock<DateFormat> =
     std::sync::LazyLock::new(|| DateFormat::new("yyyy-MM-ddHH:mm:ss").expect("TorrentBytes' date format compiles"));
 
@@ -294,8 +290,6 @@ fn torrent(
     Ok(Some((release, Some(seeders + leechers))))
 }
 
-/// The login page's reason: the red text of `table.body_table`, trimmed, or Prowlarr's words for
-/// none.
 fn error_text(page: &str) -> String {
     let doc = Document::parse(page);
     selectors()

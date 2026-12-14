@@ -129,10 +129,8 @@ pub(crate) fn read(
     })
 }
 
-/// A row of an answer: its date key (newest first; `i64::MIN`, no time, last), release and peers.
 pub(crate) type Row = (i64, Release, u64);
 
-/// How a site uses its freeleech tokens (the `useFreeleechToken` setting).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum TokenUse {
     Never,
@@ -185,15 +183,12 @@ impl<G> Body<G> {
     }
 }
 
-/// A group of an answer, whose torrents are read one by one.
 pub(crate) trait Group: Fields {
     type Torrent: Fields;
     fn take_torrents(&mut self) -> ListOf<Self::Torrent>;
 }
 
-/// How a site's answer is read by [`read_answer`].
 pub(crate) struct Reading<'a, G> {
-    /// The site's name in the errors.
     pub(crate) name: &'a str,
     /// Run on a `response` before its `status` is looked at (the page numbers' conversion).
     pub(crate) check: fn(&Body<G>) -> Result<(), String>,
@@ -319,7 +314,6 @@ const NO_TOKEN: [&str; 4] = [
 /// `redacted-token-retry`, `orpheus-token-retry`, `greatposterwall-token-retry`: Prowlarr means
 /// to, but fails the grab on the page first).
 pub(crate) struct FileGrab {
-    /// The address asked next.
     pub(crate) url: String,
     hops: u32,
     /// Asked once more without `usetoken`.
@@ -327,7 +321,6 @@ pub(crate) struct FileGrab {
     retry: bool,
 }
 
-/// What the answer to [`FileGrab::url`] leads to.
 pub(crate) enum Fed {
     /// [`FileGrab::url`] is asked: a redirect's address or the link without its token.
     Ask,
@@ -414,7 +407,6 @@ impl FileGrab {
     }
 }
 
-/// The link without its `usetoken` pair (named in any case).
 pub(crate) fn without_token(url: &str) -> String {
     let Some((path, query)) = url.split_once('?') else { return url.to_string() };
     let kept: Vec<&str> =

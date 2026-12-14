@@ -108,7 +108,6 @@ const SITE: Site = Site {
     search_redirect: SearchRedirect::SessionEnded,
     ..Site::new("RevolutionTT", b"/logout.php", b"torrents-table")
 };
-/// What the login says when it fails (Prowlarr's words; the site's reason is not read).
 const FAILED: &str = "RevolutionTT authentication failed";
 
 #[derive(Debug)]
@@ -175,7 +174,6 @@ impl FormLogin for RevolutionTt {
         (n == 0).then(|| format!("{}login.php", self.base))
     }
 
-    /// The login's form, the login page's cookies sent.
     fn form(&self, session: &Session, _: &str) -> Request {
         let mut body = String::new();
         push_pair(&mut body, "username", &self.username);
@@ -328,7 +326,6 @@ fn torrent(
     Ok(Some((release, Some(seeders + leechers))))
 }
 
-/// A site category's standard categories, one per mapping (Books' two).
 fn categories(id: &str) -> Vec<u32> {
     CATEGORIES.iter().filter(|(tracker, _)| *tracker == id).map(|&(_, standard)| standard).collect()
 }

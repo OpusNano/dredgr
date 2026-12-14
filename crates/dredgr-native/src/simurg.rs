@@ -72,7 +72,6 @@ pub const SPEC: Spec = Spec {
 /// Least time between two requests: Gazelle's API allows 5 in 10 seconds.
 pub const SPACING: Duration = Duration::from_secs(2);
 
-/// What the caps offer (the site takes no page size).
 const PAGE: u32 = 50;
 
 /// The releases an RSS fetch keeps, newest first (Jackett's).
@@ -81,7 +80,6 @@ const RSS_KEEP: usize = 50;
 /// Books, for a row whose category neither its name nor its format tells.
 const BOOKS: u32 = 7000;
 
-/// The site's categories: its id, the standard category, its name.
 const CATEGORIES: &[(&str, u32, &str)] =
     &[("3", 7020, "E-Books"), ("4", 3030, "Audiobooks"), ("7", 7030, "Comics"), ("8", 7010, "Magazines")];
 
@@ -104,9 +102,7 @@ const MINIMUM_SEED_TIME: u64 = 259_200;
 #[derive(Debug)]
 pub struct Simurg {
     pub(crate) base: String,
-    /// The key, trimmed.
     key: String,
-    /// `token <key>`.
     auth: String,
     tokens: bool,
     pub(crate) caps: Caps,
@@ -156,7 +152,6 @@ impl Simurg {
         Some(url)
     }
 
-    /// A request to `url`: the key only to the site.
     fn request(&self, url: &str, json: bool) -> Request {
         let mut headers = Vec::with_capacity(2);
         if json {
@@ -182,7 +177,6 @@ impl Tracker for Simurg {
     }
 }
 
-/// One request, no redirect followed.
 impl OneRequest for Simurg {
     fn request(&self, q: &Query) -> Option<Request> {
         Some(Simurg::request(self, &self.search_url(q)?, true))
@@ -196,7 +190,6 @@ impl OneRequest for Simurg {
     }
 }
 
-/// A search's answer read: its rows newest first, ties in the site's order.
 fn read(t: &Simurg, body: &[u8], requested: &[u32], rss: bool, clock: &Clock<'_>) -> Result<Outcome, SearchError> {
     let answer: Value = serde_json::from_slice(body)
         .map_err(|e| SearchError::Response(format!("Simurg's answer is not JSON as expected: {e}")))?;
@@ -314,7 +307,6 @@ fn date(tr: &Map<String, Value>, g: &Map<String, Value>, clock: &Clock<'_>) -> R
         .map_err(|_| format!("a group's time {time:?} is not a time"))
 }
 
-/// The title: the group's artist, name, year and release type, then the torrent's details.
 fn title(tr: &Map<String, Value>, g: &Map<String, Value>) -> String {
     let mut title = String::new();
     if let Some(artist) = text(g, "artist") {
@@ -355,8 +347,6 @@ fn title(tr: &Map<String, Value>, g: &Map<String, Value>) -> String {
     dredgr_engine::filter::html_decode(&title).trim().to_string()
 }
 
-/// The row's categories: by the category it names (the torrent's, else the group's), else by
-/// its format, else Books.
 fn categories(t: &Simurg, tr: &Map<String, Value>, g: &Map<String, Value>) -> Vec<u32> {
     let mut out = Vec::new();
     if let Some(name) = text(tr, "category").or_else(|| text(g, "category")) {

@@ -72,7 +72,6 @@ const FORUM: Forum = Forum {
     newest_first: false,
 };
 
-/// What the caps offer.
 const PAGE: u32 = 100;
 
 /// The site's categories: its id, the standard category and its name, in Prowlarr's order.

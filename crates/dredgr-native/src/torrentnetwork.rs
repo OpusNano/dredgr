@@ -61,13 +61,10 @@ pub const SPEC: Spec = Spec {
 /// Least time between two requests (no limit is known; the private trackers' usual).
 pub const SPACING: Duration = Duration::from_secs(2);
 
-/// The torrents the site is asked for, the most the caps offer.
 const PAGE: u32 = 100;
 
-/// Redirects a file's link may take on the site.
 const MAX_REDIRECTS: u32 = 4;
 
-/// The session's names for the login's token and the user's passkey.
 const TOKEN: &str = "token";
 const PASSKEY: &str = "passkey";
 
@@ -75,7 +72,6 @@ const PASSKEY: &str = "passkey";
 const MINIMUM_RATIO: f64 = 0.8;
 const MINIMUM_SEED_TIME: u64 = 172_800;
 
-/// The site's categories: its id, the standard category, its name (Jackett's list).
 const CATEGORIES: &[(&str, u32, &str)] = &[
     ("24", 2030, "Movies GER/SD"),
     ("18", 2040, "Movies GER/720p"),
@@ -187,7 +183,6 @@ impl TorrentNetwork {
         self.api(Method::Post, "auth", None, Some(body))
     }
 
-    /// A request to the API: the token when there is one, the site as referer, a body as JSON.
     fn api(&self, method: Method, endpoint: &str, token: Option<&str>, body: Option<String>) -> Request {
         let mut headers = Vec::with_capacity(3);
         if let Some(t) = token {
@@ -269,7 +264,6 @@ fn get<'s>(session: &'s Session, name: &str) -> Option<&'s str> {
     session.cookies().iter().find(|(k, _)| k == name).map(|(_, v)| v.as_str()).filter(|v| !v.is_empty())
 }
 
-/// A JSON object's text field, trimmed; none when missing, not text or blank.
 fn field<'v>(v: &'v Value, k: &str) -> Option<&'v str> {
     v.get(k)?.as_str().map(str::trim).filter(|s| !s.is_empty())
 }
@@ -301,7 +295,6 @@ async fn log_in_when_due(
     Ok(logged_in)
 }
 
-/// The login: the token, then the user for the passkey. The session holding both.
 async fn log_in(t: &TorrentNetwork, asker: &Asker) -> Result<Session, SearchError> {
     let refused = |why: String| SearchError::Login(LoginError::Rejected(why));
     let auth = login_answer(&asker.ask(t.auth_request()).await)?;
@@ -358,7 +351,6 @@ fn read(t: &TorrentNetwork, body: &[u8], requested: &[u32], limit: Option<usize>
     rows.end(releases)
 }
 
-/// A whole number at `i`: a number, or a text of one.
 fn number(row: &[Value], i: usize) -> Result<i64, SearchError> {
     let v = row.get(i).ok_or_else(|| SearchError::Row(format!("a torrent without value {i}")))?;
     let n = match v {
@@ -371,12 +363,10 @@ fn number(row: &[Value], i: usize) -> Result<i64, SearchError> {
     n.ok_or_else(|| SearchError::Row(format!("a torrent's value {i} {v} is not a whole number")))
 }
 
-/// A count at `i`: below 0 is 0.
 fn count(row: &[Value], i: usize) -> Result<u64, SearchError> {
     number(row, i).map(|n| u64::try_from(n).unwrap_or(0))
 }
 
-/// A value at `i` as text: a string as it is, a number as written.
 fn text(row: &[Value], i: usize) -> Option<String> {
     match row.get(i)? {
         Value::String(s) => Some(s.clone()),

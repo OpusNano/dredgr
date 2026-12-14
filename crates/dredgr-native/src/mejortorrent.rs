@@ -113,7 +113,6 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
 /// The search pages asked at most (Jackett's).
 const PAGES: u32 = 3;
 
-/// What the caps offer.
 const PAGE: u32 = 100;
 
 #[derive(Debug)]
@@ -174,7 +173,6 @@ impl Tracker for MejorTorrent {
     }
 }
 
-/// The term as the site is asked it, and a year taken from its end.
 pub(crate) fn site_term(raw: &str) -> (String, Option<String>) {
     let t = drop_episodes(&term::sanitized(raw));
     let t: String = t.chars().map(|c| if (1..=0xff).contains(&(c as u32)) { c } else { ' ' }).collect();
@@ -189,7 +187,6 @@ pub(crate) fn site_term(raw: &str) -> (String, Option<String>) {
     (spaced(&drop_spanish(&t)), year)
 }
 
-/// `text` without its `S01E02`s (`s01e02` too).
 fn drop_episodes(text: &str) -> String {
     let c: Vec<char> = text.chars().collect();
     let digits = |from: usize| c[from..].iter().take_while(|d| d.is_ascii_digit()).count();
@@ -217,7 +214,6 @@ pub(crate) fn word_char(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
 }
 
-/// `text` without the words that only say the release is Spanish.
 fn drop_spanish(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut word = String::new();
@@ -239,12 +235,10 @@ fn drop_spanish(text: &str) -> String {
     out
 }
 
-/// White space runs one space, trimmed.
 pub(crate) fn spaced(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// Every run of characters other than letters, digits and `_` one `%`.
 fn wildcards(term: &str) -> String {
     let mut out = String::with_capacity(term.len());
     for c in term.chars() {
@@ -257,7 +251,6 @@ fn wildcards(term: &str) -> String {
     out
 }
 
-/// The words of `text` (letters, digits, `_` and `'`), lower case, accents off.
 pub(crate) fn words(text: &str) -> Vec<String> {
     text.split(|c: char| !(word_char(c) || c == '\''))
         .map(|w| w.trim_matches('\''))
@@ -266,7 +259,6 @@ pub(crate) fn words(text: &str) -> Vec<String> {
         .collect()
 }
 
-/// A Latin letter without its accent.
 pub(crate) fn unaccented(c: char) -> char {
     match c {
         'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' => 'a',
@@ -350,7 +342,6 @@ fn scene_episode(cell: &str) -> (String, Option<(u32, u32, u32)>) {
     (out, num(s).zip(num(e)).map(|(s, e)| (s, e, e)))
 }
 
-/// Every `<digits>x<digits>` of `text` (either case of x), as the digits.
 fn episode_pairs(text: &str) -> Vec<(&str, &str)> {
     let b = text.as_bytes();
     let mut out = Vec::new();
@@ -377,7 +368,6 @@ fn episode_pairs(text: &str) -> Vec<(&str, &str)> {
     out
 }
 
-/// A `yyyy-MM-dd` date at midnight in Madrid.
 pub(crate) fn site_date(text: &str) -> Option<Timestamp> {
     let t = text.trim();
     let b = t.as_bytes();
@@ -417,7 +407,6 @@ selectors!("MejorTorrent's";
     episodes: "tr.border",
 );
 
-/// The `n`th element child of `node`.
 fn child(doc: &Document, node: NodeId, n: usize) -> Option<NodeId> {
     doc.element_children(node).nth(n)
 }
@@ -463,7 +452,6 @@ fn kind_of_category(category: &str) -> Option<Kind> {
     }
 }
 
-/// The category kept for a row: its standard and custom ids.
 fn categories(row: &Row) -> Vec<u32> {
     let name = match row.kind {
         Kind::Movie => "Película",
@@ -546,7 +534,6 @@ impl Crawler for MejorTorrent {
         categories(row)
     }
 
-    /// A movie's page gives its link and year; a series' its episodes.
     fn read_page(&self, row: &Row, page: &str) -> Result<Page, SearchError> {
         let details = &row.details;
         let sel = selectors();
@@ -636,7 +623,6 @@ impl Crawler for MejorTorrent {
         }
     }
 
-    /// Music is one release, its download link the page.
     fn pageless(&self, row: &Row) -> bool {
         row.kind == Kind::Music
     }

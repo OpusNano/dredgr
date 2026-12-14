@@ -114,32 +114,25 @@ pub const MAX_SERIES: usize = 5;
 /// requests at [`SPACING`], answered within the apps' timeouts.
 pub const MAX_CHAINS: usize = 20;
 
-/// Redirects followed for one page.
 const MAX_REDIRECTS: u32 = 3;
 
-/// What the caps offer.
 const PAGE: u32 = 100;
 
-/// The site's one category: TV.
 const TV: u32 = 5000;
 
 /// Moscow's offset from UTC (no daylight saving time since 2014), in seconds.
 const MOSCOW: i64 = 3 * 3600;
 
-/// The guests' login link: a page holding it was served without a session.
 const LOGGED_OUT: &str = "href=\"/login\"";
 
-/// `v_search.php`'s answer without a session.
 const LOG_IN_FIRST: &str = "log in first";
 
-/// A files page without files saying why: the content is blocked in Russia.
 const GEO_BLOCKED: &str = "Контент недоступен на территории Российской Федерации";
 
 /// The login's refusal when the site wants a captcha (its `error` 1, 2 or 4) and its login
 /// page shows none dredgr can read.
 pub const CAPTCHA: &str = "The site asks for a captcha after failed logins, but its login page shows none: log in once on the site in a browser, then save the indexer again";
 
-/// The login's refusal for its `error` 3.
 pub const WRONG: &str = "E-mail or password is incorrect";
 
 #[derive(Debug)]
@@ -218,7 +211,6 @@ impl LostFilm {
         format!("{}ajaxik.php", self.base)
     }
 
-    /// The site's address for a path the site gives (`/series/X`, `series/X`).
     fn at(&self, path: &str) -> String {
         format!("{}{}", self.base, path.trim().trim_start_matches('/'))
     }
@@ -249,7 +241,6 @@ impl Tracker for LostFilm {
     }
 }
 
-/// A search's question: the term's words, the season and episode asked.
 #[derive(Debug, Default)]
 struct Plan {
     words: Vec<String>,
@@ -266,43 +257,19 @@ struct Code {
     episode: String,
 }
 
-/// A page or request still to be asked, and what its answer is read for.
 #[derive(Clone, Debug)]
 enum Ask {
     New,
-    /// The series search with the term's first `words` words.
-    Search {
-        words: usize,
-    },
-    /// A series' page, read for the episodes or seasons whose titles hold `phrase`'s words.
-    Series {
-        url: String,
-        phrase: Vec<String>,
-    },
-    /// An episode's page, read for its code and date.
-    Episode {
-        url: String,
-    },
-    /// The code asked of `v_search.php`, for the address of its files page.
-    Files {
-        code: Code,
-        details: String,
-        published: Option<Timestamp>,
-    },
-    /// The files page.
-    List {
-        url: String,
-        code: Code,
-        details: String,
-        published: Option<Timestamp>,
-    },
+    Search { words: usize },
+    Series { url: String, phrase: Vec<String> },
+    Episode { url: String },
+    Files { code: Code, details: String, published: Option<Timestamp> },
+    List { url: String, code: Code, details: String, published: Option<Timestamp> },
 }
 
-/// A search's pages: those still to be asked, what they found so far.
 struct Crawl {
     plan: Plan,
     queue: VecDeque<Ask>,
-    /// Episodes and seasons queued so far ([`MAX_CHAINS`]).
     chains: usize,
     releases: Releases,
     tally: Rows,
@@ -324,7 +291,6 @@ async fn crawl(
         releases: Releases::default(),
         tally: Rows::default(),
     };
-    // A login ran (or was adopted) in this search: a logged-out page is not logged in for again.
     let mut logged_in = false;
     if session.is_empty() {
         log_in(t, asker, session).await?;
@@ -333,7 +299,6 @@ async fn crawl(
     while let Some(ask) = crawl.queue.pop_front() {
         let mut url = url_of(t, &ask);
         let mut hops = 0;
-        // The page's answer; none when it led to the login page.
         let page = loop {
             let resp = asker.ask(crawl.request(session, &ask, &url, hops)).await;
             if !(300..=399).contains(&resp.status) {
@@ -365,7 +330,6 @@ async fn crawl(
             Ask::Files { .. } => body.trim() == LOG_IN_FIRST || body.contains(LOGGED_OUT),
             Ask::Search { .. } | Ask::List { .. } => false,
         });
-        // The session is gone: logged in and the ask asked again, once a search.
         if gone && !logged_in {
             session.clear();
             log_in(t, asker, session).await?;
@@ -407,9 +371,6 @@ async fn login(
     pending: Option<PendingLogin>,
     kept: &mut Option<PendingLogin>,
 ) -> Result<Session, SearchError> {
-    // A kept captcha is sent with its answer and its page's cookies; one without an answer is
-    // dropped and the login starts afresh, so that it meets the captcha again (a new image
-    // kept) or, when the site no longer wants one, logs in.
     let pending = pending.filter(|p| p.captcha().is_none() || p.answer().is_some());
     let mut login = Session::from_cookies(pending.as_ref().map(|p| p.cookies().to_vec()).unwrap_or_default());
     let resp = asker.ask(t.login_request(pending.as_ref().and_then(PendingLogin::answer), login.header())).await;
@@ -512,7 +473,6 @@ fn url_of(t: &LostFilm, ask: &Ask) -> String {
 }
 
 impl Crawl {
-    /// The request for `ask` at `url`, `hops` redirects on, with the session's cookies.
     fn request(&self, session: &Session, ask: &Ask, url: &str, hops: u32) -> Request {
         let mut headers = Vec::new();
         headers.extend(session.header().map(|c| ("Cookie".to_string(), c)));
@@ -527,8 +487,6 @@ impl Crawl {
         Request { method: Method::Get, url: url.to_string(), headers, body: None }
     }
 
-    /// An ask of `url` that failed: the search's own pages fail the search, an episode's or
-    /// season's leave its releases out.
     fn failed(&mut self, ask: &Ask, url: &str, e: SearchError) -> Result<(), SearchError> {
         let e = match (ask, e) {
             (Ask::New | Ask::Search { .. }, e) => return Err(e),
@@ -625,7 +583,6 @@ impl Crawl {
         }
     }
 
-    /// An episode or season queued, while the search's bound allows.
     fn chain(&mut self, ask: Ask) {
         if self.chains < MAX_CHAINS {
             self.chains += 1;
@@ -634,7 +591,6 @@ impl Crawl {
     }
 }
 
-/// Whether an address is the site's login page.
 fn path_is_login(url: &str) -> bool {
     let path = url.split(['?', '#']).next().unwrap_or("");
     path.trim_end_matches('/').rsplit('/').next() == Some("login")
@@ -728,7 +684,6 @@ fn play_code(onclick: &str) -> Option<Code> {
     })
 }
 
-/// What a button plays, unless it is greyed out (not out yet).
 fn button_code(doc: &Document, button: NodeId) -> Option<Code> {
     if has_class(doc, button, "inactive") {
         return None;
@@ -779,8 +734,6 @@ fn series_page_for(
             }
         }
         let rows = sel.episodes.select_all(doc, block);
-        // The whole season when nothing narrower is asked and it is out; an ongoing season's
-        // episodes otherwise (EXPLAINED `lostfilm-season-episodes`).
         if phrase.is_empty()
             && episode.is_none()
             && let Some(code) = pack.and_then(|b| button_code(doc, b))
@@ -825,7 +778,6 @@ fn quoted(s: &str) -> Option<&str> {
     (b > a + 1).then(|| &s[a + 1..b])
 }
 
-/// An episode row's date: its `Eng: 23.05.2017` when it has one, else its first span's.
 fn row_date(doc: &Document, delta: NodeId) -> Option<Timestamp> {
     let sel = selectors();
     let text = match sel.small.select_first(doc, delta).map(|n| doc.text(n)).filter(|t| !t.trim().is_empty()) {
@@ -835,7 +787,6 @@ fn row_date(doc: &Document, delta: NodeId) -> Option<Timestamp> {
     site_date(&text)
 }
 
-/// An episode page's code, when its button is out.
 fn episode_code(doc: &Document) -> Option<Code> {
     button_code(doc, selectors().button.select_first(doc, DOCUMENT)?)
 }
@@ -983,7 +934,6 @@ fn quality(raw: &str) -> String {
     q
 }
 
-/// Every occurrence of `from` (ASCII, case aside) replaced by `to`.
 fn replace_ascii_ci(s: &str, from: &str, to: &str) -> String {
     let lower = s.to_ascii_lowercase();
     let pat = from.to_ascii_lowercase();

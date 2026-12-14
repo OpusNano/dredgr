@@ -65,7 +65,6 @@ const CATEGORIES: &[(&str, u32)] = &[("3000", 3000), ("3010", 3010), ("3040", 30
 pub struct Headphones {
     pub(crate) base: String,
     authorization: String,
-    /// Generic Newznab's request and reader, at the site's API with the application key.
     feed: newznab::Indexer,
 }
 
@@ -147,7 +146,6 @@ impl OneRequest for Headphones {
         }
         Some(self.with_credentials(single::get(url, newznab::ACCEPT)))
     }
-    /// Every answer, the feed's reader failing an HTTP error it does not read.
     fn reads(&self, _: &Response) -> bool {
         true
     }
@@ -169,12 +167,10 @@ impl OneRequest for Headphones {
     }
 }
 
-/// `Basic` credentials of `user` and `pass` as written.
 fn basic(user: &str, pass: &str) -> String {
     format!("Basic {}", dredgr_engine::filter::base64_encode(format!("{user}:{pass}").as_bytes()))
 }
 
-/// A failure of the feed as the search's.
 fn failure(e: FeedError) -> SearchError {
     match e {
         FeedError::Status(s) => SearchError::Status(s),

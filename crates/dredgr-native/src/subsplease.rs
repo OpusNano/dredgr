@@ -177,7 +177,6 @@ impl<'de> serde::Deserialize<'de> for Answer {
     }
 }
 
-/// The answer's releases, in the API's order.
 fn read(
     t: &SubsPlease,
     body: &[u8],
@@ -186,7 +185,6 @@ fn read(
     requested: &[u32],
 ) -> Result<Outcome, SearchError> {
     let text = String::from_utf8_lossy(body);
-    // No releases: an empty answer or `[]` (Prowlarr's check, exact).
     if text.trim().is_empty() || text == "[]" {
         return Ok(Outcome::default());
     }
@@ -231,7 +229,6 @@ fn get<'v>(v: &'v Value, field: &str) -> Option<&'v Value> {
     map.get(field).or_else(|| map.iter().find(|(k, _)| k.eq_ignore_ascii_case(field)).map(|(_, v)| v))
 }
 
-/// One value's releases, one per download; an error for a value Prowlarr cannot read.
 fn entry_releases(t: &SubsPlease, v: &Value, clock: &Clock<'_>) -> Result<Vec<Release>, SearchError> {
     let bad = |m: &str| SearchError::Row(m.to_string());
     if !v.is_object() {
@@ -302,7 +299,6 @@ fn date(text: &str, clock: &Clock<'_>) -> Option<Timestamp> {
         lower.split(|c: char| !c.is_ascii_alphabetic()).any(|w| w == *d || (w.len() == 3 && d.starts_with(w)))
     });
     if let Some(day) = named {
-        // The weekday of the date as written (its zone ignored).
         let wall = dredgr_engine::date::parse_loose_local(text, clock).ok()?;
         let local = wall.0 + i64::from(clock.zone.offset_at(wall.0));
         if (local.div_euclid(86_400) + 4).rem_euclid(7) as usize != day {

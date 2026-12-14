@@ -121,10 +121,8 @@ const CATEGORIES: &[(&str, u32, &str)] =
 /// more at [`SPACING`], so a loose term is held within the apps' patience.
 const PAGES: u32 = 5;
 
-/// What the caps offer.
 const PAGE: u32 = 100;
 
-/// The download API, under the site.
 const POW_API: &str = "api_validate_pow.php";
 
 /// Hex zeros the proof of work's digest starts with (Jackett's).
@@ -141,11 +139,9 @@ pub struct DonTorrent {
     kept: Kept<Page>,
 }
 
-/// The site's kinds by the part of a row's address.
 const KINDS: [(Kind, &str); 3] =
     [(Kind::Movie, "pelicula"), (Kind::Series, "serie"), (Kind::Documentary, "documental")];
 
-/// The kind of a row by its page's address; none: another kind.
 fn kind_of(details: &str) -> Option<Kind> {
     KINDS.iter().find(|k| details.contains(&format!("/{}/", k.1))).map(|k| k.0)
 }
@@ -178,8 +174,6 @@ impl DonTorrent {
         })
     }
 
-    /// The download link of a button: the proof of work's for its `data-tabla` and
-    /// `data-content-id`, else its own address when it is one.
     fn download_link(&self, doc: &Document, a: NodeId) -> Option<String> {
         let id = doc
             .attr(a, "data-content-id")
@@ -205,8 +199,6 @@ impl Tracker for DonTorrent {
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
         crawler::search(self, self.plan(query), session, query, clock)
     }
-    /// A proof of work solved for the download's address, then the file, redirects on the
-    /// site followed.
     fn grab<'a>(&'a self, _: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
         let link = link.to_string();
         Some(TrackerRun::code(move |asker| async move {
@@ -247,8 +239,6 @@ fn pow_target(link: &str) -> Option<(String, String, String)> {
     Some((path.to_string(), value("tabla")?, value("content_id")?))
 }
 
-/// The first nonce whose SHA-256 of `<challenge><nonce>` in hex starts with [`POW_ZEROS`]
-/// zeros.
 fn solve(challenge: &str) -> Option<u64> {
     let mut text = String::with_capacity(challenge.len() + 20);
     (0..POW_TRIES).find(|n| {
@@ -292,7 +282,6 @@ fn dotted_name(title: &str) -> String {
     dotted(name)
 }
 
-/// Runs of white space and `:-._` one dot, none at the ends.
 fn dotted(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for part in text.split(|c: char| c.is_whitespace() || ":-._".contains(c)).filter(|p| !p.is_empty()) {
@@ -326,7 +315,6 @@ fn tags(title: &str, quality: &str) -> Vec<String> {
     out
 }
 
-/// The quality as the lists write it: its brackets off, dashes dots.
 fn clean_quality(text: &str) -> String {
     text.trim().trim_matches(['(', ')']).trim().replace('-', ".")
 }
@@ -405,7 +393,6 @@ selectors!("DonTorrent's";
     episode_link: "td > a.protected-download",
 );
 
-/// A row read from its link and quality's text; none: a kind the site's others are.
 fn read_row(t: &DonTorrent, doc: &Document, a: NodeId, quality: &str) -> Result<Option<Row>, SearchError> {
     let href = doc
         .attr(a, "href")
@@ -579,7 +566,6 @@ impl Crawler for DonTorrent {
     }
 }
 
-/// Where a grab is.
 fn post_json(url: &str, body: serde_json::Value) -> Request {
     let headers = vec![
         ("Content-Type".into(), "application/json; charset=utf-8".into()),

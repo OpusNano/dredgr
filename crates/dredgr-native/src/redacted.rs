@@ -41,7 +41,6 @@ use crate::{Session, Setting, Spec, Tracker, TrackerRun, grabbed, push_pair, ter
 const KEY: Setting =
     Setting::password("apikey", "API Key", "API Key from the Site (Found in Settings => Access Settings)", true);
 
-/// What sets one of these sites apart (the rest is the one protocol).
 #[derive(Debug)]
 pub struct Site {
     pub spec: Spec,
@@ -116,7 +115,6 @@ pub const ORPHEUS: Site = Site {
     dated_groups: true,
 };
 
-/// Every site built here.
 pub const SITES: &[&Site] = &[&REDACTED, &ORPHEUS];
 
 /// Least time between two requests (Prowlarr's `RateLimit` for both).
@@ -151,7 +149,6 @@ pub struct Redacted {
     pub(crate) base: String,
     /// The key, trimmed (observed `key-spaces`).
     key: String,
-    /// The `Authorization` header's value: the key after the site's scheme.
     auth: String,
     tokens: TokenUse,
     freeload: bool,
@@ -291,7 +288,6 @@ impl Tracker for Redacted {
             }
         })
     }
-    /// The file with the key ([`FileGrab`]).
     fn grab<'a>(&'a self, _: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
         let file = FileGrab::new(link.to_string(), self.tokens == TokenUse::Preferred);
         Some(TrackerRun::code(move |asker| async move {
@@ -300,7 +296,6 @@ impl Tracker for Redacted {
     }
 }
 
-/// A search's answer read: Prowlarr's checks, then its rows newest first.
 fn read(
     t: &Redacted,
     resp: &Response,
@@ -310,7 +305,6 @@ fn read(
 ) -> Result<Outcome, SearchError> {
     let keep = if rss { RSS_KEEP } else { usize::MAX };
     let how = Reading { name: t.site.spec.name, check: Body::pages_as_text, keep };
-    // Any other category than music: the group is the one row (observed `rows`).
     read_answer(
         &how,
         resp,
@@ -338,12 +332,10 @@ pub(crate) struct GroupInfo {
     pub(crate) year: Option<String>,
     release_type: Option<String>,
     pub(crate) time: Option<String>,
-    /// The group's `cover` (the Gazelle base's poster).
     pub(crate) cover: Option<String>,
     pub(crate) flags: Flags,
 }
 
-/// A row's free flags and whether a token can be spent on it.
 #[derive(Clone, Copy)]
 pub(crate) struct Flags {
     pub(crate) free: bool,
@@ -576,7 +568,6 @@ fn music(
     Ok(Some((time.map_or(i64::MIN, |d| d.0), release, c.peers)))
 }
 
-/// The one row of a group of another category (its torrent's fields on the group).
 fn single(
     t: &Redacted,
     g: &GroupInfo,

@@ -6,7 +6,6 @@ use serde::de;
 
 use crate::strict::value_kinds;
 
-/// A whole number as .NET's `int.Parse` reads it (spaces around, a sign).
 pub(crate) fn parse_int32(t: &str) -> Option<i32> {
     let t = t.trim_matches(|c: char| matches!(c, ' ' | '\t'..='\r'));
     t.strip_prefix('+').unwrap_or(t).parse::<i32>().ok().filter(|_| !t.starts_with("+-") && !t.starts_with("++"))

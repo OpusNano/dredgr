@@ -43,7 +43,6 @@ pub const SPEC: Spec = Spec {
 /// What the caps offer (the site takes no page size).
 const PAGE: u32 = 100;
 
-/// The site's categories: its id, the standard category, its name.
 const CATEGORIES: &[(&str, u32, &str)] = &[
     ("1", 4030, "MacOS Apps"),
     ("2", 4030, "MacOS Games"),

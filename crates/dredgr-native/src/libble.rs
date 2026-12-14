@@ -73,7 +73,6 @@ const PAGE: u32 = 100;
 /// The seeding rules Prowlarr writes for every torrent (72 hours).
 const SEED_TIME: u64 = 259_200;
 
-/// The site's categories: its id, the standard category, its name.
 const CATEGORIES: &[(&str, u32, &str)] =
     &[("1", 3000, "Music"), ("2", 3000, "Libble Mixtapes"), ("7", 3020, "Music Videos")];
 
@@ -82,7 +81,6 @@ const CATEGORIES: &[(&str, u32, &str)] =
 const SITE: Site =
     Site { search_redirect: SearchRedirect::Refused, ..Site::new("Libble", b"logout.php", b"torrent_table") };
 
-/// What the login says when the page names no reason.
 const UNKNOWN: &str = "Unknown error message, please report.";
 
 #[derive(Debug)]
@@ -163,7 +161,6 @@ impl FormLogin for Libble {
         Some(url.replacen("?&", "?", 1))
     }
 
-    /// The login: the form as given, without the old session's cookies.
     fn form(&self, _: &Session, _: &str) -> Request {
         let mut body = String::new();
         push_pair(&mut body, "username", &self.username);
@@ -253,7 +250,6 @@ fn selectors() -> &'static Selectors {
     })
 }
 
-/// The date format of a torrent's `span[title]`.
 static DATES: std::sync::LazyLock<DateFormat> =
     std::sync::LazyLock::new(|| DateFormat::new("MMM dd yyyy, HH:mm").expect("Libble's date format compiles"));
 
@@ -261,7 +257,6 @@ fn has_class(doc: &Document, id: NodeId, class: &str) -> bool {
     doc.attr(id, "class").is_some_and(|c| c.split_ascii_whitespace().any(|x| x == class))
 }
 
-/// A group's category from its icon's class (`cats_<name>`; another name or none: Other).
 fn category(class: &str) -> u32 {
     let name =
         class.split(|c: char| !(c.is_alphanumeric() || c == '_')).find_map(|w| w.strip_prefix("cats_")).unwrap_or("");
@@ -272,7 +267,6 @@ fn category(class: &str) -> u32 {
     }
 }
 
-/// What a group row gives each of its torrents.
 struct GroupInfo {
     id: String,
     artist: String,
@@ -311,7 +305,6 @@ fn group(doc: &Document, row: NodeId) -> GroupInfo {
     GroupInfo { id, artist, album: net_trim(&doc.text(album)).to_string(), year, description, genre, poster, category }
 }
 
-/// The text of a link's first child node.
 fn first_text(doc: &Document, id: NodeId) -> String {
     match doc.first_child(id) {
         Some(c) => match doc.kind(c) {
@@ -322,7 +315,6 @@ fn first_text(doc: &Document, id: NodeId) -> String {
     }
 }
 
-/// The page's releases: each group's torrents, in the site's order.
 fn read(t: &Libble, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
     let sel = selectors();
     let doc = Document::parse(text);

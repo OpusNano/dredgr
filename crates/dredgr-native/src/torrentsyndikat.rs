@@ -132,8 +132,6 @@ pub struct TorrentSyndikat {
 }
 
 impl TorrentSyndikat {
-    /// The settings checked by the [`Spec`] first: the key required, the release types among the
-    /// site's.
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> TorrentSyndikat {
         let caps = Caps {
             search: Mode { params: vec!["q"] },
@@ -342,7 +340,6 @@ object_fields!(Row {
     "genres" => genres,
 });
 
-/// A torrent's release and peers; none when a filter drops it.
 fn torrent(
     t: &TorrentSyndikat,
     row: &Obj<Row>,

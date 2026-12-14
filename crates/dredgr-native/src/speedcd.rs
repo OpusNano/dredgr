@@ -62,7 +62,6 @@ pub const SPEC: Spec = Spec {
 /// The seeding rules Prowlarr writes for every torrent (72 hours, ratio 1).
 const SEED_TIME: u64 = 259_200;
 
-/// The site's categories: its id, the standard category, its name.
 const CATEGORIES: &[(&str, u32, &str)] = &[
     ("1", 2020, "Movies/XviD"),
     ("42", 2000, "Movies/Packs"),
@@ -206,7 +205,6 @@ impl FormLogin for SpeedCd {
         Some(url)
     }
 
-    /// The login's first step: the user name.
     fn landing_request(&self, n: u8, _: &Session) -> Option<Request> {
         (n == 0).then(|| {
             let mut body = String::new();
@@ -219,7 +217,6 @@ impl FormLogin for SpeedCd {
         token(&String::from_utf8_lossy(body)).map(str::to_string).ok_or_else(|| NO_TOKEN.to_string())
     }
 
-    /// The login's second step: the password and the first step's token, its cookies sent.
     fn form(&self, session: &Session, token: &str) -> Request {
         let mut body = String::new();
         push_pair(&mut body, "pwd", &self.password);

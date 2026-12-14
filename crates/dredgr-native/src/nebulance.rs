@@ -52,7 +52,6 @@ pub const SPEC: Spec = Spec {
     ..Spec::DEFAULT
 };
 
-/// What the caps offer, and `per_page` without the app's limit.
 const PAGE: u32 = 100;
 
 /// The site's categories (its id, the standard category), in Prowlarr's order. No custom
@@ -173,7 +172,6 @@ impl OneRequest for Nebulance {
     }
 }
 
-/// The answer's releases, in the site's order.
 fn read(t: &Nebulance, body: &[u8], requested: &[u32]) -> Result<Outcome, SearchError> {
     let answer =
         parse(body).map_err(|e| SearchError::Response(format!("Unexpected response from indexer request: {e}")))?;
@@ -387,7 +385,6 @@ pub fn tv_category(name: &str) -> u32 {
     TV
 }
 
-/// The answer as Prowlarr's `NebulanceResponse` holds it.
 #[derive(Default)]
 struct Answer {
     total: i32,

@@ -142,7 +142,6 @@ const SITE: Site = Site {
     results: None,
     ..Site::new("PreToMe", b"logout.php", b"")
 };
-/// What the login says without a reason on the page (Prowlarr's words).
 const UNKNOWN: &str = "Unknown error message, please report.";
 
 #[derive(Debug)]
@@ -155,7 +154,6 @@ pub struct PreToMe {
 }
 
 impl PreToMe {
-    /// The three settings required (Prowlarr's validator: checked by the [`Spec`]).
     pub(crate) fn new<'s>(base: String, get: impl Fn(&str) -> &'s str) -> PreToMe {
         let caps = Caps {
             search: Mode { params: vec!["q"] },
@@ -177,7 +175,6 @@ impl PreToMe {
 }
 
 impl FormLogin for PreToMe {
-    /// The search's address; none when the site is not asked (a category it does not have).
     fn search_url(&self, q: &Query) -> Option<String> {
         if !self.caps.mode(q.kind).available() || self.caps.answers_empty(q) {
             return None;
@@ -269,7 +266,6 @@ impl FormLogin for PreToMe {
         error_text(page)
     }
 
-    /// Not a redirect, and a logged-in page or one with rows.
     fn is_answer(&self, resp: &Response, menu: bool, _: &Site) -> bool {
         !(300..400).contains(&resp.status)
             && (menu || selectors().rows.select_first(&Document::parse(&decode(&resp.body)), DOCUMENT).is_some())
@@ -435,8 +431,6 @@ fn torrent(
     Ok(Some((release, Some(seeders + leechers))))
 }
 
-/// The login page's reason: the red text of `table.body_table`, trimmed, or Prowlarr's words for
-/// none.
 fn error_text(page: &str) -> String {
     let doc = Document::parse(page);
     selectors()

@@ -70,10 +70,8 @@ const FORUM: Forum = Forum {
     newest_first: false,
 };
 
-/// What the caps offer.
 const PAGE: u32 = 100;
 
-/// The site's categories: its id, the standard category and its name, in Prowlarr's order.
 const CATEGORIES: &[(&str, u32, &str)] = &[
     ("2", 5070, "Аниме TV"),
     ("3", 2000, "Аниме Фильмы"),
@@ -114,7 +112,6 @@ const PATHS: &[(&str, &str)] = &[
     ("/anons_ongoing", "12"),
 ];
 
-/// What an answer holds when the session is the site's.
 const LOGGED_IN: &str = "index.php?action=logout";
 
 /// Moscow's offset (Prowlarr's, without summer time).
@@ -216,7 +213,6 @@ impl ForumLogin for Anidub {
         let message = selectors().error.select_first(&doc, DOCUMENT).map(|n| net_trim(&doc.text(n)).to_string());
         message.unwrap_or_else(|| "Unknown error message, please report.".into())
     }
-    /// The release pages the list links, in its order, asked without cookies.
     fn read(&self, r: Reading<'_, '_>) -> Result<(), SearchError> {
         let doc = Document::parse(r.page);
         for n in selectors().links.select_all(&doc, DOCUMENT) {
@@ -281,7 +277,6 @@ fn count(doc: &Document, tab: NodeId, sel: &Selector, what: &str) -> Result<i64,
     Ok(crate::lenient::parse_int32(&doc.text(n)).map_or(0, i64::from))
 }
 
-/// A release page's releases, one a tab, each counted as a torrent read or left out.
 fn read_page(
     t: &Anidub,
     text: &str,
@@ -346,7 +341,6 @@ fn tab_release(
     Ok((release, u64::try_from(seeders + leechers).unwrap_or(0)))
 }
 
-/// A block's quality as Prowlarr names it.
 fn quality(id: &str) -> String {
     match id.to_lowercase().as_str() {
         "tv720" => "HDTV 720p".into(),
@@ -369,7 +363,6 @@ fn categories(t: &Anidub, url: &str) -> Vec<u32> {
         .unwrap_or_default()
 }
 
-/// The path of an absolute URL (`/` when it has none), without its query and fragment.
 fn path_of(url: &str) -> &str {
     let rest = url.split_once("://").map_or(url, |(_, r)| r);
     let rest = rest.split(['?', '#']).next().unwrap_or("");

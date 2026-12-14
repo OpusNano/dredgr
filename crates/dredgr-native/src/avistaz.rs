@@ -40,7 +40,6 @@ use crate::asker::Asker;
 use crate::shape::{self, Entries, Field, List, Obj, object_fields};
 use crate::{Listing, Rows, Setting, Spec, Tracker, TrackerRun, push_pair, term};
 
-/// The settings every member asks for (Prowlarr's `AvistazSettings`).
 const SETTINGS: &[Setting] = &[
     Setting::text(
         "username",
@@ -57,7 +56,6 @@ const SETTINGS: &[Setting] = &[
 const DECLARED: &[&str] =
     &["native-login-first", "native-5xx-asked-again", "native-force-save", "native-add-empty", "rows-left-out"];
 
-/// A member of the family: its spec and what it does differently from the base.
 #[derive(Debug)]
 pub struct Member {
     pub spec: Spec,
@@ -74,7 +72,6 @@ pub struct Member {
     animez: bool,
 }
 
-/// Where a row's categories come from.
 #[derive(Debug)]
 enum RowCategories {
     /// Its `type` and `video_quality` (the base's parser); the caps map each tracker type to
@@ -87,7 +84,6 @@ enum RowCategories {
     Format(&'static [(&'static str, u32, &'static str)]),
 }
 
-/// The base's type categories: movies and TV, each with its three qualities.
 const BY_TYPE: RowCategories =
     RowCategories::Type(&[("1", &[2000, 2045, 2040, 2030]), ("2", &[5000, 5045, 5040, 5030])]);
 
@@ -200,7 +196,6 @@ pub const ANIMEZ: Member = Member {
     animez: true,
 };
 
-/// Every member, in Prowlarr's alphabetical order of the batch (AvistaZ first).
 pub const MEMBERS: &[&Member] = &[&AVISTAZ, &CINEMAZ, &PRIVATEHD, &EXOTICAZ, &ANIMEZ];
 
 /// The tracker's own limit between requests (Prowlarr's `RateLimit` for the family).
@@ -212,7 +207,6 @@ const PAGE: u32 = 50;
 const LOGIN_PATH: &str = "api/v1/jackett/auth";
 const SEARCH_PATH: &str = "api/v1/jackett/torrents";
 const TOKEN: &str = "token";
-/// The stored setting Prowlarr keeps the last login's token in.
 pub(crate) const STORED_TOKEN: &str = "token";
 
 /// dredgr's session holding `token` (Prowlarr's kept one): `None` when it is empty.
@@ -539,7 +533,6 @@ impl Tracker for AvistaZ {
     }
 }
 
-/// The site's `message`, from an error answer.
 fn message(body: &[u8]) -> Option<String> {
     let v: Value = serde_json::from_slice(body).ok()?;
     v.get("message")?.as_str().map(str::to_string)
@@ -593,7 +586,6 @@ const ROW_FIELDS: &[&str] = &[
     "file_name",
 ];
 
-/// A row's field's place in [`ROW_FIELDS`].
 fn row_slot(key: &str) -> Option<usize> {
     Some(match key {
         "type" => TYPE,
@@ -625,13 +617,11 @@ struct Row<'a> {
     movie_tv: Option<Obj<Ids<'a>>>,
 }
 
-/// An entry of `audio` or `subtitle`.
 #[derive(Default)]
 struct Language<'a> {
     language: Option<Field<'a>>,
 }
 
-/// `movie_tv`'s ids.
 #[derive(Default)]
 struct Ids<'a> {
     imdb: Option<Field<'a>>,
@@ -728,7 +718,6 @@ fn languages(list: Option<&List<Obj<Language<'_>>>>, name: &str) -> Result<Optio
     Ok(out)
 }
 
-/// An id's text: a string as it is, a number as its digits.
 fn id_text(id: Option<&Field<'_>>) -> Option<String> {
     match id? {
         Field::Text(s) => Some(s.to_string()),

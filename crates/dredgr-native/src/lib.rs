@@ -49,8 +49,6 @@ macro_rules! selectors {
     };
 }
 
-/// [`Tracker::caps`] and [`Tracker::base_url`] of a tracker that keeps them in its `caps` and
-/// `base` fields.
 macro_rules! caps_and_base {
     () => {
         fn caps(&self) -> &dredgr_engine::newznab::Caps {
@@ -62,9 +60,6 @@ macro_rules! caps_and_base {
     };
 }
 
-/// The [`Tracker`] of `$t`, a [`formlogin::FormLogin`] tracker of the site `$site` that keeps
-/// its caps and base in its `caps` and `base` fields: its search, and the grab of a file with
-/// the session's cookies.
 macro_rules! form_login_tracker {
     ($t:ty, $site:expr) => {
         impl crate::Tracker for $t {
@@ -161,24 +156,20 @@ pub mod torrentsyndikat;
 pub mod uniotaku;
 pub mod xspeeds;
 
-/// What kind of value a setting takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SettingKind {
     Text,
     /// Text that is a secret: never shown back or logged.
     Password,
-    /// `true` or `false`.
     Checkbox,
     /// Any of these options, `(value, label)`, written as values joined by commas (HDBits'
     /// codecs); none chosen is no filter.
     MultiSelect(&'static [(&'static str, &'static str)]),
     /// One of these options, `(value, label)`, its value as text (IPTorrents' sort order).
     Select(&'static [(&'static str, &'static str)]),
-    /// A decimal number, as text (Torrent RSS Feed's default size in MB); empty for none.
     Number,
 }
 
-/// A setting a native tracker asks for, as its schema lists it.
 #[derive(Clone, Copy, Debug)]
 pub struct Setting {
     pub name: &'static str,
@@ -200,27 +191,22 @@ impl Setting {
         Self { name, label, kind, help, required: false, default: "", redacted: false }
     }
 
-    /// A text setting; `required` refuses an add without a value.
     pub const fn text(name: &'static str, label: &'static str, help: &'static str, required: bool) -> Self {
         Self { required, ..Self::new(SettingKind::Text, name, label, help) }
     }
 
-    /// A secret text setting (see [`Setting::secret`]); `required` refuses an add without a value.
     pub const fn password(name: &'static str, label: &'static str, help: &'static str, required: bool) -> Self {
         Self { required, ..Self::new(SettingKind::Password, name, label, help) }
     }
 
-    /// An optional checkbox, off unless set.
     pub const fn checkbox(name: &'static str, label: &'static str, help: &'static str) -> Self {
         Self { default: "false", ..Self::new(SettingKind::Checkbox, name, label, help) }
     }
 
-    /// An optional checkbox, on unless unset.
     pub const fn checkbox_on(name: &'static str, label: &'static str, help: &'static str) -> Self {
         Self { default: "true", ..Self::new(SettingKind::Checkbox, name, label, help) }
     }
 
-    /// An optional number.
     pub const fn number(name: &'static str, label: &'static str, help: &'static str) -> Self {
         Self::new(SettingKind::Number, name, label, help)
     }
@@ -246,16 +232,12 @@ impl Setting {
         Self { default, ..Self::new(SettingKind::Select(options), name, label, help) }
     }
 
-    /// This setting, kept out of logs and error answers though shown back.
     pub const fn redacted(self) -> Self {
         Self { redacted: true, ..self }
     }
 
-    /// The user name most trackers log in with, required.
     pub const USERNAME: Self = Self::text("username", "Username", "Site Username", true).redacted();
-    /// The password most trackers log in with, required.
     pub const PASSWORD: Self = Self::password("password", "Password", "Site Password", true);
-    /// When to spend freeleech tokens, as Gazelle-family trackers ask.
     pub const FREELEECH_TOKEN: Self = Self::select(
         "useFreeleechToken",
         "Use Freeleech Tokens",
@@ -263,7 +245,6 @@ impl Setting {
         greatposterwall::TOKENS,
         "0",
     );
-    /// The freeleech-only switch most Gazelle-family trackers share.
     pub const FREELEECH_ONLY: Self =
         Self::checkbox("freeleechOnly", "Freeleech Only", "Search freeleech releases only");
 
@@ -279,10 +260,8 @@ impl Setting {
     }
 }
 
-/// A native tracker as the catalogue lists it.
 #[derive(Debug)]
 pub struct Spec {
-    /// The name an indexer's configuration names it by (`avistaz`).
     pub id: &'static str,
     /// Its name as Prowlarr shows it (`AvistaZ`, `BroadcasTheNet`).
     pub name: &'static str,
@@ -290,9 +269,7 @@ pub struct Spec {
     /// `BroadcastheNet`): what the importer matches.
     pub implementation: &'static str,
     pub description: &'static str,
-    /// The site's language (`en-US`).
     pub language: &'static str,
-    /// The site's addresses, the first the default.
     pub links: &'static [&'static str],
     /// The site's old addresses (Prowlarr's `LegacyUrls`, as its schema lists them): an indexer
     /// at one of them, written exactly so, is sent to the first of `links` (`dredgr_engine::definition::current_link`).
@@ -367,7 +344,6 @@ pub(crate) fn site_categories(table: &[(&str, u32, &str)], id: &str) -> Vec<u32>
     table.iter().filter(|(tracker, ..)| tracker.eq_ignore_ascii_case(id)).flat_map(pair).collect()
 }
 
-/// The category map of a table of (tracker id, standard category), without custom categories.
 pub(crate) fn plain_category_map(table: &[(&str, u32)]) -> dredgr_engine::categories::CategoryMap {
     use dredgr_engine::categories::{CategoryMap, Mapping};
     let mappings = table
@@ -388,7 +364,6 @@ pub(crate) fn plain_category_map(table: &[(&str, u32)]) -> dredgr_engine::catego
 pub const JACKETT_ONLY: &[&str] =
     &["simurg", "torrentnetwork", "anilibria", "audiobookbay", "mejortorrent", "dontorrent", "lostfilm", "tamilmv"];
 
-/// Every native tracker.
 pub const TRACKERS: &[&Spec] = &[
     &gazellegames::SPEC,
     &myanonamouse::SPEC,
@@ -462,12 +437,10 @@ pub fn usenet(id: &str) -> bool {
     matches!(id, "headphones" | "nzbindex")
 }
 
-/// The tracker of that id.
 pub fn spec(id: &str) -> Option<&'static Spec> {
     TRACKERS.iter().copied().find(|s| s.id == id)
 }
 
-/// A session's values by name, as `dredgr_engine::login::Session` keeps them.
 pub type SessionValues = Vec<(String, String)>;
 
 /// The login session Prowlarr keeps for an indexer of this implementation in its stored
@@ -534,7 +507,6 @@ pub fn session_is_cookies(id: &str) -> bool {
         || id == uniotaku::SPEC.id
 }
 
-/// A configured native tracker: its settings read and checked, its caps built.
 #[derive(Debug)]
 pub struct Native {
     spec: &'static Spec,
@@ -568,7 +540,6 @@ macro_rules! one_of {
 }
 
 one_of! { $ each_tracker
-    /// The trackers dispatched through [`Tracker`].
     #[derive(Debug)]
     enum Built {
         GazelleGames(gazellegames::GazelleGames),
@@ -629,9 +600,7 @@ one_of! { $ each_tracker
 /// as linked, whose test sends the search an app's RSS check sends with the session as it is,
 /// whose login shows no captcha and who derives no secret from its settings.
 pub(crate) trait Tracker: std::fmt::Debug + Send + Sync {
-    /// The caps the tracker answers with (Prowlarr's for it).
     fn caps(&self) -> &Caps;
-    /// The base URL, with a trailing slash.
     fn base_url(&self) -> &str;
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a>;
     /// A grab of `link` for a tracker whose files need a request of its own ([`Native::grab`]).
@@ -909,7 +878,6 @@ impl Native {
         self.spec
     }
 
-    /// The caps the tracker answers with (Prowlarr's for it).
     pub fn caps(&self) -> &Caps {
         self.tracker.caps()
     }
@@ -934,7 +902,6 @@ impl Native {
         self.spacing
     }
 
-    /// The base URL, with a trailing slash.
     pub fn base_url(&self) -> &str {
         self.tracker.base_url()
     }
@@ -960,7 +927,6 @@ impl Native {
         all
     }
 
-    /// Start a search on `session` (the indexer's, which a login changes).
     pub fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> NativeRun<'a> {
         NativeRun(self.tracker.search(session, query, clock))
     }
@@ -997,7 +963,6 @@ impl NativeRun<'_> {
     }
 }
 
-/// Lengths as a validator names them: `32`, `32 or 48`, `32, 48 or 56`.
 fn one_of(lens: &[usize]) -> String {
     match lens {
         [] => String::new(),
@@ -1006,7 +971,6 @@ fn one_of(lens: &[usize]) -> String {
     }
 }
 
-/// A multi-select's values: the text split at commas, empty parts dropped.
 pub fn multi_values(text: &str) -> impl Iterator<Item = &str> {
     text.split(',').map(str::trim).filter(|x| !x.is_empty())
 }
@@ -1169,7 +1133,6 @@ impl Listing<'_> {
     }
 }
 
-/// A torrent as a per-row reader gives it: its release and the Torznab peers the site gives.
 pub(crate) trait ReadRow {
     /// The release and the Torznab peers to write with it (none: no peers value).
     fn split(self) -> (Release, Option<u64>);
@@ -1194,12 +1157,10 @@ impl ReadRow for (Release, Option<u64>) {
     }
 }
 
-/// The outcome of a grab that got `g`.
 pub(crate) fn grabbed(g: dredgr_engine::search::Grabbed) -> Outcome {
     Outcome { releases: Releases::default(), grabbed: Some(g), unread: None }
 }
 
-/// Run a search to the end with a function that answers requests (tests).
 pub fn run_blocking(
     mut run: impl Run,
     mut send: impl FnMut(&dredgr_engine::search::Request) -> Response,

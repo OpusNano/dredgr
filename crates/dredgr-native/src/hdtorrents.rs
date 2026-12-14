@@ -61,10 +61,8 @@ pub const SPEC: Spec = Spec {
 /// Redirects a file's link may take (Prowlarr's: the fifth ends it).
 const MAX_REDIRECTS: u32 = 4;
 
-/// The seeding rules Prowlarr writes for every torrent (48 hours, ratio 1).
 const SEED_TIME: u64 = 172_800;
 
-/// The site's categories: its id, the standard category, its name.
 const CATEGORIES: &[(&str, u32, &str)] = &[
     ("70", 2050, "Movie/UHD/Blu-Ray"),
     ("1", 2050, "Movie/Blu-Ray"),
@@ -94,20 +92,13 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
     ("67", 6000, "XXX/2160p"),
 ];
 
-/// The text of the page the login answers when it took the credentials.
 const WELCOME: &str = "if your browser doesn't have javascript enabled";
-/// The text of a page asked without a session.
 const NOT_AUTHORIZED: &[u8] = b"Error:You're not authorized";
-/// What a search says of a page that is not its answer (neither the results table nor a
-/// logged-in page).
 const NOT_RESULTS: &str =
     "HD-Torrents answered the search with a page that is neither logged in nor a list of torrents";
-/// What a search says when the site refuses the session it just gave.
 const STILL_REFUSED: &str = "HD-Torrents answered \"not authorized\" right after logging in";
-/// What the login says when the page names no reason.
 const UNKNOWN: &str = "Couldn't login";
 
-/// The ranks whose every download is free.
 const FREE_RANKS: &[&str] = &["vip", "uploader", "hd internal", "moderator", "administrator", "owner"];
 
 #[derive(Debug)]
@@ -164,7 +155,6 @@ impl HdTorrents {
         Some(url)
     }
 
-    /// The login: the form as given, without the old session's cookies.
     fn login_request(&self) -> Request {
         let mut body = String::new();
         push_pair(&mut body, "uid", &self.username);
@@ -202,7 +192,6 @@ impl Tracker for HdTorrents {
         let url = self.search_url(query);
         TrackerRun::code(move |asker| async move {
             let Some(url) = url else { return Ok(Outcome::default()) };
-            // A login ran (or was adopted) in this search: the next refusal is read as it is.
             let mut logged_in = false;
             let mut due = session.is_empty();
             loop {
@@ -234,8 +223,6 @@ impl Tracker for HdTorrents {
             }
         })
     }
-    /// The file at its link with the session's cookies, redirects followed (a magnet given as
-    /// it is).
     fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
         Some(GrabRun::with_session(&self.base, link, MAX_REDIRECTS).run(session))
     }
@@ -253,7 +240,6 @@ fn results_page(body: &[u8]) -> bool {
     has(b"mainblockcontenttt") || has(b"logout.php")
 }
 
-/// The login page's reason (`div > font[color="#FF0000"]`), or Prowlarr's words for none.
 fn error_text(page: &str) -> String {
     let doc = Document::parse(page);
     selectors()
@@ -301,7 +287,6 @@ fn poster(base: &str, hover: &str) -> Option<String> {
     })
 }
 
-/// The page's releases, in the site's order.
 fn read(t: &HdTorrents, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
     let sel = selectors();
     let doc = Document::parse(text);

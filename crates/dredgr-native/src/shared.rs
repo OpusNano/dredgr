@@ -97,7 +97,6 @@ pub(crate) fn count(text: &str) -> Result<u64, SearchError> {
     dredgr_engine::release::parse_count(text).map_err(|e| SearchError::Row(e.to_string()))
 }
 
-/// The value of `name` in a link's query.
 pub(crate) fn query_value<'h>(href: &'h str, name: &str) -> Option<&'h str> {
     let query = href.split_once('?')?.1.split('#').next().unwrap_or("");
     query.split('&').find_map(|p| p.split_once('=').filter(|(k, _)| *k == name).map(|(_, v)| v))
@@ -116,7 +115,6 @@ pub(crate) fn utc_time(time: &Newton) -> Result<Option<Timestamp>, String> {
     }
 }
 
-/// A search's redirect as Prowlarr names it.
 pub(crate) fn refused(url: &str, resp: &Response) -> SearchError {
     match resp.header("location").map(str::trim).filter(|l| !l.is_empty()) {
         Some(location) => SearchError::Response(format!(

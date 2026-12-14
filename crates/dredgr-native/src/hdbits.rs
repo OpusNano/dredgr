@@ -108,7 +108,6 @@ impl HdBits {
             ],
             ..Caps::default()
         };
-        // Values checked by `Native::new` (options of the setting).
         let list = |name: &str| multi_values(get(name)).filter_map(|v| v.parse().ok()).collect();
         HdBits {
             base,
@@ -212,7 +211,6 @@ impl HdBits {
         Some(out)
     }
 
-    /// A torrent's file: the passkey in its link.
     fn download(&self, id: &str) -> String {
         let mut url = format!("{}download.php?", self.base);
         push_pair(&mut url, "id", id);
@@ -229,7 +227,6 @@ impl Tracker for HdBits {
     }
 }
 
-/// A value of the request's body.
 enum Value {
     Str(String),
     Int(i64),
@@ -301,7 +298,6 @@ impl OneRequest for HdBits {
     }
 }
 
-/// The answer's releases, in the site's order (observed `rows`).
 fn read(t: &HdBits, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
     // Only HTML is refused by its type (observed `html`; `charset`, `text-plain` read).
     if resp.header("content-type").unwrap_or("").to_ascii_lowercase().contains("text/html") {
@@ -327,7 +323,6 @@ fn read(t: &HdBits, resp: &Response, clock: &Clock<'_>, requested: &[u32]) -> Re
     Rows::collect(torrents.into_iter(), |r| torrent(t, r, clock, requested, &mut categories))
 }
 
-/// A torrent's release and peers; none when a filter drops it.
 fn torrent(
     t: &HdBits,
     r: Result<Torrent, String>,
@@ -399,7 +394,6 @@ fn torrent(
     Ok(Some((release, Some(u64::try_from(i64::from(r.seeders) + i64::from(r.leechers)).unwrap_or(0)))))
 }
 
-/// A text as a link's query value.
 fn encoded(text: &str) -> String {
     let mut out = String::new();
     dredgr_engine::filter::push_url_encoded(text, &mut out);
@@ -565,7 +559,6 @@ strict_fields!(Row Torrent "a torrent" via Lenient {
     "utadded" => _: i64,
 });
 
-/// A date is text; a number or `true` fails (`added-number`).
 fn date(v: Lenient, k: &str) -> Result<Option<String>, Kind> {
     match v.present(k)? {
         Lenient::Text(s) => Ok(Some(s)),
@@ -573,7 +566,6 @@ fn date(v: Lenient, k: &str) -> Result<Option<String>, Kind> {
     }
 }
 
-/// A text that cannot be null.
 fn present_text(v: Lenient, k: &str) -> Result<Option<String>, Kind> {
     v.present(k)?.text(k).map(|v| Some(v.unwrap_or_default()))
 }

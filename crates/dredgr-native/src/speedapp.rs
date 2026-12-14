@@ -56,8 +56,6 @@ const DECLARED: &[&str] = &[
     "speedapp-content-type-case",
 ];
 
-/// A member of the family: its spec, categories (tracker id, standard, name), spacing between
-/// requests and seed time.
 #[derive(Debug)]
 pub struct Member {
     pub spec: Spec,
@@ -281,7 +279,6 @@ fn auth_token(body: &[u8]) -> Option<String> {
     }
 }
 
-/// The site's `message`, from an error answer.
 fn message(body: &[u8]) -> Option<String> {
     let v: Value = serde_json::from_slice(body).ok()?;
     v.get("message")?.as_str().map(str::trim).filter(|m| !m.is_empty()).map(str::to_string)
@@ -493,7 +490,6 @@ struct Category<'a> {
 
 object_fields!(Category nocase { "id" => id });
 
-/// A torrent's release and peers; none when a filter drops it.
 fn torrent(
     t: &SpeedApp,
     row: &Obj<Row>,

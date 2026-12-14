@@ -100,10 +100,8 @@ pub const SHOWRSS: Spec = Spec {
     ..SPEC
 };
 
-/// What Prowlarr's `Accept` for RSS asks for.
 const ACCEPT: &str = "application/rss+xml, text/rss+xml, application/xml, text/xml";
 
-/// EZRSS's namespace, and its DTD's system id.
 const EZRSS: &str = "http://xmlns.ezrss.it/0.1/";
 const EZRSS_DTD: &str = "http://xmlns.ezrss.it/0.1/dtd/";
 
@@ -118,7 +116,6 @@ const NOT_SUPPORTED: &str = "Indexer feed is not supported: ";
 pub struct TorrentRss {
     /// Torrent RSS Feed's, or the showRSS preset's.
     pub(crate) spec: &'static Spec,
-    /// The feed's URL as asked: trimmed, trailing slashes dropped.
     pub(crate) base: String,
     /// The `Cookie` header: the setting's pairs joined by `; `; none when unset.
     cookie: Option<String>,
@@ -226,7 +223,6 @@ impl Tracker for TorrentRss {
     }
 }
 
-/// A URL's scheme and authority, lower case: `http://site.test:8080`.
 fn origin(url: &str) -> Option<String> {
     let (scheme, rest) = url.split_once("://")?;
     let authority = rest.split(['/', '?', '#']).next().filter(|a| !a.is_empty())?;
@@ -299,7 +295,6 @@ impl OneRequest for TorrentRss {
     }
 }
 
-/// The `charset` of a `Content-Type`.
 fn charset(content_type: &str) -> Option<&str> {
     content_type
         .split(';')
@@ -309,7 +304,6 @@ fn charset(content_type: &str) -> Option<&str> {
         .map(|(_, v)| v.trim().trim_matches('"'))
 }
 
-/// An item's values as the feed gives them, read once.
 #[derive(Debug)]
 struct Item {
     guid: Option<String>,
@@ -329,7 +323,6 @@ struct Item {
     ez: EzItem,
 }
 
-/// EZRSS' own elements (any prefix).
 #[derive(Default, Debug)]
 struct EzItem {
     content_length: Option<String>,
@@ -339,7 +332,6 @@ struct EzItem {
     peers: Option<String>,
 }
 
-/// The feed read: whether it is EZRSS and its items.
 struct Feed {
     ezrss: bool,
     items: Vec<Item>,
@@ -387,14 +379,12 @@ impl Feed {
     }
 }
 
-/// What an item gives under every shape: its file by the enclosure and by the link, its sizes.
 struct Read {
     by_enclosure: Option<String>,
     by_link: Option<String>,
     enclosure_size: i64,
     element_size: i64,
     description_size: i64,
-    /// Seeders and peers in the description.
     counts: Counts,
 }
 
@@ -416,7 +406,6 @@ impl Read {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Shape {
     ezrss: bool,
-    /// The file in the enclosure (else the link).
     enclosure_url: bool,
     size: SizeFrom,
     seeders_in_description: bool,
@@ -517,7 +506,6 @@ impl Shape {
         if self.enclosure_url { r.by_enclosure.as_deref() } else { r.by_link.as_deref() }
     }
 
-    /// The item's size by this shape, before the default size.
     fn raw_size(&self, i: &Item, r: &Read) -> i64 {
         if self.ezrss {
             return i.ez.content_length.as_deref().and_then(|t| t.trim().parse().ok()).unwrap_or(0);
@@ -630,7 +618,6 @@ fn strip_prefix_ci<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
     s.get(..prefix.len()).filter(|p| p.eq_ignore_ascii_case(prefix)).map(|_| &s[prefix.len()..])
 }
 
-/// A base32 (RFC 4648) hash of 32 characters as 40 upper-case hex digits.
 fn base32_hex(text: &str) -> Option<String> {
     let mut bits: u64 = 0;
     let mut n = 0;
@@ -686,7 +673,6 @@ fn item(doc: &Document, n: NodeId, clock: &Clock<'_>) -> Item {
     }
 }
 
-/// The first child element of that (lower-case, unprefixed) name.
 fn child(doc: &Document, n: NodeId, name: &str) -> Option<NodeId> {
     doc.element_children(n).find(|&c| doc.name(c) == name)
 }
@@ -695,7 +681,6 @@ fn local_name(qualified: &str) -> &str {
     qualified.rsplit_once(':').map_or(qualified, |(_, l)| l)
 }
 
-/// Whether the document's DOCTYPE names EZRSS' DTD as its system id.
 fn doctype_is_ezrss(text: &str) -> bool {
     let Some(at) = text.find("<!DOCTYPE") else { return false };
     let root = text[at..].find('[').into_iter().chain(text[at..].find('>')).min().map_or(text.len(), |e| at + e);
@@ -740,7 +725,6 @@ fn clean(text: &str) -> String {
     out
 }
 
-/// A character XML 1.0 allows.
 fn allowed(c: char) -> bool {
     matches!(c, '\t' | '\n' | '\r' | '\u{20}'..='\u{d7ff}' | '\u{e000}'..='\u{fffd}' | '\u{10000}'..)
 }
@@ -803,7 +787,6 @@ pub fn size(text: &str) -> i64 {
     0
 }
 
-/// Whether position `i` is inside a number's decimals (a `.` and digits before it).
 fn in_decimals(b: &[u8], i: usize) -> bool {
     let mut j = i;
     while j > 0 && b[j - 1].is_ascii_digit() {
@@ -812,7 +795,6 @@ fn in_decimals(b: &[u8], i: usize) -> bool {
     j > 0 && b[j - 1] == b'.'
 }
 
-/// The size whose number starts at `i`, if a unit follows it.
 fn size_at(text: &str, i: usize) -> Option<i64> {
     let b = text.as_bytes();
     let digits = |mut j: usize| {
@@ -846,7 +828,6 @@ fn size_at(text: &str, i: usize) -> Option<i64> {
     Some(bytes.round_ties_even() as i64)
 }
 
-/// A unit at the start of `s`: its power of 1024 and its length.
 fn unit(s: &str) -> Option<(i32, usize)> {
     let b = s.as_bytes();
     let power = match b.first()?.to_ascii_uppercase() {
@@ -863,7 +844,6 @@ fn unit(s: &str) -> Option<(i32, usize)> {
     }
 }
 
-/// Seeders and peers a description states.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct Counts {
     seeders: Option<u64>,

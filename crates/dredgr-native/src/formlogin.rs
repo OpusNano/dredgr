@@ -69,7 +69,6 @@ pub(crate) enum SearchRedirect {
     Refused,
 }
 
-/// A tracker that logs in with a form and searches with one page.
 pub(crate) trait FormLogin: crate::Tracker {
     /// The search's address; none when the site is not asked (a mode the caps lack, a category
     /// it does not have).
@@ -109,7 +108,6 @@ pub(crate) trait FormLogin: crate::Tracker {
     fn read(&self, page: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError>;
 }
 
-/// The run of `t`'s search for `query`.
 pub(crate) fn search<'a>(
     t: &'a dyn FormLogin,
     site: &'static Site,
@@ -120,7 +118,6 @@ pub(crate) fn search<'a>(
     let url = t.search_url(query);
     TrackerRun::code(move |asker| async move {
         let Some(url) = url else { return Ok(Outcome::default()) };
-        // A login ran (or was adopted) in this search: the next page is read as it is.
         let mut logged_in = false;
         let mut due = session.is_empty();
         loop {
@@ -292,7 +289,6 @@ fn sets_cookie(resp: &Response, name: &str) -> bool {
     })
 }
 
-/// The grab of the file at `link` of the site at `base`, with the session's cookies.
 pub(crate) fn grab(base: &str, link: &str) -> GrabRun {
     GrabRun::with_session(base, link, MAX_REDIRECTS)
 }

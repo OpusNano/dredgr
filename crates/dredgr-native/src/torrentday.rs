@@ -58,7 +58,6 @@ pub const SPEC: Spec = Spec {
     ..Spec::DEFAULT
 };
 
-/// What the caps offer.
 const PAGE: u32 = 100;
 
 /// The site's categories: its id, the standard category and its name, in Prowlarr's order.
@@ -130,7 +129,6 @@ pub struct Site {
 /// `e404-json`; HTML fails).
 impl cookie::Site for Site {
     const SPEC: &'static Spec = &SPEC;
-    /// Prowlarr's (observed `modes-*`).
     const ACCEPT: &'static str = "application/rss+xml, text/rss+xml, application/xml, text/xml";
     fn new<'s>(get: &impl Fn(&str) -> &'s str) -> Site {
         Site { freeleech_only: get("freeLeechOnly") == "true" }
@@ -223,7 +221,6 @@ fn read(t: &TorrentDay, resp: &Response, requested: &[u32]) -> Result<Outcome, S
     Rows::collect(rows.iter(), |row| torrent(t, row, requested))
 }
 
-/// The fields of a torrent Prowlarr converts, each key's last value.
 #[derive(Default)]
 struct Row<'a> {
     name: Option<Field<'a>>,
@@ -253,7 +250,6 @@ object_fields!(Row {
     "leechers" => leechers,
 });
 
-/// A torrent's release and peers; none when a filter drops it.
 fn torrent(t: &TorrentDay, row: &Obj<Row>, requested: &[u32]) -> Result<Option<(Release, Option<u64>)>, SearchError> {
     let row = match row {
         Obj::Is(row) => row,

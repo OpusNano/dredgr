@@ -53,10 +53,8 @@ pub const SPEC: Spec = Spec {
 /// Prowlarr's `RateLimit` for it.
 pub const SPACING: Duration = Duration::from_secs(3);
 
-/// The site's page, what the caps offer.
 const PAGE: u32 = 50;
 
-/// The site's categories: its id, the standard category, its name.
 const CATEGORIES: &[(&str, u32, &str)] = &[
     ("1", 5030, "TvSD"),
     ("2", 5040, "TvHD"),

@@ -54,7 +54,6 @@ pub const SPEC: Spec = Spec {
     ..Spec::DEFAULT
 };
 
-/// The site's categories in Prowlarr's order: id, standard category, the site's name.
 const CATEGORIES: &[(&str, u32, &str)] = &[
     ("2", 2045, "Movie/2160"),
     ("1", 2040, "Movie/1080"),
@@ -70,7 +69,6 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
     ("9", 8000, "Other"),
 ];
 
-/// The text the site answers a search with when it does not know the passkey.
 const PASSKEY_UNKNOWN: &str = "User not found or passkey not set";
 
 pub type SceneHd = Indexer<Site>;
@@ -203,7 +201,6 @@ object_fields!(Row {
 static DATES: std::sync::LazyLock<DateFormat> =
     std::sync::LazyLock::new(|| DateFormat::new("yyyy-MM-dd HH:mm:ss").expect("SceneHD's date format compiles"));
 
-/// A torrent's release and peers; none when a filter drops it.
 fn torrent(
     t: &SceneHd,
     row: &Obj<Row>,

@@ -38,7 +38,6 @@ pub(crate) trait OneRequest: Sync {
     fn kept(&self, _url: &str, _query: &Query, _clock: &Clock<'_>) -> Option<Outcome> {
         None
     }
-    /// An answer's outcome.
     fn read(&self, resp: Response, urls: Urls<'_>, query: &Query, clock: &Clock<'_>) -> Result<Outcome, SearchError>;
     /// An answer's outcome and why the indexer would be refused at its add, from that answer
     /// (the run's [`Steps::refusal`]); none unless the tracker says otherwise.
@@ -53,7 +52,6 @@ pub(crate) trait OneRequest: Sync {
     }
 }
 
-/// The URL of the request an answer is to.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Urls<'a> {
     /// As the tracker built it.
@@ -116,12 +114,10 @@ pub(crate) fn search<'a>(
     })
 }
 
-/// A GET of `url` that accepts `accept`.
 pub(crate) fn get(url: String, accept: &str) -> Request {
     Request { method: Method::Get, url, headers: vec![("Accept".into(), accept.into())], body: None }
 }
 
-/// A POST of the JSON `body` to `url` that accepts JSON.
 pub(crate) fn post_json(url: String, body: String) -> Request {
     let json = || "application/json".to_string();
     Request {
@@ -159,7 +155,6 @@ impl GrabRun {
         GrabRun { site: Some(base.to_string()), ..GrabRun::new(link, Vec::new(), max_hops) }
     }
 
-    /// The grab's run, with the indexer's session.
     pub(crate) fn run(self, session: &mut Session) -> TrackerRun<'_> {
         TrackerRun::code(move |asker| async move { self.fetch(&asker, session).await.map(crate::grabbed) })
     }

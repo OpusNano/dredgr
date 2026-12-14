@@ -74,7 +74,6 @@ const LATEST: i64 = 253_402_300_799;
 #[derive(Debug)]
 pub struct NzbIndex {
     pub(crate) base: String,
-    /// The API key, trimmed; empty for none.
     key: String,
     pub(crate) caps: Caps,
 }
@@ -112,8 +111,6 @@ impl Tracker for NzbIndex {
 }
 
 impl OneRequest for NzbIndex {
-    /// The search's request; none when the site is not asked (a mode, parameter or category the
-    /// caps lack).
     fn request(&self, q: &Query) -> Option<Request> {
         if self.caps.answers_empty(q) {
             return None;
@@ -172,7 +169,6 @@ fn read(t: &NzbIndex, body: &[u8], content_type: &str, _clock: &Clock<'_>) -> Re
         Some(_) => return Err(SearchError::Response("NZBIndex's answer: data is not an object".into())),
     };
     let content = content.map_or(&[][..], Vec::as_slice);
-    // A GUID twice (one id): the first kept (observed `shapes`).
     Rows::read_list(content.iter(), Listing { unique: true, ..Listing::default() }, |row| release(t, row))
 }
 

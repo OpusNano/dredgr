@@ -52,7 +52,6 @@ pub fn number(text: Option<&str>) -> Option<u64> {
     (v.fract() == 0.0 && v > 0.0 && v <= f64::from(i32::MAX)).then_some(v as u64)
 }
 
-/// An IMDb id's number, with or without `tt` (`tt0111161`, `1234567`).
 pub fn imdb_number(text: &str) -> Option<u64> {
     let t = text.trim();
     let digits = t.strip_prefix("tt").or_else(|| t.strip_prefix("TT")).unwrap_or(t);

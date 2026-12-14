@@ -86,7 +86,6 @@ pub const SPEC: Spec = Spec {
 /// Least time between two requests: AnimeBytes' own (Prowlarr's `RateLimit`).
 pub const SPACING: Duration = Duration::from_secs(4);
 
-/// What the caps offer.
 const PAGE: u32 = 100;
 
 /// How long an answer is kept, in seconds (Prowlarr's 3 minutes).
@@ -307,21 +306,18 @@ fn is_rss(q: &Query) -> bool {
         && (q.kind != SearchType::Music || (blank(&q.artist) && blank(&q.album) && blank(&q.year)))
 }
 
-/// A release as an answer gives it, before the search's own trimming.
 #[derive(Clone, Debug)]
 struct Item {
     release: Release,
     peers: u64,
 }
 
-/// An answer's items and the torrents it left out, kept together.
 struct Read {
     items: Vec<Item>,
     unread: Option<Unread>,
 }
 
 impl Read {
-    /// The search's outcome from this answer ([`finish`]).
     fn outcome(&self, rss: bool, now: i64, requested: &[u32]) -> Outcome {
         Outcome { releases: finish(&self.items, rss, now, requested), grabbed: None, unread: self.unread.clone() }
     }
@@ -333,10 +329,8 @@ struct Kept {
     items: Arc<Read>,
 }
 
-/// Every indexer's kept answers, as Prowlarr keeps them per implementation.
 static KEPT: Mutex<Vec<Kept>> = Mutex::new(Vec::new());
 
-/// The kept answer under `key`, if still fresh; the stale ones dropped.
 fn kept(key: &str, now: i64) -> Option<Arc<Read>> {
     let mut all = KEPT.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     all.retain(|k| k.until > now);
@@ -460,7 +454,6 @@ fn contains_ignore_case(text: &str, part: &str) -> bool {
 fn group_items(t: &AnimeBytes, g: &Group, items: &mut Vec<Item>, rows: &mut Rows) -> Result<(), SearchError> {
     let category = g.category.as_deref().unwrap_or("");
     let group_name = g.group_name.as_deref().unwrap_or("");
-    // The series name as given, else the full name decoded (`series-null`, `series-entities`).
     let main: Option<String> = match g.series.as_deref().filter(|s| !s.trim().is_empty()) {
         Some(s) => Some(s.to_string()),
         None => g.full_name.as_deref().map(html_decode),
@@ -896,7 +889,6 @@ fn upload_time(text: Option<&str>) -> Result<Timestamp, SearchError> {
 #[derive(Default)]
 struct Answer {
     matches: i32,
-    /// Each group read apart, with why it is left out (all its torrents with it).
     groups: Option<Vec<Both<Group>>>,
     error: Option<String>,
 }
@@ -912,7 +904,6 @@ struct Group {
     /// `SynonymnsV2`: names and values, keys with their case (a dictionary's).
     synonyms: Option<Names>,
     description: Option<String>,
-    /// Each torrent read apart: its fields, or why it is left out.
     torrents: Option<Vec<Result<Torrent, String>>>,
 }
 
@@ -1057,9 +1048,6 @@ impl<'de> ByKind<'de> for Synonyms {
 mod tests {
     use super::*;
 
-    /// What the replays do not send: a date no month has, a season number beyond 32 bits, a
-    /// nameless group, torrents and groups with values of a kind the field cannot be, an answer
-    /// of only such rows, and one cut off.
     #[test]
     fn cases_the_replays_miss() {
         assert!(upload_time(Some("2026-02-30 00:00:00")).is_err());

@@ -74,10 +74,8 @@ pub const SPEC: Spec = Spec {
     ..Spec::DEFAULT
 };
 
-/// What the caps offer: the site's page.
 const PAGE: u32 = 100;
 
-/// The site's categories: its id, the standard category and the name its rows give.
 const CATEGORIES: &[(&str, u32, &str)] = &[("1", 2000, "Movies"), ("2", 5000, "TV")];
 
 /// Times a search is asked when the site answers 5xx (observed `e500`, `e503`).
@@ -415,7 +413,6 @@ fn contains_ignore_case(hay: &[u8], needle: &[u8]) -> bool {
     hay.windows(needle.len()).any(|w| w.eq_ignore_ascii_case(needle))
 }
 
-/// The answer: its status (0 when missing), message and torrents (none unless a list).
 #[derive(Default)]
 struct Answer {
     status: i32,
@@ -423,7 +420,6 @@ struct Answer {
     results: Option<Vec<Result<Torrent, String>>>,
 }
 
-/// A torrent's fields as Prowlarr's class holds them; a missing value is the type's default.
 #[derive(Default)]
 struct Torrent {
     name: Option<String>,

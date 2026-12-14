@@ -19,22 +19,18 @@ pub(crate) trait ByKind<'de>: Sized {
     fn boolean(_: bool) -> Self {
         Self::other("a boolean")
     }
-    /// A whole number in 64 bits.
     fn int(_: i64) -> Self {
         Self::other("a number")
     }
-    /// A number with a fraction or an exponent.
     fn float(_: f64) -> Self {
         Self::other("a number")
     }
-    /// A whole number beyond 64 bits.
     fn big(n: u64) -> Self {
         Self::float(n as f64)
     }
     fn text(_: &str) -> Self {
         Self::other("a text")
     }
-    /// A text already owned (one from a `serde_json::Value`).
     fn string(s: String) -> Self {
         Self::text(&s)
     }
@@ -87,7 +83,6 @@ impl<'de, T: ByKind<'de>> Visitor<'de> for Kinds<T> {
     }
 }
 
-/// Reads a [`ByKind`] from any JSON value.
 pub(crate) fn read_by_kind<'de, T: ByKind<'de>, D: Deserializer<'de>>(d: D) -> Result<T, D::Error> {
     d.deserialize_any(Kinds(std::marker::PhantomData))
 }
@@ -155,11 +150,9 @@ pub(crate) use value_kinds;
 pub(crate) enum Strict {
     Null,
     Int(i64),
-    /// A number that is no 64-bit whole number (a fraction, an exponent, out of range).
     Float(f64),
     Bool(bool),
     Text(String),
-    /// A list or an object.
     Other,
 }
 
@@ -237,7 +230,6 @@ pub(crate) fn key<'de, A: MapAccess<'de>>(a: &mut A) -> Result<Option<String>, A
     Ok(a.next_key::<std::borrow::Cow<'de, str>>()?.map(|k| k.to_ascii_lowercase()))
 }
 
-/// An item of an [`Answer`]'s list, read field by field from its object.
 pub(crate) trait Item: Default {
     /// The answer's key (lower case) holding the list.
     const LIST: &'static str;
@@ -279,7 +271,6 @@ impl<'de, T: Item> serde::Deserialize<'de> for Answer<T> {
     }
 }
 
-/// The list of an [`Answer`], or null; anything else fails.
 struct Items<T>(Option<Vec<Result<Option<T>, String>>>);
 
 impl<'de, T: Item> serde::Deserialize<'de> for Items<T> {
@@ -415,7 +406,6 @@ pub(crate) fn newtonsoft_text<'a>(body: &'a [u8], content_type: &str) -> Cow<'a,
     }
 }
 
-/// The body without a leading UTF-8 byte order mark.
 pub(crate) fn without_bom(body: &[u8]) -> &[u8] {
     body.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(body)
 }
@@ -492,7 +482,6 @@ impl Wrong {
     }
 }
 
-/// A row of a list read field by field from its object.
 pub(crate) trait Row: Default {
     /// What the row is, for one not an object (`a torrent`).
     const WHAT: &'static str;
@@ -655,7 +644,6 @@ macro_rules! read_present {
 
 read_present!(i32 => int32, u32 => uint32, i64 => int64);
 
-/// A nullable whole number (.NET's `int?`).
 impl Read<Strict> for Option<i32> {
     fn read<'de, A: MapAccess<'de>>(a: &mut A, k: &str) -> Result<Result<Self, Kind>, A::Error> {
         Ok(match a.next_value::<Strict>()? {
@@ -672,21 +660,18 @@ impl<V, T: Row> Read<V> for Option<Vec<Result<T, String>>> {
     }
 }
 
-/// An object inside a row ([`Nested`]).
 impl<V, T: Row> Read<V> for Option<T> {
     fn read<'de, A: MapAccess<'de>>(a: &mut A, _: &str) -> Result<Result<Self, Kind>, A::Error> {
         Ok(a.next_value::<Nested<T>>()?.0)
     }
 }
 
-/// A list of texts inside a row ([`Texts`]).
 impl<V> Read<V> for Option<Vec<Option<String>>> {
     fn read<'de, A: MapAccess<'de>>(a: &mut A, _: &str) -> Result<Result<Self, Kind>, A::Error> {
         Ok(a.next_value::<Texts>()?.0)
     }
 }
 
-/// A value of the wrong kind as an error of the reader `E`.
 pub(crate) fn fail<T, E: de::Error>(read: Result<T, Kind>) -> Result<T, E> {
     read.map_err(|Kind(why)| E::custom(why))
 }
@@ -806,7 +791,6 @@ pub(crate) use strict_fields;
 mod tests {
     use super::*;
 
-    /// What the replays do not send: comments, one left open at the end.
     #[test]
     fn comments_outside_strings_are_dropped() {
         let rows: [(&[u8], &[u8]); 4] = [

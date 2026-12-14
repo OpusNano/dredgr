@@ -109,7 +109,6 @@ impl Toloka {
             username: get("username").to_string(),
             password: get("password").to_string(),
             freeleech: get("freeleechOnly") == "true",
-            // On unless set off (Prowlarr's default).
             strip_cyrillic: get("stripCyrillicLetters") != "false",
             caps,
         }
@@ -217,12 +216,10 @@ selectors!("Toloka's";
     error: "table.forumline table span.gen",
 );
 
-/// A page's rows, appended to `out` with their peers.
 fn read(t: &Toloka, text: &str, clock: &Clock<'_>, tally: &mut Rows, out: &mut Vec<(Release, u64)>) {
     let sel = selectors();
     let doc = Document::parse(text);
     for row in sel.rows.select_all(&doc, DOCUMENT) {
-        // A row without its file: awaiting moderation.
         let Some(dl) = sel.dl.select_first(&doc, row).and_then(|a| doc.attr(a, "href")) else { continue };
         let Ok(Some(made)) = tally.count(row_release(t, &doc, row, dl, clock)) else { continue };
         // A title the parser leaves empty is not given (Prowlarr's "No title provided").
@@ -233,7 +230,6 @@ fn read(t: &Toloka, text: &str, clock: &Clock<'_>, tally: &mut Rows, out: &mut V
     }
 }
 
-/// A row's release and its peers.
 fn row_release(
     t: &Toloka,
     doc: &Document,
@@ -306,7 +302,6 @@ fn row_release(
     Ok((release, u64::try_from(seeders + leechers).unwrap_or(0)))
 }
 
-/// The title parser's regular expressions and their replacements, in order.
 struct TitleRules {
     dashes: (Regex, Replacement),
     tv: Vec<(Regex, Replacement)>,

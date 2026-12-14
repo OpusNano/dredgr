@@ -60,7 +60,6 @@ const EARLIEST: i64 = -62_135_596_800;
 
 #[derive(Debug)]
 pub struct TorrentPotato {
-    /// The API URL as the user gave it (trimmed).
     pub(crate) base: String,
     user: String,
     passkey: String,
@@ -131,7 +130,6 @@ impl OneRequest for TorrentPotato {
     }
 }
 
-/// The answer's results, newest first.
 fn read(body: &[u8], content_type: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
     let not_read = |why: &str| SearchError::Response(format!("TorrentPotato's answer cannot be read: {why}"));
     // No body is no answer: no releases (Newtonsoft's null; observed `empty-body`).
@@ -179,8 +177,6 @@ fn read(body: &[u8], content_type: &str, clock: &Clock<'_>, requested: &[u32]) -
     tally.end(releases)
 }
 
-/// A result as a release with its peers; none for one without a title, an
-/// error for one Prowlarr cannot read.
 fn release(r: Item<Result_>, clock: &Clock<'_>) -> Result<Option<(Release, u64, Timestamp)>, SearchError> {
     let r = match r {
         Item::Is(r) => r,
@@ -246,7 +242,6 @@ fn release(r: Item<Result_>, clock: &Clock<'_>) -> Result<Option<(Release, u64, 
     Ok(Some((release, peers, given.unwrap_or(Timestamp(EARLIEST)))))
 }
 
-/// An absolute http or https link.
 fn is_absolute(link: &str) -> bool {
     let lower = link.get(..8).unwrap_or(link).to_ascii_lowercase();
     lower.starts_with("http://") || lower.starts_with("https://")
@@ -273,7 +268,6 @@ fn magnet_hash(link: &str) -> Option<&str> {
     (end > 0).then(|| &rest[..end])
 }
 
-/// The answer as Prowlarr's `TorrentPotatoResponse` holds it.
 #[derive(Default)]
 struct Answer {
     results: ListOf<Result_>,

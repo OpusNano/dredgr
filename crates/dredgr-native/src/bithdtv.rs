@@ -51,7 +51,6 @@ pub const SPEC: Spec = Spec {
 const MINIMUM_RATIO: f64 = 1.0;
 const MINIMUM_SEED_TIME: u64 = 172_800;
 
-/// The site's categories: its id, the standard category, its name, in Prowlarr's order.
 const CATEGORIES: &[(&str, u32, &str)] = &[
     ("1", 5070, "Anime"),
     ("2", 2050, "Movies/Blu-ray"),
@@ -66,7 +65,6 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
     ("11", 6000, "XXX"),
 ];
 
-/// What a search says of a login form instead of the results.
 const REFUSED: &str = "BitHDTV answered with its login form: the cookie is not taken (expired or wrong)";
 
 pub type BitHdtv = Indexer<Site>;
@@ -149,7 +147,6 @@ selectors!("BitHDTV's";
 static DATES: std::sync::LazyLock<DateFormat> =
     std::sync::LazyLock::new(|| DateFormat::new("yyyy-MM-ddHH:mm:ss").expect("BitHDTV's date format compiles"));
 
-/// The page's releases, in the site's order.
 fn read(t: &BitHdtv, text: &str, clock: &Clock<'_>, requested: &[u32]) -> Result<Outcome, SearchError> {
     let mut doc = Document::parse(text);
     let sel = selectors();
@@ -195,7 +192,6 @@ fn torrent(
     } else {
         return Err(SearchError::Row(format!("a title link that is not a details link: {href:?}")));
     };
-    // A torrent listed twice is one release (the first kept).
     if !seen.insert(details.clone()) {
         return Ok(None);
     }

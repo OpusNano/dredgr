@@ -110,7 +110,6 @@ pub const SPACING: Duration = Duration::from_millis(1100);
 /// Topic pages read per search at most (Jackett's for the home page).
 const MAX_TOPICS: usize = 20;
 
-/// Topic pages asked at once.
 const IN_FLIGHT: usize = 5;
 
 /// How long a topic's releases are kept between searches ([`Kept`]): an hour, as a topic gains
@@ -119,10 +118,8 @@ const IN_FLIGHT: usize = 5;
 /// once.
 const TOPIC_LIFE: i64 = 3600;
 
-/// Redirects followed on the site for one page.
 const MAX_REDIRECTS: u32 = 4;
 
-/// What the caps offer.
 const PAGE: u32 = 100;
 
 /// The categories: (id, description), standard ids as Jackett maps them (its site ids 3020
@@ -184,7 +181,6 @@ impl TamilMv {
         }
     }
 
-    /// The site's address without its last `/`.
     fn root(&self) -> &str {
         self.base.trim_end_matches('/')
     }
@@ -330,7 +326,6 @@ impl TamilMv {
         out
     }
 
-    /// The topics of the home page, at most [`MAX_TOPICS`].
     fn home_topics(&self, page: &str) -> Vec<String> {
         let doc = Document::parse(page);
         let sel = selectors();
@@ -358,7 +353,6 @@ impl TamilMv {
         topics
     }
 
-    /// The topics linked below `el`, in order, each once.
     fn topics_in(&self, doc: &Document, el: NodeId) -> Vec<String> {
         let mut out = Vec::new();
         push_new(
@@ -372,7 +366,6 @@ impl TamilMv {
         out
     }
 
-    /// The topics of the search API's answer, at most [`MAX_TOPICS`].
     fn api_topics(&self, body: &[u8]) -> Result<Vec<String>, SearchError> {
         let json: Value = serde_json::from_slice(body)
             .map_err(|e| SearchError::Response(format!("the search API answered no JSON: {e}")))?;
@@ -405,7 +398,6 @@ impl TamilMv {
     }
 }
 
-// The attachment's link as it is, no session.
 impl Tracker for TamilMv {
     caps_and_base!();
     /// The home page or the search API, redirects followed, then its topics' pages
@@ -450,9 +442,7 @@ impl Tracker for TamilMv {
             if topics.is_empty() {
                 return Ok(Outcome::default());
             }
-            // Each topic's releases, or why it was left out; none while it is not answered.
             let mut pages: Vec<_> = topics.iter().map(|u| self.kept.get(u, "", clock.now).map(Ok)).collect();
-            // The requests still to send: (the topic's index, the address, the redirects so far).
             let mut queue: Vec<_> =
                 (0..topics.len()).filter(|&i| pages[i].is_none()).map(|i| (i, topics[i].clone(), 0)).collect();
             let mut next = 0;
@@ -487,7 +477,6 @@ impl Tracker for TamilMv {
     }
 }
 
-/// `items` appended to `list`, each only when the list does not hold it yet (any case).
 fn push_new(list: &mut Vec<String>, items: impl IntoIterator<Item = String>) {
     for item in items {
         if !list.iter().any(|l| l.eq_ignore_ascii_case(&item)) {
@@ -545,7 +534,6 @@ fn query_words(term: &str) -> Vec<String> {
         .collect()
 }
 
-/// Text lower case, Latin letters without their accents: how titles are matched.
 fn folded(text: &str) -> String {
     text.to_lowercase().chars().map(crate::mejortorrent::unaccented).collect()
 }

@@ -24,7 +24,6 @@ pub(crate) enum Newton {
 }
 
 impl Newton {
-    /// How an error names it.
     pub(crate) fn shown(&self) -> String {
         match self {
             Newton::Null => "null".into(),
@@ -153,19 +152,15 @@ pub(crate) enum Unused {
     Int32,
     Bool,
     Text,
-    /// A `long` (Redacted's `maxSize`).
     Int64,
-    /// A list of texts (`tags`).
     Texts,
     /// A list of objects whose `name`, `id` and `aliasid` are texts (Redacted's `artists`,
     /// observed `artists-text` failing, `artists-null` read).
     Artists,
-    /// An `object` (`maxSize`): anything.
     Any,
 }
 
 impl Unused {
-    /// Why the value cannot be read as this type.
     pub(crate) fn check(self, field: &str, v: Newton) -> Option<String> {
         match self {
             Unused::Int32 => v.int32(field).err(),
@@ -342,7 +337,6 @@ pub(crate) enum ListOf<T> {
     Other,
 }
 
-/// Reads an object's properties into `T`.
 pub(crate) trait Fields: Default {
     fn field<'de, A: MapAccess<'de>>(&mut self, k: &str, a: &mut A) -> Result<(), A::Error>;
 }
