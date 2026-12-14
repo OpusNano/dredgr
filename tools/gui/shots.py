@@ -825,32 +825,43 @@ def load_screens(path):
 
 
 def stalls():
-    """The kernel's pressure-stall totals since boot, in microseconds: {"cpu": some task waited for
-    a CPU, "memory" and "io": every task waited for memory (reclaim, swap-in) or IO}; a kind the
-    kernel does not report is left out (Linux without PSI)."""
+    """The kernel's pressure-stall totals since boot, in microseconds, keyed (kind, scope): kind
+    "cpu", "memory" (reclaim, swap-in) or "io"; scope "some" (at least one task waited) or "full"
+    (every task waited; the kernel gives none for the CPU). A line the kernel does not report is
+    left out (Linux without PSI)."""
     out = {}
-    for kind, line in (("cpu", 0), ("memory", 1), ("io", 1)):
+    for kind in ("cpu", "memory", "io"):
         try:
-            out[kind] = int((PRESSURE / kind).read_text().splitlines()[line].rsplit("total=", 1)[1])
-        except (OSError, IndexError, ValueError):
-            pass
+            lines = (PRESSURE / kind).read_text().splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            scope, _, rest = line.partition(" ")
+            try:
+                out[(kind, scope)] = int(rest.rsplit("total=", 1)[1])
+            except (IndexError, ValueError):
+                pass
     return out
 
 
 def with_stalls(res, before, after, wall_s):
     """`res` with each failure that timed out (`ready`, or a Playwright timeout) followed by the
     machine's stalls during the page (`stalls` before and after, over `wall_s` seconds): work beside
-    the check, such as a build, stalls the browser and dredgr alike, and a timeout then says so."""
+    the check, such as a build, stalls the browser and dredgr alike, and a timeout then says so.
+    "some" counts too: one browser process waiting on swap-in holds up a screenshot while every
+    other task runs."""
     def timed_out(kind, text):
         return kind == "ready" or kind in ("steps", "harness") and "Timeout" in text
     if not any(timed_out(*f) for f in res["failures"]) or not after:
         return res
     ms = {k: (after[k] - before.get(k, after[k])) // 1000 for k in after}
     bits = []
-    if full := [f"{name} {ms[k]} ms" for k, name in (("memory", "memory"), ("io", "IO")) if k in ms]:
-        bits.append(", ".join(full) + " with every task stalled")
-    if "cpu" in ms:
-        bits.append(f"{ms['cpu']} ms with a task waiting for a CPU")
+    for kind, name in (("cpu", "a CPU"), ("memory", "memory"), ("io", "IO")):
+        if (kind, "some") in ms:
+            bit = f"{ms[kind, 'some']} ms with a task waiting for {name}"
+            if (kind, "full") in ms and kind != "cpu":
+                bit += f" ({ms[kind, 'full']} ms with every task)"
+            bits.append(bit)
     note = f"the machine over the page's {wall_s:.1f} s: " + "; ".join(bits)
     return {**res, "failures": [(k, f"{t} ({note})") if timed_out(k, t) else (k, t) for k, t in res["failures"]]}
 

@@ -280,6 +280,14 @@ def main():
     rt = " ".join(d for c, d in pages["ready.desktop.light"]["failures"])
     check("a ready timeout says how long the machine stalled meanwhile",
           not shots.PRESSURE.is_dir() or "the machine over the page's" in rt, rt[:300])
+    shot = ("harness", "TimeoutError: Page.screenshot: Timeout 5000ms exceeded.")
+    st = shots.with_stalls({"failures": [shot, ("cls", "0.2")]},
+                           {("memory", "some"): 1_000_000, ("memory", "full"): 0, ("cpu", "some"): 0},
+                           {("memory", "some"): 7_500_000, ("memory", "full"): 0, ("cpu", "some"): 92_000}, 10.6)
+    sd = [d for c, d in st["failures"]]
+    check("a timeout counts one task's wait for memory, not only every task's",
+          "6500 ms with a task waiting for memory (0 ms with every task)" in sd[0]
+          and "92 ms with a task waiting for a CPU" in sd[0] and sd[1] == "0.2", str(sd)[:300])
     check("focus names only the element without a visible focus",
           [d for c, d in pages["focus.desktop.light"]["failures"]] and
           all("nofocus" in d for c, d in pages["focus.desktop.light"]["failures"]),
