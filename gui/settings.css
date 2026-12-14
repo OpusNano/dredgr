@@ -69,6 +69,9 @@
 .def-source + .def-source { padding-top: var(--s3); border-top: 1px solid var(--border); }
 .def-source-url { margin: 0; overflow-wrap: anywhere; font-weight: 600; }
 #bk-download { min-width: 10rem; }
+#bk-status { min-height: calc(2em * var(--leading)); }
+#bk-status > span { min-width: 0; }
+.bk-name { display: block; overflow: clip; text-overflow: ellipsis; white-space: nowrap; }
 #bk-make { min-width: 10.5rem; }
 .bk-list th:first-child { width: 8rem; }
 .bk-list th:nth-child(3) { width: 5rem; }

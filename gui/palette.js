@@ -187,8 +187,9 @@ function hint() {
   const finds = lists.filter(l => l.find);
   const what = finds.map(l => l.failed ? `${l.name} could not be read` : l.items ? `${count(l.items.length)} ${l.name.toLowerCase()}` : null).filter(Boolean);
   const typed = ui.input.value.trim();
-  fill(ui.foot, typed ? (more.length ? h("span", {class: "palette-more"}, more.join(" ")) : null)
-    : what.length ? h("span", null, `Type to find one of ${what.join(", ")}.`) : null,
+  const settled = finds.every(l => l.items || l.failed);
+  const said = !settled ? "" : typed ? more.join(" ") : what.length ? `Type to find one of ${what.join(", ")}.` : "";
+  fill(ui.foot, said ? h("span", {class: typed ? "palette-more" : null, title: said}, said) : null,
     !shown.length ? null : h("span", {class: "palette-keys", "aria-hidden": "true"}, h("kbd", null, "↑"), h("kbd", null, "↓"), " to move ",
       h("kbd", null, "Enter"), " to go ", h("kbd", null, "Esc"), " to close"));
 }

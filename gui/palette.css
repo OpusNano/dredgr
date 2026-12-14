@@ -35,6 +35,11 @@
 .palette-foot:empty { display: none; }
 .palette-keys { margin-left: auto; }
 .palette-keys kbd { padding: 0 0.25rem; margin: 0 0.1rem; border: 1px solid var(--border); border-radius: var(--radius-sm); font: inherit; font-family: var(--mono); }
+@media (hover: hover) {
+  .palette-foot { display: grid; grid-template: calc(1em * var(--leading)) auto / minmax(0, 1fr); }
+  .palette-foot > :not(.palette-keys) { grid-row: 1; min-width: 0; overflow: clip; white-space: nowrap; text-overflow: ellipsis; }
+  .palette-keys { grid-row: 2; justify-self: end; }
+}
 @media (hover: none) { .palette-keys { display: none; } .palette-foot:not(:has(> :not(.palette-keys))) { display: none; } }
 @media (max-width: 767.98px) {
   .palette { margin-top: var(--s4); max-height: calc(100vh - 2 * var(--s4)); }

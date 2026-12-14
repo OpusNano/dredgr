@@ -175,7 +175,7 @@ async function download(button, path) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    if (status?.isConnected) said(status, true, "Made ", h("span", {class: "mono"}, name), ` (${size(blob.size)}).`);
+    if (status?.isConnected) said(status, true, `Made, ${size(blob.size)}:`, h("span", {class: "mono bk-name", title: name}, name));
     else toast(now ? "Backup made." : "Backup downloaded.", {detail: `${name}, ${size(blob.size)}.`});
   } catch (e) {
     if (e.name === "AbortError" || e.kind === "unauthorized") return;
