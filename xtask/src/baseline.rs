@@ -13,7 +13,7 @@
 //! entries never mix with the first's.
 
 use std::collections::{BTreeMap, HashMap};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -2116,74 +2116,28 @@ fn bench_note() -> String {
     )
 }
 
-/// `cargo xtask bench [dredgr|b|b3|c2|d5|d6|d7|f2|h1|prowlarr|both|c2-prowlarr|d5-prowlarr|...]`: dredgr alone by
-/// default. Prowlarr's rows change only with its pin or the rig, so it is measured again only when
-/// asked; the summary compares dredgr with the latest Prowlarr rows in the log. `b3` and
-/// `b3-prowlarr`: only B3 (a start with 30 Generic Torznab indexers); `b6` and `b6-prowlarr`: only
-/// B6 (a start with 30 native PassThePopcorn indexers); `b7` and `b7-prowlarr`: only B7 (a start
-/// with 30 native AvistaZ indexers); `b8` and `b8-prowlarr`: only B8 (a start with 30 native
-/// TorrentDay indexers); `c2` and
-/// `c2-prowlarr`: only C2 (a start with three login sites); `d5` and
-/// `d5-prowlarr`: only D5 (a start with two sites answering 429); `d6` and
-/// `d6-prowlarr`: only D6 and its G rows (a start with 200 indexers); `d7` and `d7-prowlarr`: only
-/// D7 (a start on one core); `d8` and `d8-prowlarr`: only D8 (a start with five HTTPS sites,
-/// certificates the system must refuse); `d8t` and `d8t-prowlarr`: only D8t (the definitions'
-/// `certificates` exceptions, a start with one HTTPS site per case); `d8v` and `d8v-prowlarr`: only
-/// D8v (the certificate validation setting, per host kind; dredgr: the direct cases, a start per
-/// setting); `d9` and `d9-prowlarr`: only D9 (compressed answers, a start with one site per case); `h1` and `h1-prowlarr`: only H1 (a start with 30 JSON indexers); `h1dl` and `h1dl-prowlarr`: only H1-dl (a start with 30 download-block indexers);
-/// `px` and `px-prowlarr`: only the proxy rows (B1-px-direct, B1-px-http, B1-px-socks5; a start
-/// with 90 JSON indexers, 30 per route);
-/// `tls` and `tls-prowlarr`: only the HTTPS rows (B1-tls, B2-tls, B1-tls-resumed, B1-tls-full,
-/// C1-tls, C3-tls, C3-tls-idle; a start with 60 HTTPS sites);
-/// `z` and `z-prowlarr`: only the compression rows (B1 and B2 plain, gzip and br, D1-z, G2-z; a
-/// start with 30 JSON and 30 HTML indexers);
-/// `e`: only E1, E2 and E1-hang (a start with 50 indexers; dredgr at its default deadline);
-/// `e-prowlarr`: only E1 and E1-hang (Prowlarr's search API streams nothing).
-/// BENCH_NO_LOG=1: rows printed, not appended. BENCH_ROWS_OUT=<file>: the rows also written there.
-pub fn bench(which: &str) -> bool {
-    let mut b_only = false;
-    let main_only = which == "d1";
-    let mut alone: Option<&str> = None;
-    let systems: &[System] = match which {
-        "" | "dredgr" | "d1" => &[System::Dredgr],
-        "b" => {
-            b_only = true;
-            &[System::Dredgr]
-        }
+/// The systems `cargo xtask bench <which>` measures; `None` for a target it does not know.
+fn bench_systems(which: &str) -> Option<&'static [System]> {
+    Some(match which {
+        "" | "dredgr" | "d1" | "b" => &[System::Dredgr],
         "a2" | "a3" | "b3" | "b6" | "b7" | "b8" | "b9" | "c2" | "d5" | "d6" | "d7" | "d8" | "d8t" | "d8v" | "d9"
-        | "e" | "f2" | "h1" | "h1dl" | "px" | "tls" | "z" | "s" => {
-            alone = Some(which);
-            &[System::Dredgr]
-        }
+        | "e" | "f2" | "h1" | "h1dl" | "px" | "tls" | "z" | "s" => &[System::Dredgr],
         "a2-prowlarr" | "a3-prowlarr" | "b3-prowlarr" | "b6-prowlarr" | "b7-prowlarr" | "b8-prowlarr"
         | "c2-prowlarr" | "d5-prowlarr" | "d6-prowlarr" | "d7-prowlarr" | "d8-prowlarr" | "d8t-prowlarr"
         | "d8v-prowlarr" | "d9-prowlarr" | "e-prowlarr" | "f2-prowlarr" | "h1-prowlarr" | "h1dl-prowlarr"
-        | "px-prowlarr" | "tls-prowlarr" | "z-prowlarr" => {
-            alone = which.split('-').next();
-            &[System::Prowlarr]
-        }
+        | "px-prowlarr" | "tls-prowlarr" | "z-prowlarr" => &[System::Prowlarr],
         "prowlarr" => &[System::Prowlarr],
         "both" => &[System::Prowlarr, System::Dredgr],
-        other => {
-            eprintln!(
-                "unknown bench target `{other}`: use dredgr (default), b (dredgr's B rows only), d1 (the main start alone), a2, a3, b3, b6, b7, b8, b9 (dredgr's alone), c2, d5, d6, d7, d8, d8t, d8v, d9, e, f2, h1, h1dl, px, tls, z, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, b6-prowlarr, b7-prowlarr, b8-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, d8v-prowlarr, d9-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr, h1dl-prowlarr, px-prowlarr, tls-prowlarr, s, z or z-prowlarr"
-            );
-            return false;
-        }
-    };
-    rig::ensure_contained();
-    let _mock = rig::start_mock();
-    // A build other than target/release (DREDGR_BIN: a saved or profile-guided one) is named in
-    // the run's note, so its rows are not read as the committed build's.
-    let note = match std::env::var("DREDGR_BIN") {
-        Ok(bin) => format!("{} Binary under test: `{bin}` (DREDGR_BIN), not target/release.", bench_note()),
-        Err(_) => bench_note(),
-    };
-    let note = if std::env::var("BENCH_PROBE").is_ok_and(|v| v == "1") {
-        format!("{note} Probe run (BENCH_PROBE=1): /proc read around every B search.")
-    } else {
-        note
-    };
+        _ => return None,
+    })
+}
+
+/// `note` with what `cargo xtask bench <which>` adds to it: the rows it measures and their start.
+fn target_note(which: &str, note: String) -> String {
+    let b_only = which == "b";
+    let main_only = which == "d1";
+    let alone = (!matches!(which, "" | "dredgr" | "d1" | "b" | "prowlarr" | "both"))
+        .then(|| which.split('-').next().unwrap_or(which));
     let note = if b_only {
         format!("{note} B rows only (`cargo xtask bench b`), for working on the local overhead; G1 as usual.")
     } else {
@@ -2196,7 +2150,7 @@ pub fn bench(which: &str) -> bool {
     } else {
         note
     };
-    let note = match alone {
+    match alone {
         Some("a2") => format!(
             "{note} A2 and its G row only (`cargo xtask bench {which}`), on a start with 250 JSON and 250 HTML indexers, each of a definition of its own. dredgr's A0-500 and A2 starts reuse the store its first start wrote (nothing written); A0-500-fresh and A2-fresh start on an empty data directory each time (the store created, all 500 rows written)."
         ),
@@ -2266,7 +2220,58 @@ pub fn bench(which: &str) -> bool {
         ),
         Some(_) => format!("{note} D7 only (`cargo xtask bench {which}`)."),
         None => note,
+    }
+}
+
+/// `cargo xtask bench [dredgr|b|b3|c2|d5|d6|d7|f2|h1|prowlarr|both|c2-prowlarr|d5-prowlarr|...]`: dredgr alone by
+/// default. Prowlarr's rows change only with its pin or the rig, so it is measured again only when
+/// asked; the summary compares dredgr with the latest Prowlarr rows in the log. `b3` and
+/// `b3-prowlarr`: only B3 (a start with 30 Generic Torznab indexers); `b6` and `b6-prowlarr`: only
+/// B6 (a start with 30 native PassThePopcorn indexers); `b7` and `b7-prowlarr`: only B7 (a start
+/// with 30 native AvistaZ indexers); `b8` and `b8-prowlarr`: only B8 (a start with 30 native
+/// TorrentDay indexers); `c2` and
+/// `c2-prowlarr`: only C2 (a start with three login sites); `d5` and
+/// `d5-prowlarr`: only D5 (a start with two sites answering 429); `d6` and
+/// `d6-prowlarr`: only D6 and its G rows (a start with 200 indexers); `d7` and `d7-prowlarr`: only
+/// D7 (a start on one core); `d8` and `d8-prowlarr`: only D8 (a start with five HTTPS sites,
+/// certificates the system must refuse); `d8t` and `d8t-prowlarr`: only D8t (the definitions'
+/// `certificates` exceptions, a start with one HTTPS site per case); `d8v` and `d8v-prowlarr`: only
+/// D8v (the certificate validation setting, per host kind; dredgr: the direct cases, a start per
+/// setting); `d9` and `d9-prowlarr`: only D9 (compressed answers, a start with one site per case); `h1` and `h1-prowlarr`: only H1 (a start with 30 JSON indexers); `h1dl` and `h1dl-prowlarr`: only H1-dl (a start with 30 download-block indexers);
+/// `px` and `px-prowlarr`: only the proxy rows (B1-px-direct, B1-px-http, B1-px-socks5; a start
+/// with 90 JSON indexers, 30 per route);
+/// `tls` and `tls-prowlarr`: only the HTTPS rows (B1-tls, B2-tls, B1-tls-resumed, B1-tls-full,
+/// C1-tls, C3-tls, C3-tls-idle; a start with 60 HTTPS sites);
+/// `z` and `z-prowlarr`: only the compression rows (B1 and B2 plain, gzip and br, D1-z, G2-z; a
+/// start with 30 JSON and 30 HTML indexers);
+/// `e`: only E1, E2 and E1-hang (a start with 50 indexers; dredgr at its default deadline);
+/// `e-prowlarr`: only E1 and E1-hang (Prowlarr's search API streams nothing).
+/// BENCH_NO_LOG=1: rows printed, not appended. BENCH_ROWS_OUT=<file>: the rows also written there.
+pub fn bench(which: &str) -> bool {
+    let Some(systems) = bench_systems(which) else {
+        eprintln!(
+            "unknown bench target `{which}`: use dredgr (default), b (dredgr's B rows only), d1 (the main start alone), a2, a3, b3, b6, b7, b8, b9 (dredgr's alone), c2, d5, d6, d7, d8, d8t, d8v, d9, e, f2, h1, h1dl, px, tls, z, prowlarr, both, a2-prowlarr, a3-prowlarr, b3-prowlarr, b6-prowlarr, b7-prowlarr, b8-prowlarr, c2-prowlarr, d5-prowlarr, d6-prowlarr, d7-prowlarr, d8-prowlarr, d8t-prowlarr, d8v-prowlarr, d9-prowlarr, e-prowlarr, f2-prowlarr, h1-prowlarr, h1dl-prowlarr, px-prowlarr, tls-prowlarr, s, z or z-prowlarr"
+        );
+        return false;
     };
+    let b_only = which == "b";
+    let main_only = which == "d1";
+    let alone = (!matches!(which, "" | "dredgr" | "d1" | "b" | "prowlarr" | "both"))
+        .then(|| which.split('-').next().unwrap_or(which));
+    rig::ensure_contained();
+    let _mock = rig::start_mock();
+    // A build other than target/release (DREDGR_BIN: a saved or profile-guided one) is named in
+    // the run's note, so its rows are not read as the committed build's.
+    let note = match std::env::var("DREDGR_BIN") {
+        Ok(bin) => format!("{} Binary under test: `{bin}` (DREDGR_BIN), not target/release.", bench_note()),
+        Err(_) => bench_note(),
+    };
+    let note = if std::env::var("BENCH_PROBE").is_ok_and(|v| v == "1") {
+        format!("{note} Probe run (BENCH_PROBE=1): /proc read around every B search.")
+    } else {
+        note
+    };
+    let note = target_note(which, note);
     for &system in systems {
         let started = Instant::now();
         let build = Build { bin: rig::dredgr_bin(), tag: "" };
@@ -2349,28 +2354,91 @@ pub fn bench(which: &str) -> bool {
     true
 }
 
+/// The part `cargo xtask ab A B <mode>` measures; `None` for a mode it does not know.
+fn ab_part(mode: &str) -> Option<Part> {
+    Some(match mode {
+        "" => Part::All,
+        "b" => Part::B,
+        "d1" => Part::D1,
+        "quiet" => Part::Quiet,
+        "b3" => Part::B3,
+        "b6" => Part::B6,
+        "b7" => Part::B7,
+        "b8" => Part::B8,
+        "b9" => Part::B9,
+        "h1" => Part::H1,
+        "s" => Part::S,
+        _ => return None,
+    })
+}
+
+/// The note of `this` build's section of `cargo xtask ab`, measured alongside `other`.
+fn ab_note(part: Part, this: &Path, other: &Path) -> String {
+    let what = match part {
+        Part::All => "the bench scenarios".to_string(),
+        Part::B => "G1 and the B rows".to_string(),
+        Part::Main => unreachable!("not an A/B part"),
+        Part::B3 => {
+            "B3, B3-first, B3-paged and B3-restart, on a start with 30 Generic Torznab indexers each (`ab A B b3`)"
+                .to_string()
+        }
+        Part::B6 => "B6 alone, on a start with 30 native PassThePopcorn indexers each (`ab A B b6`)".to_string(),
+        Part::B7 => "B7 alone, on a start with 30 native AvistaZ indexers each (`ab A B b7`)".to_string(),
+        Part::B8 => "B8 alone, on a start with 30 native TorrentDay indexers each (`ab A B b8`)".to_string(),
+        Part::B9 => "B9 alone, on a start with 30 native 1TamilMV indexers each (`ab A B b9`)".to_string(),
+        Part::H1 => "H1 alone, on a start with 30 JSON indexers each (`ab A B h1`)".to_string(),
+        Part::S => {
+            let env = |k: &str, d: usize| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
+            format!(
+                "B2 in windows of 500 searches on starts with 30 HTML indexers each, build {} aged first by {} unmeasured HTML searches (`ab A B s`, S_AGED, S_AGE)",
+                if env("S_AGED", 0) == 0 { "A" } else { "B" },
+                env("S_AGE", 3000)
+            )
+        }
+        Part::D1 => format!("G1 and D1 alone, {} bursts each (`ab A B d1`, AB_BURSTS)", d1_bursts()),
+        Part::Quiet => {
+            format!("G1 and the searches after a quiet spell, {} rounds (`ab A B quiet`, AB_ROUNDS)", quiet_rounds())
+        }
+    };
+    let note = format!(
+        "`cargo xtask ab`: {what} against two dredgr builds at once, alternating between them; this section is `{}`, \
+         measured alongside `{}`. {}",
+        this.display(),
+        other.display(),
+        bench_note().trim_start_matches("`cargo xtask bench`: the bench scenarios ")
+    );
+    if part == Part::B3 {
+        format!("{note} B3: 30 Generic Torznab indexers of the mock's Torznab site per build.")
+    } else if part == Part::B6 {
+        format!(
+            "{note} B6: 30 native PassThePopcorn indexers of the mock's PTP-style site (`style` `ptp`: 100 torrents in 40 films) per build, each at a host of its own; rounds every 4.5 s (the tracker's own limit is 4 s)."
+        )
+    } else if part == Part::B7 {
+        format!("{note} {B7_NOTE}")
+    } else if part == Part::B8 {
+        format!("{note} {B8_NOTE}")
+    } else if part == Part::B9 {
+        format!("{note} {B9_NOTE}")
+    } else {
+        note
+    }
+}
+
 /// `cargo xtask ab <binary A> <binary B> [b|b3|b6|b7|b8|d1|h1|quiet|s]`: both dredgr builds started side by side, every
 /// scenario alternating between them (`b`: G1 and the B rows only). Appends one section per
 /// build and prints them side by side. Measuring both in one pass gives them the same machine
 /// load, where two bench runs one after the other each meet their own.
 pub fn ab(args: &[String]) -> bool {
-    let (bins, part) = match args {
-        [a, b] => ([a, b], Part::All),
-        [a, b, m] if m == "b" => ([a, b], Part::B),
-        [a, b, m] if m == "d1" => ([a, b], Part::D1),
-        [a, b, m] if m == "quiet" => ([a, b], Part::Quiet),
-        [a, b, m] if m == "b3" => ([a, b], Part::B3),
-        [a, b, m] if m == "b6" => ([a, b], Part::B6),
-        [a, b, m] if m == "b7" => ([a, b], Part::B7),
-        [a, b, m] if m == "b8" => ([a, b], Part::B8),
-        [a, b, m] if m == "b9" => ([a, b], Part::B9),
-        [a, b, m] if m == "h1" => ([a, b], Part::H1),
-        [a, b, m] if m == "s" => ([a, b], Part::S),
-        _ => {
-            eprintln!("usage: cargo xtask ab <dredgr binary A> <dredgr binary B> [b|b3|b6|b7|b8|b9|d1|h1|quiet|s]");
-            return false;
-        }
+    let part = match args {
+        [_, _] => ab_part(""),
+        [_, _, m] if !m.is_empty() => ab_part(m),
+        _ => None,
     };
+    let (Some(part), [a, b, ..]) = (part, args) else {
+        eprintln!("usage: cargo xtask ab <dredgr binary A> <dredgr binary B> [b|b3|b6|b7|b8|b9|d1|h1|quiet|s]");
+        return false;
+    };
+    let bins = [a, b];
     let b_only = part != Part::All;
     let bins: Vec<PathBuf> =
         bins.iter().map(|b| std::fs::canonicalize(b).unwrap_or_else(|e| panic!("{b}: {e}"))).collect();
@@ -2405,55 +2473,8 @@ pub fn ab(args: &[String]) -> bool {
     } else {
         with_own_starts(runs, &[(System::Dredgr, Some(&builds[0])), (System::Dredgr, Some(&builds[1]))])
     };
-    let what = match part {
-        Part::All => "the bench scenarios".to_string(),
-        Part::B => "G1 and the B rows".to_string(),
-        Part::Main => unreachable!("not an A/B part"),
-        Part::B3 => {
-            "B3, B3-first, B3-paged and B3-restart, on a start with 30 Generic Torznab indexers each (`ab A B b3`)"
-                .to_string()
-        }
-        Part::B6 => "B6 alone, on a start with 30 native PassThePopcorn indexers each (`ab A B b6`)".to_string(),
-        Part::B7 => "B7 alone, on a start with 30 native AvistaZ indexers each (`ab A B b7`)".to_string(),
-        Part::B8 => "B8 alone, on a start with 30 native TorrentDay indexers each (`ab A B b8`)".to_string(),
-        Part::B9 => "B9 alone, on a start with 30 native 1TamilMV indexers each (`ab A B b9`)".to_string(),
-        Part::H1 => "H1 alone, on a start with 30 JSON indexers each (`ab A B h1`)".to_string(),
-        Part::S => {
-            let env = |k: &str, d: usize| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
-            format!(
-                "B2 in windows of 500 searches on starts with 30 HTML indexers each, build {} aged first by {} unmeasured HTML searches (`ab A B s`, S_AGED, S_AGE)",
-                if env("S_AGED", 0) == 0 { "A" } else { "B" },
-                env("S_AGE", 3000)
-            )
-        }
-        Part::D1 => format!("G1 and D1 alone, {} bursts each (`ab A B d1`, AB_BURSTS)", d1_bursts()),
-        Part::Quiet => {
-            format!("G1 and the searches after a quiet spell, {} rounds (`ab A B quiet`, AB_ROUNDS)", quiet_rounds())
-        }
-    };
     for (run, (b, other)) in runs.iter().zip([(&bins[0], &bins[1]), (&bins[1], &bins[0])]) {
-        let note = format!(
-            "`cargo xtask ab`: {what} against two dredgr builds at once, alternating between them; this section is `{}`, \
-             measured alongside `{}`. {}",
-            b.display(),
-            other.display(),
-            bench_note().trim_start_matches("`cargo xtask bench`: the bench scenarios ")
-        );
-        let note = if part == Part::B3 {
-            format!("{note} B3: 30 Generic Torznab indexers of the mock's Torznab site per build.")
-        } else if part == Part::B6 {
-            format!(
-                "{note} B6: 30 native PassThePopcorn indexers of the mock's PTP-style site (`style` `ptp`: 100 torrents in 40 films) per build, each at a host of its own; rounds every 4.5 s (the tracker's own limit is 4 s)."
-            )
-        } else if part == Part::B7 {
-            format!("{note} {B7_NOTE}")
-        } else if part == Part::B8 {
-            format!("{note} {B8_NOTE}")
-        } else if part == Part::B9 {
-            format!("{note} {B9_NOTE}")
-        } else {
-            note
-        };
+        let note = ab_note(part, b, other);
         // BENCH_NO_LOG=1 as for `bench` (a run beside a sampler or a preload).
         if std::env::var("BENCH_NO_LOG").is_ok_and(|v| v == "1") {
             for r in &run.rows {
@@ -5742,5 +5763,293 @@ mod tests {
             assert_eq!(format!("{:?}", via.kind).to_lowercase(), PX_ROUTES[group].2.expect("proxied").2);
         }
         assert_eq!((px_group(0), px_group(29), px_group(30), px_group(89)), (0, 0, 1, 2));
+    }
+
+    /// What every `cargo xtask bench` target measures and adds to the run's note, the targets it
+    /// refuses, and the same for `cargo xtask ab`'s modes: `{which}` in a note is the target.
+    #[test]
+    fn bench_and_ab_targets_and_their_notes() {
+        let dredgr: &[System] = &[System::Dredgr];
+        let prowlarr: &[System] = &[System::Prowlarr];
+        let accepted: &[(&str, &[System], &str)] = &[
+            ("", dredgr, ""),
+            ("dredgr", dredgr, ""),
+            (
+                "d1",
+                dredgr,
+                " The main start alone (`cargo xtask bench {which}`): its rows through D2, X, D4 and G2, without the restarts and the starts of their own.",
+            ),
+            (
+                "b",
+                dredgr,
+                " B rows only (`cargo xtask bench {which}`), for working on the local overhead; G1 as usual.",
+            ),
+            ("prowlarr", prowlarr, ""),
+            ("both", &[System::Prowlarr, System::Dredgr], ""),
+            (
+                "a2",
+                dredgr,
+                " A2 and its G row only (`cargo xtask bench {which}`), on a start with 250 JSON and 250 HTML indexers, each of a definition of its own. dredgr's A0-500 and A2 starts reuse the store its first start wrote (nothing written); A0-500-fresh and A2-fresh start on an empty data directory each time (the store created, all 500 rows written).",
+            ),
+            (
+                "a2-prowlarr",
+                prowlarr,
+                " A2 and its G row only (`cargo xtask bench {which}`), on a start with 250 JSON and 250 HTML indexers, each of a definition of its own. dredgr's A0-500 and A2 starts reuse the store its first start wrote (nothing written); A0-500-fresh and A2-fresh start on an empty data directory each time (the store created, all 500 rows written).",
+            ),
+            (
+                "a3",
+                dredgr,
+                " A0, A1, A3, A3-ping and A3-caps only (`cargo xtask bench {which}`): ten warm starts, then ten with the system's files dropped from the page cache, on the bench's 76 indexers.",
+            ),
+            (
+                "a3-prowlarr",
+                prowlarr,
+                " A0, A1, A3, A3-ping and A3-caps only (`cargo xtask bench {which}`): ten warm starts, then ten with the system's files dropped from the page cache, on the bench's 76 indexers.",
+            ),
+            (
+                "b3",
+                dredgr,
+                " B3 and B3-paged only (`cargo xtask bench {which}`), on a start with 30 Generic Torznab indexers of the mock's Torznab site.",
+            ),
+            (
+                "b3-prowlarr",
+                prowlarr,
+                " B3 and B3-paged only (`cargo xtask bench {which}`), on a start with 30 Generic Torznab indexers of the mock's Torznab site.",
+            ),
+            (
+                "b6",
+                dredgr,
+                " B6 only (`cargo xtask bench {which}`), on a start with 30 native PassThePopcorn indexers of the mock's PTP-style site (`style` `ptp`: 100 torrents in 40 films), each at a host of its own; rounds of 30 every 4.5 s (the tracker's own limit is 4 s).",
+            ),
+            (
+                "b6-prowlarr",
+                prowlarr,
+                " B6 only (`cargo xtask bench {which}`), on a start with 30 native PassThePopcorn indexers of the mock's PTP-style site (`style` `ptp`: 100 torrents in 40 films), each at a host of its own; rounds of 30 every 4.5 s (the tracker's own limit is 4 s).",
+            ),
+            (
+                "b7",
+                dredgr,
+                " B7 only (`cargo xtask bench {which}`), on a start with 30 native AvistaZ indexers of the mock's AvistaZ-style site (`style` `avistaz`: its API's page of 50 torrents, a token login, the token required), each at a host of its own, each logged in by one search before the rows; rounds of 30 every 6.6 s (the tracker's own limit is 6.1 s).",
+            ),
+            (
+                "b7-prowlarr",
+                prowlarr,
+                " B7 only (`cargo xtask bench {which}`), on a start with 30 native AvistaZ indexers of the mock's AvistaZ-style site (`style` `avistaz`: its API's page of 50 torrents, a token login, the token required), each at a host of its own, each logged in by one search before the rows; rounds of 30 every 6.6 s (the tracker's own limit is 6.1 s).",
+            ),
+            (
+                "b8",
+                dredgr,
+                " B8 only (`cargo xtask bench {which}`), on a start with 30 native TorrentDay indexers of the mock's TorrentDay-style site (`style` `torrentday`: one answer of 100 torrents in the recorded rows' shape, the cookie required), each at a host of its own; rounds of 30 every 2.1 s (the tracker sets no limit of its own; 2 s is the default).",
+            ),
+            (
+                "b8-prowlarr",
+                prowlarr,
+                " B8 only (`cargo xtask bench {which}`), on a start with 30 native TorrentDay indexers of the mock's TorrentDay-style site (`style` `torrentday`: one answer of 100 torrents in the recorded rows' shape, the cookie required), each at a host of its own; rounds of 30 every 2.1 s (the tracker sets no limit of its own; 2 s is the default).",
+            ),
+            (
+                "b9",
+                dredgr,
+                " B9 only (`cargo xtask bench {which}`), on a start with 30 native 1TamilMV indexers of the mock's 1TamilMV-style site (`style` `tamilmv`: the search API's 20 topics for every term, new ones for each term, a topic page of three releases), each at a host of its own, every request answered after 100 ms and up to 100 ms more; dredgr at its default deadline (95 s); rounds of 30 searches at once, an indexer resting 6 s between two of its searches; the whole search timed, its host spacing included.",
+            ),
+            (
+                "c2",
+                dredgr,
+                " C2 only (`cargo xtask bench {which}`), on a start with three indexers of the login site (`rig/defs/dredgrbenchlogin.yml`), each of a definition of its own in Prowlarr.",
+            ),
+            (
+                "c2-prowlarr",
+                prowlarr,
+                " C2 only (`cargo xtask bench {which}`), on a start with three indexers of the login site (`rig/defs/dredgrbenchlogin.yml`), each of a definition of its own in Prowlarr.",
+            ),
+            ("d5", dredgr, " D5 only (`cargo xtask bench {which}`), on a start with one HTML site per case."),
+            (
+                "d5-prowlarr",
+                prowlarr,
+                " D5 only (`cargo xtask bench {which}`), on a start with one HTML site per case.",
+            ),
+            ("d6", dredgr, " D6 and its G rows only (`cargo xtask bench {which}`)."),
+            ("d6-prowlarr", prowlarr, " D6 and its G rows only (`cargo xtask bench {which}`)."),
+            ("d7", dredgr, " D7 only (`cargo xtask bench {which}`)."),
+            ("d7-prowlarr", prowlarr, " D7 only (`cargo xtask bench {which}`)."),
+            (
+                "d8",
+                dredgr,
+                " D8 only (`cargo xtask bench {which}`), on a start with one HTTPS site per certificate case (the mock's TLS listener; the rig CA through SSL_CERT_FILE).",
+            ),
+            (
+                "d8-prowlarr",
+                prowlarr,
+                " D8 only (`cargo xtask bench {which}`), on a start with one HTTPS site per certificate case (the mock's TLS listener; the rig CA through SSL_CERT_FILE).",
+            ),
+            (
+                "d8t",
+                dredgr,
+                " D8t only (`cargo xtask bench {which}`), on a start with one HTTPS site per case, each of an HTML definition of its own whose `certificates` name the case's thumbprints (the mock's TLS listener; the rig CA through SSL_CERT_FILE).",
+            ),
+            (
+                "d8t-prowlarr",
+                prowlarr,
+                " D8t only (`cargo xtask bench {which}`), on a start with one HTTPS site per case, each of an HTML definition of its own whose `certificates` name the case's thumbprints (the mock's TLS listener; the rig CA through SSL_CERT_FILE).",
+            ),
+            (
+                "d8v",
+                dredgr,
+                " D8v only (`cargo xtask bench {which}`): one start per certificate validation setting (`certificate_validation` in the configuration file), each with one HTTPS site per direct case, all of one HTML definition, each with a certificate the system's trust refuses (dredgr has no HTTP proxy: the proxied cases are Prowlarr's alone).",
+            ),
+            (
+                "d8v-prowlarr",
+                prowlarr,
+                " D8v only (`cargo xtask bench {which}`), on a start with one HTTPS site per case and setting, all of one HTML definition, reached at the case's host directly or through the mock as the system's HTTP proxy (`CONNECT`), each with a certificate the system's trust refuses.",
+            ),
+            (
+                "d9",
+                dredgr,
+                " D9 only (`cargo xtask bench {which}`), on a start with one JSON or HTML site per case, its pages and torrent files sent with the case's Content-Encoding whatever the request asked for.",
+            ),
+            (
+                "d9-prowlarr",
+                prowlarr,
+                " D9 only (`cargo xtask bench {which}`), on a start with one JSON or HTML site per case, its pages and torrent files sent with the case's Content-Encoding whatever the request asked for.",
+            ),
+            (
+                "e",
+                dredgr,
+                " E1, E2 and E1-hang only (`cargo xtask bench {which}`), on a start with 25 JSON and 25 HTML indexers, each of a definition of its own, dredgr at its default deadline (95 s): one aggregate search over all 50 (`/dredgr/v1/search`; E1 and E1-hang answered as JSON through Prowlarr's column's client, E2 as server-sent events through the lean client timing each piece).",
+            ),
+            (
+                "e-prowlarr",
+                prowlarr,
+                " E1 and E1-hang only (`cargo xtask bench {which}`), on a start with 25 JSON and 25 HTML indexers, each of a definition of its own: one aggregate search over all 50 (Prowlarr: `/api/v1/search`).",
+            ),
+            ("f2", dredgr, " F2 only (`cargo xtask bench {which}`), on a start with three JSON and one HTML indexer."),
+            (
+                "f2-prowlarr",
+                prowlarr,
+                " F2 only (`cargo xtask bench {which}`), on a start with three JSON and one HTML indexer.",
+            ),
+            ("h1", dredgr, " H1 only (`cargo xtask bench {which}`), on a start with the 30 JSON indexers alone."),
+            (
+                "h1-prowlarr",
+                prowlarr,
+                " H1 only (`cargo xtask bench {which}`), on a start with the 30 JSON indexers alone.",
+            ),
+            (
+                "h1dl",
+                dredgr,
+                " H1-dl and H1-dl-total only (`cargo xtask bench {which}`), on a start with 30 indexers of `dredgrbenchdl` (the bench JSON site, its links through a download block: before POST, the details page, a selector, the file), each grab of a round started 70 ms after the previous.",
+            ),
+            (
+                "h1dl-prowlarr",
+                prowlarr,
+                " H1-dl and H1-dl-total only (`cargo xtask bench {which}`), on a start with 30 indexers of `dredgrbenchdl` (the bench JSON site, its links through a download block: before POST, the details page, a selector, the file), each grab of a round started 70 ms after the previous.",
+            ),
+            (
+                "px",
+                dredgr,
+                " The proxy rows only (`cargo xtask bench {which}`: B1-px-direct, B1-px-http, B1-px-socks5, the three interleaved in every round), on a start with 90 indexers of the bench JSON site over plain HTTP, 30 straight, 30 through the mock's HTTP proxy and 30 through its SOCKS5 proxy, both asking a user name and password; per-search probe on.",
+            ),
+            (
+                "px-prowlarr",
+                prowlarr,
+                " The proxy rows only (`cargo xtask bench {which}`: B1-px-direct, B1-px-http, B1-px-socks5, the three interleaved in every round), on a start with 90 indexers of the bench JSON site over plain HTTP, 30 straight, 30 through the mock's HTTP proxy and 30 through its SOCKS5 proxy, both asking a user name and password; per-search probe on.",
+            ),
+            (
+                "tls",
+                dredgr,
+                " The TLS rows only (`cargo xtask bench {which}`: B1-tls, B2-tls, B1-tls-resumed, B1-tls-full, C1-tls, C3-tls, C3-tls-idle), on a start with the 30 JSON and 30 HTML indexers, every site over HTTPS on the mock's TLS listener (ECDSA P-256 certificates of the rig CA); per-search probe on.",
+            ),
+            (
+                "tls-prowlarr",
+                prowlarr,
+                " The TLS rows only (`cargo xtask bench {which}`: B1-tls, B2-tls, B1-tls-resumed, B1-tls-full, C1-tls, C3-tls, C3-tls-idle), on a start with the 30 JSON and 30 HTML indexers, every site over HTTPS on the mock's TLS listener (ECDSA P-256 certificates of the rig CA); per-search probe on.",
+            ),
+            (
+                "z",
+                dredgr,
+                " The compression rows only (`cargo xtask bench {which}`: B1 and B2 with the sites' pages plain, gzip (level 6) and br (quality 5, window 22), the three interleaved in every round; D1-z, a fan-out over sites of the three codings; G2-z), on a start with the 30 JSON and 30 HTML indexers over plain HTTP; per-search probe on in the B rows.",
+            ),
+            (
+                "z-prowlarr",
+                prowlarr,
+                " The compression rows only (`cargo xtask bench {which}`: B1 and B2 with the sites' pages plain, gzip (level 6) and br (quality 5, window 22), the three interleaved in every round; D1-z, a fan-out over sites of the three codings; G2-z), on a start with the 30 JSON and 30 HTML indexers over plain HTTP; per-search probe on in the B rows.",
+            ),
+            (
+                "s",
+                dredgr,
+                " B2's steady state only (`cargo xtask bench {which}`): B2 in windows of 500 searches one after another (S_WINDOWS), on a start with the 30 HTML indexers over plain HTTP; per-search probe on.",
+            ),
+        ];
+        for &(which, systems, note) in accepted {
+            assert!(bench_systems(which) == Some(systems), "{which}");
+            assert_eq!(target_note(which, "N".into()), format!("N{}", note.replace("{which}", which)), "{which}");
+        }
+        for refused in [
+            "x",
+            "B6",
+            "b9-prowlarr",
+            "s-prowlarr",
+            "d1-prowlarr",
+            "b-prowlarr",
+            "dredgr-prowlarr",
+            "prowlarr-prowlarr",
+            "both-prowlarr",
+            "-prowlarr",
+            "quiet",
+            "b6-dredgr",
+            "b6 ",
+        ] {
+            assert!(bench_systems(refused).is_none(), "{refused}");
+        }
+        let rest = bench_note().trim_start_matches("`cargo xtask bench`: the bench scenarios ").to_string();
+        let modes: &[(&str, &str, &str)] = &[
+            ("", "the bench scenarios", ""),
+            ("b", "G1 and the B rows", ""),
+            ("d1", "G1 and D1 alone, 40 bursts each (`ab A B d1`, AB_BURSTS)", ""),
+            ("quiet", "G1 and the searches after a quiet spell, 10 rounds (`ab A B quiet`, AB_ROUNDS)", ""),
+            (
+                "b3",
+                "B3, B3-first, B3-paged and B3-restart, on a start with 30 Generic Torznab indexers each (`ab A B b3`)",
+                " B3: 30 Generic Torznab indexers of the mock's Torznab site per build.",
+            ),
+            (
+                "b6",
+                "B6 alone, on a start with 30 native PassThePopcorn indexers each (`ab A B b6`)",
+                " B6: 30 native PassThePopcorn indexers of the mock's PTP-style site (`style` `ptp`: 100 torrents in 40 films) per build, each at a host of its own; rounds every 4.5 s (the tracker's own limit is 4 s).",
+            ),
+            (
+                "b7",
+                "B7 alone, on a start with 30 native AvistaZ indexers each (`ab A B b7`)",
+                " on a start with 30 native AvistaZ indexers of the mock's AvistaZ-style site (`style` `avistaz`: its API's page of 50 torrents, a token login, the token required), each at a host of its own, each logged in by one search before the rows; rounds of 30 every 6.6 s (the tracker's own limit is 6.1 s).",
+            ),
+            (
+                "b8",
+                "B8 alone, on a start with 30 native TorrentDay indexers each (`ab A B b8`)",
+                " on a start with 30 native TorrentDay indexers of the mock's TorrentDay-style site (`style` `torrentday`: one answer of 100 torrents in the recorded rows' shape, the cookie required), each at a host of its own; rounds of 30 every 2.1 s (the tracker sets no limit of its own; 2 s is the default).",
+            ),
+            (
+                "b9",
+                "B9 alone, on a start with 30 native 1TamilMV indexers each (`ab A B b9`)",
+                " on a start with 30 native 1TamilMV indexers of the mock's 1TamilMV-style site (`style` `tamilmv`: the search API's 20 topics for every term, new ones for each term, a topic page of three releases), each at a host of its own, every request answered after 100 ms and up to 100 ms more; dredgr at its default deadline (95 s); rounds of 30 searches at once, an indexer resting 6 s between two of its searches; the whole search timed, its host spacing included.",
+            ),
+            ("h1", "H1 alone, on a start with 30 JSON indexers each (`ab A B h1`)", ""),
+            (
+                "s",
+                "B2 in windows of 500 searches on starts with 30 HTML indexers each, build A aged first by 3000 unmeasured HTML searches (`ab A B s`, S_AGED, S_AGE)",
+                "",
+            ),
+        ];
+        for &(mode, what, tail) in modes {
+            assert_eq!(
+                ab_part(mode).map(|p| ab_note(p, Path::new("A"), Path::new("B"))),
+                Some(format!(
+                    "`cargo xtask ab`: {what} against two dredgr builds at once, alternating between them; \
+                     this section is `A`, measured alongside `B`. {rest}{tail}"
+                )),
+                "{mode}"
+            );
+        }
+        for refused in ["x", "d6", "c2", "e", "dredgr", "prowlarr", "b3-prowlarr", "B6"] {
+            assert!(ab_part(refused).is_none(), "{refused}");
+        }
     }
 }
