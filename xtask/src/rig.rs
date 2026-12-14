@@ -459,6 +459,10 @@ impl Clock {
             }
             return;
         }
+        assert!(
+            offset < MAX_CLOCK_AHEAD.as_secs() as i64,
+            "the clock would run {offset} s ahead of real time, over MAX_CLOCK_AHEAD"
+        );
         self.write(offset);
         std::thread::sleep(CLOCK_CACHE);
         let wait = t - self.now();
@@ -472,10 +476,25 @@ fn unix_now() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
 
+/// Prowlarr reads its build time from `Prowlarr.Core.dll`'s modification time. Its update health
+/// check asks `prowlarr.servarr.com` for a newer version once that time is over 14 days behind its
+/// clock, and in the rig, with no network, that request throws and `CheckHealth` drops every
+/// check's result. A build modified now stays clear of that while the clock is less than
+/// [`MAX_CLOCK_AHEAD`] ahead.
+fn renew_build_time(dll: &Path) {
+    let file = std::fs::File::options().write(true).open(dll).expect("open Prowlarr.Core.dll");
+    file.set_modified(std::time::SystemTime::now()).expect("set Prowlarr.Core.dll's modification time");
+}
+
+/// How far a [`Clock`] may run ahead of real time: under the 14 days after which Prowlarr's update
+/// check needs the network (see `renew_build_time`).
+pub const MAX_CLOCK_AHEAD: Duration = Duration::from_secs(13 * 24 * 3600);
+
 pub fn start_prowlarr_clocked(data: &Path, clock: Option<&Clock>) -> Prowlarr {
     let version = pin("PROWLARR_VERSION");
     let bin = root().join(format!("vendor/prowlarr/{version}/Prowlarr/Prowlarr"));
     assert!(bin.exists(), "Prowlarr {version} is not fetched: run rig/fetch.sh");
+    renew_build_time(&root().join(format!("vendor/prowlarr/{version}/Prowlarr/Prowlarr.Core.dll")));
     let data = data.to_path_buf();
     std::fs::create_dir_all(&data).expect("prowlarr data dir");
     let started = Instant::now();
