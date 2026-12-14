@@ -38,3 +38,11 @@ try {
     document.head.append(l);
   }
 }
+
+/** GET /auth asked here, as the page starts (with the kept key, as auth.js sends it): main.js reads
+ * this answer instead of asking once every module has loaded, a round trip later. */
+try {
+  const key = (localStorage.getItem("dredgr.apiKey") || "").trim();
+  window.dredgrAuth = fetch(new URL("dredgr/v1/auth", document.baseURI),
+    {headers: {Accept: "application/json", ...(key ? {"X-Api-Key": key} : {})}, cache: "no-store"});
+} catch (e) { /* storage refused: main.js asks itself */ }

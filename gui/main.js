@@ -339,7 +339,7 @@ window.addEventListener("hashchange", () => {
 openapi.onChange(() => { if (frame) { renderNav(); if (frame.content.dataset.state === "missing") show(); } });
 
 const kept = auth.signedIn();
-api("auth", {key: ""}).catch(() => null).then(a => {
+(window.dredgrAuth?.then(res => res.ok ? res.json() : null) ?? api("auth", {key: ""})).catch(() => null).then(a => {
   if (a) auth.told(a);
   if (auth.signedIn() && a?.loginSet !== false) openFrame();
   else toGate(kept && "refused", a);
