@@ -81,14 +81,18 @@ struct Cached {
     read: Result<Arc<Summary>, String>,
 }
 
+/// Thread-safe. Files are read and parsed with no lock held on the cache, so a lookup
+/// (`describe`, `find`) never waits for a whole listing to parse; listings (`files`, `list`) run one
+/// at a time, so two of them never parse the same files at once.
 pub struct Catalogue {
     dirs: std::sync::RwLock<Vec<PathBuf>>,
     files: Mutex<HashMap<PathBuf, Cached>>,
+    listing: Mutex<()>,
 }
 
 impl Catalogue {
     pub fn new(dirs: Vec<PathBuf>) -> Catalogue {
-        Catalogue { dirs: std::sync::RwLock::new(dirs), files: Mutex::new(HashMap::new()) }
+        Catalogue { dirs: std::sync::RwLock::new(dirs), files: Mutex::new(HashMap::new()), listing: Mutex::new(()) }
     }
 
     pub fn dirs(&self) -> Vec<PathBuf> {
@@ -112,7 +116,7 @@ impl Catalogue {
     }
 
     pub fn files(&self) -> Vec<File> {
-        let mut files = self.files.lock().unwrap_or_else(|e| e.into_inner());
+        let _listing = self.listing.lock().unwrap_or_else(|e| e.into_inner());
         let mut offered: Vec<(String, PathBuf)> = Vec::new();
         let mut hidden: Vec<(String, PathBuf)> = Vec::new();
         let mut dropped: Vec<(String, PathBuf)> = Vec::new();
@@ -137,7 +141,8 @@ impl Catalogue {
                 }
             }
         }
-        refresh(&mut files, &offered);
+        self.refresh(&offered);
+        let mut files = self.cache();
         let in_a_folder = |p: &Path| dirs.iter().any(|d| p.parent() == Some(d.as_path()));
         files.retain(|p, _| offered.iter().any(|(_, o)| o == p) || !in_a_folder(p));
         let mut out: std::collections::BTreeMap<(&str, usize), File> = std::collections::BTreeMap::new();
@@ -162,6 +167,47 @@ impl Catalogue {
         out.into_values().collect()
     }
 
+    fn cache(&self) -> std::sync::MutexGuard<'_, HashMap<PathBuf, Cached>> {
+        self.files.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Reads the files of `wanted` that changed since they were cached (or are not), without the
+    /// cache's lock, and drops those that are gone.
+    fn refresh(&self, wanted: &[(String, PathBuf)]) {
+        let seen: Vec<_> = wanted
+            .iter()
+            .map(|(id, path)| {
+                let meta = std::fs::metadata(path).ok().map(|m| (m.modified().ok(), m.len()));
+                (id.as_str(), path.as_path(), meta)
+            })
+            .collect();
+        let stale: Vec<(&str, &Path, Option<SystemTime>, u64)> = {
+            let mut files = self.cache();
+            seen.into_iter()
+                .filter_map(|(id, path, meta)| {
+                    let Some((modified, len)) = meta else {
+                        files.remove(path);
+                        return None;
+                    };
+                    let fresh =
+                        files.get(path).is_some_and(|c| c.modified.is_some() && c.modified == modified && c.len == len);
+                    (!fresh).then_some((id, path, modified, len))
+                })
+                .collect()
+        };
+        if stale.is_empty() {
+            return;
+        }
+        let loaded: Vec<(PathBuf, Cached)> = stale
+            .into_iter()
+            .map(|(id, path, modified, len)| {
+                (path.to_path_buf(), Cached { modified, len, read: read(path, id).map(Arc::new) })
+            })
+            .collect();
+        self.cache().extend(loaded);
+        crate::alloc::trim();
+    }
+
     pub fn find(&self, id: &str) -> Option<Arc<Summary>> {
         if !is_plain_file_stem(id) {
             return None;
@@ -178,29 +224,8 @@ impl Catalogue {
 
     pub fn describe(&self, path: &Path) -> Result<Arc<Summary>, String> {
         let id = path.file_stem().and_then(|s| s.to_str()).unwrap_or_default().to_string();
-        let mut files = self.files.lock().unwrap_or_else(|e| e.into_inner());
-        refresh(&mut files, &[(id, path.to_path_buf())]);
-        files.get(path).map_or_else(|| Err(format!("{}: cannot be read", path.display())), |c| c.read.clone())
-    }
-}
-
-fn refresh(files: &mut HashMap<PathBuf, Cached>, wanted: &[(String, PathBuf)]) {
-    let mut loaded = false;
-    for (id, path) in wanted {
-        let Ok(meta) = std::fs::metadata(path) else {
-            files.remove(path);
-            continue;
-        };
-        let (modified, len) = (meta.modified().ok(), meta.len());
-        if files.get(path).is_some_and(|c| c.modified.is_some() && c.modified == modified && c.len == len) {
-            continue;
-        }
-        let read = read(path, id).map(Arc::new);
-        files.insert(path.clone(), Cached { modified, len, read });
-        loaded = true;
-    }
-    if loaded {
-        crate::alloc::trim();
+        self.refresh(&[(id, path.to_path_buf())]);
+        self.cache().get(path).map_or_else(|| Err(format!("{}: cannot be read", path.display())), |c| c.read.clone())
     }
 }
 
@@ -421,5 +446,43 @@ mod tests {
         assert!(!all[0].is_secret("sort"));
         assert!(!c.files.lock().unwrap().contains_key(&custom.join("same.yml")), "a removed file is forgotten");
         let _ = (std::fs::remove_dir_all(&custom), std::fs::remove_dir_all(&more));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_lookup_does_not_wait_for_a_listing() {
+        use std::os::unix::fs::OpenOptionsExt;
+        let d = dir("catalogue-listing");
+        std::fs::write(d.join("plain.yml"), def("plain", "")).expect("write");
+        let slow = d.join("slow.yml");
+        assert!(std::process::Command::new("mkfifo").arg(&slow).status().expect("mkfifo").success(), "mkfifo");
+        let c = Arc::new(Catalogue::new(vec![d.clone()]));
+        let listing = std::thread::spawn({
+            let c = Arc::clone(&c);
+            move || c.list().iter().map(|s| s.id.clone()).collect::<Vec<_>>()
+        });
+        // A pipe opens for writing without blocking only once the listing has it open for reading;
+        // its read then waits for what is written here, as a slow file would.
+        let t0 = std::time::Instant::now();
+        let mut writer = loop {
+            match std::fs::OpenOptions::new().write(true).custom_flags(libc::O_NONBLOCK).open(&slow) {
+                Ok(w) => break w,
+                Err(e) if e.raw_os_error() == Some(libc::ENXIO) && t0.elapsed().as_secs() < 10 => {
+                    std::thread::sleep(std::time::Duration::from_millis(5));
+                }
+                Err(e) => panic!("the listing never opened the pipe: {e}"),
+            }
+        };
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn({
+            let (c, plain) = (Arc::clone(&c), d.join("plain.yml"));
+            move || tx.send(c.describe(&plain).map(|s| s.name.clone()))
+        });
+        let looked_up = rx.recv_timeout(std::time::Duration::from_secs(5));
+        std::io::Write::write_all(&mut writer, def("slow", "").as_bytes()).expect("write the pipe");
+        drop(writer);
+        assert_eq!(looked_up, Ok(Ok("plain site".to_string())), "the lookup answered while the listing read");
+        assert_eq!(listing.join().expect("listing"), ["plain", "slow"]);
+        let _ = std::fs::remove_dir_all(&d);
     }
 }
