@@ -16,12 +16,10 @@ pub mod xml;
 use tree::T;
 pub(crate) use tree::TAG_COUNT;
 
-/// Index of a node in its [`Document`].
 pub type NodeId = usize;
 
 pub const DOCUMENT: NodeId = 0;
 
-/// "No node" in the links.
 const NONE: u32 = u32::MAX;
 
 /// A run of a string arena: the document's, or what a tokenizer sink lends ([`tokenizer::Attrs`]).
@@ -63,8 +61,6 @@ fn arena_span(start: u32, len: std::num::NonZeroU32) -> Span {
     Span { start, len: len.get() }
 }
 
-/// An element name prepared for comparing with elements, as a selector holds it: the tree
-/// builder's id for the names it knows, so the compare is one integer compare.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ElementName {
     known: T,
@@ -72,7 +68,6 @@ pub struct ElementName {
 }
 
 impl ElementName {
-    /// A lower-case local name.
     pub fn new(lower: &str) -> ElementName {
         ElementName { known: T::of(lower), text: lower.to_string() }
     }
@@ -98,9 +93,7 @@ enum NodeData {
     },
     Text(Span),
     Comment(Span),
-    /// Index into [`Document::doctypes`].
     Doctype(u32),
-    /// A template's contents: a fragment outside the tree.
     Fragment,
 }
 
@@ -110,12 +103,7 @@ pub enum Kind<'a> {
     Element,
     Text(&'a str),
     Comment(&'a str),
-    Doctype {
-        name: &'a str,
-        public_id: &'a str,
-        system_id: &'a str,
-    },
-    /// A template's contents.
+    Doctype { name: &'a str, public_id: &'a str, system_id: &'a str },
     Fragment,
 }
 
@@ -125,7 +113,6 @@ pub enum Ns {
     Html,
     Svg,
     MathMl,
-    /// An element of an XML document ([`Document::parse_xml`]).
     Xml,
 }
 
@@ -152,14 +139,12 @@ fn link(x: u32) -> Option<NodeId> {
     (x != NONE).then_some(x as NodeId)
 }
 
-/// Buffers of a dropped document, kept for the next parse on the same thread.
 type Spare = (Vec<Node>, String, Vec<[Span; 2]>);
 
 /// A set of spare buffers is kept only up to this many bytes in total, so one huge page does not
 /// pin its memory until the next [`release_spares`].
 const SPARE_LIMIT: usize = 8 << 20;
 
-/// Every thread's spare document buffers ([`spare`]).
 static SPARES: spare::Spares<Spare> = spare::Spares::new();
 
 thread_local! {
@@ -174,7 +159,6 @@ pub fn release_spares() {
     tree::release_spares();
 }
 
-/// Bytes the kept spare buffers hold (documents' and the tree builder's), over all threads.
 pub fn spare_bytes() -> usize {
     SPARES.sum(|(n, s, a)| spare_size(n, s, a)) + tree::spare_bytes()
 }
@@ -185,20 +169,15 @@ fn spare_size(nodes: &Vec<Node>, strings: &String, attrs: &Vec<[Span; 2]>) -> us
         + attrs.capacity() * std::mem::size_of::<[Span; 2]>()
 }
 
-/// A parsed HTML document.
 #[derive(Clone, Debug)]
 pub struct Document {
     nodes: Vec<Node>,
-    /// Each template element and the fragment holding its contents.
     templates: Vec<(NodeId, NodeId)>,
-    /// All text, attribute names and values, comments and unknown element names.
     strings: String,
     /// Element positions need recomputing: a node was inserted other than at the end of its
     /// parent, or moved (only the parse reads this; see `Node::elem_index`).
     positions_stale: bool,
-    /// Attribute name and value of every element, each element's in one run.
     attrs: Vec<[Span; 2]>,
-    /// Name, public id and system id of each doctype node.
     doctypes: Vec<[String; 3]>,
 }
 
@@ -236,17 +215,14 @@ impl Document {
         Document { nodes, templates: Vec::new(), strings, attrs, positions_stale: false, doctypes: Vec::new() }
     }
 
-    /// The fragment holding a template element's contents.
     pub fn template_contents(&self, id: NodeId) -> Option<NodeId> {
         self.templates.iter().find(|&&(t, _)| t == id).map(|&(_, c)| c)
     }
 
-    /// Number of nodes in the arena (detached ones included).
     pub fn node_count(&self) -> usize {
         self.nodes.len()
     }
 
-    /// Sizes of the arena: nodes, attributes and bytes of strings (for tuning the capacities).
     pub fn arena_sizes(&self) -> (usize, usize, usize) {
         (self.nodes.len(), self.attrs.len(), self.strings.len())
     }
@@ -276,7 +252,6 @@ impl Document {
         }
     }
 
-    /// An element's namespace (HTML for other nodes).
     pub fn ns(&self, id: NodeId) -> Ns {
         match &self.nodes[id].data {
             NodeData::Element { ns, .. } => *ns,
@@ -332,7 +307,6 @@ impl Document {
         }
     }
 
-    /// Whether the node is an element with this name.
     #[inline]
     pub fn has_name(&self, id: NodeId, name: &ElementName) -> bool {
         match &self.nodes[id].data {
@@ -344,7 +318,6 @@ impl Document {
         }
     }
 
-    /// Whether two nodes are elements with the same name.
     #[inline]
     pub fn same_name(&self, a: NodeId, b: NodeId) -> bool {
         match (&self.nodes[a].data, &self.nodes[b].data) {
@@ -377,7 +350,6 @@ impl Document {
         self.attr_by(id, lower, exact)
     }
 
-    /// Whether the node is an element of an XML document.
     #[inline]
     pub fn is_xml(&self, id: NodeId) -> bool {
         matches!(self.nodes[id].data, NodeData::Element { ns: Ns::Xml, .. })
@@ -400,7 +372,6 @@ impl Document {
             .map(|&[_, v]| self.str(v))
     }
 
-    /// An element's attributes (name, value) in source order; none for other nodes.
     pub fn attrs(&self, id: NodeId) -> impl Iterator<Item = (&str, &str)> + '_ {
         let run = match &self.nodes[id].data {
             NodeData::Element { attrs: (first, count), .. } => &self.attrs[*first as usize..(*first + *count) as usize],
@@ -413,7 +384,6 @@ impl Document {
         self.parent(id).filter(|&p| self.is_element(p))
     }
 
-    /// The root element (`html`).
     pub fn root_element(&self) -> Option<NodeId> {
         self.children(DOCUMENT).find(|&c| self.is_element(c))
     }
@@ -422,8 +392,6 @@ impl Document {
         self.children(id).filter(|&c| self.is_element(c))
     }
 
-    /// An element's 1-based position among its parent's element children, and how many there
-    /// are (what `:nth-child` and `:nth-last-child` count).
     pub fn element_position(&self, id: NodeId) -> (u32, u32) {
         self.elem_position(id)
     }
@@ -562,7 +530,6 @@ impl Document {
         self.index_children(parent);
     }
 
-    /// Move a node to the end of `parent`'s children (the DOM's `appendChild()`).
     pub fn append_child(&mut self, parent: NodeId, child: NodeId) {
         let old = self.parent(child);
         self.link_before(parent, child, None);
@@ -572,7 +539,6 @@ impl Document {
         self.index_children(parent);
     }
 
-    /// Recompute every element position, if the parse left them stale.
     fn index(&mut self) {
         if !self.positions_stale {
             return;
@@ -601,7 +567,6 @@ impl Document {
         self.nodes[id].child_elems = count;
     }
 
-    /// All text below a node, in document order (the DOM's `textContent`).
     pub fn text(&self, id: NodeId) -> String {
         let mut out = String::new();
         self.push_text(id, &mut out);
@@ -629,7 +594,6 @@ impl Document {
         })
     }
 
-    /// Append all text below a node to `out`.
     pub fn push_text(&self, id: NodeId, out: &mut String) {
         if let NodeData::Text(t) = &self.nodes[id].data {
             out.push_str(self.str(*t));
@@ -646,7 +610,6 @@ impl Document {
         }
     }
 
-    /// The next node in document order after `cur`'s subtree, staying below `root`.
     #[inline]
     fn next_after(&self, mut cur: u32, root: u32) -> u32 {
         loop {
@@ -664,7 +627,6 @@ impl Document {
         }
     }
 
-    /// Whether a node has no element children and no text (the `:empty` rule).
     pub fn is_empty(&self, id: NodeId) -> bool {
         self.children(id).all(|c| match &self.nodes[c].data {
             NodeData::Element { .. } => false,
@@ -705,7 +667,6 @@ impl Iterator for Children<'_> {
     }
 }
 
-/// Element descendants in document order (pre-order), without allocating.
 pub struct Descendants<'a> {
     doc: &'a Document,
     root: u32,

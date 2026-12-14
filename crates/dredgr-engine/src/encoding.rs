@@ -13,12 +13,9 @@ use std::borrow::Cow;
 
 use crate::encoding_tables as t;
 
-/// One encoding: UTF-8, or a single-byte code page whose lower half is ASCII.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Encoding {
-    /// The name as Prowlarr's definitions write it, for messages.
     pub name: &'static str,
-    /// What bytes 0x80 to 0xFF decode to; `None` for UTF-8.
     high: Option<&'static [u16; 128]>,
     /// Characters no byte decodes to that are written as another byte (sorted), and those bytes.
     fit_chars: &'static [u16],
@@ -106,7 +103,6 @@ impl Encoding {
         }
     }
 
-    /// The byte a character is written as; `?` when the encoding has none.
     fn byte(&self, c: char, high: &[u16; 128]) -> u8 {
         let u = u32::from(c);
         if u < 0x80 {

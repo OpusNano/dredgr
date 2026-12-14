@@ -49,7 +49,6 @@ impl std::fmt::Display for XmlError {
 
 impl std::error::Error for XmlError {}
 
-/// Read a whole XML document.
 pub(super) fn parse(text: &str) -> Result<Document, XmlError> {
     parse_named(text, false)
 }
@@ -71,12 +70,10 @@ pub trait Sink<'a> {
     /// A start tag: its name and its attributes' names as written, the values decoded, in
     /// source order, the sink's to take. An empty element (`<a/>`) has no [`Sink::end`].
     fn start(&mut self, name: &'a str, attrs: &mut [(&'a str, Cow<'a, str>)], empty: bool);
-    /// The end of the innermost open element.
     fn end(&mut self);
     /// Text of the innermost open element (a CDATA section's too), never empty; one run of text
     /// may come in several pieces.
     fn text(&mut self, text: &str);
-    /// A comment, inside or outside the root element.
     fn comment(&mut self, text: &str);
 }
 
@@ -87,7 +84,6 @@ pub fn read<'a, S: Sink<'a>>(text: &'a str, mut sink: S) -> Result<S, XmlError> 
     Ok(sink)
 }
 
-/// [`read`] without generics, so the binary holds one copy of the reader whatever the sink.
 fn read_into<'a>(text: &'a str, sink: &mut dyn Sink<'a>) -> Result<(), XmlError> {
     let mut r = Reader {
         s: text.as_bytes(),
@@ -107,9 +103,7 @@ fn read_into<'a>(text: &'a str, sink: &mut dyn Sink<'a>) -> Result<(), XmlError>
 
 struct TreeBuilder {
     doc: Document,
-    /// The open elements.
     open: Vec<NodeId>,
-    /// Names keep their prefix ([`parse_named`]).
     qualified: bool,
 }
 
@@ -168,18 +162,14 @@ struct Reader<'a, 's> {
     text: &'a str,
     i: usize,
     sink: &'s mut dyn Sink<'a>,
-    /// The names of the open elements as written (for the end tag's check).
     open: Vec<&'a str>,
     /// General entities of the internal subset by name: replacement text and its length in
     /// UTF-16 code units.
     entities: HashMap<&'a str, (String, usize)>,
     /// UTF-16 code units the references to `entities` have added so far.
     from_entities: usize,
-    /// The attributes of the start tag being read.
     attrs: Vec<(&'a str, Cow<'a, str>)>,
-    /// The names of the start tag's first [`LINEAR_ATTRS`] attributes, as written.
     attr_names: Vec<&'a str>,
-    /// The names of all the start tag's attributes once it has more than [`LINEAR_ATTRS`].
     attr_set: HashSet<&'a str>,
     root_seen: bool,
 }
@@ -206,7 +196,6 @@ const fn is_name_char(c: u8) -> bool {
     is_name_start(c) || c.is_ascii_digit() || c == b'-' || c == b'.'
 }
 
-/// [`is_name_char`] by byte.
 const NAME_CHAR: [bool; 256] = {
     let mut t = [false; 256];
     let mut c = 0;
@@ -260,7 +249,6 @@ impl<'a> Reader<'a, '_> {
         self.i > from
     }
 
-    /// The offset of `p` at or after the cursor.
     fn find(&self, p: &[u8]) -> Option<usize> {
         self.s[self.i..].windows(p.len()).position(|w| w == p).map(|k| self.i + k)
     }
@@ -301,7 +289,6 @@ impl<'a> Reader<'a, '_> {
         Ok(())
     }
 
-    /// A processing instruction (or the XML declaration): dropped.
     fn pi(&mut self) -> Result<(), XmlError> {
         let at = self.i;
         self.i += 2;

@@ -44,31 +44,21 @@ use crate::filter::{self, Env};
 use crate::html::{DOCUMENT, Document};
 use crate::release;
 
-/// Where a download block's grab stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Phase {
-    /// Waiting for `before`'s answer.
     Before,
-    /// Waiting for the link's page.
     Page,
-    /// Waiting for the answer to a link a selector found.
     Candidate,
-    /// Waiting for the file at the link itself: the plain grab's rules ([`SearchRun::grab_answer`]).
     File,
-    /// Logging in after the site turned the block away; the block starts again after it.
     Restart,
 }
 
 #[derive(Debug)]
 pub(super) struct DownloadRun {
     pub(super) phase: Phase,
-    /// `before`'s answer, as text.
     before: Option<String>,
-    /// The link's page, as text, once fetched.
     page: Option<String>,
-    /// The next selector to try.
     next: usize,
-    /// Whether the page showed no session (see [`SearchRun::download_answer`]).
     page_away: bool,
 }
 
@@ -286,7 +276,6 @@ fn bencode_value(b: &[u8], mut i: usize, depth: u32) -> Option<usize> {
 }
 
 impl SearchRun<'_> {
-    /// The headers of every request of the download block: its own, else the search's.
     fn download_headers(&self) -> Result<Vec<(String, String)>, SearchError> {
         let block = self.compiled.definition.download.as_ref().expect("a download block");
         if block.headers.is_empty() {
@@ -309,14 +298,12 @@ impl SearchRun<'_> {
         self.grab.as_deref().expect("a grab")
     }
 
-    /// Send `req` next, in `phase`.
     fn download_send(&mut self, req: Request, phase: Phase) -> State {
         self.dl.as_mut().expect("a download run").phase = phase;
         self.requests.push(req);
         State::Next(self.requests.len() - 1)
     }
 
-    /// The first request of a download block's grab.
     pub(super) fn download_start(&mut self) -> Result<State, SearchError> {
         if let Some(what) = unsupported(&self.compiled.definition) {
             return Err(SearchError::Unsupported(what));
@@ -355,7 +342,6 @@ impl SearchRun<'_> {
         Ok(self.download_send(Request { method, url, headers, body }, Phase::Before))
     }
 
-    /// After `before` (or without one): the page, a selector's link, or the link itself.
     fn download_after_before(&mut self) -> Result<State, SearchError> {
         let block = self.compiled.definition.download.as_ref().expect("a download block");
         if let Some(infohash) = &block.infohash {
@@ -387,7 +373,6 @@ impl SearchRun<'_> {
         })
     }
 
-    /// An answer within a download block's grab, to request `i`.
     pub(super) fn download_answer(&mut self, i: usize, resp: Response) -> Result<State, SearchError> {
         let phase = self.dl.as_ref().expect("a download run").phase;
         match phase {
@@ -452,18 +437,14 @@ impl SearchRun<'_> {
         })
     }
 
-    /// After the login [`Phase::Restart`] waited for: the block from the start.
     pub(super) fn download_restart(&mut self) -> Result<State, SearchError> {
         self.download_start()
     }
 
-    /// An answer's body as text, in the definition's encoding (`Encoding::page`).
     fn text_of(&self, resp: &Response) -> String {
         self.compiled.encoding.page(&resp.body, resp.header("content-type")).into_owned()
     }
 
-    /// The next selector that finds a link: a magnet ends the grab, any other link is fetched;
-    /// the page first when the selector reads it and it has not been fetched.
     fn download_next(&mut self) -> Result<State, SearchError> {
         let block = self.compiled.definition.download.as_ref().expect("a download block");
         loop {
@@ -501,8 +482,6 @@ impl SearchRun<'_> {
         }
     }
 
-    /// What one selector finds in `text` (read as HTML): its attribute or text, trimmed, then
-    /// its filters; `None` when it finds nothing or the value is empty.
     fn download_select(&self, sel: &DownloadSelector, text: &str) -> Result<Option<String>, SearchError> {
         let Some(s) = &sel.selector else { return Ok(None) };
         let css = self.css_selector(s, &[])?;

@@ -21,7 +21,6 @@ use serde_json::{Value, json};
 
 use crate::{MAX_LOG_ENTRIES, MockResponse, State, json_response, now_us};
 
-/// What a solver at one address does.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct SolverConfig {
@@ -63,11 +62,9 @@ pub enum SolverFault {
     Close,
 }
 
-/// One call to a solver.
 #[derive(Clone, Debug, Serialize)]
 pub struct SolverEntry {
     pub seq: u64,
-    /// The address the solver was reached at.
     pub solver: String,
     pub method: String,
     pub uri: String,
@@ -83,7 +80,6 @@ pub struct SolverEntry {
     pub fetched: Vec<u64>,
 }
 
-/// A cookie in a browser, as FlareSolverr returns them.
 #[derive(Clone, Debug)]
 pub struct Cookie {
     name: String,
@@ -107,7 +103,6 @@ fn set(jar: &mut Vec<Cookie>, name: &str, value: &str, domain: &str, secure: boo
     jar.push(Cookie { name: name.into(), value: value.into(), domain: domain.into(), secure });
 }
 
-/// The solver a request is addressed to: its `Host` names a configured solver address.
 pub fn addressed(state: &State, headers: &hyper::HeaderMap) -> Option<String> {
     let host = headers.get(HOST)?.to_str().ok()?;
     let ip = host.rsplit_once(':').map_or(host, |(h, _)| h);
@@ -278,7 +273,6 @@ async fn command(
     }
 }
 
-/// A URL the browser opens: scheme, `host:port`, host, path with query.
 struct Target {
     tls: bool,
     authority: String,
@@ -385,7 +379,6 @@ async fn fetch(
     Ok(body)
 }
 
-/// The solvers' settings by address.
 pub type Solvers = BTreeMap<String, SolverConfig>;
 
 #[cfg(test)]
@@ -422,9 +415,6 @@ mod tests {
         (status, serde_json::from_slice(&bytes).expect("json"))
     }
 
-    /// The browser meets the challenge, takes the clearance cookie and opens the page again
-    /// with it and its own agent; a site without a check is "not detected"; an unsolvable one
-    /// times out; the calls and the site requests they made are logged.
     #[tokio::test]
     async fn the_browser_gets_past_the_sites_check() {
         let state = Arc::new(State::default());

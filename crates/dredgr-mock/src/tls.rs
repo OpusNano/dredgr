@@ -21,16 +21,13 @@ use rustls::ServerConfig;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
 use serde::{Deserialize, Serialize};
 
-/// The certificate a site's connections get.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Cert {
-    /// The rig CA's certificate for the name asked for.
     #[default]
     Good,
     /// A certificate for the name signed by a CA nobody trusts (made at mock start, never written).
     UnknownCa,
-    /// A certificate for the name that signed itself.
     SelfSigned,
     /// The rig CA's certificate for the name, valid only in 2020.
     Expired,
@@ -145,7 +142,6 @@ impl Pki {
             .collect())
     }
 
-    /// The certificate chain and key a connection to `name` is served, made on first use.
     fn chain(&self, name: &str, cert: Cert) -> Result<Chain, String> {
         let key = (name.to_string(), cert);
         if let Some(c) = self.chains.lock().unwrap().get(&key) {
@@ -178,7 +174,6 @@ impl Pki {
     }
 }
 
-/// The DER of the first certificate in a PEM text.
 pub(crate) fn pem_der(pem: &str) -> Option<CertificateDer<'static>> {
     let body = pem.split_once("-----BEGIN CERTIFICATE-----")?.1.split_once("-----END CERTIFICATE-----")?.0;
     let b64: Vec<u8> = body.bytes().filter(|b| !b.is_ascii_whitespace()).collect();

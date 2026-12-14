@@ -32,26 +32,20 @@ use crate::date::{Civil, Clock, days_from_civil};
 /// Newtonsoft's default nesting limit.
 const MAX_DEPTH: usize = 64;
 
-/// What a value is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
     Null,
     True,
     False,
-    /// The number as written (`a..b` of the text); its text form is computed when read.
     Number,
-    /// A string, `a..b` of the text or of the side buffer.
     Str,
     /// A string Newtonsoft reads as a date: `a..b` as for `Str` (kept for re-serialising), `c`
     /// the index in `walls` of the local wall-clock instant it stands for.
     Date,
-    /// Its elements are `items[a..a + b]`.
     Array,
-    /// Its members are `members[a..a + b]`, in document order.
     Object,
 }
 
-/// One value.
 #[derive(Clone, Copy, Debug)]
 struct N {
     kind: Kind,
@@ -87,7 +81,6 @@ pub struct Doc<'a> {
     walls: Vec<i64>,
 }
 
-/// A value of a [`Doc`].
 #[derive(Clone, Copy)]
 pub struct Node<'d> {
     doc: &'d Doc<'d>,
@@ -159,8 +152,6 @@ struct Reader<'a, 'c> {
     pos: usize,
     clock: &'c Clock<'c>,
     doc: Doc<'a>,
-    /// The members and elements of the objects and arrays being read, innermost last: each moves
-    /// its own run to the document's vectors when it closes.
     open_members: Vec<M>,
     open_items: Vec<N>,
 }
@@ -232,7 +223,6 @@ impl<'a> Reader<'a, '_> {
         }
     }
 
-    /// A string value that may be a date, as Newtonsoft reads it.
     #[inline(never)]
     fn maybe_date(&mut self, side: bool, a: usize, b: usize) -> N {
         let text = if side { &self.doc.side[a..b] } else { &self.doc.text[a..b] };
@@ -246,7 +236,6 @@ impl<'a> Reader<'a, '_> {
         }
     }
 
-    /// Read an object, at `{`; `depth` objects and arrays are around it (at most 64).
     #[inline(never)]
     fn object(&mut self, depth: usize) -> Result<N, JsonError> {
         if depth >= MAX_DEPTH {
@@ -296,7 +285,6 @@ impl<'a> Reader<'a, '_> {
         Ok(n)
     }
 
-    /// Read an array, at `[`, as [`Reader::object`].
     #[inline(never)]
     fn array(&mut self, depth: usize) -> Result<N, JsonError> {
         if depth >= MAX_DEPTH {
@@ -360,7 +348,6 @@ impl<'a> Reader<'a, '_> {
         Ok(())
     }
 
-    /// Read a string: its span, in the text when it has no escapes, else in the side buffer.
     #[inline(always)]
     fn string(&mut self) -> Result<(bool, usize, usize), JsonError> {
         let after_quote = self.pos + 1;
@@ -373,8 +360,6 @@ impl<'a> Reader<'a, '_> {
         self.escaped_string()
     }
 
-    /// The rest of [`Reader::string`] when the string has an escape (or is malformed): decoded
-    /// into the side buffer from its first byte.
     #[inline(never)]
     fn escaped_string(&mut self) -> Result<(bool, usize, usize), JsonError> {
         let out_start = self.doc.side.len();
@@ -462,7 +447,6 @@ pub fn setting_text(s: &str, zone: &dyn crate::date::Zone) -> Option<String> {
     Some(out)
 }
 
-/// Newtonsoft's ISO date detection, as its text form `MM/dd/yyyy HH:mm:ss`.
 fn newtonsoft_date(s: &str, clock: &Clock<'_>) -> Option<i64> {
     let b = s.as_bytes();
     if !(19..=40).contains(&b.len()) || !b[0].is_ascii_digit() || b[10] != b'T' {
@@ -522,8 +506,6 @@ fn newtonsoft_date(s: &str, clock: &Clock<'_>) -> Option<i64> {
     Some(wall)
 }
 
-/// Where a string's plain run starting at `from` ends: the first `"`, `\` or control character
-/// (or the length).
 #[inline]
 fn string_stop(b: &[u8], from: usize) -> usize {
     const LO: u64 = 0x0101_0101_0101_0101;
@@ -545,7 +527,6 @@ fn string_stop(b: &[u8], from: usize) -> usize {
     i
 }
 
-/// Where a run of ASCII digits starting at `from` ends.
 #[inline]
 fn digit_stop(b: &[u8], from: usize) -> usize {
     const LO: u64 = 0x0101_0101_0101_0101;
@@ -565,7 +546,6 @@ fn digit_stop(b: &[u8], from: usize) -> usize {
     i
 }
 
-/// A date's text as Newtonsoft's `ToString()` gives it, `MM/dd/yyyy HH:mm:ss`.
 fn push_newtonsoft_date(wall: i64, out: &mut String) {
     let c = Civil::from_secs(wall);
     let two = |out: &mut String, v: u32| {
@@ -595,7 +575,6 @@ impl<'a> Doc<'a> {
         Node { doc: self, n: &self.top }
     }
 
-    /// The text of a string or date value.
     fn str(&self, n: &N) -> &str {
         let s: &str = if n.side { &self.side } else { self.text };
         &s[n.a as usize..n.b as usize]
@@ -661,7 +640,6 @@ impl<'d> Node<'d> {
         out
     }
 
-    /// Append [`Node::text`] to `out`.
     #[inline]
     pub fn push_text(&self, out: &mut String) {
         let n = self.n();
@@ -713,7 +691,6 @@ impl<'d> Node<'d> {
         }
     }
 
-    /// An object's members; empty for any other value.
     #[inline]
     fn members(&self) -> &'d [M] {
         let n = self.n();
@@ -730,7 +707,6 @@ impl<'d> Node<'d> {
             .then(|| Items { doc: self.doc, it: self.doc.items[n.a as usize..(n.a + n.b) as usize].iter() })
     }
 
-    /// The member `name` of an object.
     #[inline]
     pub fn get(&self, name: &str) -> Option<Node<'d>> {
         self.get_bytes(name.as_bytes())
@@ -753,11 +729,9 @@ impl<'d> Node<'d> {
 #[derive(Clone, Debug)]
 pub struct FirstMembers {
     names: Vec<Wanted>,
-    /// Per bucket ([`FirstMembers::bucket`]), its first name's index plus one (0: none).
     head: [u8; 64],
 }
 
-/// One name a [`FirstMembers`] pass looks up.
 #[derive(Clone, Debug)]
 struct Wanted {
     /// The first eight bytes (fewer: zero after them), and the last eight when longer.
@@ -765,7 +739,6 @@ struct Wanted {
     last: u64,
     len: usize,
     name: Box<[u8]>,
-    /// The next name's index plus one in this one's bucket (0: none).
     next: u8,
 }
 
@@ -793,10 +766,8 @@ impl Default for FirstMembers {
 }
 
 impl FirstMembers {
-    /// The most names one pass looks up (indexes are kept in bytes).
     pub const MAX: usize = u8::MAX as usize;
 
-    /// A pass for `names`, distinct and at most [`FirstMembers::MAX`] of them.
     pub fn new(names: &[&[u8]]) -> FirstMembers {
         assert!(names.len() <= Self::MAX, "too many names for one pass");
         let mut p = FirstMembers { names: Vec::with_capacity(names.len()), head: [0; 64] };
@@ -816,7 +787,6 @@ impl FirstMembers {
         self.names.is_empty()
     }
 
-    /// A name's bucket, from its length and first byte (the low byte of its first word).
     #[inline]
     fn bucket(len: usize, first: u64) -> usize {
         (len.wrapping_mul(7) ^ (first as u8 as usize)) & 63
@@ -899,7 +869,6 @@ fn push_number_text(n: &str, out: &mut String) {
     out.push_str(if other { n } else { "0" });
 }
 
-/// [`push_number_text`] of a number with a fraction or exponent.
 #[inline(never)]
 fn push_double_text(n: &str, out: &mut String) {
     match n.parse::<f64>() {
@@ -908,7 +877,6 @@ fn push_double_text(n: &str, out: &mut String) {
     }
 }
 
-/// [`dotnet_double`] appended to `out`, without a temporary string.
 pub fn push_dotnet_double(v: f64, out: &mut String) {
     if v == 0.0 {
         out.push_str(if v.is_sign_negative() { "-0" } else { "0" });
@@ -995,18 +963,14 @@ pub fn push_dotnet_double(v: f64, out: &mut String) {
     }
 }
 
-/// The numbers 00 to 99, two digits each ([`pair`]).
 const PAIRS: &str = "00010203040506070809101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899";
 
-/// `n` (below 100) as two decimal digits.
 #[inline]
 pub fn pair(n: u64) -> &'static str {
     let k = n as usize * 2;
     &PAIRS[k..k + 2]
 }
 
-/// An unsigned integer in decimal appended to `out`, without a temporary string: two digits at
-/// a time, from a table of text, so nothing needs checking as UTF-8.
 pub fn push_u64(out: &mut String, mut n: u64) {
     let mut low = [0u8; 10];
     let mut g = 0;
@@ -1064,19 +1028,15 @@ enum Pseudo {
     Contains(String),
 }
 
-/// Steps and bytes of member names a path may have to be held inline (see [`Path`]).
 const INLINE_STEPS: usize = 3;
 const INLINE_NAMES: usize = 22;
 
-/// A selector's path. One of up to [`INLINE_STEPS`] steps whose member names fit in
-/// [`INLINE_NAMES`] bytes, and whose indexes fit in a byte, is held inline.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Path {
     Inline { len: u8, steps: [InlineStep; INLINE_STEPS], names: [u8; INLINE_NAMES] },
     Heap(Vec<Step>),
 }
 
-/// A member name at `names[start..start + len]`, or, when `len` is 0, the index `start`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct InlineStep {
     start: u8,
@@ -1109,14 +1069,11 @@ impl Path {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Selector {
-    /// Starts at the parent of the row (`..name`).
     parent: bool,
     path: Path,
     pseudos: Vec<Pseudo>,
 }
 
-/// Where a selector is applied: the current node, and the outer object it was taken from when
-/// `rows.attribute` is in use.
 #[derive(Clone, Copy, Debug)]
 pub struct Scope<'a> {
     pub node: Node<'a>,
@@ -1200,7 +1157,6 @@ impl Selector {
         self.follow_from(node, 0)
     }
 
-    /// The path followed from `node`, its first `skip` steps left out.
     #[inline]
     fn follow_from<'a>(&self, mut node: Node<'a>, skip: usize) -> Option<Node<'a>> {
         match &self.path {
@@ -1329,7 +1285,6 @@ impl SelParser<'_> {
         Err(format!("`{}`: `:contains(` without `)`", self.s))
     }
 
-    /// A member name, then any `[n]` indexes.
     fn name(&mut self, steps: &mut Vec<Step>) -> Result<(), String> {
         let len =
             self.rest().find(['.', '[', ']', ':', '(', ')', '$', '*', '\'', '"', ' ']).unwrap_or(self.rest().len());
@@ -1359,7 +1314,6 @@ impl SelParser<'_> {
 mod tests {
     use super::*;
 
-    /// Every input's outcome: the error's offset and message, or the whole tree's text.
     fn outcomes() -> Vec<String> {
         use crate::date::{Timestamp, UTC};
         use std::fmt::Write as _;

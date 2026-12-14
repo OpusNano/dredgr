@@ -41,7 +41,6 @@ use crate::template::{Context, RenderError, Value, Var};
 mod download;
 pub use download::{is_bencode_dict, is_torrent, magnet_link};
 
-/// The slot of a literal release field name, at compile time.
 macro_rules! slot {
     ($name:literal) => {
         const {
@@ -53,7 +52,6 @@ macro_rules! slot {
     };
 }
 
-/// The Torznab search functions.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum SearchType {
     #[default]
@@ -65,7 +63,6 @@ pub enum SearchType {
 }
 
 impl SearchType {
-    /// The value of `.Query.Type`.
     pub fn query_type(self) -> &'static str {
         match self {
             SearchType::Search => "search",
@@ -77,12 +74,10 @@ impl SearchType {
     }
 }
 
-/// A search as a client asked for it. Values are kept as the client sent them.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Query {
     pub kind: SearchType,
     pub q: Option<String>,
-    /// Standard or custom category ids.
     pub categories: Vec<u32>,
     pub season: Option<String>,
     pub ep: Option<String>,
@@ -168,7 +163,6 @@ impl Query {
     }
 }
 
-/// The indexer's settings as `.Config` sees them, plus `sitelink`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Config {
     pub sitelink: String,
@@ -238,7 +232,6 @@ impl Config {
         }
     }
 
-    /// What `.Config.<name>` reads: a setting's value, or the base address for `sitelink`.
     pub fn get(&self, name: &str) -> Value<'_> {
         if name == "sitelink" {
             return Value::Str(Cow::Borrowed(&self.sitelink));
@@ -334,13 +327,10 @@ fn uri_rewrite(url: &str) -> String {
     out
 }
 
-/// A definition ready to run: the loaded model (with everything compiled) and its
-/// category tables.
 #[derive(Clone, Debug)]
 pub struct CompiledDefinition {
     pub definition: Definition,
     pub categories: CategoryMap,
-    /// Warnings from loading; errors make [`CompiledDefinition::compile`] fail.
     pub warnings: Vec<Diagnostic>,
     unsupported: Option<String>,
     field_info: Vec<FieldInfo>,
@@ -352,7 +342,6 @@ pub struct CompiledDefinition {
 }
 
 impl CompiledDefinition {
-    /// Load and compile a definition. Any error diagnostic makes this fail.
     pub fn compile(yaml_text: &str) -> Result<CompiledDefinition, Vec<Diagnostic>> {
         let loaded = definition::load(yaml_text);
         if loaded.has_errors() {
@@ -465,7 +454,6 @@ impl CompiledDefinition {
     }
 }
 
-/// The query of a [`CompiledDefinition::captcha`] run: its login templates see no search.
 static NO_QUERY: Query = Query {
     kind: SearchType::Search,
     q: None,
@@ -551,7 +539,6 @@ fn field_error(name: &str, message: impl std::fmt::Display) -> String {
     format!("field {name}: {message}")
 }
 
-/// What reading a row needs to know of a field beyond its selector.
 #[derive(Clone, Copy, Debug)]
 struct FieldInfo {
     slot: Option<usize>,
@@ -569,8 +556,6 @@ enum CategoryList {
     Descs,
 }
 
-/// Whether any text of the fields (templates, `case` values, defaults, filter arguments,
-/// selectors) reads `.Result.<name>`.
 fn reads_result(fields: &[Field], name: &str) -> bool {
     let needle = format!(".Result.{name}");
     let hit = |t: &str| {
@@ -679,14 +664,12 @@ fn find_unsupported(def: &Definition) -> Option<String> {
     None
 }
 
-/// An HTTP method.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Method {
     Get,
     Post,
 }
 
-/// A request the engine needs sent.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Request {
     pub method: Method,
@@ -699,40 +682,29 @@ pub struct Request {
     pub body: Option<String>,
 }
 
-/// The answer to a [`Request`], as the site sent it (redirects not followed).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Response {
     pub status: u16,
-    /// All headers, repeated ones (`Set-Cookie`) included.
     pub headers: Vec<(String, String)>,
     pub body: Vec<u8>,
 }
 
 impl Response {
-    /// The first header of that name.
     pub fn header(&self, name: &str) -> Option<&str> {
         self.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_str())
     }
 }
 
-/// Why a search failed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SearchError {
-    /// The definition needs something the engine cannot do yet. Reported before any request.
     Unsupported(String),
-    /// A template could not be rendered (a regex inside it gave up).
     Template(String),
-    /// The definition asks for something invalid at run time (a templated
-    /// selector that does not compile once rendered).
     Definition(String),
-    /// The site answered with a status other than 200.
     Status(u16),
-    /// The login failed.
     Login(LoginError),
     /// The site still turned the search away after a login (observed for a redirect:
     /// "We are being redirected to the login page").
     LoggedOut(u16),
-    /// The response is not what the definition expects (not JSON, rows missing).
     Response(String),
     /// No row of a page with rows could be read: a field that is not optional found nothing, a
     /// filter failed, or a value could not be read; the first row's reason. Prowlarr fails the
@@ -777,11 +749,9 @@ impl fmt::Display for SearchError {
 
 impl std::error::Error for SearchError {}
 
-/// What a finished search found.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Outcome {
     pub releases: Releases,
-    /// What a grab ([`CompiledDefinition::grab`]) got; `None` for a search.
     pub grabbed: Option<Grabbed>,
     /// Rows left out because they could not be read, on pages where other rows could
     /// (`verify/EXPLAINED.toml` `rows-left-out`; Prowlarr fails the whole search on the first). A
@@ -790,32 +760,26 @@ pub struct Outcome {
     pub unread: Option<Unread>,
 }
 
-/// Rows a search left out because they could not be read ([`Outcome::unread`]).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Unread {
-    /// How many, over every page of the search.
     pub rows: usize,
     /// Why the first could not be read: `row <n>: <reason>`, as [`SearchError::Row`] says it.
     pub first: String,
 }
 
-/// What a grab got from the site.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Grabbed {
-    /// The file: the site's answer (2xx, not a web page) at the end of any redirects.
     File(Response),
     /// The site redirected the grab to this magnet link.
     Magnet(String),
 }
 
-/// The next thing a search needs.
 #[derive(Debug)]
 pub enum Step {
     Request(Request),
     Done(Result<Outcome, SearchError>),
 }
 
-/// The `.Query.*`, `.Keywords` and `.Categories` values of one search, fixed at its start.
 #[derive(Debug)]
 struct QueryVars<'q> {
     query: &'q Query,
@@ -830,18 +794,15 @@ struct QueryVars<'q> {
     requested_categories: Option<Vec<String>>,
     limit: Option<String>,
     offset: Option<String>,
-    /// `.Today.Year`, written out only when a template reads it.
     today_year: i64,
     /// `.DownloadUri`: the link of a grab through a `download` block.
     download_uri: Option<download::DownloadUri>,
 }
 
-/// Variables for templates during a search; `result` is the current row's fields so far.
 struct Ctx<'a> {
     config: &'a Config,
     vars: &'a QueryVars<'a>,
     result: &'a [(&'a str, Option<String>)],
-    /// The local zone, for settings that read as dates ([`crate::json::setting_text`]).
     zone: &'a dyn Zone,
 }
 
@@ -963,11 +924,8 @@ fn is_web_page(resp: &Response) -> bool {
 }
 
 enum State {
-    /// Not started: the requests are built on the first step.
     Start,
-    /// Waiting for the answer to request `index`.
     Waiting(usize),
-    /// Ready to send request `index`.
     Next(usize),
     /// Logging in before sending request `index` again: the login's next request is pending.
     LoginSend(usize),
@@ -979,7 +937,6 @@ enum State {
     Finished,
 }
 
-/// One search in progress. Drive it with [`SearchRun::step`] and [`SearchRun::feed`].
 pub struct SearchRun<'a> {
     compiled: &'a CompiledDefinition,
     config: &'a Config,
@@ -1007,9 +964,7 @@ pub struct SearchRun<'a> {
     state: State,
     outcome: Outcome,
     error: Option<SearchError>,
-    /// A [`CompiledDefinition::captcha`] run: the session's cookies, put back when it ends.
     challenge: Option<Vec<(String, String)>>,
-    /// A [`CompiledDefinition::grab`] run: the download link.
     grab: Option<String>,
     /// A grab's redirect leads to another host: the session's cookies and the definition's
     /// headers stay with the site, and cookies that host sets are not kept. Cleared when its
@@ -1017,7 +972,6 @@ pub struct SearchRun<'a> {
     follow_foreign: bool,
     /// The URL a grab's last redirect went to, against which the next `Location` resolves.
     follow_at: String,
-    /// A grab through the definition's `download` block.
     dl: Option<Box<download::DownloadRun>>,
 }
 
@@ -1221,7 +1175,6 @@ impl<'a> SearchRun<'a> {
         }
     }
 
-    /// A search request with the session's cookies.
     fn with_cookies(&self, mut req: Request) -> Request {
         if let Some(c) = self.session.header() {
             // A `Cookie` header of the definition's own goes after the session's
@@ -1251,7 +1204,6 @@ impl<'a> SearchRun<'a> {
         self.login_fresh && matches!(self.state, State::LoginSend(_))
     }
 
-    /// Whether a login is under way: its next request is due or its answer is awaited.
     pub fn logging_in(&self) -> bool {
         matches!(self.state, State::LoginSend(_) | State::LoginWaiting(_))
     }
@@ -1273,12 +1225,10 @@ impl<'a> SearchRun<'a> {
         self.state = State::Next(i);
     }
 
-    /// The session as it stands (a login during the search changes it).
     pub fn session(&self) -> &Session {
         self.session
     }
 
-    /// Whether the search has failed (it then ends with the next [`Step`]).
     pub fn failed(&self) -> bool {
         self.error.is_some()
     }
@@ -1567,12 +1517,10 @@ impl<'a> SearchRun<'a> {
         t.render(&self.ctx(result)).map_err(|e| SearchError::Template(e.0))
     }
 
-    /// Render into a buffer, appending.
     fn render_into(&self, t: &Tpl, result: &[(&str, Option<String>)], out: &mut String) -> Result<(), SearchError> {
         t.render_into(&self.ctx(result), out).map_err(|e| SearchError::Template(e.0))
     }
 
-    /// Apply `keywordsfilters`, then build one request per selected path.
     fn prepare(&mut self) -> Result<Vec<Request>, SearchError> {
         let search = &self.compiled.definition.search;
         if !search.keywords_filters.is_empty() {
@@ -1728,7 +1676,6 @@ impl<'a> SearchRun<'a> {
         Ok(Request { method, url, headers, body })
     }
 
-    /// The definition's `search.headers`, rendered.
     fn search_headers(&self) -> Result<Vec<(String, String)>, SearchError> {
         let mut headers = Vec::new();
         for (name, values) in &self.compiled.definition.search.headers {
@@ -1743,7 +1690,6 @@ impl<'a> SearchRun<'a> {
         Ok(headers)
     }
 
-    /// Read one response into releases.
     fn parse(&mut self, response: &Response) -> Result<(), SearchError> {
         // Observed: 201 fails the search ("Unexpected response status Created").
         if response.status != 200 {
@@ -1931,13 +1877,11 @@ impl<'a> SearchRun<'a> {
         self.read_rows(doc, page_url)
     }
 
-    /// An XML page: read into the same document as an HTML page, then rows and fields as there.
     fn parse_xml(&mut self, text: &str, page_url: &release::UrlBase<'_>) -> Result<(), SearchError> {
         let doc = Document::parse_xml(text).map_err(|e| SearchError::Response(format!("not XML: {e}")))?;
         self.read_rows(doc, page_url)
     }
 
-    /// The rows of an HTML or XML document and their fields.
     fn read_rows(&mut self, mut doc: Document, page_url: &release::UrlBase<'_>) -> Result<(), SearchError> {
         let def = &self.compiled.definition;
         let rows_def = &def.search.rows;
@@ -2082,7 +2026,6 @@ impl<'a> SearchRun<'a> {
     /// and `season=2024&ep=01/15` as `S01E02` and `2024.01.15`; new-team and oldgreektracker,
     /// `tv-search: [q]`, for `season=3` as `S03`).
     fn answered_without_asking(&self) -> bool {
-        /// The names of the parameters `sent` holds, in its order.
         const SENT_PARAMS: [&str; 17] = [
             "q",
             "imdbid",
@@ -2158,7 +2101,6 @@ impl<'a> SearchRun<'a> {
         }
     }
 
-    /// [`SearchRun::css_selector`]'s template case: rendered and compiled now.
     #[inline(never)]
     fn css_selector_now(&self, sel: &Sel, result: &[(&str, Option<String>)]) -> Result<css::Selector, SearchError> {
         let text = self.render(&sel.text, result)?;
@@ -2166,7 +2108,6 @@ impl<'a> SearchRun<'a> {
             .map_err(|e| SearchError::Definition(format!("selector `{text}` does not compile: {e}")))
     }
 
-    /// The compiled form of a selector: compiled by the loader, or rendered and compiled now.
     #[inline(always)]
     fn json_selector<'s>(
         &self,
@@ -2179,7 +2120,6 @@ impl<'a> SearchRun<'a> {
         }
     }
 
-    /// [`SearchRun::json_selector`]'s template case: rendered and compiled now.
     #[inline(never)]
     fn json_selector_now(&self, sel: &Sel, result: &[(&str, Option<String>)]) -> Result<json::Selector, SearchError> {
         let text = self.render(&sel.text, result)?;

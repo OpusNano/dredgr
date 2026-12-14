@@ -53,7 +53,6 @@ impl fmt::Display for RegexError {
 
 impl std::error::Error for RegexError {}
 
-/// Matching gave up: the pattern needed more backtracking than [`BACKTRACK_LIMIT`] allows.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MatchError {
     pub pattern: String,
@@ -67,17 +66,14 @@ impl fmt::Display for MatchError {
 
 impl std::error::Error for MatchError {}
 
-/// A compiled .NET pattern.
 #[derive(Clone, Debug)]
 pub struct Regex {
     source: String,
     inner: fancy_regex::Regex,
-    /// The same pattern when it is a plain run of characters, for finds and captures.
     simple: Option<simple::Simple>,
     /// Index = .NET group number, value = group index in `inner` (`None`: a group that always
     /// reads as unmatched, [`Translated::hidden`]).
     net_to_inner: Vec<Option<usize>>,
-    /// Named groups with their .NET number.
     names: Vec<(String, usize)>,
 }
 
@@ -119,7 +115,6 @@ impl Regex {
         Ok(Regex { source: pattern.to_string(), inner, simple, net_to_inner, names })
     }
 
-    /// The pattern as the definition wrote it.
     pub fn as_str(&self) -> &str {
         &self.source
     }
@@ -144,7 +139,6 @@ impl Regex {
         self.inner.is_match(input).map_err(|_| self.limit())
     }
 
-    /// The first match, with its groups by .NET number.
     pub fn captures<'t>(&self, input: &'t str) -> Result<Option<Captures<'t, '_>>, MatchError> {
         if let Some(simple) = &self.simple {
             return Ok(simple.find_at(input, 0).map(|whole| Captures {
@@ -160,7 +154,6 @@ impl Regex {
         }
     }
 
-    /// Replace every match, like .NET `Regex.Replace(input, replacement)`.
     pub fn replace_all<'t>(&self, input: &'t str, replacement: &Replacement) -> Result<Cow<'t, str>, MatchError> {
         let mut out = String::new();
         Ok(if self.replace_all_into(input, replacement, &mut out)? { Cow::Owned(out) } else { Cow::Borrowed(input) })
@@ -225,7 +218,6 @@ impl Regex {
     }
 }
 
-/// One match and its groups, addressed by .NET group number.
 pub struct Captures<'t, 'r> {
     input: &'t str,
     found: Found<'t>,
@@ -234,7 +226,6 @@ pub struct Captures<'t, 'r> {
 
 enum Found<'t> {
     Engine(fancy_regex::Captures<'t, str>),
-    /// The whole match of [`Regex::simple`], whose groups always take part.
     Plain(std::ops::Range<usize>),
 }
 
@@ -244,7 +235,6 @@ impl<'t> Captures<'t, '_> {
         self.range(n).map(|r| &self.input[r])
     }
 
-    /// Group `n`'s byte range in the input, as [`Captures::get`].
     pub fn range(&self, n: usize) -> Option<std::ops::Range<usize>> {
         let inner = (*self.regex.net_to_inner.get(n)?)?;
         match &self.found {
@@ -363,7 +353,6 @@ impl Replacement {
         Replacement { parts }
     }
 
-    /// Whether a part needs the match's groups (group 0 alone is the match's range).
     fn uses_groups(&self) -> bool {
         self.parts.iter().any(|p| matches!(p, Part::Group(n) if *n != 0) || matches!(p, Part::LastGroup))
     }
@@ -405,14 +394,12 @@ impl Replacement {
 
 struct Translated {
     pattern: String,
-    /// Every capture group in order of its opening parenthesis, with its name if it has one.
     groups: Vec<Option<String>>,
     /// The index in `groups` of a group that reads as unmatched whatever it took
     /// ([`balanced_idiom`]'s).
     hidden: Option<usize>,
 }
 
-/// The general categories .NET's `\p{...}` accepts, case-sensitive.
 const CATEGORIES: &[&str] = &[
     "L", "Lu", "Ll", "Lt", "Lm", "Lo", "M", "Mn", "Mc", "Me", "N", "Nd", "Nl", "No", "P", "Pc", "Pd", "Ps", "Pe", "Pi",
     "Pf", "Po", "S", "Sm", "Sc", "Sk", "So", "Z", "Zs", "Zl", "Zp", "C", "Cc", "Cf", "Cs", "Co", "Cn",
@@ -860,7 +847,6 @@ mod tests {
         }
     }
 
-    /// .NET's balanced-brackets idiom, as the hawke-uno definition writes it.
     const BALANCED: &str = r"(?>[^()]+|(?<o>)\(|(?<-o>)\))*(?(o)(?!))";
 
     /// Where .NET's `BALANCED` then `next` matches first in `text`, worked out by hand from .NET's

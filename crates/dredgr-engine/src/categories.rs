@@ -10,7 +10,6 @@
 
 use crate::definition::Caps;
 
-/// The standard categories every definition maps onto (the format reference's table).
 pub const STANDARD: &[(u32, &str)] = &[
     (1000, "Console"),
     (1010, "Console/NDS"),
@@ -90,7 +89,6 @@ pub const STANDARD: &[(u32, &str)] = &[
     (8020, "Other/Hashed"),
 ];
 
-/// Custom category ids start here: tracker category `n` is offered as `100000 + n`.
 pub const CUSTOM_BASE: u32 = 100_000;
 
 /// The custom category offered for a tracker category id: `100000 + n` for a number `n`
@@ -108,12 +106,10 @@ pub fn custom_id(tracker: &str) -> u32 {
     }
 }
 
-/// The standard id for a category name as definitions write it (`Movies/HD`).
 pub fn standard_id(name: &str) -> Option<u32> {
     STANDARD.iter().find(|(_, n)| *n == name).map(|(id, _)| *id)
 }
 
-/// The parent of a standard category (`2040` to `2000`); a top-level id is its own parent.
 pub fn parent(id: u32) -> u32 {
     id - id % 1000
 }
@@ -129,19 +125,15 @@ pub fn wanted(categories: &[u32], requested: &[u32]) -> bool {
                 .any(|&c| requested.contains(&c) || (c < CUSTOM_BASE && requested.contains(&parent(c)))))
 }
 
-/// One tracker category and what it maps to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Mapping {
-    /// The tracker's id, as written.
     pub tracker: String,
     pub standard: u32,
-    /// The custom category offered for it, if any.
     pub custom: Option<u32>,
     pub desc: Option<String>,
     pub default: bool,
 }
 
-/// A definition's category mappings, in the order written.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CategoryMap {
     pub mappings: Vec<Mapping>,
@@ -246,7 +238,6 @@ impl CategoryMap {
         }
     }
 
-    /// Whether a mapping is described as `desc`, matched as [`Self::add_desc_categories`] does.
     pub fn has_desc(&self, desc: &str) -> bool {
         self.mappings.iter().any(|m| m.desc.as_deref().is_some_and(|d| eq_ignore_case(d, desc)))
     }

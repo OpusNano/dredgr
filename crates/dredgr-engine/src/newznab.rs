@@ -2,9 +2,6 @@
 //! themselves, so a search is passed through instead of run by a definition. The two differ only
 //! in what an item is ([`Protocol`]): a torrent or an nzb file.
 //!
-//! Like the rest of the engine this does no I/O: [`Settings::caps_request`] and
-//! [`Indexer::request`] say what to send, [`Caps::parse`] and [`Indexer::read`] read the answers.
-//!
 //! The protocol and its edge cases were learned from Prowlarr 2.7.0's own Torznab code (a
 //! custom-code indexer, AGENTS.md) and from its recorded answers (`cargo xtask compare newznab`,
 //! `docs/research/generic-newznab.md`); the design here is dredgr's. Where Prowlarr's answer is
@@ -31,10 +28,8 @@ use crate::search::{Method, Query, Request, Response, SearchType};
 pub const TORZNAB_NS: &str = "http://torznab.com/schemas/2015/feed";
 pub const NEWZNAB_NS: &str = "http://www.newznab.com/DTD/2010/feeds/attributes/";
 
-/// The `Accept` header of every request (observed in Prowlarr's).
 pub const ACCEPT: &str = "application/rss+xml, text/rss+xml, application/xml, text/xml";
 
-/// What a site's items are: torrents (Generic Torznab) or nzb files (Generic Newznab).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Protocol {
     #[default]
@@ -42,14 +37,10 @@ pub enum Protocol {
     Usenet,
 }
 
-/// An indexer's settings, as the user gives them.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Settings {
-    /// Torznab or Newznab: which items a feed holds, and Newznab's error rule.
     pub protocol: Protocol,
-    /// The site's address (`https://tracker.example`).
     pub base_url: String,
-    /// The API's path under it (`/api` by default).
     pub api_path: String,
     pub api_key: Option<String>,
     /// Raw text appended to every search URL (`&a=b`), as written.
@@ -81,7 +72,6 @@ fn get(url: String) -> Request {
     Request { method: Method::Get, url, headers: vec![("Accept".to_string(), ACCEPT.to_string())], body: None }
 }
 
-/// One search mode of the caps.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Mode {
     /// The parameters it takes, lower case, each once, in the site's order; empty when the mode
@@ -108,15 +98,12 @@ const MOVIE_PARAMS: &[&str] = &["q", "imdbid", "tmdbid", "traktid", "genre", "do
 const MUSIC_PARAMS: &[&str] = &["q", "album", "artist", "label", "track", "year", "genre"];
 const BOOK_PARAMS: &[&str] = &["q", "title", "author", "publisher", "genre", "year"];
 
-/// A category as the site's caps list it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SiteCategory {
     pub id: u32,
     /// The site's name; a subcategory's is `Parent/Sub`.
     pub name: String,
-    /// The standard category it maps to.
     pub standard: u32,
-    /// The site id of its parent, for a subcategory.
     pub parent: Option<u32>,
 }
 
@@ -141,12 +128,9 @@ pub struct Caps {
     pub tags: Vec<(&'static str, &'static str)>,
 }
 
-/// Why the caps or a feed could not be used.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FeedError {
-    /// The site answered with this HTTP status.
     Status(u16),
-    /// Not well-formed XML.
     Xml(String),
     /// Well-formed, but not a Torznab document (a login page, an Atom feed, caps without `caps`).
     NotTorznab(String),
@@ -155,8 +139,10 @@ pub enum FeedError {
     Auth(String),
     /// `Request limit reached`: Prowlarr backs off an hour (observed, `Retry-After: 3600`).
     RequestLimit,
-    /// Any other `<error>`.
-    Api { code: String, description: String },
+    Api {
+        code: String,
+        description: String,
+    },
     /// An item has no `pubDate`: the whole feed is refused, as Prowlarr (and the apps) do.
     MissingDate,
 }
@@ -179,7 +165,6 @@ impl fmt::Display for FeedError {
 
 impl std::error::Error for FeedError {}
 
-/// The answer as a document ([`body_text`] read as XML).
 fn document(resp: &Response) -> Result<Document, FeedError> {
     let body = body_text(resp)?;
     Document::parse_xml_qualified(&replace_html_entities(&body)).map_err(|e| FeedError::Xml(e.to_string()))
@@ -242,7 +227,6 @@ fn replace_html_entities(text: &str) -> Cow<'_, str> {
     out.into()
 }
 
-/// Where the first `&name;` that [`replace_html_entities`] changes starts.
 fn first_html_entity(text: &str) -> Option<usize> {
     let mut from = 0;
     while let Some(k) = text[from..].find('&') {
@@ -291,7 +275,6 @@ impl Caps {
     /// caps are read alike (`audio-search` is Newznab's name for music search).
     pub fn parse(resp: &Response, url: &str, protocol: Protocol) -> Result<Caps, FeedError> {
         let doc = document(resp)?;
-        // The first `<error>` element anywhere in the document.
         if let Some(e) = doc.descendants(crate::html::DOCUMENT).find(|&n| doc.is_element(n) && doc.name(n) == "error") {
             let code = doc.attr(e, "code").unwrap_or("").trim();
             return Err(error_of(code, doc.attr(e, "description").unwrap_or(""), url, protocol));
@@ -342,7 +325,6 @@ impl Caps {
         }
         if let Some(cats) = child(&doc, root, "categories") {
             for c in children(&doc, cats, "category") {
-                // A category without a numeric id cannot be asked for: skipped.
                 let Some(id) = doc.attr(c, "id").and_then(|v| v.trim().parse::<u32>().ok()) else { continue };
                 let name = doc.attr(c, "name").unwrap_or("").to_string();
                 let standard = parent_standard(id, &name);
@@ -453,7 +435,6 @@ fn sub_standard(parent: u32, id: u32, name: &str) -> u32 {
         .map_or(8010, |(i, _)| *i)
 }
 
-/// A configured Generic Torznab or Newznab indexer: its settings and the caps read from the site.
 #[derive(Clone, Debug)]
 pub struct Indexer {
     pub settings: Settings,
@@ -489,7 +470,6 @@ fn nonblank(v: &Option<String>) -> Option<&str> {
     v.as_deref().map(str::trim).filter(|v| !v.is_empty())
 }
 
-/// An id the apps send as a number; anything else is not sent.
 fn int_id(v: &Option<String>) -> Option<String> {
     nonblank(v).and_then(|v| v.parse::<i32>().ok()).map(|n| n.to_string())
 }
@@ -651,7 +631,6 @@ const TORRENT: &str = "application/x-bittorrent";
 const MAGNET: &str = "application/x-bittorrent;x-scheme-handler/magnet";
 const NZB: &str = "application/x-nzb";
 
-/// The `attr` names an item is read by.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Attr {
     UsenetDate,
@@ -732,7 +711,6 @@ enum Channel {
     Done,
 }
 
-/// A text field of an item: the text of the item's first child of that name, or of each.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Field {
     Title,
@@ -744,8 +722,6 @@ enum Field {
     Category,
 }
 
-/// What [`ItemReader`] reads of an item's children, gathered as the feed is read. Texts are
-/// byte ranges of `text`.
 #[derive(Default)]
 struct Item<'a> {
     text: String,
@@ -790,7 +766,6 @@ impl<'a> Item<'a> {
         }
     }
 
-    /// The first value of `a`, `None` when it is blank.
     fn attr(&self, a: Attr) -> Option<&str> {
         let i = self.first[a as usize].checked_sub(1)?;
         self.attrs.get(i as usize).map(|(_, v)| v.as_ref()).filter(|v| !v.trim().is_empty())
@@ -845,9 +820,7 @@ struct Feed<'a, 'r> {
     out: Releases,
     /// The failure of the first item that fails the feed; no item after it is read.
     failed: Option<FeedError>,
-    /// Elements open.
     depth: usize,
-    /// The root element's name, lower case.
     root: Option<String>,
     channel: Channel,
     in_item: bool,
@@ -862,11 +835,9 @@ struct Feed<'a, 'r> {
     known_prefix: Option<(&'a str, bool)>,
     /// The `code` and `description` of the first `<error>` element.
     error: Option<(String, String)>,
-    /// [`ItemReader::read`]'s buffer.
     link: String,
 }
 
-/// Whether an attribute named `k` may bind a namespace.
 fn is_xmlns(k: &str) -> bool {
     k.as_bytes().get(..5).is_some_and(|p| p.eq_ignore_ascii_case(b"xmlns"))
 }
@@ -902,8 +873,6 @@ impl<'a> Feed<'a, '_> {
         found.map(|(_, v)| v)
     }
 
-    /// Whether an `attr` element named `name` with attributes `attrs` is in the Torznab or the
-    /// Newznab namespace.
     fn known_namespace(&mut self, name: &'a str, attrs: &[(&'a str, Cow<'a, str>)]) -> bool {
         let prefix = name.split_once(':').map_or("", |(p, _)| p);
         let own = attrs.iter().any(|(k, _)| is_xmlns(k));
@@ -1032,12 +1001,10 @@ impl<'a> crate::html::xml::Sink<'a> for Feed<'a, '_> {
 struct ItemReader<'a> {
     base: &'a release::UrlBase<'a>,
     caps: &'a Caps,
-    /// A Newznab feed: the item is an nzb file, dated by `usenetdate`, without torrent fields.
     usenet: bool,
 }
 
 impl ItemReader<'_> {
-    /// `link` resolved against the page's address into `out`; nothing for a blank link.
     fn resolve_into(&self, link: &str, out: &mut String) -> bool {
         let link = link.trim();
         if !link.is_empty() {

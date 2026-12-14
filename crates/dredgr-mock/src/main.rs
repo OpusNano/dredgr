@@ -72,7 +72,6 @@ enum Kind {
     Xml,
 }
 
-/// How a site's generated pages look (`kind` says JSON, HTML or XML).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 enum Style {
@@ -104,11 +103,8 @@ enum Style {
 enum Fault {
     #[default]
     None,
-    /// Accept the request and never answer.
     Hang,
-    /// Close the connection without answering.
     Reset,
-    /// Send half the body, then abort the connection.
     Truncate,
     /// A Cloudflare-style challenge page with status 403.
     Challenge,
@@ -121,11 +117,9 @@ enum Fault {
 struct SiteConfig {
     kind: Kind,
     style: Style,
-    /// Releases the site holds for any query.
     total: usize,
     /// Releases per site page (`page=N`); 0 puts everything on one page.
     page_size: usize,
-    /// Delay before the first response byte.
     latency_ms: u64,
     /// Extra delay in `[0, jitter_ms]`, pseudo-random but reproducible.
     jitter_ms: u64,
@@ -134,7 +128,6 @@ struct SiteConfig {
     conn_setup_ms: u64,
     /// When non-zero the body is sent in four parts with this pause between them.
     chunk_delay_ms: u64,
-    /// Answer with this status instead of a page.
     status: Option<u16>,
     /// `Retry-After` header value in seconds, sent with `status`.
     retry_after_s: Option<u64>,
@@ -215,7 +208,6 @@ impl Clearance {
     }
 }
 
-/// A fixed answer for one path of a site.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct Route {
@@ -395,7 +387,6 @@ struct LogEntry {
     /// encoding).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     resp_body_latin1: bool,
-    /// The request came over HTTPS.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     tls: bool,
     /// The mock proxy that carried it (the address the client reached it at, `proxy.rs`).
@@ -411,16 +402,13 @@ struct Handshake {
     /// The name the certificate was chosen for: the client's server name, else the address it
     /// connected to.
     name: String,
-    /// The client sent that name (SNI).
     sni: bool,
     cert: tls::Cert,
     /// Unix microseconds when the connection was accepted and when the handshake ended.
     start_us: u64,
     end_us: u64,
-    /// Why it failed (the client's alert, or the connection closing); absent when it finished.
     #[serde(skip_serializing_if = "Option::is_none")]
     error: Option<String>,
-    /// The protocol version agreed, when it finished.
     #[serde(skip_serializing_if = "Option::is_none")]
     version: Option<String>,
     /// It resumed an earlier session (no certificate sent), when it finished.
@@ -630,7 +618,6 @@ fn query_usize(query: &str, key: &str) -> Option<usize> {
     query_param(query, key).and_then(|v| v.parse().ok())
 }
 
-/// Reproducible jitter in `[0, max_ms]` derived from the request sequence number.
 fn jitter(seq: u64, max_ms: u64) -> u64 {
     if max_ms == 0 {
         return 0;
@@ -645,8 +632,6 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
     let rest = path.strip_prefix("/__mock/").unwrap_or_default();
     match (method, rest) {
         (&Method::GET, "health") => respond(StatusCode::OK, "text/plain", "ok"),
-        // A body of the given size with no work behind it: the bench's reference for what an
-        // HTTP exchange through this stack costs the client.
         (&Method::GET, r) if r.starts_with("blob/") => {
             static BLOB: std::sync::OnceLock<Bytes> = std::sync::OnceLock::new();
             let blob = BLOB.get_or_init(|| {
@@ -676,8 +661,6 @@ async fn control(state: &State, method: &Method, path: &str, query: &str, body: 
                 log.iter().filter(|e| e.seq >= since && site.is_none_or(|s| e.site == s)).collect();
             json_response(StatusCode::OK, &entries)
         }
-        // The SHA-1 thumbprints of the certificates HTTPS connections to `name` get with `tls`
-        // (the site's own first, then its issuers), made now if not yet.
         (&Method::GET, "cert") => {
             let Some(pki) = state.pki.get() else {
                 return respond(StatusCode::NOT_FOUND, "text/plain", "no HTTPS listener");
@@ -992,14 +975,12 @@ fn site_name<'p>(state: &State, path: &'p str, headers: &hyper::HeaderMap) -> Op
     }
 }
 
-/// The configured site a request is for and its settings.
 fn site_of(state: &State, path: &str, headers: &hyper::HeaderMap) -> Option<(String, SiteConfig)> {
     let (name, _) = site_name(state, path, headers)?;
     let cfg = state.sites.lock().unwrap().get(&name).cloned()?;
     Some((name, cfg))
 }
 
-/// The answer of the site a request is for (by `/site/<name>/` or by host), logged.
 #[allow(
     clippy::too_many_arguments,
     reason = "one request's connection facts, each logged; a struct would only repack them"
@@ -1279,7 +1260,6 @@ async fn serve(listen: SocketAddr, state: Arc<State>) -> std::io::Result<()> {
     }
 }
 
-/// The HTTPS listener: each connection gets the certificate its host's site asks for.
 async fn serve_tls(listen: SocketAddr, state: Arc<State>, pki: Arc<tls::Pki>) -> std::io::Result<()> {
     let listener = listener(listen)?;
     eprintln!("dredgr-mock listening for HTTPS on {}", listener.local_addr()?);
@@ -1313,9 +1293,6 @@ fn tunnel(state: Arc<State>, req: Request<Incoming>) -> MockResponse {
     resp
 }
 
-/// One HTTPS connection: the handshake with the certificate `name`'s site asks for (`name`: the
-/// address connected to, or the proxied host; the client's server name wins), logged, then the
-/// sites over it.
 async fn serve_tls_conn<IO>(
     state: Arc<State>,
     pki: Arc<tls::Pki>,
@@ -1510,9 +1487,6 @@ mod tests {
 
     use super::*;
 
-    /// A `CONNECT` to the plain listener: answered 200, then the TLS site of the requested host
-    /// (an address the machine does not have), its certificate made for that host and trusted
-    /// through the CA; the handshake logged as proxied under that host.
     #[tokio::test]
     async fn a_connect_reaches_the_tls_site_of_the_requested_host() {
         let dir = std::env::temp_dir().join(format!("dredgr-mock-connect-{}", std::process::id()));
@@ -1587,8 +1561,6 @@ mod tests {
 mod route_tests {
     use super::*;
 
-    /// A login that checks the captcha's answer: the route with `body_has` only for a body that
-    /// holds the text, the next route for every other one.
     #[test]
     fn a_route_can_ask_for_text_in_the_body() {
         let cfg: SiteConfig = serde_json::from_str(
@@ -1611,8 +1583,6 @@ mod ptp_tests {
     use super::*;
     use serde_json::Value;
 
-    /// A PassThePopcorn-style site: its search page counted from 1, its files at
-    /// `torrents.php?action=download&id=<id>`, which are not listings (not cached as pages).
     #[test]
     fn ptp_site_serves_pages_and_files() {
         let cfg: SiteConfig =

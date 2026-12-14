@@ -18,8 +18,6 @@ fn compile(fields: &str, rows: &str) -> CompiledDefinition {
     CompiledDefinition::compile(&text).unwrap_or_else(|d| panic!("{d:#?}\n{text}"))
 }
 
-/// The fields every release needs, after the ones under test. The download link, and so the
-/// guid, differs per row.
 const BASE: &str = "    category:\n      text: 1\n    download:\n      text: \"dl/{{ .Result.title }}\"\n    size:\n      text: 1 GB\n    seeders:\n      text: 1\n    date:\n      text: \"1730973600\"\n";
 
 fn run(def: &CompiledDefinition, page: &str) -> Result<Outcome, SearchError> {
@@ -40,8 +38,6 @@ fn page(rows: &str) -> String {
     format!("<html><body><table id=\"t\"><tbody>\n{rows}\n</tbody></table></body></html>")
 }
 
-/// A definition with `search.error` checks (`error`, YAML at the `error:` key's depth), a
-/// `login` block (empty: none) and the path's response type.
 fn with_checks(error: &str, login: &str, kind: &str) -> CompiledDefinition {
     let rows = if kind == "xml" { "rss > channel > item" } else { "table#t > tbody > tr" };
     let text = format!(
@@ -52,8 +48,6 @@ fn with_checks(error: &str, login: &str, kind: &str) -> CompiledDefinition {
     CompiledDefinition::compile(&text).unwrap_or_else(|d| panic!("{d:#?}\n{text}"))
 }
 
-/// Each answer in turn (the last one again after the end), served as `text/html`; the requests'
-/// URLs.
 fn run_pages(def: &CompiledDefinition, pages: &[&str]) -> (Result<Outcome, SearchError>, Vec<String>) {
     let config = Config::new(&def.definition, SITE);
     let clock = Clock { now: Timestamp(1_731_000_000), zone: &UTC };

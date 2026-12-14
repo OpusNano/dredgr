@@ -21,11 +21,8 @@ pub(super) struct Simple {
 
 #[derive(Clone, Debug)]
 struct Step {
-    /// Bit `b` set: ASCII byte `b` is in the class.
     ascii: u128,
-    /// Sorted, disjoint, inclusive ranges.
     ranges: Vec<(char, char)>,
-    /// `+`: one or more, greedy.
     repeat: bool,
 }
 
@@ -44,7 +41,6 @@ impl Step {
         self.ranges.iter().any(|&(lo, hi)| lo <= c && c <= hi)
     }
 
-    /// The length of the character at the start of `s` when the class has it.
     fn take(&self, s: &[u8]) -> Option<usize> {
         let &b = s.first()?;
         if b < 128 {
@@ -142,7 +138,6 @@ impl Simple {
     }
 }
 
-/// The length of the UTF-8 sequence that `lead` starts.
 fn utf8_len(lead: u8) -> usize {
     match lead {
         0..0x80 => 1,
@@ -152,14 +147,11 @@ fn utf8_len(lead: u8) -> usize {
     }
 }
 
-/// The character at the start of `s`, which is valid UTF-8 from a char boundary.
 fn first_char(s: &[u8]) -> char {
     let n = utf8_len(s[0]);
     std::str::from_utf8(&s[..n]).ok().and_then(|t| t.chars().next()).expect("input is a str cut at a char boundary")
 }
 
-/// Appends `hir`'s steps to `steps` and, for each capture group in it, its index with the steps
-/// it spans to `groups`.
 fn push_steps(hir: &Hir, steps: &mut Vec<Step>, groups: &mut Vec<(u32, std::ops::Range<usize>)>) -> Option<()> {
     match hir.kind() {
         HirKind::Literal(lit) => {

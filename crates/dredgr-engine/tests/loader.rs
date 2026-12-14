@@ -47,7 +47,6 @@ fn errors(yaml: &str) -> Vec<Diagnostic> {
     loaded.diagnostics.into_iter().filter(|d| d.severity == Severity::Error).collect()
 }
 
-/// `MINIMAL` with one line replaced.
 fn with(from: &str, to: &str) -> String {
     assert!(MINIMAL.contains(from), "test bug: `{from}` not in MINIMAL");
     MINIMAL.replacen(from, to, 1)

@@ -11,15 +11,12 @@ use super::{DOCUMENT, Document, Kind, Name, NodeData, NodeId, Ns, Span};
 
 macro_rules! tags {
     ($($v:ident = $s:literal,)*) => {
-        /// Tag names the tree construction rules mention, so they compare as integers.
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         pub(crate) enum T { Other, $($v,)* }
         const TAG_NAMES: &[&str] = &[$($s,)*];
-        /// How many tag ids there are (`T::Other` is 0, the known names follow).
         pub(crate) const TAG_COUNT: usize = TAG_NAMES.len() + 1;
         const TAG_VALUES: &[T] = &[$(T::$v,)*];
         impl T {
-            /// The id of a lower-case tag name; `T::Other` for a name the rules do not mention.
             #[inline]
             pub(crate) fn of(name: &str) -> T {
                 let b = name.as_bytes();
@@ -72,9 +69,7 @@ tags! {
 /// anything the adoption agency moves deeper is lifted when the parse ends (`Builder::limit_depth`).
 const MAXIMUM_DEPTH: usize = 512;
 
-/// Slots of the tag name table (a power of two, about twice the names).
 const TAG_SLOTS: usize = 256;
-/// The longest known tag name ("annotation-xml", "foreignobject").
 const TAG_MAX: usize = 14;
 
 /// The slot a tag name starts probing at: from its length and first and last bytes only (no
@@ -86,8 +81,6 @@ const fn tag_hash(b: &[u8]) -> usize {
     (key.wrapping_mul(0xF6BA_7DDB) >> 24) as usize & (TAG_SLOTS - 1)
 }
 
-/// A slot of [`TAG_TABLE`]: the name, its length (0: empty slot) and its id together, four to
-/// a cache line.
 #[derive(Clone, Copy)]
 #[repr(C, align(16))]
 struct TagSlot {
@@ -98,7 +91,6 @@ struct TagSlot {
 
 const _: () = assert!(std::mem::size_of::<TagSlot>() == 16);
 
-/// Open addressing with linear probing, built at compile time.
 static TAG_TABLE: [TagSlot; TAG_SLOTS] = {
     let mut t = [TagSlot { name: [0; TAG_MAX], len: 0, tag: T::Other }; TAG_SLOTS];
     let mut i = 0;
@@ -148,8 +140,6 @@ enum Mode {
     AfterAfterFrameset,
 }
 
-/// A start tag as the tree builder sees it: from the tokenizer, or made up by the rules
-/// (`Bare`, for implied elements).
 #[derive(Clone, Copy)]
 struct StartTag<'a> {
     name: &'a str,
@@ -174,8 +164,6 @@ enum Tok<'a> {
     Eof,
 }
 
-/// What a mode did with a token: done, or the token must go through the dispatcher again
-/// (usually in another mode).
 #[derive(PartialEq, Eq)]
 enum Flow {
     Done,
@@ -243,12 +231,9 @@ pub(crate) struct Builder {
     scripting: bool,
     quirks: Quirks,
     ignore_lf: bool,
-    /// Characters collected in the "in table text" mode, and whether any is not whitespace.
     table_text: String,
     table_text_dirty: bool,
-    /// The tokenizer state the last start tag asks for.
     switch_to: Option<State>,
-    /// Whether an element took the attributes of the start tag being handled.
     attrs_taken: bool,
 }
 
@@ -256,30 +241,24 @@ fn is_ws_str(s: &str) -> bool {
     s.bytes().all(|b| matches!(b, b'\t' | b'\n' | b'\x0C' | b' '))
 }
 
-/// Length of the leading run of whitespace.
 fn ws_prefix(s: &str) -> usize {
     s.bytes().position(|b| !matches!(b, b'\t' | b'\n' | b'\x0C' | b' ')).unwrap_or(s.len())
 }
 
-/// Every thread's tree builder per-node table from its last parse, for reuse
-/// (`super::release_spares`).
 static INFO_SPARES: super::spare::Spares<Vec<Info>> = super::spare::Spares::new();
 
 thread_local! {
     static INFO_SPARE: super::spare::Slot<Vec<Info>> = INFO_SPARES.register();
 }
 
-/// Frees every thread's kept per-node table.
 pub(super) fn release_spares() {
     INFO_SPARES.release();
 }
 
-/// Bytes every thread's kept per-node table holds.
 pub(super) fn spare_bytes() -> usize {
     INFO_SPARES.sum(|i| i.capacity() * std::mem::size_of::<Info>())
 }
 
-/// Parse a whole document.
 pub(crate) fn parse(text: &str, scripting: bool) -> Document {
     let text = super::tokenizer::preprocess(text);
     let mut b = Builder::new(scripting, text.len());
@@ -405,7 +384,6 @@ impl Builder {
         )
     }
 
-    /// A start tag token's attributes.
     fn tag_attrs(&self, t: &StartTag<'_>) -> impl Iterator<Item = (&str, &str)> + '_ {
         let (first, count) = t.attrs;
         self.doc.attrs[first as usize..(first + count) as usize]
@@ -417,7 +395,6 @@ impl Builder {
         self.tag_attrs(t).any(|(n, _)| n == name)
     }
 
-    /// Whether the attribute is present with this value, compared ASCII case-insensitively.
     fn attr_is(&self, t: &StartTag<'_>, name: &str, value: &str) -> bool {
         self.tag_attrs(t).any(|(n, v)| n == name && v.eq_ignore_ascii_case(value))
     }
@@ -501,7 +478,6 @@ impl Builder {
         self.doc.link_before(parent, child, None);
     }
 
-    /// Insert at a location: inside `parent`, before `before` (at the end without one).
     fn insert_at(&mut self, (parent, before): (NodeId, Option<NodeId>), child: NodeId) {
         self.doc.link_before(parent, child, before);
     }
@@ -519,7 +495,6 @@ impl Builder {
         self.doc.name(id)
     }
 
-    /// Whether an element is an HTML element with the tag name of an end tag token.
     fn matches_end(&self, id: NodeId, t: T, name: &str) -> bool {
         self.info[id].ns == Ns::Html
             && if t == T::Other { self.tag(id) == T::Other && self.local(id) == name } else { self.tag(id) == t }
@@ -660,7 +635,6 @@ impl Builder {
         }
     }
 
-    /// "Has an element in scope" for a set of HTML tag names.
     fn in_scope_any(&self, targets: &[T], scope: Scope) -> bool {
         for &id in self.open.iter().rev() {
             if self.info[id].ns == Ns::Html && targets.contains(&self.tag(id)) {
@@ -697,7 +671,6 @@ impl Builder {
         self.open.pop().expect("stack not empty")
     }
 
-    /// Pop until an HTML element with one of these names has been popped.
     fn pop_until_any(&mut self, targets: &[T]) {
         while let Some(id) = self.open.pop() {
             if self.info[id].ns == Ns::Html && targets.contains(&self.tag(id)) {
@@ -770,7 +743,6 @@ impl Builder {
         }
     }
 
-    /// The appropriate place for inserting a node.
     fn place(&self, override_target: Option<NodeId>) -> (NodeId, Option<NodeId>) {
         let target = override_target.unwrap_or_else(|| self.current());
         let (parent, before) = if self.foster
@@ -834,7 +806,6 @@ impl Builder {
         (at, depth + 1)
     }
 
-    /// Push an element just inserted on the stack of open elements, `depth` deep (0 unknown).
     fn push_open(&mut self, id: NodeId, depth: usize) {
         self.know_depth(id, depth);
         self.open.push(id);
@@ -858,7 +829,6 @@ impl Builder {
         (node, depth)
     }
 
-    /// How deep `id` is if that is known since the last move.
     #[inline]
     fn known_depth(&self, id: NodeId) -> Option<usize> {
         let info = self.info[id];
@@ -887,7 +857,6 @@ impl Builder {
         depth
     }
 
-    /// Keep how deep `id` is now; past `u16::MAX`, unknown.
     fn know_depth(&mut self, id: NodeId, depth: usize) {
         let info = &mut self.info[id];
         info.depth = u16::try_from(depth).unwrap_or(0);
@@ -905,7 +874,6 @@ impl Builder {
         }
     }
 
-    /// An element's parent element, the template for a child of a template's contents.
     fn element_parent(&self, id: NodeId) -> Option<NodeId> {
         let parent = self.doc.parent(id)?;
         match self.template_host(parent) {
@@ -914,7 +882,6 @@ impl Builder {
         }
     }
 
-    /// The template whose contents `id` is.
     fn template_host(&self, id: NodeId) -> Option<NodeId> {
         if !matches!(self.doc.kind(id), Kind::Fragment) {
             return None;
@@ -963,7 +930,6 @@ impl Builder {
         }
     }
 
-    /// The end of `id`, or of its contents for a template.
     fn contents_or(&self, id: NodeId) -> (NodeId, Option<NodeId>) {
         if self.is(id, T::Template) { (self.template_contents(id), None) } else { (id, None) }
     }
@@ -1054,7 +1020,6 @@ impl Builder {
         }
     }
 
-    /// Whether two elements have the same attributes (in any order).
     fn same_attrs(&self, a: NodeId, b: NodeId) -> bool {
         self.doc.attrs(a).count() == self.doc.attrs(b).count()
             && self.doc.attrs(a).all(|x| self.doc.attrs(b).any(|y| x == y))
@@ -1085,7 +1050,6 @@ impl Builder {
         self.active.iter().rposition(|e| matches!(e, Formatting::Element(n, _) if *n == node))
     }
 
-    /// Whether a node is on the stack of open elements.
     fn is_open(&self, node: NodeId) -> bool {
         self.open.iter().rev().any(|&n| n == node)
     }
@@ -1335,7 +1299,6 @@ impl Builder {
         }
     }
 
-    /// Whether a token goes to the insertion mode (not to the rules for foreign content).
     fn html_content(&self, start: Option<&StartTag<'_>>, text: bool) -> bool {
         let Some(&cur) = self.open.last() else { return true };
         let i = self.info[cur];
@@ -1369,7 +1332,6 @@ impl Builder {
         }
     }
 
-    /// A token by the current insertion mode (`html`) or by the rules for foreign content.
     #[inline(always)]
     fn handle(&mut self, tok: &Tok<'_>, html: bool) -> Flow {
         if html { self.step(self.mode, tok) } else { self.foreign(tok) }
@@ -1519,7 +1481,6 @@ impl Builder {
         s.len()
     }
 
-    /// The "anything else" branch of the first modes, shared by text and tags.
     fn anything_else(&mut self, mode: Mode) {
         match mode {
             Mode::Initial => {
@@ -2373,8 +2334,6 @@ impl Builder {
         Again
     }
 
-    /// "In table text" for anything but text: insert the pending text (foster-parented when it
-    /// is not all whitespace) and return to the original mode.
     fn flush_table_text(&mut self) {
         let text = std::mem::take(&mut self.table_text);
         if self.table_text_dirty {

@@ -41,7 +41,6 @@ pub struct ProxyConfig {
     pub fault: Option<String>,
 }
 
-/// One connection to a proxy (a tunnel), or one request through an HTTP proxy.
 #[derive(Clone, Debug, Serialize)]
 pub struct ProxyEntry {
     pub seq: u64,
@@ -61,7 +60,6 @@ pub struct ProxyEntry {
     pub methods: Option<Vec<u8>>,
     /// `ok`, `auth required` (HTTP 407 sent), `auth refused`, `refused`, or what was wrong.
     pub outcome: String,
-    /// The tunnel carried TLS (the client's first byte opened a handshake).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tls: Option<bool>,
     /// The mock connection number of the tunnel's inner connection, or of the HTTP proxy's.
@@ -94,7 +92,6 @@ impl State {
     }
 }
 
-/// The proxy listener: every accepted connection is a proxy session at its local address.
 pub async fn serve(listen: std::net::SocketAddr, state: Arc<State>) -> std::io::Result<()> {
     let listener = crate::listener(listen)?;
     eprintln!("dredgr-mock proxies listening on {}", listener.local_addr()?);
@@ -176,7 +173,6 @@ async fn read_until_nul<S: AsyncRead + Unpin>(s: &mut S) -> std::io::Result<Stri
     }
 }
 
-/// A SOCKS4 or 4a request; the target host when granted.
 async fn socks4(
     s: &mut tokio::net::TcpStream,
     cfg: &ProxyConfig,
@@ -211,7 +207,6 @@ async fn socks4(
     Ok(granted.then_some(host))
 }
 
-/// A SOCKS5 greeting, sub-negotiation and request; the target host when granted.
 async fn socks5(
     s: &mut tokio::net::TcpStream,
     cfg: &ProxyConfig,
@@ -318,7 +313,6 @@ where
     }
 }
 
-/// An HTTP proxy session: absolute-form requests served by the mock, `CONNECT` tunnels.
 async fn http_proxy(state: Arc<State>, stream: tokio::net::TcpStream, proxy: String, cfg: ProxyConfig) {
     let conn = state.connections.fetch_add(1, Ordering::Relaxed);
     let via: Arc<str> = proxy.rsplit_once(':').map_or(proxy.as_str(), |(ip, _)| ip).into();
@@ -394,7 +388,6 @@ async fn http_proxy(state: Arc<State>, stream: tokio::net::TcpStream, proxy: Str
         .await;
 }
 
-/// `Basic <base64(user:pass)>` decoded.
 fn basic(v: &str) -> Option<(String, String)> {
     let b64 = v.strip_prefix("Basic ").or_else(|| v.strip_prefix("basic "))?.trim();
     let raw = base64_decode(b64)?;
@@ -492,8 +485,6 @@ mod tests {
         String::from_utf8_lossy(&out).into_owned()
     }
 
-    /// SOCKS5 with user name and password, a domain target: the site's page through it, the
-    /// request logged with `via` and the session with its credentials.
     #[tokio::test]
     async fn socks5_with_credentials_reaches_a_site() {
         let (state, addr) = mock_with_site().await;
@@ -526,7 +517,6 @@ mod tests {
         assert_eq!(state.log.lock().unwrap().back().and_then(|e| e.via.clone()).as_deref(), Some("127.0.0.1"));
     }
 
-    /// SOCKS4 with a user id it does not know: rejected (0x5b), nothing served.
     #[tokio::test]
     async fn socks4_wrong_user_is_rejected() {
         let (state, addr) = mock_with_site().await;
@@ -547,7 +537,6 @@ mod tests {
         );
     }
 
-    /// An HTTP proxy with credentials: 407 without them, the page with them (absolute form).
     #[tokio::test]
     async fn http_proxy_asks_for_credentials() {
         let (state, addr) = mock_with_site().await;

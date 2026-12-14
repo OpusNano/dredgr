@@ -11,7 +11,6 @@ const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../vendor/html5lib-te
 struct Collect {
     out: Vec<Value>,
     text: String,
-    /// Where the tokenizer writes attributes.
     attr_text: String,
     attr_spans: Vec<[Span; 2]>,
 }
@@ -133,7 +132,6 @@ fn unescape_value(v: &Value) -> Option<Value> {
     })
 }
 
-/// Join adjacent character tokens of the expected output (the tests may split them).
 fn coalesce(tokens: &[Value]) -> Vec<Value> {
     let mut out: Vec<Value> = Vec::new();
     for t in tokens {

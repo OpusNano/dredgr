@@ -80,7 +80,6 @@ fn civil(days: i64) -> (i64, u32, u32) {
     (yoe + era * 400 + i64::from(m <= 2), m, d)
 }
 
-/// `yyyy-MM-dd HH:mm:ss` in UTC.
 pub fn fmt_datetime(unix: u64) -> String {
     let (y, m, d) = civil((unix / 86_400) as i64);
     let s = unix % 86_400;
@@ -147,8 +146,6 @@ pub fn json_page(site: &str, total: usize, range: std::ops::Range<usize>) -> Str
     out
 }
 
-/// An HTML listing in the style of a classic PHP tracker: a results table inside a page with
-/// navigation, scripts and per-row markup noise, roughly 2 kB per row.
 pub fn html_page(site: &str, total: usize, range: std::ops::Range<usize>) -> String {
     let mut out = String::with_capacity(range.len() * 2300 + 4096);
     out.push_str(
@@ -318,7 +315,6 @@ const UNIT3D_TITLES: [&str; 6] = [
     "Tom & Jerry's Show {id} 2024 2160p UHD BluRay REMUX HDR",
 ];
 
-/// What a UNIT3D-style site shows for release `r`: title, category id (1 to 6), size text.
 fn unit3d_view(r: &Release) -> (String, u64, String) {
     let n = r.id - 1;
     let title = UNIT3D_TITLES[(r.id % 6) as usize]
@@ -333,7 +329,6 @@ fn unit3d_view(r: &Release) -> (String, u64, String) {
     (title, 1 + r.id % 6, size)
 }
 
-/// "5 hours ago" for a release `age_s` seconds old, as UNIT3D prints it.
 fn ago(age_s: u64) -> String {
     let (n, unit) = match age_s {
         0..60 => (age_s, "second"),
@@ -957,8 +952,6 @@ mod tests {
         assert_eq!(page_range(150, 100, 2), 150..150);
     }
 
-    /// The AvistaZ page: `data` of the range's torrents, links under the base, the fields of each
-    /// kind Prowlarr's reader takes (texts, whole numbers, an object of texts, language lists).
     #[test]
     fn avistaz_page_holds_the_fields_prowlarr_reads() {
         let v: serde_json::Value = serde_json::from_str(&json_page_avistaz("s", "http://h:1/", 0..50)).unwrap();
@@ -985,8 +978,6 @@ mod tests {
         assert!(json_page_avistaz("s", "http://h:1/", 0..50).contains("http:\\/\\/h:1\\/"), "slashes escaped");
     }
 
-    /// The TorrentDay page: a list of the range's torrents, each with the fields Prowlarr's reader
-    /// converts, of the kinds the site sends (numbers, texts), in the site's categories.
     #[test]
     fn torrentday_page_holds_the_fields_prowlarr_reads() {
         let v: serde_json::Value = serde_json::from_str(&json_page_torrentday("s", 0..100)).unwrap();
@@ -1077,7 +1068,6 @@ mod tests {
         assert_eq!(ago(86_400), "1 day ago");
     }
 
-    /// The details page links its own release's file once, under `a.index`, and is about 25 kB.
     #[test]
     fn details_page_links_the_file() {
         let page = details_page("s", 7);
@@ -1096,8 +1086,6 @@ mod tests {
         assert_eq!(t.len() - (pieces_at + 11), 80 + 2);
     }
 
-    /// A sized torrent has exactly the size asked for, its `length` matches its pieces, and
-    /// it stays one well-formed dictionary (keys in order: announce, comment, info).
     #[test]
     fn sized_torrents_are_exact() {
         for size in [400, 1_000, 4_096, 51_200, 51_201, 51_219, 100_000] {

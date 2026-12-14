@@ -19,7 +19,6 @@ use std::fmt;
 use crate::html::tokenizer::eq_short;
 use crate::html::{DOCUMENT, Document, ElementName, NodeId};
 
-/// A compiled selector list.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Selector {
     list: Vec<Complex>,
@@ -38,19 +37,14 @@ struct Complex {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Combinator {
-    /// `a b`: some ancestor.
     Descendant,
-    /// `a > b`: the parent.
     Child,
-    /// `a + b`: the element sibling right before.
     Adjacent,
-    /// `a ~ b`: some element sibling before.
     Sibling,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Compound {
-    /// Lower-case element name; `None` is `*`.
     tag: Option<ElementName>,
     simple: Vec<Simple>,
 }
@@ -78,7 +72,6 @@ enum Simple {
     Scope,
     Empty,
     Not(Selector),
-    /// Relative selectors, each with `:scope` as its leftmost compound.
     Has(Vec<Complex>),
     Contains(String),
 }
@@ -95,7 +88,6 @@ pub enum AttrOp {
     NotEqual,
 }
 
-/// Why a selector does not compile.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SelectorError(pub String);
 
@@ -122,7 +114,6 @@ pub mod shape {
 
     #[derive(Clone, Debug, PartialEq, Eq)]
     pub struct Compound {
-        /// Lower-case element name; `None` is `*`.
         pub tag: Option<String>,
         pub parts: Vec<Part>,
     }
@@ -154,7 +145,6 @@ pub mod shape {
 }
 
 impl Selector {
-    /// The complex selectors of the list, as [`shape`] describes them.
     pub fn shape(&self) -> Vec<shape::Complex> {
         self.list.iter().map(Complex::shape).collect()
     }
@@ -210,25 +200,21 @@ impl Selector {
         Ok(sel)
     }
 
-    /// Whether `el` matches, with `scope` as the `:scope` element.
     pub fn matches(&self, doc: &Document, el: NodeId, scope: NodeId) -> bool {
         self.list.iter().any(|c| c.matches(doc, el, scope))
     }
 
-    /// The first descendant of `context` in document order that matches.
     pub fn select_first(&self, doc: &Document, context: NodeId) -> Option<NodeId> {
         let scope = scope_of(doc, context);
         doc.descendants(context).find(|&el| self.matches_fast(doc, el, scope))
     }
 
-    /// Every descendant of `context` that matches, in document order.
     pub fn select_all(&self, doc: &Document, context: NodeId) -> Vec<NodeId> {
         let mut out = Vec::new();
         self.select_all_into(doc, context, &mut out);
         out
     }
 
-    /// [`Selector::select_all`] appended to `out`.
     pub fn select_all_into(&self, doc: &Document, context: NodeId, out: &mut Vec<NodeId>) {
         let scope = scope_of(doc, context);
         out.extend(doc.descendants(context).filter(|&el| self.matches_fast(doc, el, scope)));
@@ -277,7 +263,6 @@ impl FirstEach {
         self.sels.is_empty()
     }
 
-    /// Per selector, its first match among `el` and its descendants.
     pub fn run(&self, doc: &Document, el: NodeId, out: &mut Vec<Option<NodeId>>) {
         if self.by_tag.is_empty() {
             let sels: Vec<&Selector> = self.sels.iter().collect();
@@ -374,7 +359,6 @@ impl Selector {
             .then_some(first)
     }
 
-    /// [`Selector::matches`], with the subject's name tested first.
     #[inline]
     fn matches_fast(&self, doc: &Document, el: NodeId, scope: NodeId) -> bool {
         self.subject.as_ref().is_none_or(|t| doc.has_name(el, t)) && self.matches(doc, el, scope)
@@ -485,8 +469,6 @@ impl Simple {
     }
 }
 
-/// Whether some element relative to `subject` matches the relative selector `rel`, whose
-/// leftmost compound is `:scope` (the subject).
 fn has_match(doc: &Document, subject: NodeId, rel: &Complex) -> bool {
     let sibling_first = matches!(rel.steps.last(), Some((Combinator::Adjacent | Combinator::Sibling, _)));
     if sibling_first {
@@ -497,19 +479,16 @@ fn has_match(doc: &Document, subject: NodeId, rel: &Complex) -> bool {
     }
 }
 
-/// Whether a whitespace-separated list (a `class` value) holds this word, compared inline.
 #[inline]
 fn has_word(list: &[u8], word: &[u8]) -> bool {
     list.split(|&b| is_class_space(b)).any(|w| !w.is_empty() && eq_short(w, word))
 }
 
-/// What separates the words of a `class` value (ASCII whitespace).
 #[inline]
 fn is_class_space(b: u8) -> bool {
     matches!(b, b' ' | b'\t' | b'\n' | b'\r' | b'\x0c')
 }
 
-/// Whether position `pos` (1-based) is `a*n + b` for some n >= 0.
 fn nth_matches(a: i64, b: i64, pos: i64) -> bool {
     if a == 0 {
         return pos == b;
@@ -527,7 +506,6 @@ struct Parser<'a> {
     s: &'a [u8],
     text: &'a str,
     i: usize,
-    /// `:not()` and `:has()` around the current position.
     depth: usize,
 }
 
@@ -557,7 +535,6 @@ impl Parser<'_> {
         }
     }
 
-    /// A comma-separated list of complex selectors, up to the end or a closing `)`.
     fn list(&mut self, relative: bool) -> Result<Selector, SelectorError> {
         let mut list = Vec::new();
         loop {
@@ -768,7 +745,6 @@ impl Parser<'_> {
         Ok(simple)
     }
 
-    /// The bracketed selector list of `:not()` (`relative` false) or `:has()` (true).
     fn nested(&mut self, relative: bool) -> Result<Selector, SelectorError> {
         if self.depth == MAX_NESTING {
             return Err(self.err(&format!("more than {MAX_NESTING} nested `:not()` and `:has()`")));
@@ -791,7 +767,6 @@ impl Parser<'_> {
         if self.eat(b')') { Ok(()) } else { Err(self.err("expected `)`")) }
     }
 
-    /// `odd`, `even`, `5`, `-n+3`, `2n`, `+3n - 1`.
     fn an_plus_b(&mut self) -> Result<(i32, i32), SelectorError> {
         let start = self.i;
         while self.peek().is_some_and(|c| c != b')') {

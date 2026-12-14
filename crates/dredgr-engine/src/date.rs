@@ -36,7 +36,6 @@
 
 use std::fmt;
 
-/// Seconds since 1970-01-01T00:00:00Z.
 #[derive(Default, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Timestamp(pub i64);
 
@@ -45,7 +44,6 @@ pub trait Zone: Sync {
     fn offset_at(&self, utc: i64) -> i32;
 }
 
-/// A zone with one fixed offset.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FixedZone(pub i32);
 
@@ -75,7 +73,6 @@ impl Zone for EuZone {
     }
 }
 
-/// "Now" and the local zone, supplied by the caller.
 #[derive(Clone, Copy)]
 pub struct Clock<'a> {
     pub now: Timestamp,
@@ -89,7 +86,6 @@ impl fmt::Debug for Clock<'_> {
 }
 
 impl Clock<'_> {
-    /// Local wall-clock seconds now.
     fn local_now(&self) -> i64 {
         self.now.0 + i64::from(self.zone.offset_at(self.now.0))
     }
@@ -102,7 +98,6 @@ impl Clock<'_> {
     }
 }
 
-/// Why a date could not be read.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DateError(pub String);
 
@@ -129,7 +124,6 @@ pub fn days_from_civil(year: i64, month: u32, day: u32) -> i64 {
     era * 146_097 + doe - 719_468
 }
 
-/// The civil date of a day number from [`days_from_civil`].
 pub fn civil_from_days(days: i64) -> (i64, u32, u32) {
     let z = days + 719_468;
     let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
@@ -257,7 +251,6 @@ fn push_wall(wall: i64, offset: i32, out: &mut String) {
     out.push_str(std::str::from_utf8(&b[..len]).expect("ASCII"));
 }
 
-/// [`push_wall`] for a year outside four digits, as `{:04}` writes it.
 #[cold]
 #[inline(never)]
 fn push_wall_wide(c: Civil, wall: i64, offset: i32, out: &mut String) {
@@ -375,7 +368,6 @@ enum Item {
     },
 }
 
-/// A compiled .NET custom date format, for parsing.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DateFormat {
     source: String,
@@ -488,7 +480,6 @@ impl DateFormat {
         &self.source
     }
 
-    /// Parse `input` exactly, like .NET `DateTime.ParseExact`.
     pub fn parse(&self, input: &str, clock: &Clock<'_>) -> Result<Timestamp, DateError> {
         with_chars(input.chars(), |chars| self.parse_chars(chars, input, clock))
     }
@@ -591,8 +582,6 @@ fn two_digit_year(v: i64) -> i64 {
     }
 }
 
-/// Run `f` on the characters `chars` yields, held on the stack when there are few (dates are
-/// short), on the heap otherwise.
 fn with_chars<R>(mut chars: impl Iterator<Item = char>, f: impl FnOnce(&[char]) -> R) -> R {
     const N: usize = 64;
     let mut buf = ['\0'; N];
@@ -629,7 +618,6 @@ impl Cursor<'_> {
         }
     }
 
-    /// Between `min` and `max` ASCII digits, greedily.
     fn digits(&mut self, min: usize, max: usize) -> Option<i64> {
         let mut v: i64 = 0;
         let mut n = 0;
@@ -650,12 +638,10 @@ impl Cursor<'_> {
         Some(v)
     }
 
-    /// One specifier letter reads one or two digits; two letters read exactly two.
     fn digits_for(&mut self, len: u8) -> Option<i64> {
         if len <= 1 { self.digits(1, 2) } else { self.digits(2, 2) }
     }
 
-    /// The longest of `names` (full or first three letters) at the cursor, ignoring case.
     fn name(&mut self, names: &[&str], full: bool) -> Option<i64> {
         let mut best: Option<(usize, usize)> = None;
         for (i, name) in names.iter().enumerate() {
@@ -686,7 +672,6 @@ impl Cursor<'_> {
         None
     }
 
-    /// An offset from UTC in seconds.
     fn offset(&mut self, len: u8) -> Option<i64> {
         let start = self.pos;
         let sign = match self.peek()? {
@@ -700,7 +685,6 @@ impl Cursor<'_> {
             self.pos = start;
             return None;
         };
-        // Minutes follow an optional `:`; `zzz` requires them, `z` and `zz` do not.
         let minutes = if self.eat(':') || len == 3 { self.digits(2, 2) } else { Some(self.digits(2, 2).unwrap_or(0)) };
         let Some(minutes) = minutes.filter(|&m| m < 60 && hours <= 14) else {
             self.pos = start;
@@ -748,7 +732,6 @@ impl Fields {
 
     fn resolve(&self, clock: &Clock<'_>) -> Option<Timestamp> {
         let offset = self.get(Slot::Offset);
-        // "Today" is the local date, whatever the offset (see the module notes).
         let today = Civil::from_secs(clock.local_now());
         let (year, month, day) = match (self.get(Slot::Year), self.get(Slot::Month), self.get(Slot::Day)) {
             (None, None, None) => (today.year, i64::from(today.month), i64::from(today.day)),
@@ -962,7 +945,6 @@ pub(crate) fn time_and_offset(text: &str) -> Option<(i64, Option<i64>)> {
     time_of_day(t).map(|tod| (tod, None))
 }
 
-/// `HH:mm`, `HH:mm:ss`, optionally with `am`/`pm`, as seconds into the day.
 pub(crate) fn time_of_day(text: &str) -> Option<i64> {
     let t = text.trim().to_ascii_lowercase();
     let (t, pm) = if let Some(s) = t.strip_suffix("pm") {
@@ -1010,7 +992,6 @@ pub fn parse_loose_local(input: &str, clock: &Clock<'_>) -> Result<Timestamp, Da
     loose(input, clock, true)
 }
 
-/// Lower-case month and day names for [`loose`], full and three letters.
 const MONTHS_LOWER: [&str; 12] = [
     "january",
     "february",
@@ -1027,7 +1008,6 @@ const MONTHS_LOWER: [&str; 12] = [
 ];
 const DAYS_LOWER: [&str; 7] = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
-/// Whether a run of characters spells `w`.
 fn is_word(chars: &[char], w: &str) -> bool {
     chars.len() == w.len() && chars.iter().zip(w.bytes()).all(|(&c, b)| c == b as char)
 }
@@ -1332,7 +1312,6 @@ mod tests {
         assert_eq!(fuzzytime("1 Jan", &c), Ok(ts(2017, 1, 1, 0, 0, 0)));
         assert_eq!(fuzzytime("Wednesday at 15:30", &c), Ok(ts(2017, 9, 13, 15, 30, 0)));
         assert_eq!(fuzzytime("Monday at 15:30", &c), Ok(ts(2017, 9, 18, 15, 30, 0)));
-        // 365-day years: 2016 had 366 days.
         assert_eq!(fuzzytime("4 years ago", &c), Ok(ts(2013, 9, 19, 19, 17, 24)));
         assert!(fuzzytime("3 days", &c).is_err(), "no `ago`: no time-ago text");
         assert!(fuzzytime("not a date", &c).is_err());

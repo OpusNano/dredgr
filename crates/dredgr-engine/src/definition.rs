@@ -22,19 +22,16 @@ use crate::yaml::{self, Node, Scalar};
 #[derive(Clone)]
 pub struct Tpl {
     text: String,
-    /// `None` when the value renders as its text.
     template: Option<Template>,
 }
 
 impl Tpl {
-    /// Compile `text`; on failure the error is returned and nothing is kept.
     pub fn compile(text: &str) -> Result<Tpl, crate::template::TemplateError> {
         let template = Template::compile(text)?;
         let template = (template.literal() != Some(text)).then_some(template);
         Ok(Tpl { text: text.to_string(), template })
     }
 
-    /// A value that renders as written, for text that must never be read as a template.
     pub fn verbatim(text: &str) -> Tpl {
         Tpl { text: text.to_string(), template: None }
     }
@@ -43,7 +40,6 @@ impl Tpl {
         &self.text
     }
 
-    /// The compiled template; `None` when the value renders as written.
     pub fn template(&self) -> Option<&Template> {
         self.template.as_ref()
     }
@@ -70,7 +66,6 @@ impl Tpl {
         }
     }
 
-    /// Render into a buffer, appending.
     pub fn render_into(
         &self,
         ctx: &dyn crate::template::Context,
@@ -186,23 +181,18 @@ impl fmt::Debug for Sel {
     }
 }
 
-/// Ordered name/value pairs whose values are rendered (inputs, `case`).
 pub type TplPairs = Vec<(String, Tpl)>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Severity {
-    /// The definition cannot be trusted to behave as its author intended.
     Error,
-    /// Understood, but unusual enough to be worth a look.
     Warning,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Diagnostic {
     pub severity: Severity,
-    /// Where in the definition, as a key path such as `search.fields.title.filters[1].args`.
     pub path: String,
-    /// 1-based line in the YAML source.
     pub line: usize,
     pub message: String,
 }
@@ -239,9 +229,7 @@ pub struct Definition {
     pub privacy: Option<Privacy>,
     pub encoding: String,
     pub follow_redirect: bool,
-    /// Defaults to true when absent.
     pub test_link_torrent: bool,
-    /// Seconds between requests to the site.
     pub request_delay: Option<f64>,
     pub links: Vec<String>,
     pub legacy_links: Vec<String>,
@@ -257,7 +245,6 @@ pub struct Definition {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Caps {
-    /// The short form: tracker category id to category name.
     pub categories: Pairs,
     pub category_mappings: Vec<CategoryMapping>,
     pub modes: Modes,
@@ -273,7 +260,6 @@ pub struct CategoryMapping {
     pub default: bool,
 }
 
-/// Supported parameters per search mode; `None` means the mode is not offered.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Modes {
     pub search: Option<Vec<String>>,
@@ -333,7 +319,6 @@ impl PartialEq for Filter {
 
 impl Eq for Filter {}
 
-/// How to get one value out of a page or a row.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Selector {
     pub selector: Option<Sel>,
@@ -342,11 +327,9 @@ pub struct Selector {
     pub optional: bool,
     pub text: Option<Tpl>,
     pub filters: Vec<Filter>,
-    /// `None` when none of its keys is given.
     pub more: Option<Box<SelectorMore>>,
 }
 
-/// The keys of a [`Selector`] that few fields use.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SelectorMore {
     pub default: Option<Tpl>,
@@ -459,7 +442,6 @@ pub struct Rows {
     pub selector: Option<Sel>,
     pub attribute: Option<Sel>,
     pub filters: Vec<Filter>,
-    /// Number of following row elements merged into each row.
     pub after: Option<u32>,
     pub date_headers: Option<Selector>,
     pub multiple: bool,
@@ -469,9 +451,7 @@ pub struct Rows {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Field {
-    /// The name before any `|modifier`, e.g. `title` or `_id`.
     pub name: String,
-    /// Modifiers after `|`, e.g. `append`.
     pub modifiers: Vec<String>,
     pub selector: Selector,
 }
@@ -511,7 +491,6 @@ pub struct InfoHash {
     pub use_before_response: bool,
 }
 
-/// The result of loading one definition file.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Loaded {
     /// Present whenever the file is a YAML mapping, even if diagnostics were raised. Check
@@ -526,7 +505,6 @@ impl Loaded {
     }
 }
 
-/// Load a definition from YAML text.
 pub fn load(yaml_text: &str) -> Loaded {
     let mut loader = Loader::default();
     let definition = match yaml::parse(yaml_text) {
@@ -584,7 +562,6 @@ struct Loader {
     diagnostics: Vec<Diagnostic>,
 }
 
-/// A mapping being read: remembers which keys were consumed so the rest can be reported.
 struct Reader<'a> {
     entries: &'a [(Scalar, Node)],
     used: Vec<bool>,
@@ -626,7 +603,6 @@ impl Loader {
         }
     }
 
-    /// Report every key of the mapping that the loader did not consume.
     fn finish(&mut self, reader: Reader<'_>) {
         for (i, (key, _)) in reader.entries.iter().enumerate() {
             if !reader.used[i] {
@@ -713,7 +689,6 @@ impl Loader {
         self.opt_tpl(r, key).map(Sel::new)
     }
 
-    /// Read a CSS selector and compile it.
     fn opt_css(&mut self, r: &mut Reader<'_>, key: &str) -> Option<Sel> {
         let path = join(&r.path, key);
         let line = r.line_of(key);
@@ -722,7 +697,6 @@ impl Loader {
         Some(sel)
     }
 
-    /// Compile a CSS selector in place; a templated one is compiled once rendered.
     fn compile_css_selector(&mut self, sel: &mut Sel, path: &str, line: usize) {
         if sel.text.contains("{{") {
             return;
@@ -733,8 +707,6 @@ impl Loader {
         }
     }
 
-    /// Compile the selector keys of a [`Selector`] as CSS (`selector`, `remove` and the `case`
-    /// keys).
     fn compile_css_keys(&mut self, selector: &mut Selector, path: &str, line: usize) {
         if let Some(sel) = &mut selector.selector {
             self.compile_css_selector(sel, &join(path, "selector"), line);
@@ -820,7 +792,6 @@ impl Loader {
         parsed
     }
 
-    /// A list of values. A single value where a list is expected is accepted as a list of one.
     fn text_list(&mut self, node: &Node, path: &str) -> Vec<String> {
         match node {
             Node::Seq(items, _) => items
@@ -875,7 +846,6 @@ impl Loader {
         r.take(key).map(|n| self.pairs(n, &path)).unwrap_or_default()
     }
 
-    /// A mapping of rendered values, in source order. An empty value is kept as an empty string.
     fn tpl_pairs(&mut self, node: &Node, path: &str) -> TplPairs {
         let Some(mut reader) = self.reader(node, path) else { return Vec::new() };
         let mut out = Vec::with_capacity(reader.entries.len());
@@ -1121,7 +1091,6 @@ impl Loader {
         out
     }
 
-    /// Read the selector keys out of `r`, leaving any other keys for the caller.
     fn selector_keys(&mut self, r: &mut Reader<'_>) -> Selector {
         let selector = self.opt_sel(r, "selector");
         let attribute = self.opt_text(r, "attribute");
@@ -1242,7 +1211,6 @@ impl Loader {
     fn search(&mut self, node: &Node) -> Search {
         let Some(mut r) = self.reader(node, "search") else { return Search::default() };
         let mut search = Search::default();
-        // The old single-path form: `path:` directly under `search`.
         if let Some(path) = self.opt_tpl(&mut r, "path") {
             search.paths.push(SearchPath { path, inherit_inputs: true, ..SearchPath::default() });
         }
@@ -1466,7 +1434,6 @@ impl Loader {
 }
 
 impl<'a> Reader<'a> {
-    /// The line of `key`, or of the mapping if the key is absent.
     fn line_of(&self, key: &str) -> usize {
         self.entries.iter().find(|(k, _)| k.text == key).map_or(self.line, |(k, _)| k.line)
     }

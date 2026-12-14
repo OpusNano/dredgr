@@ -11,14 +11,11 @@ use yaml_rust2::scanner::{Marker, TScalarStyle};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Scalar {
     pub text: String,
-    /// Written without quotes. Only plain scalars can mean "null".
     pub plain: bool,
-    /// 1-based line in the source.
     pub line: usize,
 }
 
 impl Scalar {
-    /// An empty value (`key:`), `~` or `null`, written without quotes.
     pub fn is_null(&self) -> bool {
         self.plain && matches!(self.text.as_str(), "" | "~" | "null" | "Null" | "NULL")
     }
@@ -147,7 +144,6 @@ impl MarkedEventReceiver for Builder {
     }
 }
 
-/// Parse one YAML document into a tree of raw scalars, lists and ordered mappings.
 pub fn parse(text: &str) -> Result<Node, YamlError> {
     // A byte-order mark at the start of the stream is legal YAML; the parser does not skip it.
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);

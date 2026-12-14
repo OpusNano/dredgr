@@ -9,7 +9,6 @@
 pub use super::Span;
 use super::entities;
 
-/// Tokenizer states a tree builder (or a test) can switch to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum State {
     Data,
@@ -28,25 +27,19 @@ pub enum State {
 /// [`Tag::first_attr`] on; an end tag's are removed before the sink sees it.
 #[derive(Clone, Debug, Default)]
 pub struct Tag<'a> {
-    /// The name as it is in the input (lower case already), when the fast path read it.
     input_name: Option<&'a str>,
-    /// The name built by the state machine, used when `input_name` is `None`.
     buf: String,
     pub self_closing: bool,
-    /// Index of the tag's first attribute in the sink's spans.
     first: u32,
-    /// Number of attributes, set when the tag is emitted.
     count: u32,
 }
 
 impl Tag<'_> {
-    /// The tag name, in lower case.
     #[inline]
     pub fn name(&self) -> &str {
         self.input_name.unwrap_or(&self.buf)
     }
 
-    /// Index of the first attribute in the sink's spans.
     pub fn first_attr(&self) -> u32 {
         self.first
     }
@@ -55,7 +48,6 @@ impl Tag<'_> {
         self.count as usize
     }
 
-    /// The attributes, in source order, duplicates removed, read from the sink's storage.
     pub fn attrs<'s>(&self, text: &'s str, spans: &'s [[Span; 2]]) -> impl Iterator<Item = (&'s str, &'s str)> + 's {
         spans[self.first as usize..(self.first + self.count) as usize]
             .iter()
@@ -96,7 +88,6 @@ impl Attrs<'_> {
         self.last()[0].len += s.len() as u32;
     }
 
-    /// [`Attrs::push_name`] with ASCII upper case lowered, when `upper` says there is some.
     #[inline]
     fn push_name_lower(&mut self, s: &str, upper: bool) {
         push_lower(self.text, s, upper);
@@ -151,7 +142,6 @@ impl Attrs<'_> {
         }
     }
 
-    /// Remove the attributes from `first` on (those of a tag being read, nothing after them).
     fn truncate(&mut self, first: u32) {
         if let Some(&[name, _]) = self.spans.get(first as usize) {
             self.text.truncate(name.start as usize);
@@ -168,7 +158,6 @@ pub struct Doctype {
     pub force_quirks: bool,
 }
 
-/// Where tokens go.
 pub trait Sink {
     /// A start tag. The answer switches the tokenizer to another state (for `title`, `script`,
     /// `textarea` and the like).
@@ -210,8 +199,6 @@ pub fn preprocess(text: &str) -> std::borrow::Cow<'_, str> {
 
 const REPLACEMENT: &str = "\u{FFFD}";
 
-/// Append a name with ASCII upper case lowered; `upper` says whether it has any (from
-/// [`scan_name`]).
 #[inline]
 fn push_lower(out: &mut String, s: &str, upper: bool) {
     if upper {
@@ -221,7 +208,6 @@ fn push_lower(out: &mut String, s: &str, upper: bool) {
     }
 }
 
-/// [`scan`] for a name, also telling whether the run holds ASCII upper case, in the same pass.
 #[inline]
 fn scan_name(bytes: &[u8], from: usize, stops: impl Fn(u8) -> bool) -> (usize, bool) {
     let mut i = from;
@@ -249,7 +235,6 @@ fn is_ws(b: u8) -> bool {
     matches!(b, b'\t' | b'\n' | b'\x0C' | b' ')
 }
 
-/// Internal states: the public ones plus everything between.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum S {
     Data,
@@ -344,7 +329,6 @@ pub struct Tokenizer<'a> {
     state: S,
     tag: Tag<'a>,
     is_end: bool,
-    /// The attribute being built is a duplicate and is dropped when it ends.
     attr_dup: bool,
     /// The bits ([`Attrs::last_name_bit`]) of the names of the tag's attributes so far.
     attr_bits: u64,
@@ -356,8 +340,6 @@ pub struct Tokenizer<'a> {
     doctype: Doctype,
 }
 
-/// The first position at or after `from` holding `a`, `b` or `c` (or the length), sixteen bytes
-/// at a time.
 #[inline]
 fn find3(bytes: &[u8], from: usize, a: u8, b: u8, c: u8) -> usize {
     let mut i = from;
@@ -377,7 +359,6 @@ fn find3(bytes: &[u8], from: usize, a: u8, b: u8, c: u8) -> usize {
     scan(bytes, i, |x| x == a || x == b || x == c)
 }
 
-/// Which characters end a run of plain text in each text state.
 #[inline]
 fn scan(bytes: &[u8], from: usize, stops: impl Fn(u8) -> bool) -> usize {
     let mut i = from;
@@ -388,7 +369,6 @@ fn scan(bytes: &[u8], from: usize, stops: impl Fn(u8) -> bool) -> usize {
 }
 
 impl<'a> Tokenizer<'a> {
-    /// A tokenizer over preprocessed input (see [`preprocess`]).
     pub fn new(input: &'a str) -> Tokenizer<'a> {
         Tokenizer {
             input,
@@ -405,7 +385,6 @@ impl<'a> Tokenizer<'a> {
         }
     }
 
-    /// Start in another state, as the tokenizer tests do.
     pub fn set_state(&mut self, state: State, last_start_tag: Option<&str>) {
         self.state = state.into();
         if let Some(t) = last_start_tag {
@@ -418,7 +397,6 @@ impl<'a> Tokenizer<'a> {
         self.input.as_bytes().get(self.pos).copied()
     }
 
-    /// The (possibly multi-byte) character at the current position, consumed.
     #[inline]
     fn take_char(&mut self) -> &'a str {
         let s = &self.input[self.pos..];
@@ -430,7 +408,6 @@ impl<'a> Tokenizer<'a> {
     fn emit_tag<K: Sink>(&mut self, sink: &mut K) {
         self.state = S::Data;
         if self.is_end {
-            // An end tag's attributes are read and dropped.
             sink.attrs().truncate(self.tag.first);
             sink.end_tag(&mut self.tag);
         } else {
@@ -458,14 +435,11 @@ impl<'a> Tokenizer<'a> {
         self.attr_dup = false;
     }
 
-    /// Called when an attribute's name is complete: a later attribute with the same name is
-    /// dropped.
     fn finish_attr_name<K: Sink>(&mut self, sink: &mut K) {
         let bit = sink.attrs().last_name_bit();
         self.finish_attr_name_bit(sink, bit);
     }
 
-    /// [`Tokenizer::finish_attr_name`] given the name's [`name_bit`].
     #[inline]
     fn finish_attr_name_bit<K: Sink>(&mut self, sink: &mut K, bit: u64) {
         self.attr_dup = self.attr_bits & bit != 0 && sink.attrs().last_is_duplicate(self.tag.first);
@@ -483,7 +457,6 @@ impl<'a> Tokenizer<'a> {
         !self.last_start_tag.is_empty() && self.tag.name() == self.last_start_tag
     }
 
-    /// The `</` plus temporary buffer of a failed end tag in a text state, as text.
     fn emit_lt_slash_temp<K: Sink>(&mut self, sink: &mut K) {
         sink.text("</");
         sink.text(&self.temp);
@@ -510,7 +483,6 @@ impl<'a> Tokenizer<'a> {
                     self.pos += 1;
                 }
                 if self.pos == digits_start {
-                    // No digits: nothing is consumed but the `&`.
                     self.pos = start;
                     return None;
                 }
@@ -610,7 +582,6 @@ impl<'a> Tokenizer<'a> {
                 Some(_) if end => return self.fast_tag_bail(sink, start),
                 Some(_) => {}
             }
-            // "Attribute name".
             let (name_end, upper) = scan_name(bytes, p, |b| is_ws(b) || matches!(b, b'/' | b'>' | b'=' | 0));
             if name_end == len || bytes[name_end] == 0 {
                 return self.fast_tag_bail(sink, start);
@@ -626,12 +597,10 @@ impl<'a> Tokenizer<'a> {
                 }
                 continue;
             }
-            // "Before attribute value".
             p = scan(bytes, p + 1, |b| !is_ws(b));
             match bytes.get(p) {
                 None => return self.fast_tag_bail(sink, start),
                 Some(b'>') => {
-                    // A missing value: the tag ends here.
                     self.new_attr(sink);
                     sink.attrs().push_name_lower(&input[name_start..name_end], upper);
                     self.finish_attr_name(sink);
@@ -683,7 +652,6 @@ impl<'a> Tokenizer<'a> {
                     sink.attrs().push_name_lower(&input[name_start..name_end], upper);
                     self.finish_attr_name(sink);
                     loop {
-                        // "Attribute value (unquoted)".
                         let i = scan(bytes, p, |b| is_ws(b) || matches!(b, b'&' | b'>' | 0));
                         sink.attrs().push_value(&input[p..i]);
                         match bytes.get(i) {
@@ -711,7 +679,6 @@ impl<'a> Tokenizer<'a> {
         true
     }
 
-    /// Undo a fast read of a tag: back to just after its `<`.
     #[cold]
     fn fast_tag_bail<K: Sink>(&mut self, sink: &mut K, start: usize) -> bool {
         sink.attrs().truncate(self.tag.first);
@@ -721,7 +688,6 @@ impl<'a> Tokenizer<'a> {
         false
     }
 
-    /// Run to the end of the input.
     pub fn run<K: Sink>(&mut self, sink: &mut K) {
         let input = self.input;
         let bytes = input.as_bytes();
@@ -1774,7 +1740,6 @@ pub(crate) fn push_named_reference(name: &str, out: &mut String) -> bool {
     }
 }
 
-/// A decoded character reference.
 #[derive(Clone, Copy)]
 enum Decoded {
     Str(&'static str),
@@ -1790,8 +1755,6 @@ impl Decoded {
     }
 }
 
-/// The value of a named character reference (with its `;` if it has one), if the name is in
-/// the table.
 fn lookup(name: &str) -> Option<Decoded> {
     let c = match name.as_bytes() {
         [b'a', b'm', b'p', b';'] => '&',
@@ -1804,7 +1767,6 @@ fn lookup(name: &str) -> Option<Decoded> {
     Some(Decoded::Char(c))
 }
 
-/// [`lookup`] through [`ENTITY_TABLE`].
 fn lookup_table(name: &str) -> Option<&'static str> {
     let b = name.as_bytes();
     let names = entities::NAMES.as_bytes();
@@ -1825,10 +1787,8 @@ fn lookup_table(name: &str) -> Option<&'static str> {
     }
 }
 
-/// Slots of [`ENTITY_TABLE`]: a power of two, near twice the names.
 const ENTITY_SLOTS: usize = 4096;
 
-/// FNV-1a of a name.
 #[inline]
 const fn entity_hash(b: &[u8]) -> u32 {
     let mut h: u32 = 0x811C_9DC5;
@@ -1840,7 +1800,6 @@ const fn entity_hash(b: &[u8]) -> u32 {
     h
 }
 
-/// The first slot of a hash: its top bits (the low 16 are the slot's check bits).
 #[inline]
 const fn entity_slot(h: u32) -> usize {
     (h >> 20) as usize & (ENTITY_SLOTS - 1)
@@ -1870,7 +1829,6 @@ static ENTITY_TABLE: [u32; ENTITY_SLOTS] = {
     t
 };
 
-/// Equality of two short strings, compared inline (see [`cmp_short`]).
 #[inline]
 pub(crate) fn eq_short(a: &[u8], b: &[u8]) -> bool {
     a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x == y)

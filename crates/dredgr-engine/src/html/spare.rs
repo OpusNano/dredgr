@@ -7,10 +7,8 @@
 
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
-/// One thread's kept value.
 pub(crate) type Slot<T> = Arc<Mutex<Option<T>>>;
 
-/// Every live thread's slot for one kind of spare.
 pub(crate) struct Spares<T> {
     slots: Mutex<Vec<Weak<Mutex<Option<T>>>>>,
 }
@@ -34,7 +32,6 @@ impl<T> Spares<T> {
         slot
     }
 
-    /// Frees what every thread's slot keeps.
     pub(crate) fn release(&self) {
         for slot in lock(&self.slots).iter().filter_map(Weak::upgrade) {
             let kept = lock(&slot).take();
@@ -42,7 +39,6 @@ impl<T> Spares<T> {
         }
     }
 
-    /// The sum of `size` over what the slots keep.
     pub(crate) fn sum(&self, size: impl Fn(&T) -> usize) -> usize {
         lock(&self.slots).iter().filter_map(Weak::upgrade).map(|s| lock(&s).as_ref().map_or(0, &size)).sum()
     }

@@ -1,12 +1,6 @@
 //! Filters: the steps a definition applies to a value (`filters`, `keywordsfilters`,
 //! `preprocessingfilters`).
 //!
-//! A filter is compiled once from its name and arguments ([`Filter::compile`]) and then applied
-//! to values ([`Filter::apply`]). Compiling checks everything that can be checked without a
-//! value: the name, the number and form of the arguments, regular expressions, templates and date
-//! formats. Anything outside what the format reference describes is a compile error, never a
-//! guess.
-//!
 //! Arguments that hold `{{` are templates, rendered against the caller's [`Context`] each time the
 //! filter runs (the corpus templates `append`, `prepend`, and the replacement of `replace` and
 //! `re_replace`). Arguments that steer the filter itself (patterns, separators, indexes, formats)
@@ -24,18 +18,13 @@ use crate::date::{self, Clock, DateFormat};
 use crate::regex::{Regex, Replacement};
 use crate::template::{Context, Template};
 
-/// What a filter needs besides its input.
 #[derive(Clone, Copy)]
 pub struct Env<'a> {
-    /// Variables for templated arguments.
     pub ctx: &'a dyn Context,
-    /// "Now" and the local zone, for the date filters.
     pub clock: Clock<'a>,
-    /// The definition's encoding, for `urlencode`.
     pub encoding: &'static crate::encoding::Encoding,
 }
 
-/// Why a filter could not be compiled or applied.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FilterError {
     pub filter: String,
@@ -52,38 +41,31 @@ impl std::error::Error for FilterError {}
 
 #[derive(Clone, Debug)]
 pub enum Filter {
-    /// `querystring`: the value of one parameter of the URL in the value.
     QueryString(String),
     Prepend(Template),
     Append(Template),
     ToLower,
     ToUpper,
-    /// `replace`: every occurrence of fixed text.
     Replace {
         from: String,
         to: Template,
     },
-    /// `split`: one piece; a negative index counts from the end.
     Split {
         separator: char,
         index: i64,
     },
-    /// `trim`: whitespace, or the given characters.
     Trim(Option<Vec<char>>),
-    /// `regexp`: the first match's group 1, or the whole match if the pattern has no group.
     Regexp(Regex),
     ReReplace {
         regex: Regex,
         replacement: Substitution,
     },
-    /// `validate`: the allowed words, lowercased.
     Validate(Vec<String>),
     /// `dateparse` and `timeparse`: white space around the text is allowed, and text the layout
     /// does not match passes through unchanged (observed 2026-11-14, `cargo xtask compare`,
     /// `dredgrprobefilter`: ` 08:05 +08:00` through `HH:mm zzz` was 01:05 local today with
     /// either filter, ` 8:05 +08:00` came out as it went in; a `date` field then fails on it).
     DateParse(DateFormat),
-    /// `timeago` and `reltime`.
     TimeAgo,
     FuzzyTime,
     HtmlDecode,
@@ -94,7 +76,6 @@ pub enum Filter {
     Diacritics,
     Base64Decode,
     Base64Encode,
-    /// `jsonjoinarray`: read the value as JSON, select a node, join an array's elements' text.
     JsonJoinArray {
         path: crate::json::Selector,
         separator: Template,
@@ -107,7 +88,6 @@ pub enum Filter {
     AndMatch(Option<usize>),
 }
 
-/// The replacement of `re_replace`: compiled once if fixed, else per value after rendering.
 #[derive(Clone, Debug)]
 pub enum Substitution {
     Fixed(Replacement),
@@ -115,12 +95,9 @@ pub enum Substitution {
 }
 
 thread_local! {
-    /// A buffer for the next filter output built beside its input ([`spare`]).
     static SPARE: std::cell::Cell<String> = const { std::cell::Cell::new(String::new()) };
 }
 
-/// An empty buffer to build a filter's output in: the buffer of an earlier filter's input,
-/// handed back by [`give_back`].
 fn spare() -> String {
     SPARE.take()
 }
@@ -301,12 +278,10 @@ impl Filter {
         })
     }
 
-    /// True for filters that apply to whole rows rather than to values.
     pub fn is_row_filter(&self) -> bool {
         matches!(self, Filter::AndMatch(_))
     }
 
-    /// The name used in error messages.
     fn name(&self) -> &'static str {
         match self {
             Filter::QueryString(_) => "querystring",
@@ -493,7 +468,6 @@ fn validate_words(text: &str) -> impl Iterator<Item = &str> {
     text.split(|c: char| ", /.)(;[]\"|:".contains(c)).filter(|w| !w.is_empty())
 }
 
-/// The input without the leading and trailing characters `strip` accepts, in its own buffer.
 fn trimmed(mut input: String, strip: impl Fn(char) -> bool) -> String {
     let end = input.trim_end_matches(&strip).len();
     input.truncate(end);
@@ -627,7 +601,6 @@ pub(crate) fn percent_decode(b: &[u8]) -> Vec<u8> {
     out
 }
 
-/// The byte of a `%XX` escape at `i`.
 fn escape_at(b: &[u8], i: usize) -> Option<u8> {
     if b.get(i) != Some(&b'%') || i + 2 >= b.len() {
         return None;
@@ -720,7 +693,6 @@ pub fn url_encode(text: &str) -> String {
     out
 }
 
-/// [`url_encode`] appended to `out`.
 pub fn push_url_encoded(text: &str, out: &mut String) {
     const HEX: &[u8; 16] = b"0123456789ABCDEF";
     out.reserve(text.len());
@@ -747,7 +719,6 @@ pub fn push_url_encoded(text: &str, out: &mut String) {
     }
 }
 
-/// One byte as [`push_url_encoded`] writes it (a byte of a legacy encoding).
 pub(crate) fn push_url_encoded_byte(c: u8, out: &mut String) {
     const HEX: &[u8; 16] = b"0123456789ABCDEF";
     if URL_KEEP[usize::from(c)] {
@@ -761,7 +732,6 @@ pub(crate) fn push_url_encoded_byte(c: u8, out: &mut String) {
     }
 }
 
-/// The bytes [`push_url_encoded`] keeps as they are.
 static URL_KEEP: [bool; 256] = {
     let mut t = [false; 256];
     let mut c = 0;
@@ -842,7 +812,6 @@ pub fn html_encode(text: &str) -> String {
 
 const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-/// Standard base64 with padding (RFC 4648), as .NET's `Convert.ToBase64String`.
 pub fn base64_encode(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for chunk in bytes.chunks(3) {
@@ -858,7 +827,6 @@ pub fn base64_encode(bytes: &[u8]) -> String {
     out
 }
 
-/// Standard alphabet, padding required (as .NET `Convert.FromBase64String`), whitespace ignored.
 pub fn base64_decode(text: &str) -> Option<Vec<u8>> {
     let clean: Vec<u8> = text.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
     if !clean.len().is_multiple_of(4) {

@@ -26,10 +26,8 @@ const T_COUNT: u32 = 28;
 const N_COUNT: u32 = V_COUNT * T_COUNT;
 const S_COUNT: u32 = L_COUNT * N_COUNT;
 
-/// A multi-character decomposition's index in `DECOMPOSED_MULTI`.
 const MULTI: u32 = 0x8000_0000;
 
-/// Whether the filter removes `c` (a non-spacing mark of the BMP).
 fn removed(c: u32) -> bool {
     if !(0x300..=0xFFFF).contains(&c) {
         return false;
@@ -39,7 +37,6 @@ fn removed(c: u32) -> bool {
     REMOVED.get(i).is_some_and(|&(first, _)| first <= c)
 }
 
-/// The canonical combining class of `c`, which the filter keeps.
 fn class(c: u32) -> u8 {
     if c < 0x300 {
         return 0;
@@ -48,7 +45,6 @@ fn class(c: u32) -> u8 {
     CLASSES.get(i).filter(|&&(first, _, _)| first <= c).map_or(0, |&(_, _, k)| k)
 }
 
-/// Appends `c`'s full canonical decomposition, its non-spacing BMP marks removed.
 fn push_decomposed(c: char, out: &mut Vec<u32>) {
     let c = c as u32;
     if (S_BASE..S_BASE + S_COUNT).contains(&c) {
@@ -74,7 +70,6 @@ fn push_decomposed(c: char, out: &mut Vec<u32>) {
     }
 }
 
-/// The primary composite of `first` and `second` that can be left after the filter.
 fn compose(first: u32, second: u32) -> Option<u32> {
     if (L_BASE..L_BASE + L_COUNT).contains(&first) && (V_BASE..V_BASE + V_COUNT).contains(&second) {
         return Some(S_BASE + ((first - L_BASE) * V_COUNT + (second - V_BASE)) * T_COUNT);
@@ -88,7 +83,6 @@ fn compose(first: u32, second: u32) -> Option<u32> {
     COMPOSED.binary_search_by(|&(a, b, _)| (a, b).cmp(&(first, second))).ok().map(|i| COMPOSED[i].2)
 }
 
-/// Prowlarr's `diacritics`: NFD, the BMP's non-spacing marks removed, NFC (Unicode 16.0).
 pub(super) fn remove(text: &str) -> String {
     if text.is_ascii() {
         return text.to_string();
@@ -97,7 +91,6 @@ pub(super) fn remove(text: &str) -> String {
     for c in text.chars() {
         push_decomposed(c, &mut chars);
     }
-    // Canonical order: each run of characters with a class other than 0 sorted by class, stably.
     let mut i = 0;
     while i < chars.len() {
         if class(chars[i]) == 0 {
@@ -110,8 +103,6 @@ pub(super) fn remove(text: &str) -> String {
         }
         chars[start..i].sort_by_key(|&c| class(c));
     }
-    // Canonical composition: a character joins the last starter unless something between them is
-    // a starter or has a class as high as its own.
     let mut out: Vec<u32> = Vec::with_capacity(chars.len());
     let mut starter: Option<usize> = None;
     let mut last_class = 0u8;
@@ -162,8 +153,6 @@ mod tests {
         table::ASSIGNED.iter().flat_map(|&(a, b)| (a..=b).filter_map(char::from_u32))
     }
 
-    /// What Prowlarr 3.1 answered for the probe's texts (golden
-    /// `search/dredgrprobediacritics-rss.json`).
     #[test]
     fn as_prowlarr_removes_them() {
         for (text, want) in [

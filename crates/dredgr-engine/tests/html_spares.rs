@@ -13,7 +13,6 @@ fn page(rows: usize) -> String {
     s
 }
 
-/// The page's text and node count: what a parse into reused buffers must read the same.
 fn names(doc: &Document) -> (String, usize) {
     (doc.text(DOCUMENT), doc.node_count())
 }

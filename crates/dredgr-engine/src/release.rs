@@ -10,20 +10,16 @@ use std::borrow::Cow;
 
 use crate::date::{self, Clock, Timestamp};
 
-/// One result of a search.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Release {
     pub title: String,
     /// The site's own id for the release, when it gives one (a Torznab feed's `guid`); the feed
     /// writes it as the guid instead of the download link.
     pub guid: Option<String>,
-    /// Absolute URL of the torrent file, if the definition gives one.
     pub download: Option<String>,
     pub magnet: Option<String>,
     pub infohash: Option<String>,
-    /// Absolute URL of the details page.
     pub details: Option<String>,
-    /// Standard and custom category ids, in the order they are reported.
     pub categories: Vec<u32>,
     pub size: Option<i64>,
     pub files: Option<u64>,
@@ -55,7 +51,6 @@ pub struct Release {
     pub artist: Option<String>,
     pub label: Option<String>,
     pub track: Option<String>,
-    /// Languages the site names, one per line (a Torznab feed's `language` attributes).
     pub languages: Option<String>,
     /// Subtitle languages the site names, one per line (a native tracker's, written as `subs`
     /// attributes).
@@ -76,7 +71,6 @@ pub mod tags {
     pub const FREELEECH: u16 = 4;
     pub const INTERNAL: u16 = 8;
     pub const SCENE: u16 = 16;
-    /// Each flag with its tag text, in the order they are written.
     pub const NAMES: [(u16, &str); 5] = [
         (DOUBLE_UPLOAD, "doubleupload"),
         (HALF_LEECH, "halfleech"),
@@ -114,12 +108,9 @@ pub struct Releases {
     text: String,
     categories: Vec<u32>,
     items: Vec<Packed>,
-    /// The values of the items' optional fields, each item's in field order.
     slots: Vec<u64>,
 }
 
-/// Optional fields a release usually has (links, size, counts, factors), for reserving a page's
-/// slots at once.
 const SLOTS_PER_RELEASE: usize = 12;
 
 /// A release as [`Releases`] keeps it: what every release has, and which optional fields it has
@@ -135,13 +126,11 @@ struct Packed {
 }
 
 impl Packed {
-    /// Where its values end in [`Releases::slots`].
     fn end(&self) -> usize {
         self.at as usize + self.present.count_ones() as usize
     }
 }
 
-/// A value of an optional field, as one slot of [`Releases::slots`].
 trait Slot: Copy {
     fn to_slot(self) -> u64;
     fn from_slot(slot: u64) -> Self;
@@ -192,8 +181,6 @@ impl Slot for f64 {
     }
 }
 
-/// The optional fields of [`ReleaseValues`], in the order of [`Packed::present`]'s bits: the
-/// [`Field`] names, and packing and unpacking a release.
 macro_rules! optional_fields {
     ($($name:ident),* $(,)?) => {
         #[allow(non_camel_case_types, reason = "each variant is named as its field")]
@@ -269,15 +256,12 @@ optional_fields!(
     year,
 );
 
-/// A piece of [`Releases`]' text or category list.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Span {
     start: u32,
     end: u32,
 }
 
-/// A release inside [`Releases`]: its numbers, and where its text is. Read through
-/// [`ReleaseRef`], which also gives the text.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct ReleaseValues {
     pub(crate) title: Span,
@@ -320,12 +304,9 @@ pub struct ReleaseValues {
     pub trakt: Option<u64>,
     pub douban: Option<u64>,
     pub year: Option<u32>,
-    /// As [`Release::tags`].
     pub tags: u16,
 }
 
-/// One release of a [`Releases`]: the numbers through `Deref`, the text through methods named as
-/// [`Release`]'s fields.
 #[derive(Clone, Copy)]
 pub struct ReleaseRef<'a> {
     text: &'a str,
@@ -379,7 +360,6 @@ impl<'a> ReleaseRef<'a> {
         subs
     );
 
-    /// Standard and custom category ids, in the order they are reported.
     pub fn categories(&self) -> &'a [u32] {
         &self.categories[self.values.categories.start as usize..self.values.categories.end as usize]
     }
@@ -435,14 +415,12 @@ impl<'a> ReleaseRef<'a> {
     }
 }
 
-/// Equal when the releases read the same, wherever their text lies in the buffer.
 impl PartialEq for Releases {
     fn eq(&self, other: &Releases) -> bool {
         self.len() == other.len() && self.to_vec() == other.to_vec()
     }
 }
 
-/// Where [`Releases`] stood before a release was started, to take it back.
 #[derive(Clone, Copy)]
 pub struct Mark {
     text: usize,
@@ -470,12 +448,10 @@ impl Releases {
         self.items.iter().map(|p| ReleaseRef { text: &self.text, categories: &self.categories, values: self.unpack(p) })
     }
 
-    /// Owned copies, for tests and callers that keep releases apart from the search.
     pub fn to_vec(&self) -> Vec<Release> {
         self.iter().map(|r| r.to_owned()).collect()
     }
 
-    /// Give back the room reserved and not used, for releases that are kept a while.
     pub fn shrink_to_fit(&mut self) {
         self.text.shrink_to_fit();
         self.categories.shrink_to_fit();
@@ -483,7 +459,6 @@ impl Releases {
         self.slots.shrink_to_fit();
     }
 
-    /// Keep the first `n` releases.
     pub fn truncate(&mut self, n: usize) {
         if let Some(p) = self.items.get(n) {
             self.slots.truncate(p.at as usize);
@@ -491,12 +466,10 @@ impl Releases {
         self.items.truncate(n);
     }
 
-    /// Keep only the releases whose title `keep` accepts (their text stays in the buffer).
     pub fn retain_by_title(&mut self, mut keep: impl FnMut(&str) -> bool) {
         self.retain(|r, p| keep(r.at(p.title)));
     }
 
-    /// Keep only the releases published at `oldest` or later ([`crate::search::Query::oldest`]).
     pub fn retain_since(&mut self, oldest: Timestamp) {
         self.retain(|_, p| p.published.0 >= oldest.0);
     }
@@ -511,7 +484,6 @@ impl Releases {
         });
     }
 
-    /// Keep the releases `keep` accepts, in order, their slots moved down with them.
     fn retain(&mut self, mut keep: impl FnMut(&Releases, &Packed) -> bool) {
         let mut kept = 0;
         for i in 0..self.items.len() {
@@ -532,7 +504,6 @@ impl Releases {
         self.items[kept] = Packed { at: to as u32, ..p };
     }
 
-    /// Drop the releases from `kept` on after [`Releases::keep_at`] settled the ones before.
     fn truncate_kept(&mut self, kept: usize) {
         self.items.truncate(kept);
         self.slots.truncate(self.items.last().map_or(0, Packed::end));
@@ -542,7 +513,6 @@ impl Releases {
         &self.text[s.start as usize..s.end as usize]
     }
 
-    /// One optional field of a packed release, without unpacking the others.
     fn field<T: Slot>(&self, p: &Packed, f: Field) -> Option<T> {
         let bit = 1u64 << f as u32;
         (p.present & bit != 0)
@@ -606,7 +576,6 @@ impl Releases {
         self.truncate_kept(kept);
     }
 
-    /// Room for `n` more releases, with a guess at their text.
     pub fn reserve(&mut self, n: usize, text_per_release: usize) {
         self.items.reserve(n);
         self.slots.reserve(n * SLOTS_PER_RELEASE);
@@ -614,7 +583,6 @@ impl Releases {
         self.categories.reserve(n);
     }
 
-    /// Add an owned release (tests, and callers that build releases themselves).
     pub fn push(&mut self, r: &Release) {
         self.push_with_peers(r, r.peers());
     }
@@ -674,7 +642,6 @@ impl Releases {
         Mark { text: self.text.len(), categories: self.categories.len() }
     }
 
-    /// Forget what was added since `mark` (a release that is not kept).
     pub(crate) fn rollback(&mut self, mark: Mark) {
         self.text.truncate(mark.text);
         self.categories.truncate(mark.categories);
@@ -686,7 +653,6 @@ impl Releases {
         Span { start: start as u32, end: self.text.len() as u32 }
     }
 
-    /// The buffer to write a piece of text into in place; [`Releases::span_from`] then names it.
     pub(crate) fn text_mut(&mut self) -> &mut String {
         &mut self.text
     }
@@ -695,7 +661,6 @@ impl Releases {
         Span { start: start as u32, end: self.text.len() as u32 }
     }
 
-    /// The category list, to append a release's ids to.
     pub(crate) fn categories_mut(&mut self) -> &mut Vec<u32> {
         &mut self.categories
     }
@@ -752,7 +717,6 @@ pub fn parse_decimal(text: &str) -> Result<Option<f64>, NumberError> {
     if digits == 0 {
         return if last_sep.is_some() { Err(NO_DIGIT) } else { Ok(None) };
     }
-    // Bytes, not chars: no byte of a multi-byte UTF-8 character is an ASCII digit or separator.
     const MAX: usize = 96;
     let mut buf = [0u8; MAX];
     let mut long = String::new();
@@ -836,7 +800,6 @@ pub fn parse_size(text: &str) -> Result<i64, NumberError> {
 /// and on a decimal digit other than 0 to 9 (all observed).
 /// **Probe**: the 32-bit limit for fields other than seeders.
 pub fn parse_count(text: &str) -> Result<u64, NumberError> {
-    // Bytes, not chars: no byte of a multi-byte character is an ASCII digit.
     let mut v: u64 = 0;
     let mut non_ascii = false;
     // A `,` or `.` before the first digit, other characters left out, makes the text no number
@@ -1071,8 +1034,6 @@ pub fn push_magnet(hash: &str, title: &str, out: &mut String) {
     out.push_str(MAGNET_TRACKERS);
 }
 
-/// A hash of a guid for [`Releases::dedup_by_guid`]: every byte reaches the low bits, which
-/// the table keeps.
 fn guid_hash(s: &str) -> u64 {
     const K: u64 = 0x9E37_79B9_7F4A_7C15;
     let b = s.as_bytes();
@@ -1097,7 +1058,6 @@ pub fn magnet_infohash(magnet: &str) -> Option<String> {
     magnet_infohash_str(magnet).map(Cow::into_owned)
 }
 
-/// [`magnet_infohash`], borrowed from the link when nothing needs decoding.
 pub fn magnet_infohash_str(magnet: &str) -> Option<Cow<'_, str>> {
     let scheme = magnet.get(..8).filter(|s| s.eq_ignore_ascii_case("magnet:?"))?;
     let query = &magnet[scheme.len()..];
@@ -1120,7 +1080,6 @@ pub fn resolve_url(base: &str, link: &str) -> String {
     UrlBase::new(base).resolve(link)
 }
 
-/// A base address taken apart once, for resolving every link of a page against it.
 pub struct UrlBase<'a> {
     base: &'a str,
     /// Scheme, authority, everything after the authority, its path, and the path's directory
@@ -1152,7 +1111,6 @@ impl<'a> UrlBase<'a> {
         UrlBase { base, parts, plain_origin }
     }
 
-    /// [`resolve_url`] against this base.
     pub fn resolve(&self, link: &str) -> String {
         let mut out = String::with_capacity(self.base.len() + link.len() + 4);
         self.resolve_into(link, &mut out);
@@ -1305,7 +1263,6 @@ impl<'a> UrlBase<'a> {
         Some(path_at)
     }
 
-    /// A relative release link, `\` read as `/` in its path (see [`UrlBase::resolve_link_into`]).
     fn resolve_relative_link(&self, link: &str, out: &mut String) {
         if link.is_empty() {
             out.push_str(self.base);
@@ -1320,7 +1277,6 @@ impl<'a> UrlBase<'a> {
         }
     }
 
-    /// [`UrlBase::resolve`], appended to `out`.
     pub fn resolve_into(&self, link: &str, out: &mut String) {
         let link = link.trim();
         if link.is_empty() {
@@ -1348,7 +1304,6 @@ impl<'a> UrlBase<'a> {
         self.resolve_reference(link, out);
     }
 
-    /// A relative reference (trimmed, not empty, no scheme) against this base, appended to `out`.
     fn resolve_reference(&self, link: &str, out: &mut String) {
         let Some((scheme, authority, path_and_more, base_path, dir)) = self.parts else {
             out.push_str(link);
@@ -1375,7 +1330,6 @@ impl<'a> UrlBase<'a> {
     }
 }
 
-/// Where an authority ends: the first `/`, `?`, `#` or `\\`.
 fn find_authority_end(b: &[u8]) -> Option<usize> {
     b.iter().position(|&c| matches!(c, b'/' | b'?' | b'#' | b'\\'))
 }
@@ -1443,13 +1397,11 @@ fn split_scheme(link: &str) -> Option<(&str, &str)> {
     .then(|| (&link[..colon], &link[colon + 1..]))
 }
 
-/// Whether the path of a link (up to its `?` or `#`) holds `/.`, where a dot segment may start.
 fn path_has_dot_segment(link: &[u8]) -> bool {
     memchr::memchr_iter(b'.', link)
         .any(|i| i > 0 && link[i - 1] == b'/' && memchr::memchr2(b'?', b'#', &link[..i]).is_none())
 }
 
-/// Whether a path holds `/.` (a dot segment may start there).
 #[inline]
 fn has_slash_dot(s: &str) -> bool {
     s.as_bytes().windows(2).any(|w| w == b"/.")
@@ -1699,7 +1651,6 @@ mod tests {
         assert_eq!(magnet_infohash("magnet:?dn=x&xt=URN:BTIH:ABC").as_deref(), Some("ABC"));
         assert_eq!(magnet_infohash("magnet:?dn=x"), None);
         assert_eq!(magnet_infohash("http://x/?xt=urn:btih:abc"), None);
-        // `dredgrprobemagnet` (2026-11-14): what Prowlarr took from each link.
         assert_eq!(magnet_infohash("magnet:?xt=1001").as_deref(), Some("1001"));
         assert_eq!(magnet_infohash("magnet:?xt=urn:sha1:ABC").as_deref(), Some("ABC"));
         assert_eq!(magnet_infohash("magnet:?xt=urn:btmh:1220aa").as_deref(), Some("1220aa"));
@@ -1726,7 +1677,6 @@ mod tests {
         assert_eq!(resolve_url(base, "magnet:?xt=urn:btih:abc"), "magnet:?xt=urn:btih:abc");
     }
 
-    /// Release links as Prowlarr resolves or refuses them (`dredgrprobelinks`).
     #[test]
     fn release_links_resolve_like_dotnet() {
         let base = UrlBase::new("http://127.0.9.1:18100/site/p/api/links");

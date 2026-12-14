@@ -22,7 +22,6 @@ pub enum Encoding {
     XGzip,
     /// `GZIP`: the name in capitals (codings are case-insensitive).
     GzipUpper,
-    /// `br`.
     Br,
     /// `deflate` as RFC 9110 says: a zlib stream (RFC 1950).
     Deflate,
@@ -30,7 +29,6 @@ pub enum Encoding {
     DeflateRaw,
     /// `gzip, br`: gzip applied first, then brotli.
     GzipBr,
-    /// `identity`, the body as it is.
     Identity,
     /// `zstd` on the body as it is: a coding the client did not ask for and the bytes not
     /// actually in it (does the client pass the bytes through or refuse the coding?).

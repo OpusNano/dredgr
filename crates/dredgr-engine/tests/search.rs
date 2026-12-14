@@ -21,7 +21,6 @@ fn bench() -> CompiledDefinition {
 
 const SITE: &str = "http://127.0.0.1:18100/site/benchjson/";
 
-/// Two rows in the shape `dredgr-mock` serves.
 const BENCH_PAGE: &str = r#"{"data":[
  {"id":1,"name":"Mock.Release.0001.S01E01.1080p.WEB-DL.DDP5.1.H.264-MOCK","size":1500000000,"seeders":11,"leechers":3,"completed":7,
   "created_unix":1730999000,"category_id":1,"info_hash":"aabbccddeeff00112233445566778899aabbccdd","freeleech":0,"uploader":"mockuser1","type":"WEB-DL","resolution":"1080p"},
@@ -33,7 +32,6 @@ fn ok(body: &str) -> Response {
     Response { status: 200, headers: Vec::new(), body: body.as_bytes().to_vec() }
 }
 
-/// Run a search, answering every request with `body`; return the requests and the outcome.
 fn run(
     def: &CompiledDefinition,
     config: &Config,
@@ -94,9 +92,6 @@ fn failures_are_typed() {
     assert!(empty.releases.is_empty());
 }
 
-/// Exercises the rest of the JSON flow: settings, keyword filters, `$raw`, path categories,
-/// headers, rows with an attribute and `multiple`, the `..` parent, count, optional and default,
-/// templated selectors, append, andmatch.
 const RICH: &str = r#"---
 id: rich
 name: Rich

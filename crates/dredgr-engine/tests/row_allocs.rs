@@ -45,7 +45,6 @@ fn definition() -> CompiledDefinition {
     CompiledDefinition::compile(&text).expect("compiles")
 }
 
-/// Rows in the shape of `dredgr-mock`'s HTML site, their texts of varied lengths.
 fn page(rows: usize) -> String {
     let mut s =
         String::from("<!DOCTYPE html><html><head><title>t</title></head><body><table id=\"torrents\"><tbody>\n");
@@ -80,7 +79,6 @@ fn page(rows: usize) -> String {
     s
 }
 
-/// Allocator calls (allocations and reallocations) of one search of `body`, and its releases.
 fn search(def: &CompiledDefinition, config: &Config, body: &str) -> (u64, Vec<Release>) {
     let clock = Clock { now: Timestamp(1_731_000_000), zone: &UTC };
     let query = Query::default();

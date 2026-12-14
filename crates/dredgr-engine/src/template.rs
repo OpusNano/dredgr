@@ -79,35 +79,22 @@ pub const QUERY_VARIABLES: &[&str] = &[
     "IsTvmazeQuery",
 ];
 
-/// Parts of `.DownloadUri` a template may name (besides `.DownloadUri.Query.<key>`).
 pub const DOWNLOAD_URI_PARTS: &[&str] = &["AbsoluteUri", "AbsolutePath", "Scheme", "Host", "Port", "PathAndQuery"];
 
-/// A variable reference, resolved at compile time to what it names.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Var {
-    /// `.Config.<name>`: a setting of the indexer, or `sitelink`.
     Config(Box<str>),
-    /// `.Result.<name>`: a field evaluated earlier for the current row.
     Result(Box<str>),
-    /// `.Query.<name>`, one of [`QUERY_VARIABLES`].
     Query(&'static str),
-    /// `.Keywords`: the keywords after `keywordsfilters`.
     Keywords,
-    /// `.Categories`: the tracker categories the query maps to (a list).
     Categories,
-    /// `.True`: the string `True`.
     True,
-    /// `.False`: null.
     False,
-    /// `.Today.Year`.
     TodayYear,
-    /// `.DownloadUri.<part>`, one of [`DOWNLOAD_URI_PARTS`].
     DownloadUri(&'static str),
-    /// `.DownloadUri.Query.<key>`.
     DownloadUriQuery(Box<str>),
 }
 
-/// What a variable evaluates to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Value<'a> {
     Null,
@@ -131,7 +118,6 @@ pub trait Context {
     fn var(&self, var: &Var) -> Result<Value<'_>, RenderError>;
 }
 
-/// A compile error with the byte offset in the template text where it was found.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TemplateError {
     pub offset: usize,
@@ -146,7 +132,6 @@ impl fmt::Display for TemplateError {
 
 impl std::error::Error for TemplateError {}
 
-/// A rendering failure: a variable that cannot be read, `join` of null, or a regex that gave up.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RenderError(pub String);
 
@@ -170,34 +155,21 @@ pub struct Template {
 enum Node {
     Text(Box<str>),
     Print(Expr),
-    /// Both branches in one block: `then` is `branches[..split]`, `otherwise` the rest.
-    If {
-        cond: Expr,
-        branches: Box<[Node]>,
-        split: u32,
-    },
-    Range {
-        list: Var,
-        body: Box<[Node]>,
-    },
+    If { cond: Expr, branches: Box<[Node]>, split: u32 },
+    Range { list: Var, body: Box<[Node]> },
 }
 
-/// `repr(u8)`: a tag byte of its own. Without it rustc stores the tag in `Var`'s spare tag
-/// values (24 bytes instead of 32) and every match on `Expr` has to decode it.
 #[derive(Clone, Debug)]
 #[repr(u8)]
 enum Expr {
     Var(Var),
-    /// `.` inside `range`: the current element.
     Dot,
-    /// `$name` declared by `range $i, $e :=`.
     Local(Local),
     Str(Box<str>),
     And(Box<[Expr]>),
     Or(Box<[Expr]>),
     Eq(Box<Expr>, Box<Expr>),
     Ne(Box<Expr>, Box<Expr>),
-    /// The list and the separator.
     Join(Box<(Expr, Box<str>)>),
     ReReplace(Box<Expr>, Box<(Regex, Replacement)>),
 }
@@ -217,7 +189,6 @@ enum Local {
 }
 
 impl Template {
-    /// Compile `text`. Text without `{{` compiles to a single literal and renders without work.
     pub fn compile(text: &str) -> Result<Template, TemplateError> {
         let tokens = lex(text)?;
         let mut parser = Parser { tokens, pos: 0, range: None, in_if: false };
@@ -228,17 +199,14 @@ impl Template {
         Ok(Template { nodes: nodes.into_boxed_slice() })
     }
 
-    /// A template that renders `text` unchanged, whatever it contains.
     pub fn verbatim(text: &str) -> Template {
         Template { nodes: if text.is_empty() { Box::default() } else { Box::new([Node::Text(text.into())]) } }
     }
 
-    /// True when the template contains no actions, so its output is fixed.
     pub fn is_literal(&self) -> bool {
         self.nodes.iter().all(|n| matches!(n, Node::Text(_)))
     }
 
-    /// The fixed output of a template without actions.
     pub fn literal(&self) -> Option<&str> {
         match &*self.nodes {
             [] => Some(""),
@@ -253,7 +221,6 @@ impl Template {
         Ok(out)
     }
 
-    /// Render into an existing buffer.
     pub fn render_into(&self, ctx: &dyn Context, out: &mut String) -> Result<(), RenderError> {
         render_nodes(&self.nodes, ctx, None, out, push_plain)
     }
@@ -265,14 +232,12 @@ impl Template {
     }
 }
 
-/// Writes what an action prints into the output.
 pub type Printer = fn(&str, &mut String);
 
 fn push_plain(s: &str, out: &mut String) {
     out.push_str(s);
 }
 
-/// The current `range` iteration: index and element.
 #[derive(Clone, Copy)]
 struct Frame<'a> {
     index: usize,
@@ -385,15 +350,12 @@ fn equal(a: &Value<'_>, b: &Value<'_>) -> bool {
 #[derive(Clone, Debug, PartialEq)]
 enum Tok {
     Text(String),
-    /// The words of one action, each with its byte offset.
     Action(Vec<(Word, usize)>, usize),
 }
 
 #[derive(Clone, Debug, PartialEq)]
 enum Word {
-    /// `.Something.Else` or `.`
     Field(String),
-    /// `$name`
     Dollar(String),
     Ident(String),
     Str(String),
@@ -496,21 +458,16 @@ fn lex_action(body: &str, base: usize) -> Result<Vec<(Word, usize)>, TemplateErr
     Ok(words)
 }
 
-/// The nodes of a block and, if a keyword ended it, the keyword's offset and name.
 type Block = (Vec<Node>, Option<(usize, &'static str)>);
 
 struct Parser {
     tokens: Vec<Tok>,
     pos: usize,
-    /// Names declared by the enclosing `range`, if inside one.
     range: Option<(Option<String>, Option<String>)>,
-    /// Inside an `if`.
     in_if: bool,
 }
 
 impl Parser {
-    /// Parse nodes until `else`, `end` or the end of input. Returns the nodes and, if a keyword
-    /// stopped the block, its offset and name.
     fn block(&mut self) -> Result<Block, TemplateError> {
         let mut nodes = Vec::new();
         while self.pos < self.tokens.len() {
@@ -631,7 +588,6 @@ impl Parser {
         Ok(Node::Range { list, body: body.into_boxed_slice() })
     }
 
-    /// A whole action: either a single operand or a function call with arguments.
     fn pipeline(&self, words: &[(Word, usize)], at: usize) -> Result<Expr, TemplateError> {
         let mut depth = 0usize;
         for (word, wat) in words {
@@ -667,7 +623,6 @@ impl Parser {
         self.operand(words, pos, at)
     }
 
-    /// One argument: a variable, a string, or a bracketed expression.
     fn operand(&self, words: &[(Word, usize)], pos: &mut usize, at: usize) -> Result<Expr, TemplateError> {
         let Some((word, wat)) = words.get(*pos) else { return err(at, "expected an operand") };
         *pos += 1;
@@ -748,7 +703,6 @@ impl Parser {
     }
 }
 
-/// Resolve a dotted field path (without the leading dot) to a variable.
 fn resolve(path: &str, at: usize) -> Result<Var, TemplateError> {
     let (root, rest) = path.split_once('.').map_or((path, None), |(r, rest)| (r, Some(rest)));
     let name = |what: &str| -> Result<Box<str>, TemplateError> {
@@ -847,7 +801,6 @@ mod tests {
         assert_eq!(render("{{ if .Result.missing }}a{{ else }}{{ end }}", &ctx), "");
         assert_eq!(render("{{ if .Result.f }}a{{ else }}{{ end }}", &ctx), "a");
         assert_eq!(render("{{ if .True }}a{{ else }}{{ end }}{{ if .False }}b{{ else }}{{ end }}", &ctx), "a");
-        // Prowlarr leaves an `if` without `else` as text (`dredgrprobeif`): refused.
         for t in [
             "{{ if .True }}a{{ end }}",
             "{{ if .False }}{{ .Result.f }}{{ end }}",
@@ -855,7 +808,6 @@ mod tests {
         ] {
             assert!(Template::compile(t).is_err(), "{t}");
         }
-        // Prowlarr does not evaluate a nested `if`, so it is refused even with every `else`.
         for nested in [
             "{{ if .Keywords }}{{ if .Result.empty }}x{{ else }}y{{ end }}{{ else }}z{{ end }}",
             "{{ if .Keywords }}z{{ else }}{{ if .Result.empty }}x{{ else }}y{{ end }}{{ end }}",

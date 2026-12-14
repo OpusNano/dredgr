@@ -6,10 +6,6 @@
 //! JSON was expected, does Prowlarr log in, once, and send the same request again. Logging in
 //! starts from an empty cookie jar; the login answer's redirects are followed; the final page is
 //! checked against `login.error`; `login.test` is never requested.
-//!
-//! The flow is a step machine like the search and runs inside it: `LoginFlow::start`
-//! gives the first request, `LoginFlow::feed` takes each answer and gives the next request or
-//! says the login is done. Cookies live in the caller's [`Session`].
 
 use std::fmt;
 
@@ -27,8 +23,6 @@ use crate::template::Context;
 /// followed).
 const MAX_REDIRECTS: u32 = 10;
 
-/// The cookies of one indexer, kept by the caller between searches and across restarts, and the
-/// login page kept for its next login, with the captcha it shows.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Session {
     cookies: Vec<(String, String)>,
@@ -43,7 +37,6 @@ pub struct Session {
 pub struct PendingLogin {
     url: String,
     body: Vec<u8>,
-    /// The page's `Content-Type`, which says how its text is read (`Encoding::page`).
     content_type: Option<String>,
     cookies: Vec<(String, String)>,
     captcha: Option<CaptchaImage>,
@@ -69,18 +62,15 @@ impl PendingLogin {
         self.captcha.as_ref()
     }
 
-    /// The answer given to the captcha ([`Session::answer_captcha`]), if any.
     pub fn answer(&self) -> Option<&str> {
         self.answer.as_deref()
     }
 
-    /// The cookies the page and its captcha came with: the login that answers it sends them.
     pub fn cookies(&self) -> &[(String, String)] {
         &self.cookies
     }
 }
 
-/// A captcha image as the site sent it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CaptchaImage {
     /// The answer's `Content-Type` (`image/gif`); empty when it had none.
@@ -93,12 +83,10 @@ impl Session {
         Session::default()
     }
 
-    /// A session with these cookies, in the order they were set (for restoring a saved one).
     pub fn from_cookies(cookies: Vec<(String, String)>) -> Session {
         Session { cookies, pending: None }
     }
 
-    /// The captcha waiting for an answer: the next login cannot be sent without one.
     pub fn captcha(&self) -> Option<&CaptchaImage> {
         self.pending.as_ref().filter(|p| p.answer.is_none()).and_then(|p| p.captcha.as_ref())
     }
@@ -137,7 +125,6 @@ impl Session {
         self.pending.take().map(|b| *b)
     }
 
-    /// Keep this login page for the next login, in place of any kept before.
     pub fn keep_pending(&mut self, pending: PendingLogin) {
         self.pending = Some(Box::new(pending));
     }
@@ -154,7 +141,6 @@ impl Session {
         self.cookies = cookies;
     }
 
-    /// Drop the cookies (a kept login page stays).
     pub fn clear(&mut self) {
         self.cookies.clear();
     }
@@ -168,7 +154,6 @@ impl Session {
         }
     }
 
-    /// The `Cookie` header value, if there are cookies.
     pub fn header(&self) -> Option<String> {
         if self.cookies.is_empty() {
             return None;
@@ -202,7 +187,6 @@ impl Session {
         }
     }
 
-    /// Replace the cookies with a `Cookie` header text as a user pasted it (`a=1; b=2`).
     pub fn set_header_text(&mut self, text: &str) {
         self.cookies.clear();
         for piece in text.split(';').map(str::trim).filter(|p| !p.is_empty()) {
@@ -217,20 +201,15 @@ pub enum LoginError {
     /// The site answered the login with a status other than 2xx (observed: reported as an HTTP
     /// failure, before any `error` check).
     Status(u16),
-    /// An `error` check matched; the message as Prowlarr would show it.
     Rejected(String),
-    /// The `form` login's page has no form matching `login.form`.
     NoForm(String),
-    /// `login.selectors`: the login page has no element matching an input's selector.
     NoInput(String),
-    /// `login.selectors`: the element an input's selector finds has no `name`.
     UnnamedInput(String),
     /// Too many redirects (more than 10), or a redirect without a `Location`.
     Redirects(String),
     /// The login page shows a captcha and no answer has been given for it: the page and the
     /// image are kept in the session ([`Session::captcha`]) for the next login.
     Captcha,
-    /// A template, selector or filter failed.
     Definition(String),
 }
 
@@ -254,7 +233,6 @@ impl fmt::Display for LoginError {
 
 pub(crate) struct LoginEnv<'a> {
     pub def: &'a Definition,
-    /// The definition's encoding: login pages are read and form bodies written in it.
     pub encoding: &'static Encoding,
     pub config: &'a Config,
     pub ctx: &'a dyn Context,
@@ -282,20 +260,15 @@ impl LoginEnv<'_> {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Phase {
-    /// `form`: fetching the page that holds the form.
     Landing,
-    /// `form`: fetching the captcha image the page shows.
     CaptchaImage,
-    /// Sending the login itself (or following its redirects).
     Submit,
 }
 
 #[derive(Debug)]
 pub(crate) struct LoginFlow {
     phase: Phase,
-    /// The request in flight, for following redirects.
     current: Request,
-    /// `Referer` of every request of this phase.
     referer: String,
     headers: Vec<(String, String)>,
     redirects: u32,
@@ -304,9 +277,7 @@ pub(crate) struct LoginFlow {
     /// Only fetch the login page and its captcha, keep them in the session and stop
     /// ([`crate::search::CompiledDefinition::captcha`]).
     challenge_only: bool,
-    /// The login page, while its captcha image is fetched.
     landing: Option<(String, Vec<u8>, Option<String>)>,
-    /// `form`: the login page's address as written, when no redirect led elsewhere.
     page_url: Option<String>,
 }
 
