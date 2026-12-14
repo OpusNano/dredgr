@@ -63,18 +63,16 @@ selectors); `DICTS` in `run.py` says which a target gets.
 
 ## Long runs
 
-`run.py` builds the targets, merges the
-committed seeds and the regressions into `corpus/<target>/`, then fuzzes on a fixed
-number of workers until every target stops: no new edge for 15 minutes of wall time, or its
-CPU-hour budget used (issue #109). The running targets share the workers by the budget each has
-left, shared out again when one begins or stops. It uses only Python's standard library (3.10
-or later); `--help` lists the options.
+`run.py` builds the targets, then one after another merges a target's committed seeds and
+regressions into `corpus/<target>/` and fuzzes it on all the workers with libFuzzer's `-jobs`. A
+target stops after no new edge for 15 minutes of wall time, or when its CPU-hour budget (issue
+#109) is used. It uses only Python's standard library (3.11 or later); `--help` lists the options.
 
 ```sh
 tmux new -s fuzz 'fuzz/run.py --workers 14 inflate brotli html; exec bash'
 ```
 
-`--workers` defaults to the CPUs, `--memory` (MB for all workers, shared out as libFuzzer's
+`--workers` defaults to the CPUs, `--memory` (MB for all jobs, shared out as libFuzzer's
 `-rss_limit_mb`) to 80% of the available memory. Per target, `.scratch/fuzz/results.txt` and
 `results.json` hold the executions, edges, features, corpus size, CPU time, why it stopped and the
 tool versions; `run.log` the run's events, `logs/<target>/` libFuzzer's output. The first input of
