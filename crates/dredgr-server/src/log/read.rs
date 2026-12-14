@@ -20,18 +20,14 @@ use std::path::{Path, PathBuf};
 
 use super::{FILE, FILE_NAME, FILES, INDENT, Level};
 
-/// Read back from a file's end this much at a time, in bytes.
 const CHUNK: u64 = 64 << 10;
 
-/// The length of a line's beginning: `2026-11-18T12:34:56.789Z INFO  `.
 const HEAD: usize = 31;
 
 #[derive(Debug, PartialEq)]
 pub struct Entry {
-    /// Milliseconds since 1970 (UTC), as written.
     pub at_ms: i64,
     pub level: Level,
-    /// The message, its own lines joined with `\n`.
     pub message: String,
 }
 
@@ -58,14 +54,12 @@ impl Cursor {
     }
 }
 
-/// A page: entries newest first, and the cursor of the page after it (`None`: no older entry).
 #[derive(Debug, Default)]
 pub struct Page {
     pub entries: Vec<Entry>,
     pub next: Option<Cursor>,
 }
 
-/// The folder `GET /logs` reads: the one lines are written to, else `data_dir`'s.
 pub fn folder(data_dir: &Path) -> PathBuf {
     match super::file() {
         Some(file) => file.parent().map_or_else(|| super::dir(data_dir), Path::to_path_buf),
@@ -73,7 +67,6 @@ pub fn folder(data_dir: &Path) -> PathBuf {
     }
 }
 
-/// An open file of the log: its inode, first line's time and the size read.
 struct Open {
     file: File,
     inode: u64,
@@ -81,7 +74,6 @@ struct Open {
     len: u64,
 }
 
-/// The files in `dir`, the newest first; those missing left out.
 fn open(dir: &Path) -> std::io::Result<Vec<Open>> {
     let _writing = FILE.lock().unwrap_or_else(|e| e.into_inner());
     let mut files = Vec::with_capacity(FILES as usize);
@@ -144,7 +136,6 @@ pub fn read(dir: &Path, before: Option<Cursor>, least: Level, limit: usize) -> s
     Ok(page)
 }
 
-/// A line's time and level, when it begins with them.
 fn head(line: &[u8]) -> Option<(i64, Level)> {
     let h = line.get(..HEAD)?;
     let num = |r: std::ops::Range<usize>| -> Option<u32> {
@@ -167,12 +158,9 @@ fn head(line: &[u8]) -> Option<(i64, Level)> {
     Some((at, level))
 }
 
-/// A file's lines from `pos` back.
 struct Back<'f> {
     file: &'f File,
-    /// Where `buf` begins in the file.
     pos: u64,
-    /// The bytes from `pos` not yet handed out.
     buf: Vec<u8>,
 }
 

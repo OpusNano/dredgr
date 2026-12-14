@@ -22,7 +22,6 @@ use rusqlite::{Connection, params};
 
 use crate::config::IndexerConfig;
 
-/// A session's cookies, in the order they were set.
 pub type Cookies = Vec<(String, String)>;
 
 /// The digest a session is bound to: the indexer's definition file, base URL and settings (in
@@ -51,10 +50,8 @@ pub fn credentials(ix: &IndexerConfig) -> Option<[u8; 32]> {
     Some(out)
 }
 
-/// What [`load`] found.
 #[derive(Debug, Default)]
 pub struct Loaded {
-    /// The sessions to start with, by indexer id.
     pub sessions: HashMap<u32, Cookies>,
     /// Sessions dropped because their indexer now has other values (or keeps no session).
     pub dropped: usize,
@@ -157,7 +154,6 @@ mod tests {
         vec![("uid".into(), "7".into()), ("pass".into(), v.into())]
     }
 
-    /// Start as `main` does: the file's indexers synced, then the sessions loaded.
     fn start(store: &Store, file: Vec<IndexerConfig>) -> Loaded {
         rt().block_on(store.call(move |c| {
             let (all, _) = sync_file(c, &file).expect("sync");

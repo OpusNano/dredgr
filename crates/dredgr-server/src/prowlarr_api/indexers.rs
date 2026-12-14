@@ -159,7 +159,6 @@ fn at(secs: i64) -> DateTime {
     DateTime(std::time::UNIX_EPOCH + std::time::Duration::from_secs(secs.max(0) as u64))
 }
 
-/// `GET /api/v1/indexerstatus`: the indexers failing now, by id.
 pub(super) fn statuses(state: &State) -> Vec<IndexerStatus> {
     crate::native::indexers::indexers_by_id(state).iter().filter_map(|ix| status_of(ix)).collect()
 }

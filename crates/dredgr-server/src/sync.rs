@@ -59,7 +59,6 @@ pub struct App {
     pub level: Level,
     /// dredgr's address as the app reaches it, without a trailing `/`.
     pub dredgr_url: String,
-    /// The API key the app sends dredgr.
     pub api_key: String,
     pub sync_categories: Vec<u32>,
     /// Sonarr's anime categories (empty for the others).
@@ -75,7 +74,6 @@ pub struct App {
 impl AppKind {
     pub const ALL: [AppKind; 4] = [AppKind::Sonarr, AppKind::Radarr, AppKind::Lidarr, AppKind::Whisparr];
 
-    /// The word the store and the API use.
     pub fn word(self) -> &'static str {
         match self {
             AppKind::Sonarr => "sonarr",
@@ -537,7 +535,6 @@ fn field_mut<'a>(fields: &'a mut [Value], name: &str) -> Option<&'a mut Map<Stri
     fields.iter_mut().find(|f| f.get("name").and_then(Value::as_str) == Some(name)).and_then(Value::as_object_mut)
 }
 
-/// An entry's field value by name.
 pub fn field<'a>(entry: &'a Value, name: &str) -> Option<&'a Value> {
     entry.get("fields")?.as_array()?.iter().find(|f| f.get("name").and_then(Value::as_str) == Some(name))?.get("value")
 }

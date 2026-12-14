@@ -5,17 +5,14 @@
 //! starts: an indexer made from one is a `newznab` or `torznab` indexer like any other (as in
 //! Prowlarr, which keeps nothing of the preset either).
 
-/// The kind of indexer a preset makes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     Newznab,
     Torznab,
 }
 
-/// One preset.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Preset {
-    /// dredgr's id for it: its name in lower case, runs of other characters as `-`.
     pub id: &'static str,
     pub name: &'static str,
     pub kind: Kind,
@@ -36,7 +33,6 @@ const ALL: &[u32] = &[1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000];
 const NO_OTHER: &[u32] = &[1000, 2000, 3000, 4000, 5000, 6000, 7000];
 const ANIME: &[u32] = &[2000, 2020, 5000, 5070];
 
-/// Every preset, in Prowlarr's order (its schema's). All are private sites.
 pub const PRESETS: &[Preset] = &[
     Preset {
         id: "abnzb",

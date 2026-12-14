@@ -16,7 +16,6 @@ use std::sync::{Arc, Mutex};
 
 use crate::store::logins::Row;
 
-/// The cookie's name.
 pub const COOKIE: &str = "DredgrAuth";
 /// Seconds unused that end a session: 7 days.
 pub const IDLE: i64 = 7 * 86_400;
@@ -77,7 +76,6 @@ pub struct Opened {
     pub dropped: Option<[u8; 32]>,
 }
 
-/// What a cookie found.
 #[derive(Debug)]
 pub enum Found {
     /// A session in force; `Some` with the last use to write to the store.
@@ -88,7 +86,6 @@ pub enum Found {
     Unknown,
 }
 
-/// The sessions in force.
 #[derive(Default)]
 pub struct Logins {
     held: Mutex<HashMap<[u8; 32], Held>>,

@@ -19,7 +19,6 @@ use crate::store::Store;
 
 const APP_KEY: &str = "app-k3y";
 
-/// What the mock app holds and was asked.
 #[derive(Default)]
 struct Mock {
     entries: BTreeMap<u64, Value>,
@@ -31,14 +30,12 @@ struct Mock {
     failing: Vec<String>,
     /// The caps a site path (`/tv/`) answers, for the Generic indexers.
     caps: HashMap<String, String>,
-    /// Whether the test of the test entry fails.
     test_fails: bool,
     /// Sonarr v3's schema and adds.
     v3: bool,
     /// Down: each request is recorded, then answered `503` (Some(503)), or its connection
     /// closed without an answer (Some(0)), as the recording's proxy played an app down.
     down: Option<u16>,
-    /// How many caps requests the site was sent.
     caps_asked: usize,
     /// The app's API root; empty: Sonarr's `/api/v3`.
     api: &'static str,
@@ -110,7 +107,6 @@ fn masked(e: &Value) -> Value {
     e
 }
 
-/// The mock's answer to one request.
 fn answer(m: &mut Mock, method: &str, target: &str, key: Option<&str>, body: &Value) -> (u16, Value) {
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
     if let Some(site) = path.strip_suffix("api")
@@ -175,7 +171,6 @@ fn answer(m: &mut Mock, method: &str, target: &str, key: Option<&str>, body: &Va
     }
 }
 
-/// Serve `mock` on a local port, kept-alive connections; its base URL.
 async fn serve(mock: Shared) -> String {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let base = format!("http://{}", listener.local_addr().expect("addr"));

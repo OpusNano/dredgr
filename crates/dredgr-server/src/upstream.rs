@@ -68,7 +68,6 @@ pub const PROWLARR: &str = "https://codeload.github.com/Prowlarr/Indexers/zip/re
 /// Jackett's repository on GitHub, its default branch: the whole repository, as GitHub offers
 /// no archive of one folder.
 pub const JACKETT: &str = "https://codeload.github.com/Jackett/Jackett/zip/refs/heads/master";
-/// The sources by default, in order: [`PROWLARR`], then [`JACKETT`].
 pub const DEFAULT_URL: &str = "https://codeload.github.com/Prowlarr/Indexers/zip/refs/heads/master https://codeload.github.com/Jackett/Jackett/zip/refs/heads/master";
 /// The schema versions read from Prowlarr/Indexers' archive, the highest first: those of
 /// `package.zip`'s `12` (its v12 files over its v11 ones).
@@ -153,12 +152,10 @@ pub fn folder_name(url: &str) -> String {
     format!("{}-{fnv1a_32:08x}", slug.trim_matches(['-', '.']))
 }
 
-/// The folder `url`'s definitions are kept in.
 pub fn dir(data_dir: &Path, url: &str) -> PathBuf {
     root(data_dir).join(folder_name(url))
 }
 
-/// The folders of the sources `text` lists, in its order.
 pub fn dirs(data_dir: &Path, text: &str) -> Vec<PathBuf> {
     sources(text).map(|u| dir(data_dir, u)).collect()
 }
@@ -221,7 +218,6 @@ fn beside(folder: &Path, suffix: &str) -> PathBuf {
 /// What the last complete refresh of a source left: written after its folder.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Meta {
-    /// The source the folder holds.
     pub url: String,
     /// The source's `ETag` and `Last-Modified`, sent back as `If-None-Match` and
     /// `If-Modified-Since`.
@@ -229,7 +225,6 @@ pub struct Meta {
     pub last_modified: Option<String>,
     /// When the source was last asked successfully (Unix seconds).
     pub checked: i64,
-    /// How many definitions the folder holds.
     pub files: usize,
     /// What the archive holds that dredgr does not read (a newer schema version).
     pub note: Option<String>,
@@ -245,7 +240,6 @@ pub fn read_meta(data_dir: &Path, url: &str) -> Option<Meta> {
     read_meta_at(&dir(data_dir, url)).filter(|m| m.url == url)
 }
 
-/// The record of the folder `folder`, if there is a readable one.
 pub fn read_meta_at(folder: &Path) -> Option<Meta> {
     let v: serde_json::Value = serde_json::from_slice(&std::fs::read(meta_path(folder)).ok()?).ok()?;
     let text = |k: &str| match &v[k] {
@@ -271,10 +265,8 @@ fn write_meta(folder: &Path, meta: &Meta) -> std::io::Result<()> {
     std::fs::rename(&tmp, &path)
 }
 
-/// What a refresh did to a folder.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Installed {
-    /// Definitions the archive holds (blocked ones aside).
     pub files: usize,
     /// Of those, written because they were new or changed.
     pub written: usize,
@@ -289,7 +281,6 @@ pub struct Installed {
     pub blocked: usize,
 }
 
-/// What a refresh found.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Done {
     /// The source answered that nothing changed since the last download.
@@ -301,7 +292,6 @@ pub enum Done {
 #[derive(Debug, Default)]
 pub struct Refresh {
     wake: tokio::sync::Notify,
-    /// Each source's, by URL.
     status: Mutex<HashMap<String, Status>>,
     /// Held by the round under way: the schedule's and the API's "refresh now" one at a time.
     running: tokio::sync::Mutex<()>,
@@ -310,7 +300,6 @@ pub struct Refresh {
 /// A source's refresh state since the start.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Status {
-    /// When the source was last asked (Unix seconds).
     pub last_try: Option<i64>,
     /// What the last successful ask did.
     pub last_done: Option<Done>,
@@ -325,7 +314,6 @@ impl Refresh {
         self.wake.notify_one();
     }
 
-    /// `url`'s state since the start (none yet: the default).
     pub fn status(&self, url: &str) -> Status {
         self.status.lock().expect("refresh status").get(url).cloned().unwrap_or_default()
     }
@@ -362,12 +350,10 @@ pub fn retry_after(n: u32) -> i64 {
     RETRY_S.saturating_mul(1i64 << n.saturating_sub(1).min(20)).min(EVERY_S)
 }
 
-/// The sources the setting lists now.
 fn listed(state: &crate::api::State) -> String {
     state.system.settings.lock().expect("settings lock").values.definitions_url.clone()
 }
 
-/// The setting `offerBlocklistedDefinitions` now.
 fn offered(state: &crate::api::State) -> bool {
     state.system.settings.lock().expect("settings lock").values.offer_blocklisted_definitions
 }
@@ -661,8 +647,6 @@ pub async fn refresh(
 ) -> Result<Done, String> {
     let st = Arc::clone(state);
     let settle: Settle = Box::new(move |folder, holds| {
-        // Under the edit lock: no indexer is made on a file between the look at what is used and
-        // its removal (an API change checks its file is there under the lock).
         let _edit = st.system.edit.blocking_lock();
         let used = used_in(&st, folder);
         settle_dropped(folder, holds, &|name| used.contains(name))

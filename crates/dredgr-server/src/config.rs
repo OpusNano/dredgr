@@ -16,20 +16,14 @@ use serde::Deserialize;
 
 use crate::settings::Name;
 
-/// What dredgr was asked to do.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Command {
     Serve,
-    /// `dredgr import <prowlarr-backup.zip>`.
     Import(PathBuf),
-    /// `dredgr restore <dredgr-backup.zip>`.
     Restore(PathBuf),
-    /// `dredgr service`: as a Windows service, started by the service manager.
     #[cfg(windows)]
     Service,
-    /// `dredgr --version`.
     Version,
-    /// `dredgr --help` or `-h`: the usage on stdout, exit 0.
     Help,
 }
 
@@ -48,11 +42,9 @@ pub struct Launch {
     pub api_key: Option<Secret>,
     /// The settings given, the variables' first, then the flags' (a later one wins).
     pub given: Vec<(Name, String, crate::settings::Source)>,
-    /// `DREDGR_*` variables that are no setting (a misspelt name), for a warning at start.
     pub ignored: Vec<String>,
 }
 
-/// A text never shown by `Debug`.
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct Secret(pub String);
 
@@ -67,9 +59,6 @@ impl std::fmt::Debug for Secret {
 const TOOLS: [&str; 4] = ["DREDGR_CONTAINED", "DREDGR_BIN", "DREDGR_QUIET_HELD", "DREDGR_WRITE_OPENAPI"];
 
 impl Launch {
-    /// Read the arguments (after the program's name) and the environment. Flags take their
-    /// value as the next argument or after `=` (`--url-base=` for an empty one); each at most
-    /// once. A setting's value is checked later, with the file's ([`ServiceConfig::assemble`]).
     pub fn read(
         args: impl IntoIterator<Item = OsString>,
         env: impl IntoIterator<Item = (OsString, OsString)>,
@@ -161,7 +150,6 @@ impl Launch {
     }
 }
 
-/// A path given at start: not empty.
 fn path(given_as: &str, text: String) -> Result<PathBuf, String> {
     if text.is_empty() {
         return Err(format!("{given_as} is empty"));
@@ -186,7 +174,6 @@ pub struct ServiceConfig {
     /// A path prefix when dredgr sits behind a reverse proxy under a sub-path (`/dredgr`).
     #[serde(default)]
     pub url_base: Option<String>,
-    /// How long a feed request may take before dredgr answers with a failure.
     #[serde(default)]
     pub deadline_s: Option<u64>,
     /// Which sites' certificates are checked (Prowlarr's setting and values: `enabled`, the
@@ -201,8 +188,6 @@ pub struct ServiceConfig {
     pub definitions: Vec<PathBuf>,
     #[serde(default)]
     pub indexers: Vec<IndexerConfig>,
-    /// Proxies to reach sites through, each naming the file's indexers it
-    /// carries; written to the store at each start like the indexers, and changed only here.
     #[serde(default)]
     pub proxies: Vec<ProxyConfig>,
     /// The global proxy, carrying the requests of indexers without a proxy of
@@ -254,10 +239,8 @@ pub struct ServiceConfig {
     /// by default (the few `upstream::TAKEN_DESPITE_BLOCKLIST` names are offered either way).
     #[serde(default)]
     pub offer_blocklisted_definitions: Option<bool>,
-    /// The settings the environment and the flags give over the file's ([`Launch`]).
     #[serde(skip)]
     pub given: Vec<(Name, String, crate::settings::Source)>,
-    /// Whether `api_key` is `DREDGR_API_KEY`'s rather than the file's.
     #[serde(skip)]
     pub api_key_from_env: bool,
 }
@@ -271,9 +254,7 @@ pub struct ServiceConfig {
 pub struct ProxyConfig {
     pub id: u32,
     pub name: String,
-    /// `http`, `socks4`, `socks5` or `flaresolverr`.
     pub kind: ProxyKind,
-    /// A proxy's: a name or an IP address (an IPv6 one without brackets).
     #[serde(default)]
     pub host: String,
     #[serde(default)]
@@ -282,19 +263,16 @@ pub struct ProxyConfig {
     pub username: String,
     #[serde(default)]
     pub password: String,
-    /// A FlareSolverr's base URL (`v1` is called under it).
     #[serde(default)]
     pub url: String,
     /// How long a FlareSolverr may take to solve a challenge, in seconds (Prowlarr's
     /// `requestTimeout`; 60 when left out).
     #[serde(default)]
     pub timeout: Option<u64>,
-    /// The ids of the file's indexers it carries (unless a proxy of lower id names them too).
     #[serde(default)]
     pub indexers: Vec<u32>,
 }
 
-/// What a file's proxy is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ProxyKind {
@@ -337,8 +315,6 @@ impl ProxyConfig {
         }
     }
 
-    /// What its kind cannot take: a FlareSolverr has no host, port or credentials; a proxy no
-    /// URL or timeout.
     fn stray(&self) -> Option<&'static str> {
         let solver = self.kind == ProxyKind::Flaresolverr;
         if solver && (!self.host.is_empty() || self.port != 0 || !self.username.is_empty() || !self.password.is_empty())
@@ -378,20 +354,13 @@ pub struct IndexerConfig {
     /// `torznab` or `newznab`; or `native` (exactly one of the four).
     #[serde(default)]
     pub definition: Option<PathBuf>,
-    /// A Generic Torznab indexer: the site answers the Torznab API, so searches are passed
-    /// through instead of run by a definition.
     #[serde(default)]
     pub torznab: Option<TorznabConfig>,
-    /// A Generic Newznab indexer: the same for a Usenet site and its nzb files.
     #[serde(default)]
     pub newznab: Option<TorznabConfig>,
-    /// A native tracker (`dredgr-native`): its id (`avistaz`), its settings in `settings`.
     #[serde(default)]
     pub native: Option<String>,
-    /// The site address to use (one of the definition's `links`, or another mirror; for
-    /// Torznab, the address the API path follows).
     pub base_url: String,
-    /// Settings by name, as text (`true`/`false` for checkboxes, commas for multi-selects).
     #[serde(default)]
     pub settings: Vec<(String, String)>,
     /// A fixed limit in seconds on each request to the site, instead of the one learned from
@@ -406,11 +375,8 @@ pub struct IndexerConfig {
     /// through the API only: the config file's indexers have the default.
     #[serde(skip, default = "default_sync_profile")]
     pub sync_profile: u32,
-    /// The enable switch, the priority and the torrent options the apps are given.
     #[serde(default)]
     pub options: IndexerOptions,
-    /// Where the indexer was made: the config file (its authority) or the API. Not read
-    /// from the file: everything the file lists is the file's.
     #[serde(skip)]
     pub source: Source,
 }
@@ -438,17 +404,12 @@ pub struct IndexerOptions {
     /// profile's.
     #[serde(default)]
     pub minimum_seeders: Option<u32>,
-    /// The ratio the download client should seed to; unset: the client's default.
     #[serde(default)]
     pub seed_ratio: Option<f64>,
-    /// How long the download client should seed, in minutes; unset: the client's default.
     #[serde(default)]
     pub seed_time_minutes: Option<u32>,
-    /// The same for season packs (Sonarr); unset: the client's default.
     #[serde(default)]
     pub pack_seed_time_minutes: Option<u32>,
-    /// Whether a release's link is its magnet link when it has one, instead of the torrent
-    /// file's download link (applied to the feed).
     #[serde(default)]
     pub prefer_magnet_url: bool,
     /// At most this many queries (searches of any kind, RSS and paging, failed ones too; not
@@ -487,7 +448,6 @@ pub enum LimitsUnit {
 }
 
 impl LimitsUnit {
-    /// The window's length in seconds.
     pub fn seconds(self) -> i64 {
         match self {
             LimitsUnit::Hour => 3600,
@@ -495,7 +455,6 @@ impl LimitsUnit {
         }
     }
 
-    /// The word the config file, the store and the API use.
     pub fn word(self) -> &'static str {
         match self {
             LimitsUnit::Hour => "hour",
@@ -508,7 +467,6 @@ fn yes() -> bool {
     true
 }
 
-/// Prowlarr's default indexer priority.
 pub const DEFAULT_PRIORITY: u32 = 25;
 
 fn default_priority() -> u32 {
@@ -539,13 +497,10 @@ impl Default for IndexerOptions {
 const APP_INT_MAX: u32 = i32::MAX as u32;
 
 impl IndexerOptions {
-    /// Whether a grab is redirected to the site's link, for an indexer of the protocol given, if
-    /// its kind honours the option: as set, else the kind's default (on for Usenet only).
     pub fn redirect_on(&self, usenet: bool) -> bool {
         self.redirect.unwrap_or(usenet)
     }
 
-    /// Whether any torrent option is set.
     pub fn has_torrent_options(&self) -> bool {
         self.minimum_seeders.is_some()
             || self.seed_ratio.is_some()
@@ -650,7 +605,6 @@ pub fn vip_day(text: &str) -> Option<i64> {
         .then_some(day)
 }
 
-/// A value [`IndexerOptions`] cannot hold: its name in the config file and in the API, and why.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OptionProblem {
     pub file: &'static str,
@@ -658,33 +612,24 @@ pub struct OptionProblem {
     pub why: &'static str,
 }
 
-/// Where an indexer was made, which decides who may change it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Source {
-    /// Listed in the config file, written to the store at each start; changed only there.
     #[default]
     File,
-    /// Added through the API; the store's alone.
     Api,
 }
 
-/// A Generic Torznab or Newznab indexer's own settings (Prowlarr's names in brackets).
 #[derive(Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TorznabConfig {
-    /// The API's path after the base URL (`API Path`, `/api` by default).
     #[serde(default = "default_api_path")]
     pub api_path: String,
-    /// The site's API key (`API Key`), if it wants one.
     #[serde(default)]
     pub api_key: Option<String>,
-    /// Raw text appended to every search URL, as written (`Additional Parameters`, `&a=b`).
     #[serde(default)]
     pub additional_parameters: Option<String>,
 }
 
-// Debug output never shows a secret: API keys and setting values are written as
-// set or unset; setting names are kept.
 const SET: &str = "<set>";
 
 fn secret(v: &Option<String>) -> Option<&'static str> {
@@ -763,7 +708,6 @@ fn default_api_path() -> String {
 }
 
 impl IndexerConfig {
-    /// A Generic Torznab or Newznab indexer's settings and which of the two it is.
     pub fn generic(&self) -> Option<(&TorznabConfig, dredgr_engine::newznab::Protocol)> {
         use dredgr_engine::newznab::Protocol;
         self.torznab
@@ -772,8 +716,6 @@ impl IndexerConfig {
             .or_else(|| self.newznab.as_ref().map(|n| (n, Protocol::Usenet)))
     }
 
-    /// Whether the indexer's releases are nzb files: a Generic Newznab indexer, or a native
-    /// tracker of Usenet's (NZBIndex).
     pub fn usenet(&self) -> bool {
         self.newznab.is_some() || self.native.as_deref().is_some_and(dredgr_native::usenet)
     }
@@ -855,8 +797,6 @@ impl ServiceConfig {
         Ok(c)
     }
 
-    /// The configuration a start reads: the config file if one is named, with
-    /// `launch`'s data directory, API key and settings over the file's.
     pub fn assemble(launch: &Launch) -> Result<ServiceConfig, String> {
         let mut c = match &launch.config {
             Some(path) => ServiceConfig::load(path)?,
@@ -876,16 +816,12 @@ impl ServiceConfig {
         Ok(c)
     }
 
-    /// The API key given at start and where (the file or the environment); none: the store's.
     pub fn api_key_given(&self) -> Option<(&str, crate::settings::Source)> {
         let source =
             if self.api_key_from_env { crate::settings::Source::Environment } else { crate::settings::Source::File };
         self.api_key.as_deref().map(|k| (k, source))
     }
 
-    /// The settings given at start, as text for [`crate::settings::Settings::resolve`], which
-    /// checks them: the file's, then the environment's and the flags' ([`Launch`]), a later one
-    /// winning.
     pub fn settings(&self) -> Vec<(Name, String, crate::settings::Source)> {
         let mut out: Vec<(Name, String)> = Vec::new();
         out.extend(self.deadline_s.map(|s| (Name::DeadlineSeconds, s.to_string())));
@@ -918,9 +854,6 @@ impl ServiceConfig {
         out.into_iter().map(|(n, t)| (n, t, crate::settings::Source::File)).chain(self.given.iter().cloned()).collect()
     }
 
-    /// The folders of definition files the API offers, in order: the custom folder in the data
-    /// directory first, then the downloaded ones of the
-    /// sources `sources` lists (`crate::upstream::catalogue_dirs`), then the configured ones.
     pub fn definition_dirs(&self, sources: &str) -> Vec<PathBuf> {
         std::iter::once(custom_dir(&self.data_dir))
             .chain(crate::upstream::catalogue_dirs(&self.data_dir, sources))
@@ -929,7 +862,6 @@ impl ServiceConfig {
     }
 }
 
-/// The folder of the user's own definitions in `data_dir`, offered before every other.
 pub fn custom_dir(data_dir: &std::path::Path) -> PathBuf {
     data_dir.join("definitions").join("custom")
 }
@@ -949,8 +881,6 @@ mod tests {
         c
     }
 
-    /// The service settings are optional in the file (the store's or the default apply);
-    /// those it sets are handed on as written, for `settings` to check.
     #[test]
     fn the_file_lists_only_the_settings_it_sets() {
         use crate::settings::Name;
@@ -990,10 +920,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// A native tracker by its id, its settings checked when the file is read: an
-    /// unknown tracker, an unknown setting, a missing credential are refused; one kind only.
-    /// Every config file the users' guide shows (`docs/user/configuration.md`) loads,
-    /// and its settings are taken.
     #[test]
     fn the_guides_config_files_load() {
         let guide = include_str!("../../../docs/user/configuration.md");
@@ -1027,8 +953,6 @@ mod tests {
         }
     }
 
-    /// An indexer is a definition, a Torznab site or a Newznab site, exactly one; a Torznab or
-    /// Newznab one's API path is `/api` unless given.
     #[test]
     fn an_indexer_is_a_definition_or_a_torznab_or_newznab_site() {
         use dredgr_engine::newznab::Protocol;
@@ -1050,8 +974,6 @@ mod tests {
         );
     }
 
-    /// The file's proxies: each names the file's indexers it carries; ids and names
-    /// once; what a proxy's protocol cannot take refuses the file; the password never in `Debug`.
     #[test]
     fn the_files_proxies_name_the_files_indexers() {
         let dir = std::env::temp_dir().join(format!("dredgr-config-{}-proxies", std::process::id()));
@@ -1103,8 +1025,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// An indexer's options: Prowlarr's defaults when left out; set ones as written;
-    /// values the apps or Prowlarr refuse, and torrent options on a Newznab site, refuse the file.
     #[test]
     fn an_indexers_options_are_checked() {
         let c = load(r#"{"id": 1, "name": "a", "base_url": "http://x/", "torznab": {}}, {"id": 2, "name": "b", "base_url": "http://y/", "torznab": {}, "options": {"enable": false, "priority": 1, "minimum_seeders": 0, "seed_ratio": 2.5, "seed_time_minutes": 60, "pack_seed_time_minutes": 2147483647, "prefer_magnet_url": true}}, {"id": 3, "name": "c", "base_url": "http://z/", "newznab": {}, "options": {"priority": 50}}"#).expect("loads");
@@ -1199,10 +1119,6 @@ mod tests {
         v.iter().map(|(k, v)| (OsString::from(k), OsString::from(v))).collect()
     }
 
-    /// The command line and the environment: the commands, the config file and
-    /// data directory from either (a flag over a variable), the settings as given (variables
-    /// first, then flags), the API key from the environment only, misspelt variables kept for
-    /// the warning and the tools' own left alone.
     #[test]
     fn the_launch_reads_flags_and_variables() {
         use crate::settings::Source::{Environment, Flag};
@@ -1303,8 +1219,6 @@ mod tests {
         }
     }
 
-    /// The configuration from a launch: no file needed when the data directory is given; the
-    /// variables' and flags' data directory, API key and settings over the file's.
     #[test]
     fn the_environment_and_flags_go_over_the_file() {
         use crate::settings::Source::{Environment, File, Flag};

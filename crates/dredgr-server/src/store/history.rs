@@ -147,7 +147,6 @@ pub fn write(conn: &mut Connection, entries: &Packed) -> rusqlite::Result<()> {
     tx.commit()
 }
 
-/// How often the idle sweep prunes the history.
 pub const PRUNE_EVERY: std::time::Duration = std::time::Duration::from_secs(3600);
 
 /// Queue the pruning of the entries more than `days` days before `now_ms` (none with 0 days);
@@ -169,7 +168,6 @@ pub fn prune(conn: &Connection, before_ms: i64) -> rusqlite::Result<usize> {
     conn.execute("DELETE FROM history WHERE at_ms < ?1", [before_ms])
 }
 
-/// What [`list`] picks.
 #[derive(Clone, Debug, Default)]
 pub struct Filter {
     /// These indexers only; all when empty.
@@ -234,7 +232,6 @@ pub struct Page {
     pub total: u64,
 }
 
-/// An entry as stored.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Listed {
     pub id: i64,
@@ -395,7 +392,6 @@ impl Tally {
     }
 }
 
-/// Queries, RSS searches and grabs.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Events {
     pub query: Tally,

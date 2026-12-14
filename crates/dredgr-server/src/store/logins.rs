@@ -6,9 +6,7 @@ use rusqlite::{Connection, params};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Row {
-    /// The SHA-256 of the cookie's 32 bytes.
     pub key: [u8; 32],
-    /// Unix seconds of the login, and of its last use as the store has it.
     pub created: i64,
     pub last_used: i64,
     pub csrf: String,

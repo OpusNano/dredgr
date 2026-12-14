@@ -21,7 +21,6 @@ use crate::store::history::Packed;
 /// the hang limit.
 pub const BUCKETS_MS: [u32; 11] = [50, 100, 250, 500, 1_000, 2_500, 5_000, 10_000, 30_000, 60_000, 120_000];
 
-/// The events in the order they are kept and written.
 const EVENTS: [Event; 3] = [Event::Query, Event::Rss, Event::Grab];
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -39,22 +38,17 @@ impl Series {
     }
 }
 
-/// The counters, from the history's entries as they reach the store's writer.
 #[derive(Default)]
 pub struct Metrics {
     by_indexer: Mutex<BTreeMap<u32, [Series; 3]>>,
-    /// History entries never written because the store fell behind (`store::Saver`).
     dropped: AtomicU64,
 }
 
-/// An indexer as a scrape shows it, read from the configuration at the scrape.
 pub struct IndexerGauges {
     pub id: u32,
     pub name: String,
     pub enabled: bool,
-    /// Seconds left in back-off; 0 when it is not in back-off.
     pub backoff_s: u64,
-    /// Whether it has failed since the site last answered.
     pub failing: bool,
 }
 
@@ -67,12 +61,10 @@ pub struct Process {
     pub resident_bytes: Option<u64>,
     pub heap_in_use_bytes: Option<u64>,
     pub heap_free_bytes: Option<u64>,
-    /// SQLite's page cache of the store (`store::cache_bytes`); None without a store.
     pub store_cache_bytes: Option<u64>,
 }
 
 impl Metrics {
-    /// Count `entries` (on the store's writer thread).
     pub fn add(&self, entries: &Packed) {
         if entries.is_empty() {
             return;
@@ -244,12 +236,10 @@ fn seconds(ms: u64) -> String {
     format!("{s}.{}", frac.trim_end_matches('0'))
 }
 
-/// A label value as the text format writes it: backslash, double quote and line feed escaped.
 fn escape(v: &str) -> String {
     v.replace('\\', "\\\\").replace('"', "\\\"").replace('\n', "\\n")
 }
 
-/// The process's resident memory, from `/proc/self/statm` (Linux).
 #[cfg(all(unix, not(target_vendor = "apple")))]
 pub fn resident_bytes() -> Option<u64> {
     let statm = std::fs::read_to_string("/proc/self/statm").ok()?;
@@ -272,7 +262,6 @@ pub fn resident_bytes() -> Option<u64> {
     (n == size).then_some(info.pti_resident_size)
 }
 
-/// The process's resident memory: its working set (Windows).
 #[cfg(windows)]
 pub fn resident_bytes() -> Option<u64> {
     use windows_sys::Win32::System::{
@@ -286,7 +275,6 @@ pub fn resident_bytes() -> Option<u64> {
     (unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), &mut c, size) } != 0).then_some(c.WorkingSetSize as u64)
 }
 
-/// The allocator's bytes in use and free (glibc's `mallinfo2`).
 pub fn heap_bytes() -> Option<(u64, u64)> {
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     {

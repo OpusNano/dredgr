@@ -37,7 +37,6 @@ use tokio::net::TcpStream;
 
 use crate::transport::TransportError;
 
-/// The protocols a proxy speaks (Prowlarr's `Http`, `Socks4`, `Socks5`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
@@ -47,7 +46,6 @@ pub enum Kind {
 }
 
 impl Kind {
-    /// The word the config file, the store and the API use.
     pub fn word(self) -> &'static str {
         match self {
             Kind::Http => "http",
@@ -61,14 +59,11 @@ impl Kind {
     }
 }
 
-/// A proxy as a connection needs it. Its password never shows in `Debug`.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Proxy {
     pub kind: Kind,
-    /// A name, an IPv4 address or an IPv6 address (without brackets).
     pub host: String,
     pub port: u16,
-    /// Empty: none.
     pub username: String,
     pub password: String,
 }
@@ -86,7 +81,6 @@ impl std::fmt::Debug for Proxy {
 }
 
 impl Proxy {
-    /// `host:port` to connect to (IPv6 in brackets).
     pub fn address(&self) -> String {
         if self.host.contains(':') {
             format!("[{}]:{}", self.host, self.port)
@@ -171,8 +165,6 @@ impl Proxy {
     }
 }
 
-/// What a configured proxy is: a proxy the requests go through, or a FlareSolverr that gets
-/// them past a site's bot check (Prowlarr's indexer proxies of either kind).
 #[derive(Clone, Debug, PartialEq)]
 pub enum Via {
     Proxy(Proxy),
@@ -194,7 +186,6 @@ impl Via {
         }
     }
 
-    /// The word the config file, the store and the API use for its kind.
     pub fn word(&self) -> &'static str {
         match self {
             Via::Proxy(p) => p.kind.word(),
@@ -202,7 +193,6 @@ impl Via {
         }
     }
 
-    /// What is wrong with it, or None ([`Proxy::problem`], [`crate::solver::Solver::problem`]).
     pub fn problem(&self) -> Option<&'static str> {
         match self {
             Via::Proxy(p) => p.problem(),
@@ -211,7 +201,6 @@ impl Via {
     }
 }
 
-/// The kind word of a FlareSolverr (config file, store, API).
 pub const SOLVER_WORD: &str = "flaresolverr";
 
 /// A proxy as configured: what carries an indexer's requests is the proxy of
@@ -227,27 +216,21 @@ pub struct Configured {
     pub id: u32,
     pub name: String,
     pub via: Via,
-    /// The tags it holds, by id, ascending (the API's proxies only).
     pub tags: Vec<u32>,
-    /// The indexers it carries by name, by id, ascending (the config file's proxies only).
     pub indexers: Vec<u32>,
     pub source: crate::config::Source,
 }
 
 impl Configured {
-    /// Whether it carries the indexer `id` holding `tags`, unless a proxy of lower id does.
     pub fn binds(&self, id: u32, tags: &[u32]) -> bool {
         self.indexers.contains(&id) || self.tags.iter().any(|t| tags.contains(t))
     }
 }
 
-/// Every configured proxy, in the store's order, by id (`System::proxies`; changed under
-/// `System::edit`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Proxies(Vec<Configured>);
 
 impl Proxies {
-    /// Their users and passwords are hidden from the log from now on ([`Proxy::hide_credentials`]).
     pub fn new(all: Vec<Configured>) -> Proxies {
         all.iter().filter_map(|c| c.via.proxy()).for_each(Proxy::hide_credentials);
         Proxies(all)
@@ -267,12 +250,10 @@ impl Proxies {
         lowest(false).into_iter().chain(lowest(true))
     }
 
-    /// Whether the proxy or FlareSolverr `proxy` (by id) carries the indexer `id` holding `tags`.
     pub fn carries(&self, proxy: u32, id: u32, tags: &[u32]) -> bool {
         self.carrying(id, tags).any(|p| p.id == proxy)
     }
 
-    /// The indexer's [`Carriage`].
     pub fn carriage(&self, id: u32, tags: &[u32]) -> Carriage {
         let mut c = Carriage::default();
         for p in self.carrying(id, tags) {
@@ -301,15 +282,12 @@ pub struct Carriage {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Global {
     pub proxy: Arc<Proxy>,
-    /// Hosts reached straight: each a name or an address, `*` any run of characters
-    /// (`*.example.org`, `192.168.1.*`), letter case aside; no port.
     pub bypass: Vec<String>,
     /// Whether local addresses are reached straight: loopback addresses and names without a
     /// dot (`localhost`, `sonarr`), the two kinds recorded of Prowlarr's rule.
     pub bypass_local: bool,
 }
 
-/// The global proxy as the config file and the store write it.
 #[derive(serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 struct GlobalText {
@@ -357,7 +335,6 @@ impl Global {
         Ok(g)
     }
 
-    /// The text [`Global::from_text`] reads back.
     pub fn text(&self) -> String {
         let p = &*self.proxy;
         let t = GlobalText {
@@ -392,13 +369,11 @@ impl Global {
         Ok(())
     }
 
-    /// Whether it carries a request to `host` (bare: no brackets, no port).
     pub fn carries(&self, host: &str) -> bool {
         !(self.bypass.iter().any(|b| wildcard(b, host)) || self.bypass_local && local(host))
     }
 }
 
-/// Whether `pattern` matches all of `host`, `*` any run of characters, letter case aside.
 pub fn wildcard(pattern: &str, host: &str) -> bool {
     fn matches(p: &[u8], h: &[u8]) -> bool {
         match p.split_first() {
@@ -416,21 +391,13 @@ pub fn local(host: &str) -> bool {
     host.parse::<IpAddr>().map_or(!host.contains('.'), |ip| ip.to_canonical().is_loopback())
 }
 
-/// What dredgr has seen of a proxy since it started: from the connections made
-/// through it (searches, logins, grabs, caps, tests). Times are unix seconds. A FlareSolverr's
-/// and a webhook's (`crate::webhook::record`) are kept the same way.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Seen {
-    /// The first failure since the proxy last worked; none while it works (or nothing was seen).
     pub failing_since: Option<i64>,
-    /// The last failure and why (kept after the proxy works again).
     pub last_failure: Option<(i64, String)>,
-    /// The last outcome seen: when, and whether the proxy worked.
     pub last_check: Option<(i64, bool)>,
 }
 
-/// What [`Seen`] is kept for: a proxy, by how it is spoken to; a FlareSolverr, by its URL and
-/// timeout.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Watched {
     Proxy(Proxy),
@@ -447,8 +414,6 @@ pub struct Shared(Arc<SharedState>);
 #[derive(Debug, Default)]
 struct SharedState {
     global: std::sync::RwLock<Option<Arc<Global>>>,
-    /// Few: one per proxy dredgr has connected through and FlareSolverr it has asked (kept to
-    /// those in use by [`Shared::keep_seen`]).
     seen: std::sync::Mutex<Vec<(Watched, Seen)>>,
     /// The user agent a FlareSolverr last solved each host's challenge with, by
     /// host (bare, lower case): every indexer bound to a solver sends it there (recorded: the
@@ -473,7 +438,6 @@ impl Shared {
         g.carries(split_host(host, tls).0).then(|| Arc::clone(&g.proxy))
     }
 
-    /// What has been seen of `proxy` (nothing: the default).
     pub fn seen(&self, proxy: &Proxy) -> Seen {
         self.seen_of(|w| matches!(w, Watched::Proxy(p) if p == proxy))
     }
@@ -488,7 +452,6 @@ impl Shared {
         self.clear(|w| matches!(w, Watched::Proxy(p) if p == proxy), || Watched::Proxy(proxy.clone()), now);
     }
 
-    /// What has been seen of the FlareSolverr `solver` (nothing: the default).
     pub fn solver_seen(&self, solver: &crate::solver::Solver) -> Seen {
         self.seen_of(|w| matches!(w, Watched::Solver(s) if s == solver))
     }
@@ -499,7 +462,6 @@ impl Shared {
         self.note(|w| matches!(w, Watched::Solver(s) if s == solver), || Watched::Solver(solver.clone()), now, why);
     }
 
-    /// The FlareSolverr `solver` answered as FlareSolverr does: it is failing no more.
     pub fn solver_worked(&self, solver: &crate::solver::Solver, now: i64) {
         self.clear(|w| matches!(w, Watched::Solver(s) if s == solver), || Watched::Solver(solver.clone()), now);
     }
@@ -523,7 +485,6 @@ impl Shared {
         });
     }
 
-    /// Change what was seen of the proxy or FlareSolverr `is` finds (`new` when none yet).
     fn with(&self, is: impl Fn(&Watched) -> bool, new: impl FnOnce() -> Watched, change: impl FnOnce(&mut Seen)) {
         let mut seen = self.0.seen.lock().expect("seen lock");
         let at = match seen.iter().position(|(w, _)| is(w)) {
@@ -536,7 +497,6 @@ impl Shared {
         change(&mut seen[at].1);
     }
 
-    /// The agent a solver last solved `host`'s challenge with (as URLs give it: a port, brackets).
     pub fn agent(&self, host: &str) -> Option<Arc<str>> {
         let bare = split_host(host, false).0;
         self.0
@@ -548,7 +508,6 @@ impl Shared {
             .map(|(_, a)| Arc::clone(a))
     }
 
-    /// A solver solved `host`'s challenge with `agent`.
     pub fn set_agent(&self, host: &str, agent: &str) {
         let bare = split_host(host, false).0.to_ascii_lowercase();
         let mut agents = self.0.agents.lock().expect("agents lock");
@@ -559,8 +518,6 @@ impl Shared {
         }
     }
 
-    /// Forget what was seen of the proxies and FlareSolverrs `proxies` and `solvers` do not name
-    /// (changed or removed).
     pub fn keep_seen(&self, proxies: &[&Proxy], solvers: &[&crate::solver::Solver]) {
         self.0.seen.lock().expect("seen lock").retain(|(w, _)| match w {
             Watched::Proxy(p) => proxies.contains(&p),
@@ -577,7 +534,6 @@ impl From<Option<Global>> for Shared {
     }
 }
 
-/// Standard base64 with padding (Basic credentials).
 pub(crate) fn base64(data: &[u8]) -> String {
     let mut out = crate::links::base64url(data).replace('-', "+").replace('_', "/");
     while !out.len().is_multiple_of(4) {
@@ -586,8 +542,6 @@ pub(crate) fn base64(data: &[u8]) -> String {
     out
 }
 
-/// A host as URLs give it, split into the bare host (no brackets) and the port (the scheme's
-/// when the URL has none).
 pub fn split_host(host: &str, tls: bool) -> (&str, u16) {
     let default = if tls { 443 } else { 80 };
     if let Some(rest) = host.strip_prefix('[') {
@@ -608,12 +562,9 @@ pub fn tunnel<'a, S: Stream>(tcp: &'a mut S, proxy: &'a Proxy, host: &'a str, po
     Box::pin(open(tcp, proxy, host, port))
 }
 
-/// A tunnel being opened: boxed behind `dyn`, so its code is in one place rather than in every
-/// future that connects to a site (binary size).
 pub type Tunnel<'a> =
     std::pin::Pin<Box<dyn std::future::Future<Output = Result<Option<IpAddr>, TransportError>> + Send + 'a>>;
 
-/// A connection to a proxy: a `TcpStream`, or the fuzz tests' scripted proxy.
 pub trait Stream: AsyncRead + AsyncWrite + Unpin + Send {}
 
 impl<S: AsyncRead + AsyncWrite + Unpin + Send> Stream for S {}
@@ -627,7 +578,6 @@ async fn open(tcp: &mut impl Stream, proxy: &Proxy, host: &str, port: u16) -> Re
     }
 }
 
-/// A connection to `target` (`host:port`): each of its addresses in turn, as a request's.
 async fn dial(target: &str) -> std::io::Result<TcpStream> {
     let mut last = None;
     for addr in tokio::net::lookup_host(target).await? {
@@ -674,7 +624,6 @@ fn broken(proxy: &Proxy, e: std::io::Error) -> TransportError {
     TransportError::Connection(format!("the proxy {}: {e}", proxy.address()))
 }
 
-/// The longest answer head to a `CONNECT` read.
 const MAX_CONNECT_HEAD: usize = 16 * 1024;
 
 async fn connect(tcp: &mut impl Stream, proxy: &Proxy, host: &str, port: u16) -> Result<(), TransportError> {
@@ -847,29 +796,21 @@ async fn socks5(
 
 #[cfg(test)]
 pub(crate) mod testing {
-    //! A proxy for the tests, of every protocol by the first byte as the mock's
-    //! (`dredgr-mock/src/proxy.rs`), that forwards to the real target (loopback sites) and logs
-    //! what it was asked.
 
     use std::sync::{Arc, Mutex};
 
     use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
     use tokio::net::{TcpListener, TcpStream};
 
-    /// What reached the test proxy: `connect host:port`, `socks4 a.b.c.d:port user`,
-    /// `socks5 [0, 2] name:port user:pass`, `http GET http://... auth`.
     pub type Log = Arc<Mutex<Vec<String>>>;
 
     #[derive(Clone, Default)]
     pub struct Rules {
-        /// Credentials it requires (SOCKS4: the user id).
         pub username: Option<String>,
         pub password: Option<String>,
-        /// Refuse every tunnel or request.
         pub refuse: bool,
     }
 
-    /// A test proxy at 127.0.0.3 (no site of the tests uses it); its port and log.
     pub async fn start(rules: Rules) -> (u16, Log, Arc<std::sync::atomic::AtomicUsize>) {
         let listener = TcpListener::bind("127.0.0.3:0").await.expect("bind");
         let port = listener.local_addr().expect("addr").port();
@@ -1126,9 +1067,6 @@ mod tests {
         assert_eq!(Proxy { kind: Kind::Socks5, ..p }.basic(), None);
     }
 
-    /// The global proxy's bypass (the patterns `compare proxy` recorded): a pattern
-    /// matches the whole host, `*` any run, letter case aside; local addresses are loopback
-    /// ones and names without a dot; [`Shared::route`] takes hosts as URLs give them.
     #[test]
     fn the_global_proxy_bypasses_as_recorded() {
         for (pattern, host, matches) in [

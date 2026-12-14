@@ -49,7 +49,6 @@ use tokio::time::Instant;
 use crate::h1::{self, Conn};
 use crate::proxy::{Kind, Proxy};
 
-/// Largest answer accepted from a site.
 pub const MAX_BODY: usize = 32 << 20;
 
 /// The codings every request offers: Prowlarr's, all decoded by `crate::decode`.
@@ -65,14 +64,11 @@ pub const GRAB_RETRIES_5XX: u32 = 0;
 /// Prowlarr's spacing between request starts to one host (measured: 2.0 s).
 pub const HOST_SPACING: Duration = Duration::from_secs(2);
 
-/// How long one attempt may take before it is cut.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Limits {
-    /// Establishing a connection.
     pub connect: Duration,
     /// The longest pause inside a body, from the answer's head on.
     pub stall: Duration,
-    /// The least a learned limit can be.
     pub learned_floor: Duration,
     /// A fixed limit per attempt instead of the learned one (configured per indexer).
     pub fixed: Option<Duration>,
@@ -96,26 +92,18 @@ impl Default for Limits {
     }
 }
 
-/// Complete answers an indexer needs before its limit is learned.
 pub const LEARN_AFTER: usize = 20;
-/// How many recent answers the learned limit looks at.
 pub const LEARN_WINDOW: usize = 100;
-/// The learned limit is this many times the p99 of the recent answers (or the floor).
 pub const LEARN_FACTOR: u32 = 8;
 
-/// Why an attempt was cut.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Cut {
-    /// The request's deadline passed.
     #[error("the site did not answer in time")]
     Deadline,
-    /// No connection within [`Limits::connect`].
     #[error("no connection to the site within {} s", .0.as_secs_f64())]
     Connect(Duration),
-    /// The body paused longer than [`Limits::stall`].
     #[error("the site stopped sending its answer for {} s", .0.as_secs_f64())]
     Stall(Duration),
-    /// The indexer's fixed limit.
     #[error("the site did not answer within this indexer's limit of {} s", .0.as_secs_f64())]
     Fixed(Duration),
     /// The indexer's learned limit, from the p99 of its last `answers` answers.
@@ -175,14 +163,11 @@ pub enum TransportError {
 /// Where a request's time went, summed over its attempts (the `Server-Timing` answer header).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct SendTimes {
-    /// Waiting for the host's turn.
     pub queue: Duration,
     /// From handing the request to the client to the answer's head: connection, writing, the
     /// site's own time.
     pub head: Duration,
-    /// Reading the answer's body.
     pub body: Duration,
-    /// Attempts sent.
     pub attempts: u32,
     /// The host's next turn as the last attempt left it (its send time plus the gap), for
     /// [`HostQueue::give_back`].
@@ -197,7 +182,6 @@ pub struct HostQueue {
 }
 
 impl HostQueue {
-    /// The host's next turn is not before `when`.
     pub fn not_before(&self, host: &str, when: Instant) {
         let mut next = self.next.lock().expect("host queue lock");
         let slot = next.entry(host.to_string()).or_insert(when);
@@ -308,7 +292,6 @@ pub struct Transport {
     /// When a new connection to each host was last ready.
     connected: Mutex<HashMap<String, Instant>>,
     history: Mutex<History>,
-    /// The roots to trust instead of the system's (tests).
     roots: Option<std::sync::Arc<rustls::RootCertStore>>,
     /// The certificates the indexer's definition accepts where the roots do not (its
     /// `certificates`); set when the definition is compiled, before its first request.
@@ -343,11 +326,8 @@ struct Solved {
     round: u64,
 }
 
-/// How long an idle connection is kept.
 pub const IDLE_TIMEOUT: Duration = Duration::from_secs(90);
-/// Idle connections kept per host.
 pub const MAX_IDLE_PER_HOST: usize = 4;
-/// How often idle connections past [`IDLE_TIMEOUT`] or closed by their site are closed.
 pub const IDLE_SWEEP: Duration = Duration::from_secs(15);
 
 struct Idle {
@@ -363,7 +343,6 @@ struct Idle {
     since: Instant,
 }
 
-/// A connection with what it was made through, as the pool keeps it.
 struct Link {
     conn: Conn,
     via: Option<Arc<Proxy>>,
@@ -457,7 +436,6 @@ impl History {
         self.recent.push_back(took);
     }
 
-    /// The learned limit, once there are enough answers.
     fn limit(&self, floor: Duration) -> Option<Cut> {
         if self.recent.len() < LEARN_AFTER {
             return None;
@@ -487,7 +465,6 @@ impl Default for Transport {
 }
 
 impl Transport {
-    /// The least time between two requests to one host.
     pub fn spacing(&self) -> Duration {
         self.limits.spacing
     }
@@ -562,7 +539,6 @@ impl Transport {
         self
     }
 
-    /// The solver that gets its requests past a site's bot check.
     pub fn solver(&self) -> Option<&crate::solver::Solver> {
         self.solver.as_deref()
     }
@@ -637,7 +613,6 @@ impl Transport {
         }
     }
 
-    /// The TLS configuration of this transport's connections, made the first time.
     async fn tls_config(&self) -> Result<std::sync::Arc<rustls::ClientConfig>, TransportError> {
         if let Some(c) = self.tls.get() {
             return Ok(c.clone());
@@ -825,7 +800,6 @@ impl Transport {
         Some((limit, cut))
     }
 
-    /// The recent answer times, for log lines about this indexer.
     pub fn history(&self) -> String {
         self.history.lock().expect("history lock").summary()
     }
@@ -1321,7 +1295,6 @@ impl Transport {
     }
 }
 
-/// Whether two connections went the same way: straight, or through equal proxies.
 fn same_proxy(a: Option<&Arc<Proxy>>, b: Option<&Arc<Proxy>>) -> bool {
     match (a, b) {
         (None, None) => true,
@@ -1354,7 +1327,6 @@ fn hide_credentials(url: &str, headers: &[(&str, &str)]) {
     crate::log::hide::keep(&format!("call {}", host_of(url).unwrap_or(url)), values);
 }
 
-/// The host (and port) of an absolute URL.
 pub fn host_of(url: &str) -> Option<&str> {
     let rest = url.split_once("://")?.1;
     let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());

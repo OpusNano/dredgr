@@ -14,7 +14,6 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
-/// What a hidden value is replaced with.
 pub const MARK: &str = "<redacted>";
 
 /// The shortest value replaced inside other text; shorter ones only standing alone.

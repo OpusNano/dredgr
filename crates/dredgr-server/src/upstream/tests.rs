@@ -378,7 +378,6 @@ async fn the_refresh_runs_when_set_and_counts_failures() {
     task.abort();
 }
 
-/// The name of the definition `r` was compiled from.
 fn name(r: &crate::indexer::Ready) -> String {
     match &r.engine {
         crate::indexer::Engine::Definition { def, .. } => def.definition.name.clone(),

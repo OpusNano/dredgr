@@ -443,7 +443,6 @@ async fn rebind(call: &Call, all: Proxies) {
     }
 }
 
-/// Forget what was seen of proxies no longer in use, changed or removed.
 pub(super) fn forget_unused(sys: &crate::api::System) {
     let all = sys.proxies.lock().expect("proxies lock").clone();
     let global = sys.global_proxy.get();

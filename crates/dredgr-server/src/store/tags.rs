@@ -16,7 +16,6 @@ use rusqlite::{Connection, OptionalExtension as _, params};
 pub struct Tag {
     pub id: u32,
     pub label: String,
-    /// The indexers that hold it, by id.
     pub indexers: Vec<u32>,
     /// The apps that hold it, by id (`store::apps`).
     pub apps: Vec<u32>,

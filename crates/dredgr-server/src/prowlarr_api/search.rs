@@ -319,9 +319,6 @@ mod tests {
     use crate::openapi::DateTime;
     use serde::Serialize;
 
-    /// A category of a release as Prowlarr writes it: a standard one with its name (a parent with
-    /// all its subcategories), a site's own with its id alone (recorded: `{"id":105000,
-    /// "subCategories":[]}`).
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
     struct ReleaseCategory {
@@ -331,8 +328,6 @@ mod tests {
         sub_categories: Vec<ReleaseCategory>,
     }
 
-    /// Prowlarr's ReleaseResource, the fields dredgr has; the ids and counters it writes as 0 when
-    /// unknown written so, the rest left out when unknown, as Prowlarr leaves out its nulls.
     #[derive(Serialize)]
     #[serde(rename_all = "camelCase")]
     pub(super) struct ReleaseResource {
@@ -373,7 +368,6 @@ mod tests {
         file_name: Option<String>,
     }
 
-    /// The category objects of a release's ids.
     fn categories(ids: &[u32]) -> Vec<ReleaseCategory> {
         let name = |id: u32| STANDARD.iter().find(|(i, _)| *i == id).map(|(_, n)| *n);
         ids.iter()
@@ -422,7 +416,6 @@ mod tests {
             indexer_flags: r.indexer_flags,
             categories: categories(&r.categories),
             magnet_url: r.magnet_url,
-            // A torrent's hash, empty when the site gives none (recorded); none for usenet.
             info_hash: (!usenet).then(|| r.info_hash.unwrap_or_default()),
             seeders: r.seeders,
             leechers: r.leechers.or_else(|| r.peers.zip(r.seeders).map(|(p, s)| p.saturating_sub(s))),

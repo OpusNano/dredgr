@@ -14,13 +14,10 @@
 //! Inflate, CRC-32 and Adler-32 are dredgr's own; brotli too ([`brotli`]), held to RFC 7932's
 //! windows (no large-window streams).
 
-/// Why a body could not be decoded.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Broken {
-    /// The decoded body would be larger than the limit.
     #[error("the decoded answer is too large")]
     TooLarge,
-    /// The coding named and what is wrong with the data.
     #[error("{0} data {1}")]
     Data(&'static str, &'static str),
 }
@@ -33,7 +30,6 @@ enum Coding {
 }
 
 impl Coding {
-    /// `None`: not a coding dredgr decodes; `Some(None)`: `identity`.
     fn named(name: &str) -> Option<Option<Coding>> {
         let is = |n: &str| name.eq_ignore_ascii_case(n);
         if is("gzip") || is("x-gzip") {
@@ -130,11 +126,9 @@ fn undo(coding: Coding, data: &[u8], limit: usize) -> Result<Vec<u8>, Broken> {
     Ok(out)
 }
 
-/// What went wrong inside a stream.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Error {
     TooLarge,
-    /// The data ends before the stream does.
     Cut,
     Bad(&'static str),
 }
@@ -216,7 +210,6 @@ fn gunzip(data: &[u8], out: &mut Vec<u8>, limit: usize) -> Result<(), Error> {
     }
 }
 
-/// A zlib stream (header already checked by the caller to look like one).
 fn unzlib(data: &[u8], out: &mut Vec<u8>, limit: usize) -> Result<(), Error> {
     if data[1] & 0x20 != 0 {
         return Err(Error::Bad("needs a preset dictionary"));
@@ -257,7 +250,6 @@ impl Bits<'_> {
         }
     }
 
-    /// [`Bits::refill`] when at least 8 input bytes are left: to 56 bits or more.
     #[inline(always)]
     fn refill_whole(&mut self) {
         let word: [u8; 8] = self.input[self.pos..self.pos + 8].try_into().expect("8 bytes");
@@ -297,7 +289,6 @@ impl Bits<'_> {
     }
 }
 
-/// Bits looked up at once; longer codes (rare) are decoded bit by bit.
 const FAST_BITS: u32 = 10;
 const FAST_MASK: u64 = (1 << FAST_BITS) - 1;
 
@@ -441,7 +432,6 @@ pub(crate) const DIST_EXTRA: [u8; 30] =
     [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
 pub(crate) const CODE_ORDER: [usize; 19] = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
 
-/// Raw deflate data, decoded alone (for `examples/inflate.rs`).
 pub fn inflate_raw(data: &[u8], limit: usize) -> Result<Vec<u8>, Broken> {
     let mut out = Vec::with_capacity(data.len().saturating_mul(4).min(limit));
     inflate(data, &mut out, limit).map_err(|e| e.named(|why| Broken::Data("deflate", why)))?;
@@ -459,13 +449,11 @@ const ROOM: usize = 258 + 16;
 struct Window<'a> {
     buf: &'a mut Vec<u8>,
     at: usize,
-    /// Where this stream's output starts (distances reach no further back).
     start: usize,
     limit: usize,
 }
 
 impl Window<'_> {
-    /// At least `n` bytes of room after `at` (`at + n` at most `limit + ROOM`).
     #[inline(always)]
     fn room_for(&mut self, n: usize) {
         if self.at + n > self.buf.len() {
@@ -547,7 +535,6 @@ fn blocks(data: &[u8], w: &mut Window<'_>) -> Result<usize, Error> {
     }
 }
 
-/// A dynamic block's code lengths, read into `lit` and `dist`.
 fn dynamic(b: &mut Bits<'_>, lit: &mut Huffman, dist: &mut Huffman) -> Result<(), Error> {
     let nlen = b.bits(5)? as usize + 257;
     let ndist = b.bits(5)? as usize + 1;
@@ -721,7 +708,6 @@ mod checksum;
 use brotli::unbrotli;
 pub use checksum::{adler32, crc32, crc32_update};
 
-/// The mock's own encoder, for the tests: the bytes its compressing sites serve.
 #[cfg(test)]
 #[path = "../../dredgr-mock/src/encode.rs"]
 #[allow(dead_code, reason = "the tests use only part of the mock's encoder")]
@@ -755,7 +741,6 @@ mod tests {
         (r, h)
     }
 
-    /// A page like the bench's: text with markup, repeated rows and numbers.
     fn page(rows: usize) -> Vec<u8> {
         let mut s = String::from("<html><head><title>t</title></head><body><table>");
         for i in 0..rows {
@@ -765,7 +750,6 @@ mod tests {
         s.into_bytes()
     }
 
-    /// splitmix64: reproducible bytes without a dependency.
     struct Rng(u64);
     impl Rng {
         fn next(&mut self) -> u64 {
@@ -780,9 +764,6 @@ mod tests {
         }
     }
 
-    /// Inputs that reach every kind of block: empty, tiny, text, random (stored blocks at most
-    /// levels), long runs (overlapping copies), and bytes with a skewed distribution (codes
-    /// longer than the fast table's bits).
     fn inputs() -> Vec<Vec<u8>> {
         let mut r = Rng(7);
         let random: Vec<u8> = (0..70_000).map(|_| r.next() as u8).collect();
@@ -983,8 +964,6 @@ mod tests {
         assert_eq!(decoded("gzip", &g.finish().expect("mem"), 1000).0, Err(Broken::TooLarge), "stored blocks");
     }
 
-    /// Fixed-code deflate streams written by hand (RFC 1951 3.2.6): bits least significant
-    /// first, Huffman codes most significant first.
     struct FixedWriter {
         out: Vec<u8>,
         bits: u64,

@@ -1329,7 +1329,6 @@ fn kind_of(c: &IndexerConfig) -> IndexerKind {
     }
 }
 
-/// The store, or why an indexer cannot be changed without one.
 pub(super) fn store_of(call: &Call) -> Result<crate::store::Store, Problem> {
     match &call.state.system.store {
         Some(s) if s.running() => Ok(s.clone()),
@@ -1366,7 +1365,6 @@ async fn definition_for(call: &Call, input: &IndexerInput, at: Option<&str>) -> 
     found.map(Some).ok_or_else(|| bad(format!("definition: no definition folder offers {id:?}.")))
 }
 
-/// Whether an indexer other than `id` is called `name` (letter case aside).
 fn name_taken(call: &Call, id: Option<u32>, name: &str) -> bool {
     call.state.config.with(|c| {
         c.indexers.values().any(|ix| Some(ix.id) != id && ix.name.trim().to_lowercase() == name.to_lowercase())
@@ -1782,7 +1780,6 @@ api_object! {
     }
 }
 
-/// `ids` when they are a list of indexers a bulk route takes: at least one, each once.
 fn bulk_ids(ids: &[u32]) -> Result<(), Problem> {
     if ids.is_empty() {
         return Err(bad("ids: name at least one indexer."));
@@ -1814,8 +1811,6 @@ impl IndexersChange {
     }
 }
 
-/// `work` for each of `ids`, [`AT_ONCE`] at a time, the answers in the order of `ids`. Each runs
-/// as a task of its own, so one started finishes even when the client goes away.
 async fn each<T, F, W>(call: Call, ids: &[u32], work: W) -> Result<Vec<T>, Problem>
 where
     T: Send + 'static,
@@ -1901,7 +1896,6 @@ pub(super) async fn change_indexers(call: Call, change: IndexersChange) -> Resul
     Ok(done.into_iter().map(|(d, _)| d).collect())
 }
 
-/// Test several indexers at once, each as `POST /indexers/{id}/test` does, [`AT_ONCE`] at a time.
 pub(super) async fn test_indexers(call: Call, which: IndexerIds) -> Result<Vec<IndexerTested>, Problem> {
     bulk_ids(&which.ids)?;
     each(call, &which.ids, |call, id| async move {
@@ -1992,7 +1986,6 @@ pub(super) async fn test_indexer(call: Call) -> Result<IndexerTest, Problem> {
     test_one(&call, call.param("id")).await
 }
 
-/// [`test_indexer`] of the indexer the id `raw` names.
 async fn test_one(call: &Call, raw: &str) -> Result<IndexerTest, Problem> {
     let missing = || Problem::new(StatusCode::NOT_FOUND, format!("No indexer has the id {raw:?}."));
     let id = raw.parse::<u32>().ok().filter(|_| !raw.starts_with('+')).ok_or_else(missing)?;
@@ -2008,7 +2001,6 @@ async fn test_one(call: &Call, raw: &str) -> Result<IndexerTest, Problem> {
     tested(call, &ix).await
 }
 
-/// Run the test action on `ix` and say what it found, with the captcha it met.
 async fn tested(call: &Call, ix: &crate::indexer::Indexer) -> Result<IndexerTest, Problem> {
     let deadline = tokio::time::Instant::now() + call.state.deadline.get();
     let result = ix.test(&call.state, deadline).await;
@@ -2094,7 +2086,6 @@ pub(super) async fn test_unsaved(call: Call, input: IndexerInput) -> Result<Inde
     Ok(test)
 }
 
-/// A test's reason when the site answered without a release.
 const EMPTY: &str = "The site answered, but with no releases: check the indexer's settings (categories, freeleech only and the like) and the site itself.";
 
 /// A test's reason when an unsaved indexer's login met a captcha: only a saved one can answer it.

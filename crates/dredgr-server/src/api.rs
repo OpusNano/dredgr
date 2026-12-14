@@ -118,7 +118,6 @@ pub struct State {
     pub hosts: HostQueue,
     pub zone: LocalZone,
     pub links: LinkKey,
-    /// What the native API reports of the process (`crate::native`).
     pub system: System,
 }
 
@@ -164,7 +163,6 @@ pub struct System {
     /// `State::deadline` and `validation`; the address and URL base in use are `listen` and
     /// `State::url_base` until the next start. Changed under `edit`.
     pub settings: std::sync::Mutex<crate::settings::Settings>,
-    /// The address this process listens on.
     pub listen: std::net::SocketAddr,
     /// Held by an API change of the indexers from its checks to the snapshot's swap, so two
     /// changes at once cannot each swap in a snapshot without the other's; and by a
@@ -272,7 +270,6 @@ pub struct Snapshot {
 }
 
 impl State {
-    /// The configured indexer `id`, as the configuration stands now.
     pub fn indexer(&self, id: u32) -> Option<Arc<Indexer>> {
         self.config.with(|c| c.indexers.get(&id).cloned())
     }
@@ -791,7 +788,6 @@ where
     r
 }
 
-/// The request's `User-Agent` product, for the history.
 fn user_agent<B>(req: &Request<B>) -> String {
     crate::history::source_of(req.headers().get(hyper::header::USER_AGENT).and_then(|v| v.to_str().ok()))
 }
@@ -1057,7 +1053,6 @@ struct Grabber {
     peer: Option<std::net::IpAddr>,
 }
 
-/// The site's link inside a link Prowlarr minted, if an import brought Prowlarr's key.
 fn prowlarrs_link(state: &State, link: &str) -> Option<SiteLink> {
     state.system.prowlarr_links.read().expect("Prowlarr links lock").as_ref()?.open(link).map(SiteLink::Whole)
 }
@@ -1511,7 +1506,6 @@ mod tests {
         timed_indexer(base, deadline, None)
     }
 
-    /// [`one_indexer`] with a fixed request timeout of `timeout_s` seconds.
     fn timed_indexer(base: String, deadline: Duration, timeout_s: Option<u64>) -> Arc<State> {
         let definition =
             std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchhtml.yml"));
@@ -1848,9 +1842,7 @@ mod tests {
         session: std::sync::atomic::AtomicU64,
         logins: std::sync::atomic::AtomicUsize,
         searches: std::sync::atomic::AtomicUsize,
-        /// Requests to `download.php`.
         grabs: std::sync::atomic::AtomicUsize,
-        /// The login answers with an error page instead of a session.
         refuse: std::sync::atomic::AtomicBool,
     }
 
@@ -1960,7 +1952,6 @@ mod tests {
         (base, site)
     }
 
-    /// One `dredgrbenchlogin` indexer on `base`, with requests to the site 20 ms apart.
     fn login_indexer(base: String) -> Arc<State> {
         login_state(login_indexer_with(login_config(base, "p")))
     }
@@ -2067,7 +2058,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// `n` different searches at once on indexer 1.
     async fn burst(state: &Arc<State>, n: usize, tag: &str) -> Vec<(Arc<crate::indexer::Searched>, bool)> {
         let ix = state.indexer(1).expect("indexer");
         let deadline = Instant::now() + state.deadline.get();
@@ -2115,30 +2105,20 @@ mod tests {
         assert_eq!(site.logins.load(SeqCst), logins, "a valid session costs no login");
     }
 
-    /// A native tracker of one login kind and the site it searches.
     struct NativeLogin {
         native: &'static str,
         settings: &'static [(&'static str, &'static str)],
-        /// How the login's request line starts.
         login: &'static str,
-        /// How the search's request line starts.
         search: &'static str,
-        /// The login's answer handing out session `n`: its header lines and body.
         logs_in: fn(u64) -> (String, String),
-        /// Whether a request's head carries session `n`.
         carries: fn(&str, u64) -> bool,
         content_type: &'static str,
-        /// The search's answer with the current session.
         rows: &'static str,
-        /// The search's answer without it.
         turned_away: (u16, &'static str),
-        /// What the feed of a search holds.
         feed: &'static [&'static str],
-        /// What the caps hold.
         caps: &'static str,
     }
 
-    /// Whether `head` has a `Cookie` header holding `name=t<n>`.
     fn has_cookie(head: &str, name: &str, n: u64) -> bool {
         let want = format!("{name}=t{n}");
         head.lines()
@@ -2567,7 +2547,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// One Generic Torznab indexer (Generic Newznab with `usenet`) on the site at `base`.
     fn torznab_indexer(base: String) -> Arc<State> {
         let tz = crate::config::TorznabConfig { api_path: "/api".into(), ..Default::default() };
         let cfg = crate::config::IndexerConfig {
@@ -2580,7 +2559,6 @@ mod tests {
         state_of(Indexer::with_limits(cfg, limits))
     }
 
-    /// A state serving the one indexer `ix` (id 1).
     fn state_of(ix: Indexer) -> Arc<State> {
         Arc::new(State::test(Duration::from_secs(20), HashMap::from([(1, Arc::new(ix))]), Default::default()))
     }
@@ -2593,7 +2571,6 @@ mod tests {
         get_from(state, uri, headers, None).await
     }
 
-    /// [`get_with`] from the client address `peer`.
     async fn get_from(
         state: &Arc<State>,
         uri: &str,

@@ -15,7 +15,6 @@ use std::time::SystemTime;
 
 use dredgr_engine::definition::{self, Privacy};
 
-/// A definition as the API describes it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Summary {
     /// The definition's name for indexers and the API: its file's name without `.yml` (as
@@ -67,7 +66,6 @@ pub fn settings_of(def: &definition::Definition) -> Vec<definition::Setting> {
 /// What became of one file of the definition folders ([`Catalogue::files`]).
 #[derive(Debug, Clone)]
 pub enum FileState {
-    /// Read and offered under its id.
     Offered(Arc<Summary>),
     /// The loader refuses it, and why; its id is not offered (not from a later folder either).
     Refused(String),
@@ -90,7 +88,6 @@ pub fn dropped_in(dir: &Path) -> std::collections::HashSet<String> {
         .unwrap_or_default()
 }
 
-/// One `.yml` file of the definition folders.
 #[derive(Debug, Clone)]
 pub struct File {
     pub id: String,

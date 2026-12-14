@@ -178,7 +178,6 @@ mod windows {
             Some(Timer { _wait: wait, _timer: timer, fired })
         }
 
-        /// Ends when the timer has expired.
         pub async fn fired(&self) {
             self.fired.notified().await;
         }

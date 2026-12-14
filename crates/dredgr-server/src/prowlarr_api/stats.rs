@@ -98,8 +98,6 @@ fn date(text: &str) -> Option<i64> {
     crate::openapi::parse_rfc3339(t).or_else(|| crate::openapi::parse_rfc3339(&format!("{t}Z")))
 }
 
-/// `name`'s comma-separated values (empty ones skipped), each read by `read`; the first not read
-/// is the error's value.
 fn list<T>(
     p: &std::collections::HashMap<String, String>,
     name: &str,

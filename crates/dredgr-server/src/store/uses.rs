@@ -16,7 +16,6 @@ use rusqlite::{Connection, params};
 
 use crate::limits::{KEPT_S, Use, Uses};
 
-/// Every indexer's uses of the day before `now`, by indexer id.
 pub fn load(conn: &Connection, now: i64) -> rusqlite::Result<HashMap<u32, Uses>> {
     let mut q = conn.prepare("SELECT indexer, grab, at FROM indexer_use WHERE at > ?1 ORDER BY at")?;
     let mut all: HashMap<u32, Uses> = HashMap::new();
@@ -28,14 +27,12 @@ pub fn load(conn: &Connection, now: i64) -> rusqlite::Result<HashMap<u32, Uses>>
     Ok(all)
 }
 
-/// Write the uses counted since the last write and drop those older than a day before `now`.
 pub fn write(conn: &mut Connection, uses: &[(u32, Use, i64)], now: i64) -> rusqlite::Result<()> {
     let tx = conn.transaction()?;
     write_in(&tx, uses, now)?;
     tx.commit()
 }
 
-/// [`write`] inside the caller's transaction (an import's).
 pub(crate) fn write_in(conn: &Connection, uses: &[(u32, Use, i64)], now: i64) -> rusqlite::Result<()> {
     let mut insert = conn.prepare("INSERT INTO indexer_use (indexer, grab, at) SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM indexer WHERE id = ?1)")?;
     for (id, kind, at) in uses {

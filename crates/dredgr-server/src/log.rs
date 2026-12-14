@@ -78,7 +78,6 @@ pub const FILE_LIMIT: u64 = 1 << 20;
 /// The files kept: `dredgr.txt` and `dredgr.1.txt` to `dredgr.4.txt`.
 pub const FILES: u32 = 5;
 
-/// The file's name in [`dir`].
 pub const FILE_NAME: &str = "dredgr.txt";
 
 static LEVEL: AtomicU8 = AtomicU8::new(Level::Info as u8);
@@ -134,12 +133,10 @@ impl Drop for Tail {
     }
 }
 
-/// The folder of the log files in `data_dir`.
 pub fn dir(data_dir: &Path) -> PathBuf {
     data_dir.join("logs")
 }
 
-/// Whether a line at `level` is written.
 #[inline]
 pub fn enabled(level: Level) -> bool {
     level as u8 <= LEVEL.load(Ordering::Relaxed) || capturing()
@@ -164,7 +161,6 @@ pub fn set_level(level: Level) {
     LEVEL.store(level as u8, Ordering::Relaxed);
 }
 
-/// Write a line at `level`, if it is [`enabled`]. Through [`crate::log!`].
 #[macro_export]
 macro_rules! log {
     ($level:ident, $($arg:tt)+) => {
@@ -309,7 +305,6 @@ pub fn push_time(out: &mut String, at_ms: i64) {
 /// What begins each line of a message after its first, in the file and on stdout.
 pub const INDENT: &str = "  ";
 
-/// The open file and its size.
 struct Sink {
     dir: PathBuf,
     file: std::fs::File,

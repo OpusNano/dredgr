@@ -34,7 +34,6 @@ use crate::import::zip;
 
 pub mod scheduled;
 
-/// The archive's files.
 pub const MANIFEST: &str = "dredgr-backup.json";
 pub const DB: &str = "dredgr.db";
 pub const LINK_KEY: &str = "link.key";
@@ -177,7 +176,6 @@ impl Archive {
         Ok(())
     }
 
-    /// The archive's size in bytes.
     pub fn size(&self) -> u64 {
         self.members.iter().map(|m| 30 + 46 + 2 * m.name.len() as u64 + u64::from(m.packed)).sum::<u64>() + 22
     }
@@ -356,7 +354,6 @@ pub async fn make(
     .map_err(|e| format!("the backup panicked: {e}"))?
 }
 
-/// Why a backup was not staged.
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Refused {
     /// Not a dredgr backup, or one this dredgr cannot take (a newer one's store).
@@ -373,7 +370,6 @@ pub enum Refused {
     Io(String),
 }
 
-/// The config file in the backup against the one dredgr reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ConfigFile {
     Same,
@@ -385,7 +381,6 @@ pub enum ConfigFile {
     NoneInUse,
 }
 
-/// What a staged backup holds.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Staged {
     /// When it was made and by which dredgr, as its manifest says.
@@ -648,7 +643,6 @@ fn sync_dir(dir: &Path) {
     }
 }
 
-/// What [`apply_staged`] did.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Applied {
     /// The suffix the replaced files were kept under (`dredgr.db.before-restore-<stamp>`).

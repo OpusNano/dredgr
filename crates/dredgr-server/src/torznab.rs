@@ -7,7 +7,6 @@
 //! deliberately differs (the server title, the download link) the difference is named at the
 //! place it is made and listed in `verify/EXPLAINED.toml`.
 //!
-//! The writers append to a `String` in one pass; nothing is built as a tree.
 
 use std::fmt::Write as _;
 
@@ -18,22 +17,16 @@ use dredgr_engine::json::{pair, push_dotnet_double, push_u64};
 use dredgr_engine::newznab::Protocol;
 use dredgr_engine::release::{ReleaseRef, Releases, tags};
 
-/// What the server calls itself in feeds and caps (Prowlarr writes `Prowlarr`; the apps do not
-/// read it).
 pub const SERVER_TITLE: &str = "dredgr";
 
-/// The media type of every document here (Prowlarr's, for feeds, caps and errors alike).
 pub const CONTENT_TYPE: &str = "application/rss+xml";
 
 const DECLARATION: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
 
-/// The indexer a feed comes from, as written in each item's `prowlarrindexer` element, and what
-/// its releases are.
 pub struct FeedIndexer<'a> {
     pub id: u32,
     pub name: &'a str,
     pub privacy: Option<Privacy>,
-    /// Torrents are written as Torznab items; nzb files (Generic Newznab) as Newznab items.
     pub protocol: Protocol,
 }
 
@@ -44,8 +37,6 @@ pub fn push_text(out: &mut String, s: &str) {
     push_escaped(out, s, false);
 }
 
-/// Text as an attribute value in double quotes: also `"` escaped, and line breaks and tabs as
-/// character references so they survive attribute-value normalisation.
 pub fn push_attr(out: &mut String, s: &str) {
     push_escaped(out, s, true);
 }
@@ -113,14 +104,10 @@ fn push_escaped(out: &mut String, s: &str, attr: bool) {
     out.push_str(&s[run..]);
 }
 
-/// The first byte at or after `from` that may need escaping: below 0x20, `&`, `<`, `>`, `"`, DEL,
-/// EF or C2 (the class tables decide), eight bytes at a time.
 #[inline]
 fn next_candidate(b: &[u8], from: usize) -> usize {
     const LO: u64 = 0x0101_0101_0101_0101;
     const HI: u64 = 0x8080_8080_8080_8080;
-    /// Bit 7 set in each byte of `v` below `n` (1 to 0x80). Only the lowest flagged byte is
-    /// certain: a borrow out of it may flag the bytes above.
     #[inline]
     fn below(v: u64, n: u8) -> u64 {
         v.wrapping_sub(LO * u64::from(n)) & !v & HI
@@ -148,9 +135,6 @@ fn next_candidate(b: &[u8], from: usize) -> usize {
     i
 }
 
-/// Bytes [`push_escaped`] must look at: 1 for element text, also `"`, LF, CR and tab (2) for
-/// attribute values. ASCII controls other than tab, LF and CR are dropped, DEL too; EF may start
-/// U+FFFE or U+FFFF, C2 a C1 control.
 const fn class(attr: bool) -> [u8; 256] {
     let mut t = [0u8; 256];
     let mut c = 0;
@@ -188,7 +172,6 @@ pub fn pub_date(t: Timestamp, zone: &dyn Zone) -> String {
     out
 }
 
-/// [`pub_date`], written straight into a feed.
 fn push_pub_date(out: &mut String, t: Timestamp, zone: &dyn Zone) {
     const DAYS: [&str; 7] = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
     const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -229,15 +212,12 @@ fn push_pub_date(out: &mut String, t: Timestamp, zone: &dyn Zone) {
     out.push_str(pair(u64::from(o % 3600 / 60)));
 }
 
-/// An IMDb id's number as `{n:07}` writes it: seven digits at least, zeros in front.
 fn push_imdb(out: &mut String, n: u64) {
     let digits = n.checked_ilog10().map_or(1, |l| l as usize + 1);
     out.push_str(&"0000000"[digits.min(7)..]);
     push_u64(out, n);
 }
 
-/// `MM/dd/yyyy HH:mm:ss` in the server's zone, the form of the time in Prowlarr's "disabled
-/// till" message.
 pub fn short_local(t: Timestamp, zone: &dyn Zone) -> String {
     let local = t.0 + i64::from(zone.offset_at(t.0));
     let (y, m, d) = date::civil_from_days(local.div_euclid(86_400));
@@ -302,9 +282,6 @@ pub fn write_feed(
     out.push_str("  </channel>\n</rss>");
 }
 
-// An item's tags as single constants, so each is one copy: `open!("size")` is `      <size>`,
-// `close!("size")` is `</size>` and a line break, `attr!("files")` opens that `torznab:attr`'s
-// value (`newznab:attr`'s in `write_item::<true>`, chosen when compiled).
 macro_rules! open {
     ($name:literal) => {
         concat!("      <", $name, ">")
@@ -326,7 +303,6 @@ macro_rules! attr {
 }
 const ATTR_END: &str = "\" />\n";
 
-/// An element with escaped text.
 macro_rules! element {
     ($out:ident, $name:literal, $value:expr) => {{
         $out.push_str(open!($name));
@@ -335,7 +311,6 @@ macro_rules! element {
     }};
 }
 
-/// A `torznab:attr` if the value is there: text (escaped), a whole number, or a double.
 macro_rules! text_attr {
     ($out:ident, $name:literal, $value:expr) => {
         if let Some(v) = $value {
@@ -420,8 +395,6 @@ pub fn each_tag(r: &ReleaseRef<'_>, mut f: impl FnMut(&'static str)) {
     }
 }
 
-/// One item; `source` is the indexer's element and `link` the download link, already escaped.
-/// `USENET`: an nzb, written as a Newznab item.
 fn write_item<const USENET: bool>(out: &mut String, source: &str, r: &ReleaseRef<'_>, link: &str, zone: &dyn Zone) {
     out.push_str(concat!("    <item>\n", open!("title")));
     push_text(out, r.title());
@@ -451,7 +424,6 @@ fn write_item<const USENET: bool>(out: &mut String, source: &str, r: &ReleaseRef
         Some(size) => {
             out.push_str(concat!(close!("pubDate"), open!("size")));
             let start = out.len();
-            // Negative only beyond the 64-bit range, written as Prowlarr writes it.
             if size < 0 {
                 out.push('-');
             }
@@ -598,7 +570,6 @@ fn culture_key(name: &str) -> (String, Vec<bool>) {
     (name.to_lowercase(), name.chars().map(char::is_uppercase).collect())
 }
 
-/// The caps document of a definition.
 pub fn write_caps(out: &mut String, def: &Definition, map: &CategoryMap) {
     write_caps_of(out, (100, 100), &def.caps.modes, def.caps.allow_raw_search, map, &[]);
 }
@@ -626,7 +597,6 @@ pub fn write_torznab_caps(out: &mut String, caps: &dredgr_engine::newznab::Caps)
     write_caps_of(out, caps.limits.unwrap_or((100, 100)), &modes, caps.raw_search, &caps.map, &caps.tags);
 }
 
-/// A caps document: `limits` as (default, max).
 fn write_caps_of(
     out: &mut String,
     limits: (u32, u32),
@@ -766,7 +736,6 @@ pub fn write_test_feed(out: &mut String, now: Timestamp, zone: &dyn Zone) {
     out.push_str("      <newznab:attr name=\"genre\" value=\"\" />\n    </item>\n  </channel>\n</rss>");
 }
 
-/// A Newznab error document.
 pub fn write_error(out: &mut String, code: u32, description: &str) {
     out.push_str(DECLARATION);
     let _ = write!(out, "<error code=\"{code}\" description=\"");
@@ -776,7 +745,6 @@ pub fn write_error(out: &mut String, code: u32, description: &str) {
 
 #[cfg(test)]
 mod tests {
-    /// A character-at-a-time escaper that [`push_text`] and [`push_attr`] must equal.
     fn reference(s: &str, attr: bool) -> String {
         // XML 1.0 characters, without DEL and the C1 controls Prowlarr drops.
         let xml_char = |c: char| matches!(c, '\t' | '\n' | '\r' | '\u{20}'..='\u{7E}' | '\u{A0}'..='\u{D7FF}' | '\u{E000}'..='\u{FFFD}' | '\u{10000}'..='\u{10FFFF}');
@@ -857,8 +825,6 @@ mod tests {
     use super::*;
     use dredgr_engine::date::FixedZone;
 
-    /// Dates past a signed 32-bit `time_t`'s end (2038-01-19 03:14:07 UTC) and a `u32`'s (2106)
-    /// read and served alike on every system: `i64` seconds throughout, no libc call.
     #[test]
     fn dates_past_2038_read_and_served() {
         let c = dredgr_engine::date::Clock { now: Timestamp(1_794_000_000), zone: &FixedZone(0) };

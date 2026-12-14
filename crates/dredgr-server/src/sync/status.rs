@@ -51,7 +51,6 @@ impl AppStatus {
     }
 }
 
-/// Every app's [`AppStatus`] (`System::app_status`).
 #[derive(Debug)]
 pub struct Apps {
     /// Unix seconds dredgr started at: the schedule of an app not synced since counts from it.

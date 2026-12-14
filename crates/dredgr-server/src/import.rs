@@ -17,12 +17,9 @@ use std::path::Path;
 
 use serde_json::Value;
 
-/// What the importer does with a table or setting.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Use {
-    /// Taken into dredgr.
     Imported,
-    /// Not taken; the import report lists it when it holds anything.
     Reported,
     /// Prowlarr's own bookkeeping: nothing a user set.
     Ignored,
@@ -102,7 +99,6 @@ pub const CONFIG_XML: &[(&str, Use, &str)] = &[
     ("LaunchBrowser", Use::Ignored, "whether Prowlarr opens a browser at start"),
 ];
 
-/// Why a backup could not be read.
 #[derive(Debug, thiserror::Error)]
 #[error("{0}")]
 pub struct ImportError(pub String);
@@ -119,7 +115,6 @@ impl From<rusqlite::Error> for ImportError {
     }
 }
 
-/// A row of `Indexers`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Indexer {
     pub id: u32,
@@ -133,7 +128,6 @@ pub struct Indexer {
     pub settings: Value,
     pub enable: bool,
     pub priority: i64,
-    /// The sync profile's id.
     pub app_profile_id: u32,
     pub tags: Vec<u32>,
     pub redirect: bool,
@@ -143,7 +137,6 @@ pub struct Indexer {
     pub added: Option<i64>,
 }
 
-/// A row of `Applications`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct App {
     pub id: u32,
@@ -158,7 +151,6 @@ pub struct App {
     pub tags: Vec<u32>,
 }
 
-/// A row of `ApplicationIndexerMapping`: the app's own id for an indexer's entry.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Mapping {
     pub indexer_id: u32,
@@ -167,7 +159,6 @@ pub struct Mapping {
     pub remote_indexer_name: Option<String>,
 }
 
-/// A row of `AppSyncProfiles`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SyncProfile {
     pub id: u32,
@@ -178,7 +169,6 @@ pub struct SyncProfile {
     pub minimum_seeders: i64,
 }
 
-/// A row of `IndexerProxies`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Proxy {
     pub id: u32,
@@ -189,7 +179,6 @@ pub struct Proxy {
     pub tags: Vec<u32>,
 }
 
-/// A row of `History`, without its data.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Event {
     pub indexer_id: u32,
@@ -200,7 +189,6 @@ pub struct Event {
     pub successful: bool,
 }
 
-/// A row of `Notifications`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Notification {
     pub id: u32,
@@ -218,7 +206,6 @@ pub struct Notification {
     pub tags: Vec<u32>,
 }
 
-/// The session cookies of a row of `IndexerStatus`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Session {
     pub indexer_id: u32,
@@ -229,7 +216,6 @@ pub struct Session {
     pub expires: Option<i64>,
 }
 
-/// The `Users` row: the web interface's one user. Its `Debug` shows the username only.
 #[derive(Clone, PartialEq, Eq)]
 pub struct User {
     pub username: String,
@@ -247,7 +233,6 @@ impl std::fmt::Debug for User {
     }
 }
 
-/// A Prowlarr backup taken apart.
 #[derive(Clone, Debug, Default)]
 pub struct Backup {
     /// `INFO`'s first line, such as `v2.7.0.5723`.

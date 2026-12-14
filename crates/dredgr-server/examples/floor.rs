@@ -58,7 +58,6 @@ fn sample_site() {
             return;
         }
         busy.set(true);
-        // Everything the backtrace allocates is freed inside this block, while `busy` is set.
         let site = site_of(&std::backtrace::Backtrace::force_capture());
         SITES.with(|s| s.borrow_mut().push(site));
         busy.set(false);
@@ -93,7 +92,6 @@ fn site_of(bt: &std::backtrace::Backtrace) -> String {
         }
     }
     if frames.is_empty() {
-        // The example's own allocator frames are not the site.
         let after =
             harness.iter().rposition(|f| f.starts_with("alloc@") || f.starts_with("realloc@")).map_or(0, |i| i + 1);
         harness[after..].join(" < ")
@@ -338,7 +336,6 @@ impl Evictor {
     fn new() -> Evictor {
         let only = std::env::var("FLOOR_FLUSH_ONLY").ok();
         let exe = std::fs::read_link("/proc/self/exe").map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
-        // Written once with distinct values so every page is backed by its own memory.
         Evictor { buf: (0..(64usize << 20) / 8).map(|i| i as u64).collect(), only, exe }
     }
 
@@ -358,7 +355,6 @@ impl Evictor {
             }
             let Some((a, b)) = range.split_once('-') else { continue };
             let (Ok(a), Ok(b)) = (usize::from_str_radix(a, 16), usize::from_str_radix(b, 16)) else { continue };
-            // The TLB buffer itself is not the search's memory.
             if a < own.end && b > own.start {
                 continue;
             }
@@ -461,7 +457,6 @@ fn main() {
         };
         let feed = |releases: &dredgr_engine::release::Releases| {
             let mut body = String::new();
-            // As `api::handle` builds them.
             let mut links = dredgr_server::links::FeedLinks::new(
                 &key,
                 "http://127.0.0.1:9696/1/download",
@@ -506,7 +501,6 @@ fn main() {
                 }
                 Some("feed") => sampler::profile(&stage, || run_for(&mut || drop(black_box(feed(&releases))))),
                 Some("walk") if html => {
-                    // The field selectors of every row in one walk per row (`fields, one walk`).
                     let doc = Document::parse(&page);
                     let rows_sel =
                         def.definition.search.rows.selector.as_ref().and_then(|s| s.css()).expect("rows selector");
@@ -549,7 +543,6 @@ fn main() {
                 black_box(tokenize_dredgr(black_box(&page)));
             });
             measure("parse (Document)", iters, || drop(black_box(Document::parse(black_box(&page)))));
-            // The selector work of the search, stage by stage, on one parsed page.
             let doc = Document::parse(&page);
             let (n, a, b) = doc.arena_sizes();
             if !json_mode() {
@@ -565,7 +558,6 @@ fn main() {
             measure("  rows selector", iters, || {
                 drop(black_box(rows_sel.select_all(&doc, dredgr_engine::html::DOCUMENT)))
             });
-            // All field selectors in one walk per row, as the search reads rows.
             let all = field_selectors(&def);
             let walk = dredgr_engine::css::FirstEach::new(&all);
             let mut hits = Vec::new();
@@ -575,7 +567,6 @@ fn main() {
                     black_box(&hits);
                 }
             });
-            // The stages below are the bench page's (its fields, its values).
             if name == "dredgrbenchhtml" {
                 for f in &def.definition.search.fields {
                     if let Some(css) = f.selector.selector.as_ref().and_then(|s| s.css()) {
@@ -595,7 +586,6 @@ fn main() {
                         });
                     }
                 }
-                // Each field's filters on its real value from the first row, 100 times (one page).
                 struct NoVars;
                 impl dredgr_engine::template::Context for NoVars {
                     fn var(
@@ -663,7 +653,6 @@ fn main() {
                 });
             }
         } else {
-            // The JSON tree alone (built and dropped), what an arena would replace.
             measure("parse (json)", iters, || {
                 drop(black_box(dredgr_engine::json::parse(black_box(&page), &clock).expect("JSON")))
             });
@@ -965,7 +954,6 @@ fn corpus_floor(part: &str, iters: usize, key: &LinkKey) {
             headers: vec![("Content-Type".into(), case["page"]["content_type"].as_str().expect("type").into())],
             body: body_bytes(&case["page"]["body"]),
         };
-        // The first case logs in where the definition does, on the recorded answers.
         let first = &g["cases"][0];
         let rec: Vec<Response> =
             first["upstream"].as_array().expect("upstream").iter().map(|r| answer(r, &l2_page)).collect();

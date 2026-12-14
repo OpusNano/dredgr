@@ -8,10 +8,8 @@ use std::fmt::Write as _;
 
 use dredgr_engine::search::{Query, SearchType};
 
-/// How much of an empty answer's body is kept, in bytes.
 pub const GLIMPSE_BYTES: usize = 1024;
 
-/// The longest `source` kept (a User-Agent's product name).
 const SOURCE_MAX: usize = 40;
 
 crate::openapi::api_enum! {
@@ -175,7 +173,6 @@ pub fn query_text(q: &Query) -> String {
     out
 }
 
-/// [`query_text`] written at the end of `out`.
 pub fn push_query_text(q: &Query, out: &mut String) {
     out.push_str("t=");
     out.push_str(match q.kind {

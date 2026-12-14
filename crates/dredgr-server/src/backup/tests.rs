@@ -1,7 +1,6 @@
 use super::*;
 use crate::store::Store;
 
-/// A temporary folder of the test's own, removed when the test ends (passing or not).
 struct Scratch(PathBuf);
 
 impl std::ops::Deref for Scratch {

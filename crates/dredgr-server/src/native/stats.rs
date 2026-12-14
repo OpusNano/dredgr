@@ -74,7 +74,6 @@ fn source((source, e): (String, Events)) -> SourceStats {
     SourceStats { source, queries: event(e.query), rss: event(e.rss), grabs: event(e.grab) }
 }
 
-/// The query parameter `name` as RFC 3339, in unix milliseconds.
 fn moment(call: &Call, name: &str) -> Result<Option<i64>, Problem> {
     let Some(v) = call.query.get(&name.to_ascii_lowercase()) else { return Ok(None) };
     crate::openapi::parse_rfc3339(v).map(Some).ok_or_else(|| {
@@ -128,7 +127,6 @@ pub(super) async fn stats(call: Call) -> Result<Stats, Problem> {
 
 pub struct MetricsText(String);
 
-/// The text format's content type, as Prometheus asks for it.
 const METRICS_TYPE: &str = "text/plain; version=0.0.4; charset=utf-8";
 
 impl Body for MetricsText {

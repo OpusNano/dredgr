@@ -24,7 +24,6 @@ use crate::store::webhooks::Webhook;
 /// while a start settles is reported only if it still does then.
 pub const GRACE_S: i64 = 15 * 60;
 
-/// How often the issues are looked at while a webhook wants them.
 pub const EVERY: Duration = Duration::from_secs(15);
 
 /// How long one sending may take, the connection included.
@@ -32,13 +31,10 @@ pub const SEND_LIMIT: Duration = Duration::from_secs(30);
 
 #[derive(Default)]
 pub struct Seen {
-    /// The issue each check last found, once the watch has begun (after the grace).
     issues: Option<Vec<(HealthCheck, HealthLevel, String)>>,
     /// The webhooks wanting health events as last read, used while the store cannot be read.
     hooks: Vec<Webhook>,
-    /// What was seen of each webhook sent to or tested since the start.
     seen: Vec<(u32, crate::proxy::Seen)>,
-    /// Every webhook as read at a count of [`crate::store::webhooks::changes`] ([`all`]).
     read: Option<(u64, std::sync::Arc<[Webhook]>)>,
     /// A digest of the issues last announced to the event streams (`GET /events`).
     announced: Option<u64>,
@@ -96,7 +92,6 @@ pub fn record(state: &State, id: u32, outcome: &Result<(), String>) {
     }
 }
 
-/// Forget what was seen of webhook `id` (deleted, or sent elsewhere untested).
 pub fn forget(state: &State, id: u32) {
     let mut seen = state.system.health_seen.lock().expect("health seen lock");
     let Some(i) = seen.seen.iter().position(|f| f.0 == id) else { return };
@@ -106,23 +101,19 @@ pub fn forget(state: &State, id: u32) {
     }
 }
 
-/// Why the webhook is failing, if it is.
 fn failing_why(s: &crate::proxy::Seen) -> Option<&str> {
     s.failing_since.and(s.last_failure.as_ref()).map(|f| f.1.as_str())
 }
 
-/// The webhooks failing, by id, each with why its last sending failed.
 pub fn failing(state: &State) -> Vec<(u32, String)> {
     let seen = state.system.health_seen.lock().expect("health seen lock");
     seen.seen.iter().filter_map(|(id, s)| Some((*id, failing_why(s)?.to_owned()))).collect()
 }
 
-/// What was seen of every webhook sent to or tested since the start, by id.
 pub fn seen(state: &State) -> Vec<(u32, crate::proxy::Seen)> {
     state.system.health_seen.lock().expect("health seen lock").seen.clone()
 }
 
-/// One event to send.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Event {
     /// `HealthRestored` (the check found nothing this time) rather than `Health`.
@@ -184,7 +175,6 @@ impl Event {
 /// `instanceName` in every body (Prowlarr's: its instance name, "Prowlarr" unless set).
 pub const INSTANCE: &str = "dredgr";
 
-/// A test's body.
 pub fn test_body() -> Value {
     json!({"applicationUrl": "", "eventType": "Test", "instanceName": INSTANCE})
 }
@@ -440,7 +430,6 @@ pub fn host(ip: std::net::IpAddr) -> String {
         .unwrap_or_else(|| ip.to_string())
 }
 
-/// The name `ip` resolves back to (`getnameinfo`, a name required), if any.
 fn reverse(ip: std::net::IpAddr) -> Option<String> {
     #[cfg(unix)]
     {

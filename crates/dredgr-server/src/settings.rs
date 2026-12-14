@@ -17,7 +17,6 @@ use std::net::SocketAddr;
 
 use crate::tls::Validation;
 
-/// A setting, by its name in the API and the store.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Name {
     DeadlineSeconds,
@@ -58,7 +57,6 @@ impl Name {
         Name::OfferBlocklistedDefinitions,
     ];
 
-    /// The name in the API and the store.
     pub fn key(self) -> &'static str {
         match self {
             Name::DeadlineSeconds => "deadlineSeconds",
@@ -80,7 +78,6 @@ impl Name {
         }
     }
 
-    /// The name in the config file.
     pub fn file_key(self) -> &'static str {
         match self {
             Name::DeadlineSeconds => "deadline_s",
@@ -197,12 +194,10 @@ pub const BACKUP_RETENTION_DAYS: std::ops::RangeInclusive<u32> = 1..=3650;
 /// The most hosts `allowedHosts` takes.
 pub const ALLOWED_HOSTS_MAX: usize = 100;
 
-/// The settings' values.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Values {
     /// How long a feed request may take before dredgr answers with a failure.
     pub deadline_s: u64,
-    /// Which sites' certificates are checked.
     pub certificate_validation: Validation,
     /// Address and port to listen on; Prowlarr's port by default, so apps need no change.
     pub listen: SocketAddr,
@@ -327,7 +322,6 @@ impl Values {
         Ok(())
     }
 
-    /// `name`'s value as text, as [`Values::set`] reads it back.
     pub fn text(&self, name: Name) -> String {
         match name {
             Name::DeadlineSeconds => self.deadline_s.to_string(),
@@ -395,7 +389,6 @@ fn allowed_hosts(text: &str) -> Result<Vec<String>, String> {
     Ok(hosts)
 }
 
-/// A whole number of days within `range`.
 fn days_in(text: &str, range: std::ops::RangeInclusive<u32>) -> Result<u32, String> {
     let d: u32 = text.parse().map_err(|_| format!("{text:?} is not a whole number of days"))?;
     if !range.contains(&d) {
@@ -419,7 +412,6 @@ fn url_base(text: &str) -> Result<String, String> {
     Ok(base)
 }
 
-/// `true` or `false`, as the store and the API's JSON write them.
 fn boolean(text: &str) -> Result<bool, String> {
     match text {
         "true" => Ok(true),
@@ -506,7 +498,6 @@ impl Settings {
         Ok(())
     }
 
-    /// `name` back to its default (its stored value deleted).
     pub fn reset(&mut self, name: Name) {
         let default = Values::default();
         self.values.set(name, &default.text(name)).expect("a default is a value");

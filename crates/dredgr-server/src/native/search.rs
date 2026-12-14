@@ -441,7 +441,6 @@ pub(crate) fn by_id(indexers: &mut Vec<Arc<Indexer>>) {
     indexers.dedup_by_key(|ix| ix.id);
 }
 
-/// Documented as the JSON answer it writes.
 impl Schema for Search {
     fn schema(c: &mut crate::openapi::Components) -> serde_json::Value {
         <SearchStart as Schema>::schema(c);
@@ -560,7 +559,6 @@ pub(crate) struct Part {
     pub retry_after_seconds: Option<u64>,
     pub elapsed_ms: u64,
     pub next_offset: Option<u32>,
-    /// How many releases `releases` holds.
     pub count: u32,
     /// The releases' JSON objects, separated by commas (no brackets).
     pub releases: Vec<u8>,
@@ -583,7 +581,6 @@ pub(crate) fn spawn(
     parts.spawn(async move { one(&state, &ix, &query, &link_root, source, started, deadline, write).await });
 }
 
-/// A part as [`SearchIndexer`] is written.
 fn write_part(p: &Part, out: &mut Vec<u8>) {
     let mut o = Obj::new(out);
     o.u64("id", u64::from(p.id));
@@ -857,7 +854,6 @@ fn failed(state: &State, ix: &Indexer, f: &Failure) -> Skipped {
     (SearchStatus::Failed, message, ix.disabled(state.now_ms()).map(|(left, _)| left.max(1)))
 }
 
-/// A release as [`SearchRelease`] is written.
 fn write_release(r: &ReleaseRef<'_>, a: &Around<'_>, out: &mut Vec<u8>) {
     let mut o = Obj::new(out);
     let num = |o: &mut Obj<'_>, key: &str, v: Option<u64>| o.opt_u64(key, v);

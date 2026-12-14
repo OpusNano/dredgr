@@ -7,7 +7,6 @@
 //! time the kernel hands out fresh zeroed pages again (page faults). Keeping large blocks on the
 //! heap and the freed heap top mapped makes the next search reuse them.
 
-/// Apply the settings; call once at start, before other threads allocate.
 pub fn tune() {
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     tune_glibc();
@@ -83,19 +82,14 @@ const MMAP_THRESHOLD: libc::c_int = 4 << 20;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 const TRIM_THRESHOLD: libc::c_int = 32 << 20;
 
-/// Requests begun and ended (`api::serve_connection`), read by the idle sweep to tell a quiet
-/// spell: two relaxed additions a request.
 static BEGUN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static ENDED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-/// Requests begun and ended so far (the metrics endpoint).
 pub fn requests() -> (u64, u64) {
     let ended = ENDED.load(std::sync::atomic::Ordering::Relaxed);
     (BEGUN.load(std::sync::atomic::Ordering::Relaxed), ended)
 }
 
-/// A request being served: counted begun now, ended when dropped (answered, or its connection
-/// gone).
 pub struct Busy(());
 
 impl Busy {
@@ -121,7 +115,6 @@ pub const QUIET_BEFORE_TRIM: std::time::Duration = crate::transport::IDLE_TIMEOU
 /// at its peak until the process ends. The search after a trim faults its pages in again; one
 /// that comes sooner finds them kept.
 pub struct Trim {
-    /// The counts (begun, ended) the last sweep read.
     seen: (u64, u64),
     since: std::time::Instant,
     done: bool,
@@ -132,8 +125,6 @@ impl Trim {
         Trim { seen: (0, 0), since: now, done: false }
     }
 
-    /// Called by the idle sweep: trims when nothing has been served for [`QUIET_BEFORE_TRIM`]
-    /// since the last trim's spell; whether it did.
     pub fn sweep(&mut self, now: std::time::Instant) -> bool {
         // Ended first: begun is then at least ended, and equal only with nothing in flight.
         let ended = ENDED.load(std::sync::atomic::Ordering::Relaxed);
@@ -146,7 +137,6 @@ impl Trim {
         due
     }
 
-    /// Whether a sweep at `now` that read these counts should trim.
     fn due(&mut self, begun: u64, ended: u64, now: std::time::Instant) -> bool {
         if begun != ended || (begun, ended) != self.seen {
             self.seen = (begun, ended);
@@ -182,7 +172,6 @@ fn release_spares() {
     }
 }
 
-/// glibc's default trim threshold, while the parser's spares are freed.
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 const QUIET_TRIM_THRESHOLD: libc::c_int = 128 << 10;
 
@@ -209,7 +198,6 @@ use mimalloc as _;
 
 #[cfg(target_env = "musl")]
 unsafe extern "C" {
-    /// mimalloc's: gives back what the allocator holds free (`force`: from every thread too).
     fn mi_collect(force: bool);
     fn mi_malloc(size: usize) -> *mut core::ffi::c_void;
     fn mi_free(p: *mut core::ffi::c_void);
@@ -225,9 +213,6 @@ mod tests {
     use super::*;
     use std::time::{Duration, Instant};
 
-    /// The static build's SQLite allocates from mimalloc. In a process of its own (this
-    /// test binary run again for this test alone), since SQLite takes its allocator only before
-    /// it starts and other tests in this process may have started it.
     #[cfg(target_env = "musl")]
     #[test]
     fn sqlite_allocates_from_mimalloc() {

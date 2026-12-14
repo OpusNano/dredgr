@@ -13,10 +13,8 @@
 
 use std::path::{Path, PathBuf};
 
-/// The folder in the data directory when `backupFolder` is empty.
 pub const FOLDER: &str = "backups";
 
-/// How often the sweep checks whether a backup is due.
 pub const CHECK_EVERY: std::time::Duration = std::time::Duration::from_secs(3600);
 
 const PREFIX: &str = "dredgr_backup_v";
@@ -52,7 +50,6 @@ pub fn made_s(name: &str) -> Option<i64> {
     Some(days * DAY_S + i64::from(h * 3600 + mi * 60 + s))
 }
 
-/// The backups in a folder: (file name, made), oldest first.
 pub type Listed = Vec<(String, i64)>;
 
 /// Whether a backup is due at `now_s`: making them is on and none was made within the last
@@ -72,7 +69,6 @@ pub fn expired(backups: &Listed, now_s: i64, retention_days: u32) -> Vec<String>
         .collect()
 }
 
-/// The folder's backups, and the `.partial` files a crash left; an absent folder holds none.
 pub fn list(dir: &Path) -> std::io::Result<(Listed, Vec<String>)> {
     let entries = match std::fs::read_dir(dir) {
         Ok(e) => e,
@@ -98,12 +94,9 @@ pub fn list(dir: &Path) -> std::io::Result<(Listed, Vec<String>)> {
     Ok((backups, partials))
 }
 
-/// What one check did.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Done {
-    /// The backup written, if one was due.
     pub written: Option<PathBuf>,
-    /// The backups removed as expired.
     pub removed: Vec<String>,
 }
 
@@ -118,10 +111,8 @@ pub struct Schedule {
     busy: tokio::sync::Mutex<()>,
 }
 
-/// What the last run found.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Runs {
-    /// When the last check or backup made on request ran (UTC seconds).
     pub ran_s: Option<i64>,
     /// Why the last one failed, and when: a scheduled backup (or one made on request) that
     /// could not be made, or expired ones that could not be removed. None once one works.
@@ -140,7 +131,6 @@ impl Schedule {
     }
 }
 
-/// A run recorded, and announced (`GET /events`: the backups and the health checks).
 fn ran<T>(state: &crate::api::State, result: &Result<T, String>) {
     state.system.backups.ran(state.now_ms().0 / 1000, result);
     state.system.events().changed(&[crate::events::List::Backups, crate::events::List::Health]);
@@ -151,7 +141,6 @@ fn io(p: &Path) -> impl Fn(std::io::Error) -> String {
     move |e: std::io::Error| format!("{}: {e}", p.display())
 }
 
-/// The folder in use, the interval and the retention, as the settings stand.
 fn settings(state: &crate::api::State) -> (PathBuf, u32, u32) {
     let sys = &state.system;
     let s = sys.settings.lock().expect("settings lock");
@@ -227,7 +216,6 @@ pub async fn remove(state: &crate::api::State, name: &str) -> Result<bool, Strin
     }
 }
 
-/// The folder's backups, the `.partial` files a crash left removed first.
 fn tidy(dir: &Path) -> Result<(Listed, Vec<String>), String> {
     let (backups, partials) = list(dir).map_err(io(dir))?;
     for p in &partials {
@@ -237,7 +225,6 @@ fn tidy(dir: &Path) -> Result<(Listed, Vec<String>), String> {
     Ok((backups, partials))
 }
 
-/// A backup made at `now_s` written to `dir` (made owner-only if new); its path.
 async fn write_one(state: &crate::api::State, dir: &Path, now_s: i64) -> Result<PathBuf, String> {
     let sys = &state.system;
     let Some(store) = sys.store.as_ref().filter(|s| s.running()) else {
@@ -267,7 +254,6 @@ async fn write_one(state: &crate::api::State, dir: &Path, now_s: i64) -> Result<
     Ok(path)
 }
 
-/// The backups past the retention removed, the newest kept; their names.
 fn remove_expired(dir: &Path, now_s: i64, retention: u32) -> Result<Vec<String>, String> {
     let (backups, _) = list(dir).map_err(io(dir))?;
     let mut removed = Vec::new();
@@ -281,7 +267,6 @@ fn remove_expired(dir: &Path, now_s: i64, retention: u32) -> Result<Vec<String>,
     Ok(removed)
 }
 
-/// `archive` written to `path` through `<path>.partial`: synced, then renamed.
 fn write_file(archive: super::Archive, path: &Path) -> Result<(), String> {
     use std::io::Write as _;
     let mut partial = path.as_os_str().to_owned();
@@ -340,7 +325,6 @@ mod tests {
         super::super::Archive::name_at(made)
     }
 
-    /// The names `GET /backup` offers read back to their time; anything else is no backup.
     #[test]
     fn a_backups_time_is_read_from_its_name() {
         for t in [0, 1_763_469_296, 1_763_469_296 + 59, 4_102_444_799, 951_782_400] {

@@ -28,23 +28,17 @@ use tokio::time::{Instant, Sleep};
 
 use crate::transport::{Cut, MAX_BODY, TransportError};
 
-/// hyper's largest head (its default read buffer limit).
 pub const MAX_HEAD: usize = 8192 + 4096 * 100;
-/// hyper's default for headers in a head and lines in chunked trailers.
 const MAX_HEADERS: usize = 100;
-/// hyper's limit on chunk extension bytes over a body, and on trailer bytes.
 const EXTENSIONS_LIMIT: u64 = 16 * 1024;
 const TRAILER_LIMIT: usize = 16 * 1024;
-/// First read for a head (hyper's first read is the same size).
 const HEAD_READ: usize = 8192;
 
-/// A parsed answer head.
 pub struct Head {
     pub status: u16,
     /// Lower-case names, values as sent; one name's values together, names in the order they
     /// first appear (the order of hyper's header map).
     pub headers: Vec<(String, String)>,
-    /// The site lets the connection carry another request.
     pub keep_alive: bool,
     framing: Framing,
 }
@@ -80,16 +74,12 @@ pub struct Tls {
     /// call, a socket read takes up to [`TLS_RECV`].
     /// Its memory is released once rustls has taken it all, so an idle connection holds none.
     inbox: Vec<u8>,
-    /// How much of `inbox` rustls has taken.
     taken: usize,
-    /// Plaintext rustls holds, as its last processing said, less what was read since.
     plain: usize,
-    /// Made without checking the site's certificate (the validation setting exempted it).
     unchecked: bool,
 }
 
 impl Conn {
-    /// The socket under the connection.
     pub fn tcp(&self) -> &TcpStream {
         match self {
             Conn::Plain(s) => s,
@@ -97,7 +87,6 @@ impl Conn {
         }
     }
 
-    /// Whether the site's certificate was not checked when the connection was made.
     pub fn unchecked(&self) -> bool {
         matches!(self, Conn::Tls(t) if t.unchecked)
     }
@@ -109,7 +98,6 @@ impl Conn {
             Conn::Plain(_) => true,
             Conn::Tls(t) => {
                 use io::Read as _;
-                // Records already read but not yet taken (a late session ticket, say) first.
                 while t.taken < t.inbox.len() {
                     if !matches!(take_records(t), Ok(Some(1..))) {
                         return false;
@@ -145,12 +133,10 @@ impl io::Write for Sock<'_> {
     }
 }
 
-/// A TLS failure the site (or its certificate) caused: not a broken connection, so not retried.
 fn tls_failed(e: rustls::Error) -> TransportError {
     TransportError::Tls(e.to_string())
 }
 
-/// Send what rustls has to send.
 async fn flush_tls(t: &mut Tls) -> Result<(), TransportError> {
     while t.tls.wants_write() {
         match t.tls.write_tls(&mut Sock(&t.tcp)) {
@@ -163,7 +149,6 @@ async fn flush_tls(t: &mut Tls) -> Result<(), TransportError> {
     Ok(())
 }
 
-/// The most one socket read takes for rustls.
 const TLS_RECV: usize = 64 * 1024;
 
 /// Hand rustls the next TLS records and process them: how many bytes it took (0: the end of the
@@ -183,7 +168,6 @@ fn take_records(t: &mut Tls) -> Result<Option<usize>, TransportError> {
             Err(e) => return Err(io_broken(e)),
         }
     }
-    // An empty inbox here is the end of the stream: rustls reads 0 bytes and notes it.
     let n = t.tls.read_tls(&mut &t.inbox[t.taken..]).map_err(io_broken)?;
     t.taken += n;
     if t.taken == t.inbox.len() {
@@ -250,12 +234,8 @@ pub async fn write_all(conn: &mut Conn, mut bytes: &[u8]) -> Result<(), Transpor
     Ok(())
 }
 
-/// Most plaintext taken from rustls in one read: a TLS record's (the spare room it is read
-/// into is zeroed first).
 const TLS_READ: usize = 16 * 1024;
 
-/// Where an answer's bytes come from: a connection to a site ([`Conn`]), or anything else that
-/// serves bytes in pieces, so that the framing can be tested without a socket.
 pub trait Source {
     /// Read once, appending at most `limit` bytes (`limit` > 0) to `buf`, waiting as long as
     /// needed; with `stall`, fail with [`TransportError::Timeout`] once no byte has come for that
@@ -327,7 +307,6 @@ impl Source for Conn {
     }
 }
 
-/// Wait until the socket is readable; with `stall`, fail once no byte has come for that long.
 async fn wait_readable(stream: &TcpStream, stall: Option<&mut Stall<'_>>) -> Result<(), TransportError> {
     match stall {
         None => stream.readable().await.map_err(io_broken),
@@ -350,7 +329,6 @@ async fn wait_readable(stream: &TcpStream, stall: Option<&mut Stall<'_>>) -> Res
     }
 }
 
-/// The body's stall limit: the time of the last byte read, and the one timer that checks it.
 pub struct Stall<'a> {
     limit: Duration,
     last: Instant,
@@ -369,7 +347,6 @@ pub async fn read_head(stream: &mut impl Source, buf: &mut Vec<u8>) -> Result<He
             buf.drain(..len);
             match head {
                 Some(head) => return Ok(head),
-                // An informational answer: the real one follows.
                 None => continue,
             }
         }
@@ -476,7 +453,6 @@ fn parse_head(buf: &[u8]) -> Result<Option<(usize, Option<Head>)>, TransportErro
     Ok(Some((len, Some(Head { status, headers, keep_alive, framing }))))
 }
 
-/// The value as text when it is visible ASCII (hyper's `HeaderValue::to_str`).
 fn visible(v: &[u8]) -> Option<&str> {
     v.iter().all(|&b| (32..127).contains(&b) || b == b'\t').then(|| std::str::from_utf8(v).expect("ASCII"))
 }
@@ -485,7 +461,6 @@ fn has_token(v: &[u8], token: &str) -> bool {
     visible(v).is_some_and(|s| s.split(',').any(|t| t.trim().eq_ignore_ascii_case(token)))
 }
 
-/// Every comma-separated value of one `Content-Length` line, agreeing with `before`.
 fn content_length(v: &[u8], mut before: Option<u64>) -> Option<u64> {
     for part in visible(v)?.split(',') {
         let digits = part.trim().as_bytes();
@@ -579,7 +554,6 @@ enum Chunk {
     End,
 }
 
-/// The chunked decoder's state between bytes (hyper's states and checks).
 struct Chunked {
     state: Chunk,
     size: u64,
@@ -589,7 +563,6 @@ struct Chunked {
 }
 
 impl Chunked {
-    /// One framing byte (not chunk data).
     fn step(&mut self, b: u8) -> Result<(), TransportError> {
         let hex = |b: u8| match b {
             b'0'..=b'9' => Some(b - b'0'),
@@ -862,8 +835,6 @@ mod tests {
         assert!(dechunk(&many).is_err(), "at most 100 trailer lines");
     }
 
-    /// What a client made of one answer: the answer and whether its connection would carry the
-    /// next request, or the kind of failure.
     #[derive(Debug, PartialEq, Eq)]
     enum Outcome {
         Answer { status: u16, headers: Vec<(String, String)>, body: Vec<u8>, reused: bool },
@@ -887,14 +858,8 @@ mod tests {
         }
     }
 
-    /// A test site's address, and word that it has written every piece and closed or holds the
-    /// connection (or gave up): only then is the connection checked for what came after the
-    /// answer, so that the check does not depend on how soon the site's thread runs again
-    /// (an emulator under load ran it 20 ms late).
     type Site = (std::net::SocketAddr, tokio::sync::oneshot::Receiver<()>);
 
-    /// A site that answers one connection with `pieces`, a few milliseconds apart, then closes
-    /// it or holds it open.
     async fn one_answer(pieces: Vec<Vec<u8>>, close: bool) -> Site {
         use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
@@ -1011,8 +976,6 @@ mod tests {
         Outcome::Answer { status, headers, body, reused }
     }
 
-    /// The same site behind TLS (the test CA's certificate for `localhost`), each piece in
-    /// records of its own; a site that closes says so first (`close_notify`) when `tidy`.
     fn one_answer_tls(pieces: Vec<Vec<u8>>, close: bool, tidy: bool) -> Site {
         use std::io::{Read as _, Write as _};
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
@@ -1096,7 +1059,6 @@ mod tests {
         }
     }
 
-    /// `bytes` cut at `cuts` (offsets), so that heads, sizes and CRLFs arrive in pieces.
     fn cut(bytes: &[u8], cuts: &[usize]) -> Vec<Vec<u8>> {
         let mut out = Vec::new();
         let mut from = 0;
@@ -1158,7 +1120,6 @@ mod tests {
         cases
     }
 
-    /// The cuts every case is sent in: whole, at some points of the head, at every byte.
     fn cuts_of(bytes: &[u8]) -> [Vec<usize>; 3] {
         [
             vec![],
@@ -1179,8 +1140,6 @@ mod tests {
         }
     }
 
-    /// Over TLS every answer reads as it does over a plain socket, whether the site's records
-    /// cut the head and the chunks anywhere, and whether a closing site says so first or not.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn tls_reads_as_plain_does() {
         let mut pending = Vec::new();

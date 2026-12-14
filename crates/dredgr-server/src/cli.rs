@@ -36,7 +36,6 @@ use crate::store::{Current, Saver, Store};
 use crate::transport::HostQueue;
 use crate::tz::LocalZone;
 
-/// What `--help` prints and a refused command line is told.
 pub const USAGE: &str = "usage: dredgr [--config <file.json>] [flags]\n       dredgr import <prowlarr-backup.zip> [--config <file.json>] [flags]\n       dredgr restore <dredgr-backup.zip> [--config <file.json>] [flags]\nflags: --data-dir <dir> --listen <address:port> --url-base <path> --deadline-s <s> --certificate-validation <enabled|disabledForLocalAddresses|disabled> --global-proxy <json> --definitions-url <url> --history-days <days> --log-level <error|warn|info|debug> --backup-folder <dir> --backup-interval-days <days> --backup-retention-days <days>; each also DREDGR_<NAME> (DREDGR_CONFIG, DREDGR_DATA_DIR, DREDGR_LISTEN, ...) and, with DREDGR_API_KEY, the config file's keys; a flag wins over a variable, a variable over the file";
 
 fn usage(why: &str) -> ! {
@@ -226,7 +225,6 @@ async fn restore_command(
     ))
 }
 
-/// Serve until a restore asks to start again (`Ok`), or fail.
 async fn serve(
     mut config: ServiceConfig,
     launch: Launch,

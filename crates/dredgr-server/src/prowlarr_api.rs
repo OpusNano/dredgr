@@ -137,12 +137,10 @@ pub(crate) async fn handle<B>(state: Arc<State>, req: Request<B>, path: &str) ->
     crate::native::compressed(answer, gzip).await
 }
 
-/// `value` as a JSON answer.
 fn reply(status: StatusCode, value: &impl Serialize) -> Answer {
     written(status, serde_json::to_vec(value).unwrap_or_default())
 }
 
-/// JSON already written.
 fn empty(status: StatusCode) -> Answer {
     let mut r = Response::new(Reply::whole(""));
     *r.status_mut() = status;

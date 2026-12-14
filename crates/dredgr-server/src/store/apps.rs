@@ -16,17 +16,14 @@ use crate::sync::{AppKind, Level, Profile};
 /// migration and never deleted.
 pub const DEFAULT_PROFILE: u32 = 1;
 
-/// A sync profile and the indexers that hold it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SyncProfile {
     pub id: u32,
     pub name: String,
     pub profile: Profile,
-    /// The indexers that hold it, by id (read only; not written).
     pub indexers: Vec<u32>,
 }
 
-/// An app as stored. `api_key` is the app's own (dredgr's requests to the app carry it).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct App {
     pub id: u32,
@@ -35,32 +32,24 @@ pub struct App {
     pub level: Level,
     pub base_url: String,
     pub api_key: String,
-    /// dredgr's address as the app reaches it, without a trailing `/`.
     pub dredgr_url: String,
     pub sync_categories: Vec<u32>,
-    /// Sonarr's anime categories; empty for Radarr.
     pub anime_categories: Vec<u32>,
     pub anime_standard_format_search: bool,
     pub reject_blocklisted: bool,
-    /// Tag ids, ascending, each once.
     pub tags: Vec<u32>,
 }
 
-/// Why an app or a profile could not be written or deleted; nothing was changed.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("{0}")]
     Sqlite(rusqlite::Error),
-    /// Another app, or another profile, has the name (its id).
     #[error("{0} has this name")]
     NameTaken(u32),
-    /// No tag has this id.
     #[error("no tag has the id {0}")]
     UnknownTag(u32),
-    /// Indexers hold the profile (their ids).
     #[error("indexers {0:?} hold the profile")]
     InUse(Vec<u32>),
-    /// The default profile is never deleted.
     #[error("the default profile is never deleted")]
     Default,
 }
@@ -71,7 +60,6 @@ impl From<rusqlite::Error> for Error {
     }
 }
 
-/// The id of a row of `table` other than `id` named `name`, ignoring letter case.
 fn taken(conn: &Connection, table: &str, id: u32, name: &str) -> rusqlite::Result<Option<u32>> {
     let want = name.to_lowercase();
     let mut q = conn.prepare(&format!("SELECT id, name FROM {table} WHERE id <> ?1"))?;
@@ -85,7 +73,6 @@ fn taken(conn: &Connection, table: &str, id: u32, name: &str) -> rusqlite::Resul
     Ok(None)
 }
 
-/// The id the last insert gave, within `u32` (the tables' CHECKs keep it so).
 fn last_id(conn: &Connection) -> rusqlite::Result<u32> {
     u32::try_from(conn.last_insert_rowid())
         .map_err(|_| rusqlite::Error::IntegralValueOutOfRange(0, conn.last_insert_rowid()))
@@ -102,8 +89,6 @@ fn read_profile(r: &Row<'_>) -> rusqlite::Result<SyncProfile> {
     })
 }
 
-/// Every profile, by id, with the indexers that hold it (an indexer naming none holds the
-/// default).
 pub fn profiles(conn: &Connection) -> rusqlite::Result<Vec<SyncProfile>> {
     let mut all: Vec<SyncProfile> = {
         let mut q = conn.prepare(&format!("SELECT {PROFILE_COLUMNS} FROM sync_profile ORDER BY id"))?;
@@ -131,7 +116,6 @@ pub fn profile(conn: &Connection, id: u32) -> rusqlite::Result<Option<SyncProfil
     Ok(Some(p))
 }
 
-/// Add `p` (its id and indexers are not read) and return it as stored.
 pub fn add_profile(conn: &mut Connection, p: &SyncProfile) -> Result<SyncProfile, Error> {
     let tx = conn.transaction()?;
     if let Some(other) = taken(&tx, "sync_profile", 0, &p.name)? {
@@ -148,7 +132,6 @@ pub fn add_profile(conn: &mut Connection, p: &SyncProfile) -> Result<SyncProfile
     Ok(stored)
 }
 
-/// Write `p` over the profile of its id; None when there is none.
 pub fn update_profile(conn: &mut Connection, p: &SyncProfile) -> Result<Option<SyncProfile>, Error> {
     let tx = conn.transaction()?;
     if !profile_exists(&tx, p.id)? {
@@ -166,8 +149,6 @@ pub fn update_profile(conn: &mut Connection, p: &SyncProfile) -> Result<Option<S
     Ok(stored)
 }
 
-/// Delete the profile `id` if it is not the default and no indexer holds it. False when there
-/// is no profile `id`.
 pub fn delete_profile(conn: &mut Connection, id: u32) -> Result<bool, Error> {
     let tx = conn.transaction()?;
     let Some(p) = profile(&tx, id)? else { return Ok(false) };
@@ -214,7 +195,6 @@ fn read_app(r: &Row<'_>) -> rusqlite::Result<App> {
     })
 }
 
-/// Every app, by id, with its tags.
 pub fn apps(conn: &Connection) -> rusqlite::Result<Vec<App>> {
     let mut all: Vec<App> = {
         let mut q = conn.prepare(&format!("SELECT {APP_COLUMNS} FROM app ORDER BY id"))?;
@@ -241,12 +221,10 @@ pub fn app(conn: &Connection, id: u32) -> rusqlite::Result<Option<App>> {
     Ok(Some(a))
 }
 
-/// Add `a` (its id is not read) and return it as stored.
 pub fn add_app(conn: &mut Connection, a: &App) -> Result<App, Error> {
     write_app(conn, a, false).map(|stored| stored.expect("an insert gives the app"))
 }
 
-/// Write `a` over the app of its id; None when there is none.
 pub fn update_app(conn: &mut Connection, a: &App) -> Result<Option<App>, Error> {
     write_app(conn, a, true)
 }
@@ -302,17 +280,12 @@ fn write_app(conn: &mut Connection, a: &App, change: bool) -> Result<Option<App>
     Ok(stored)
 }
 
-/// Delete the app `id` and what dredgr knows of its entries (the entries stay in the app).
-/// False when there is no app `id`.
 pub fn delete_app(conn: &mut Connection, id: u32) -> rusqlite::Result<bool> {
     Ok(conn.execute("DELETE FROM app WHERE id = ?1", [id])? == 1)
 }
 
-/// An indexer entry dredgr made or adopted in an app, as `app_entry` keeps it: the planner's
-/// `known` pair and what dredgr last wrote as the entry's key.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Entry {
-    /// The entry's id in the app.
     pub entry: u64,
     pub indexer: u32,
     /// The SHA-256 of dredgr's API key last written into the entry ([`key_digest`]).
@@ -326,7 +299,6 @@ pub fn key_digest(key: &str) -> [u8; 32] {
     d.as_ref().try_into().expect("SHA-256 is 32 bytes")
 }
 
-/// The entries dredgr knows in the app `app`, by entry id.
 pub fn entries(conn: &Connection, app: u32) -> rusqlite::Result<Vec<Entry>> {
     let mut q = conn.prepare("SELECT entry, indexer, key FROM app_entry WHERE app = ?1 ORDER BY entry")?;
     q.query_map([app], |r| {
@@ -351,7 +323,6 @@ pub fn set_entries(conn: &mut Connection, app: u32, entries: &[Entry]) -> rusqli
     Ok(true)
 }
 
-/// [`set_entries`] inside the caller's transaction (an import's).
 pub(crate) fn set_entries_in(conn: &Connection, app: u32, entries: &[Entry]) -> rusqlite::Result<bool> {
     if !conn.prepare("SELECT 1 FROM app WHERE id = ?1")?.exists([app])? {
         return Ok(false);
@@ -382,7 +353,6 @@ pub(crate) fn import_profile(conn: &Connection, p: &SyncProfile) -> Result<(), E
     Ok(())
 }
 
-/// Add an imported app with the id it has, inside the caller's transaction.
 pub(crate) fn import_app(conn: &Connection, a: &App) -> Result<(), Error> {
     if let Some(other) = taken(conn, "app", a.id, &a.name)? {
         return Err(Error::NameTaken(other));
@@ -452,9 +422,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// The default profile is there from the migration, held by every indexer naming none, and
-    /// never deleted; names are unique ignoring case (Unicode's too); a held profile is kept;
-    /// ids are never given again.
     #[test]
     fn profiles_are_kept_by_their_rules() {
         with_store("profiles", |c| {
@@ -506,7 +473,6 @@ mod tests {
         });
     }
 
-    /// A store from before migration 6: its indexers have the default profile afterwards.
     #[test]
     fn indexers_from_before_have_the_default_profile() {
         let d = dir("migrate");
@@ -524,8 +490,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// Migration 15: the app table made anew for Lidarr and Whisparr keeps its rows,
-    /// its id counter and its apps' tags and entries; both kinds are stored and read back.
     #[test]
     fn migration_15_keeps_the_apps_and_takes_lidarr_and_whisparr() {
         let d = dir("migrate15");
@@ -568,8 +532,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// Apps come back as written (categories, flags, tags sorted); names are unique; tags must
-    /// exist and an app's tag is not deleted; deleting an app forgets its entries.
     #[test]
     fn apps_are_kept_with_their_tags_and_entries() {
         with_store("apps", |c| {

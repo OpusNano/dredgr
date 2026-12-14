@@ -437,7 +437,6 @@ enum Found {
     Deleted(bool),
 }
 
-/// Run `op` on the store's writer.
 async fn run(call: &Call, op: Op) -> Result<Result<Found, Error>, Problem> {
     let store = match &call.state.system.store {
         Some(s) if s.running() => s.clone(),

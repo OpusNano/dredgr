@@ -15,7 +15,6 @@
 
 use serde_json::{Map, Value, json};
 
-/// The component schemas a document refers to, by name, filled as types are described.
 #[derive(Default)]
 pub struct Components {
     schemas: Map<String, Value>,
@@ -33,22 +32,16 @@ impl Components {
         json!({ "$ref": format!("#/components/schemas/{name}") })
     }
 
-    /// The schema of the component `name`, once built.
     pub fn built(&self, name: &str) -> Option<&Value> {
         self.schemas.get(name)
     }
 }
 
-/// A type the API sends or takes, described as a JSON Schema (draft 2020-12, the
-/// dialect of OpenAPI 3.1).
 pub trait Schema {
-    /// Whether a request may leave a field of this type out ([`api_input!`]): only an `Option`.
     const OPTIONAL: bool = false;
 
-    /// The content type of an answer of this type.
     const CONTENT_TYPE: &'static str = "application/json";
 
-    /// The schema inline, or a `$ref` to a component registered in `c`.
     fn schema(c: &mut Components) -> Value;
 }
 
@@ -111,7 +104,6 @@ impl<T: Schema> Schema for Vec<T> {
     }
 }
 
-/// A moment, sent as RFC 3339 text in UTC (`2026-11-16T15:04:05Z`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DateTime(pub std::time::SystemTime);
 
@@ -127,8 +119,6 @@ impl Schema for DateTime {
     }
 }
 
-/// `t` as RFC 3339 in UTC, to the second (a moment before 1970 is written as 1970's start: none
-/// is ever sent).
 pub fn rfc3339(t: std::time::SystemTime) -> String {
     let secs = t.duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
     let (y, mo, d) = dredgr_engine::date::civil_from_days(secs.div_euclid(86_400));
@@ -197,8 +187,6 @@ pub fn parse_rfc3339(text: &str) -> Option<i64> {
     Some((days * 86_400 + h * 3600 + mi * 60 + sec - offset_s) * 1000 + ms)
 }
 
-/// A Rust field name as serde's `rename_all = "camelCase"` writes it (`uptime_seconds` is
-/// `uptimeSeconds`, `r#type` is `type`).
 pub fn camel(field: &str) -> String {
     let field = field.strip_prefix("r#").unwrap_or(field);
     let mut out = String::with_capacity(field.len());
@@ -216,8 +204,6 @@ pub fn camel(field: &str) -> String {
     out
 }
 
-/// Doc comment lines as one description: lines of a paragraph joined by spaces, paragraphs by a
-/// blank line (CommonMark, which OpenAPI descriptions are).
 pub fn doc_text(lines: &[&str]) -> String {
     let mut out = String::new();
     let mut gap = false;
@@ -237,7 +223,6 @@ pub fn doc_text(lines: &[&str]) -> String {
     out
 }
 
-/// Set `schema`'s description from doc comment lines, if there are any.
 pub fn describe(schema: &mut Value, lines: &[&str]) {
     let text = doc_text(lines);
     if let (false, Value::Object(o)) = (text.is_empty(), schema) {
@@ -390,7 +375,6 @@ macro_rules! api_enum {
 }
 pub(crate) use api_enum;
 
-/// One item of an enum's list of words: the word, and what its doc comment says.
 pub fn enum_item(word: &str, doc: &[&str]) -> String {
     let text = doc_text(doc);
     if text.is_empty() { format!("- `{word}`") } else { format!("- `{word}`: {text}") }
@@ -413,18 +397,13 @@ pub fn describe_list(schema: &mut Value, lines: &[&str]) {
     }
 }
 
-/// A path parameter as the document describes it: name, schema, description.
 #[cfg(test)]
 pub type Param = (&'static str, fn(&mut Components) -> Value, &'static str);
 
-/// How a route is reached: its method and path (after `/dredgr/v1`), with what the document
-/// says of it (in test builds only, where the document is built).
 pub struct Operation {
     pub method: &'static str,
     pub path: &'static str,
-    /// Answered without the API key.
     pub public: bool,
-    /// The status of a success: 200, 201 for a resource made, 204 for one with no body.
     pub status: u16,
     #[cfg(test)]
     pub id: &'static str,
@@ -434,39 +413,27 @@ pub struct Operation {
     pub summary: &'static str,
     #[cfg(test)]
     pub description: &'static str,
-    /// What a success carries: the handler's answer type's schema (none for 204).
     #[cfg(test)]
     pub answer: fn(&mut Components) -> Value,
-    /// A success's content type ([`Schema::CONTENT_TYPE`] of the answer type).
     #[cfg(test)]
     pub answer_type: &'static str,
-    /// The request body's schema, for a route that takes one (JSON).
     #[cfg(test)]
     pub body: Option<fn(&mut Components) -> Value>,
-    /// For a route that takes its body as bytes: its content type and the largest it takes.
     #[cfg(test)]
     pub raw: Option<(&'static str, usize)>,
-    /// For a route that also answers as server-sent events (`text/event-stream`), when the
-    /// client accepts them: what the events are.
     #[cfg(test)]
     pub events: Option<&'static str>,
-    /// The path's parameters (`{id}`), in the path's order: name, schema, description.
     #[cfg(test)]
     pub params: &'static [Param],
-    /// The query's parameters the route reads, none required: name, schema, description.
     #[cfg(test)]
     pub query: &'static [Param],
-    /// Headers a success carries that a client reads: name, description (a string each).
     #[cfg(test)]
     pub headers: &'static [(&'static str, &'static str)],
-    /// Error statuses this route itself answers, besides 401 and the general ones, with why.
     #[cfg(test)]
     pub errors: &'static [(u16, &'static str)],
 }
 
 #[cfg(test)]
-/// The OpenAPI document for `operations`, served under `server` (the URL base and
-/// `/dredgr/v1`), with `problem` the schema of every error answer.
 pub fn document(operations: &[&Operation], server: &str, problem: fn(&mut Components) -> Value) -> Value {
     let mut c = Components::default();
     let problem = problem(&mut c);

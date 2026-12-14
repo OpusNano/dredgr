@@ -27,10 +27,8 @@ pub const KEY_LEN: usize = 32;
 /// never occurs in UTF-8, so a whole link (always text) never starts with it.
 pub const AFTER_BASE: u8 = 0xFF;
 
-/// The site link inside a token.
 #[derive(Debug, PartialEq, Eq)]
 pub enum SiteLink {
-    /// The whole link.
     Whole(String),
     /// What followed the indexer's base URL when the token was minted.
     AfterBase(String),
@@ -112,7 +110,6 @@ impl LinkKey {
     }
 }
 
-/// Seals links with one cipher instance; see [`LinkKey::sealer`].
 pub struct Sealer {
     siv: Siv,
     /// The last indexer sealed for and its associated data's part of S2V ([`Siv::ad`]).
@@ -121,8 +118,6 @@ pub struct Sealer {
 }
 
 impl Sealer {
-    /// Append the token for a site link of an indexer whose base URL is `base`
-    /// ([`LinkKey::seal`]) to `out`.
     pub fn seal_into(&mut self, indexer: u32, base: &str, link: &str, out: &mut String) {
         let ad = match self.ad {
             Some((i, ad)) if i == indexer => ad,
@@ -463,7 +458,6 @@ pub fn base64url(data: &[u8]) -> String {
     out
 }
 
-/// [`base64url`] appended to `out`.
 pub fn push_base64url(data: &[u8], out: &mut String) {
     let sym = |v: u32, shift: u32| B64[(v >> shift) as usize & 63];
     out.reserve(data.len().div_ceil(3) * 4);

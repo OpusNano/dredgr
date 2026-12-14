@@ -35,11 +35,8 @@ const MOST_HISTORY: usize = 1 << 14;
 struct Pending {
     sessions: HashMap<u32, ([u8; 32], Cookies)>,
     statuses: HashMap<u32, Backoff>,
-    /// Uses counted since the last write, in the order counted.
     uses: Vec<(u32, Use, i64)>,
-    /// History entries since the last write, in the order they ended.
     history: history::Packed,
-    /// Entries not kept because [`MOST_HISTORY`] were waiting, since the last write said so.
     history_dropped: usize,
 }
 
@@ -48,7 +45,6 @@ impl Pending {
         self.sessions.is_empty() && self.statuses.is_empty() && self.uses.is_empty() && self.history.is_empty()
     }
 
-    /// Empty, every buffer kept for the next changes.
     fn clear(&mut self) {
         self.sessions.clear();
         self.statuses.clear();
@@ -65,11 +61,8 @@ pub struct Saver {
     /// write, so changes waiting reuse two sets of buffers and no new ones. Only the
     /// writer thread takes it.
     spare: Mutex<Pending>,
-    /// A write job is queued and has not yet taken `pending`.
     queued: AtomicBool,
-    /// The metrics endpoint's counters, fed by the history entries this saver writes.
     metrics: crate::metrics::Metrics,
-    /// Where the changes saved here (and the process's others) are announced.
     events: crate::events::Hub,
 }
 
@@ -85,17 +78,14 @@ impl Saver {
         })
     }
 
-    /// The counters of the history entries handed to the store so far (`crate::metrics`).
     pub fn metrics(&self) -> &crate::metrics::Metrics {
         &self.metrics
     }
 
-    /// The process's announcements of what changed (`GET /events`).
     pub fn events(&self) -> &crate::events::Hub {
         &self.events
     }
 
-    /// The history buffers the entries waiting now are packed into (a test of their reuse).
     #[cfg(test)]
     pub(crate) fn history_buffers(&self) -> ((*const history::Row, usize), (*const u8, usize)) {
         self.pending().history.buffers()
@@ -147,8 +137,6 @@ impl Saver {
         self.events.changed(&[crate::events::List::History]);
     }
 
-    /// Queue a write job if none is queued and something is pending. Also called by the idle
-    /// sweep: a job the full queue refused is queued there.
     pub fn queue(self: &Arc<Self>) {
         if self.pending().is_empty() || self.queued.swap(true, Ordering::AcqRel) {
             return;
@@ -159,8 +147,6 @@ impl Saver {
         }
     }
 
-    /// Write what is pending and wait until it is written (at a clean stop, before the store
-    /// closes).
     pub async fn flush(self: &Arc<Self>) {
         let me = Arc::clone(self);
         let _ = self

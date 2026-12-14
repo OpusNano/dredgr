@@ -1,7 +1,5 @@
 //! One configured indexer: its compiled definition, session, back-off and in-flight searches.
 //!
-//! - The definition is compiled once, in the background after start or on the first request
-//!   that needs it; requests wait on that one compilation.
 //! - Identical searches share one run while it is in flight and for [`HOST_SPACING`](crate::transport::HOST_SPACING) after it
 //!   finished: three apps asking for the same RSS page at once cause one upstream
 //!   request, where Prowlarr sends three, 2 s apart.
@@ -17,11 +15,6 @@
 //! - The session's cookies are saved to the store whenever they change, without the search
 //!   waiting ([`crate::store::sessions::Saver`]), and the indexer starts with them after a
 //!   restart, as Prowlarr does.
-//! - A Generic Torznab or Newznab indexer has no definition: its caps are fetched
-//!   from the site when
-//!   the indexer is first needed and kept (not stored: a restart fetches them again);
-//!   a failed fetch is a failure like a search's and is tried again after the back-off. Searches
-//!   go to the site as `dredgr_engine::newznab` plans them, with paging (`offset`) passed on.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -54,28 +47,22 @@ pub const LADDER: [u64; 10] = [0, 60, 300, 900, 1800, 3600, 10_800, 21_600, 43_2
 /// not left alone for long.
 pub const GRACE_S: i64 = 900;
 
-/// Unix seconds until which failures do not climb the ladder ([`start_grace`]); none until set,
-/// as in tests.
 static GRACE_UNTIL: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(i64::MIN);
 
-/// Start the window after start in which failures do not climb the ladder ([`GRACE_S`]).
 pub fn start_grace(started: SystemTime) {
     let at = started.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
     GRACE_UNTIL.store(at + GRACE_S, std::sync::atomic::Ordering::Relaxed);
 }
 
-/// Whether `now` (unix seconds) is in the window after start ([`GRACE_S`]).
 pub fn in_grace(now: i64) -> bool {
     now < GRACE_UNTIL.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-/// A captcha waiting for the user's answer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Captcha {
     /// Names this captcha: its page, cookies and image (32 hex digits of their SHA-256). An
     /// answer is taken only for the captcha still waiting under the id the user was shown.
     pub id: String,
-    /// The image's `Content-Type` as the site sent it.
     pub content_type: String,
     pub image: Vec<u8>,
 }
@@ -93,11 +80,9 @@ impl Captcha {
     }
 }
 
-/// Why a search failed, in the terms the server answers with.
 #[derive(Clone, Debug)]
 pub struct Failure {
     pub message: String,
-    /// The site answered 429; its `Retry-After` in seconds, if it sent one.
     pub upstream_429: Option<Option<u64>>,
     /// The definition cannot be run by this version of dredgr; not the site's fault, so no
     /// back-off.
@@ -114,7 +99,6 @@ pub struct Failure {
     /// native tracker's login refused during a grab (observed, AnimeZ `grab-login-fails`: the
     /// next search is sent). No back-off.
     pub no_backoff: bool,
-    /// The run's login was refused by the site (wrong credentials, as it says).
     pub login_rejected: bool,
 }
 
@@ -155,76 +139,55 @@ impl Failure {
 
 pub type SearchResult = Result<Releases, Failure>;
 
-/// Where a search's time went inside dredgr, for the `Server-Timing` answer header.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct SearchTimes {
-    /// From asking for the search to its task running.
     pub hop: Duration,
-    /// The transport's share: waiting for turns, heads, bodies, attempts.
     pub send: SendTimes,
-    /// The engine's steps: rendering requests, reading answers, building releases.
     pub engine: Duration,
 }
 
-/// A finished search as the flight shares it.
 pub struct Searched {
     pub result: SearchResult,
     pub times: SearchTimes,
-    /// When the search task finished, to time the hop back to each waiting handler.
     pub done: std::time::Instant,
-    /// A search that found nothing: the site's last answer, for the history.
     pub answer: Option<Box<crate::history::Glimpse>>,
 }
 
-/// What runs an indexer's searches.
 #[allow(
     clippy::large_enum_variant,
     reason = "one per indexer, in its `Ready`'s `Arc`: a box would add a pointer on every definition search's way"
 )]
 pub enum Engine {
-    /// A definition, compiled, with the indexer's settings.
     Definition { def: CompiledDefinition, config: Config },
-    /// A Generic Torznab or Newznab site, with the caps it sent.
     Torznab(newznab::Indexer),
-    /// A native tracker (`dredgr-native`) with its settings.
     Native(dredgr_native::Native),
 }
 
-/// What is compiled (or, for Torznab, fetched) once per indexer.
 pub struct Ready {
     pub engine: Engine,
-    /// The caps document dredgr answers for this indexer.
     pub caps: String,
     /// The site's base URL with a trailing slash: links under it are sealed without it.
     pub sitelink: String,
     pub privacy: Option<Privacy>,
-    /// Why the engine cannot run this definition yet, if it cannot.
     pub unsupported: Option<String>,
     /// Spacing between requests to the site: Prowlarr's 2 s, or the definition's larger delay.
     pub gap: Duration,
     /// Values never written to an error answer ([`Indexer::redact`]): the definition's
     /// text and password settings as set, of [`SECRET_MIN`] bytes or more.
     pub secrets: Vec<String>,
-    /// The same values of any length, hidden from the log while this lives.
     pub hidden: crate::log::hide::Hidden,
 }
 
-/// An indexer's back-off and what its status shows; kept in the store across restarts.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Backoff {
-    /// The step on [`LADDER`].
     pub level: usize,
     /// When the back-off ends, to the millisecond (its `Retry-After` is never short).
     pub until: Option<UnixMs>,
-    /// Unix seconds of the first failure since the site last answered.
     pub failing_since: Option<i64>,
-    /// The last failure: unix seconds and why, its secrets redacted.
     pub last: Option<(i64, String)>,
 }
 
 impl Backoff {
-    /// Back off after a failure of the site at `now`; `grace` while dredgr has just started
-    /// ([`GRACE_S`]).
     fn fail(&mut self, f: &Failure, now: UnixMs, grace: bool) {
         let secs = match f.upstream_429 {
             // Observed: Retry-After 120 gave 300, none gave 3600.
@@ -252,22 +215,14 @@ impl Backoff {
     }
 }
 
-/// An indexer's health as the API shows it: what the back-off and the last
-/// failures say. Times are unix seconds.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Status {
-    /// Until when the indexer is in back-off, if it is now.
     pub disabled_until: Option<i64>,
-    /// The first failure since the site last answered; none once it answers.
     pub failing_since: Option<i64>,
-    /// The last failure (kept after the site answers again) and why.
     pub last_failure: Option<(i64, String)>,
-    /// When the site last answered: not kept across starts.
     pub last_success: Option<i64>,
 }
 
-/// The indexer's session and how many logins have stored one, so that a search can tell whether
-/// another search logged in since it took its copy.
 #[derive(Default)]
 struct Shared {
     session: Session,
@@ -283,48 +238,28 @@ pub struct Indexer {
     pub id: u32,
     pub name: String,
     pub cfg: IndexerConfig,
-    /// A definition's compilation (its error kept: it will not change), or a Torznab site's
-    /// caps (only once fetched: a failed fetch is tried again).
     ready: OnceCell<Result<Arc<Ready>, String>>,
-    /// The definition file as it was when compiled (none: it could not be looked at), set with
-    /// `ready`: a file changed since is taken by an indexer made anew
-    /// ([`Indexer::definition_changed`]).
     compiled_from: std::sync::OnceLock<Option<Stamp>>,
     session: Mutex<Shared>,
-    /// Held by the search that is logging in; searches that find the session ended wait here
-    /// and then take the session it got, when it got one.
     login: tokio::sync::Mutex<()>,
     backoff: Mutex<Backoff>,
-    /// Fired whenever a failure is recorded: searches waiting for their turn check the back-off.
     failed: tokio::sync::Notify,
     flights: Mutex<HashMap<Query, Arc<Flight>>>,
     transport: Transport,
-    /// A Generic Torznab or Newznab site's API key (as written and URL-encoded); a definition's
-    /// secrets are its `Ready`'s.
     secrets: Vec<String>,
-    /// That key, of any length, hidden from the log while this lives.
     _hidden: crate::log::hide::Hidden,
-    /// Where the session and the back-off go when they change; none in tests
-    /// that do not save.
     saver: Option<Arc<crate::store::Saver>>,
-    /// The digest the session is bound to; none for Generic sites (no session).
     session_digest: Option<[u8; 32]>,
     /// The queries and grabs counted against the limits (`crate::limits`): shared with the
     /// indexer that replaces this one after an API change, so a search still running on this one
     /// counts there too.
     uses: Arc<Mutex<Uses>>,
-    /// Whether the last search that worked left out rows it could not read (definitions and
-    /// native trackers): named by the `indexersLeavingRowsOut` health check, so a definition or
-    /// native tracker that reads only some of a site's rows is seen, not only logged. Not kept
-    /// across starts.
     pub(crate) left_out: std::sync::atomic::AtomicBool,
     /// Unix seconds of the last request the site answered (a search, caps, a grab, a test); 0:
     /// none since dredgr started. In memory only: a healthy success saves nothing.
     last_success: std::sync::atomic::AtomicI64,
 }
 
-/// Drop the flights finished longer than `window` ago (their results are shared no more): the
-/// transport's spacing, [`HOST_SPACING`](crate::transport::HOST_SPACING) unless a test set a shorter one.
 fn forget_finished(flights: &mut HashMap<Query, Arc<Flight>>, window: Duration) {
     flights.retain(|_, f| f.finished.lock().expect("flight lock").is_none_or(|t| t.elapsed() < window));
 }
@@ -340,22 +275,18 @@ pub fn unix_now() -> i64 {
 pub struct UnixMs(pub i64);
 
 impl UnixMs {
-    /// The system's time now.
     pub fn now() -> UnixMs {
         UnixMs(SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64))
     }
 
-    /// The start of unix second `s`.
     pub const fn from_s(s: i64) -> UnixMs {
         UnixMs(s.saturating_mul(1000))
     }
 
-    /// The unix second this falls in.
     pub const fn s(self) -> i64 {
         self.0.div_euclid(1000)
     }
 
-    /// This plus `secs` seconds.
     pub const fn plus_s(self, secs: u64) -> UnixMs {
         UnixMs(self.0.saturating_add((secs as i64).saturating_mul(1000)))
     }
@@ -380,12 +311,10 @@ impl Default for ServiceClock {
 }
 
 impl ServiceClock {
-    /// Unix seconds now.
     pub fn now(&self) -> i64 {
         self.now_ms().s()
     }
 
-    /// Now, to the millisecond (the back-off's clock).
     pub fn now_ms(&self) -> UnixMs {
         match self.0.load(std::sync::atomic::Ordering::Relaxed) {
             i64::MIN => UnixMs::now(),
@@ -393,7 +322,6 @@ impl ServiceClock {
         }
     }
 
-    /// Hold the clock at the start of unix second `t` (tests).
     pub fn set(&self, t: i64) {
         self.0.store(UnixMs::from_s(t).0, std::sync::atomic::Ordering::Relaxed);
     }
@@ -405,7 +333,6 @@ impl Indexer {
         Indexer::with_limits(cfg, limits)
     }
 
-    /// An indexer whose transport cuts attempts at these limits (tests use short ones).
     pub fn with_limits(cfg: IndexerConfig, limits: Limits) -> Indexer {
         let mut secrets = Vec::new();
         let key = cfg.generic().and_then(|(g, _)| g.api_key.as_deref());
@@ -435,14 +362,10 @@ impl Indexer {
         }
     }
 
-    /// Whether the last search that worked left out rows it could not read.
     pub fn left_out_rows(&self) -> bool {
         self.left_out.load(std::sync::atomic::Ordering::Relaxed)
     }
 
-    /// The same, starting with the session `cookies` (none for a Generic site) and the
-    /// back-off and status `backoff` saved before, when there are any, and saving both
-    /// through `saver` from now on.
     pub fn saving(
         mut self,
         saver: &Arc<crate::store::Saver>,
@@ -517,45 +440,34 @@ impl Indexer {
         out
     }
 
-    /// The same, its connections under the service's certificate validation setting.
     pub fn validating(mut self, validation: impl Into<crate::tls::Shared>) -> Indexer {
         self.transport = self.transport.validating(validation);
         self
     }
 
-    /// The same, the global proxy carrying its requests when no proxy of its own does.
     pub fn globally(mut self, global: crate::proxy::Shared) -> Indexer {
         self.transport = self.transport.globally(global);
         self
     }
 
-    /// The same, its requests (searches, logins, grabs, caps) going through `proxy`; none:
-    /// straight to the site.
     pub fn through(mut self, proxy: Option<crate::proxy::Proxy>) -> Indexer {
         self.transport = self.transport.through(proxy);
         self
     }
 
-    /// The same, carried as `by` says: through its proxy, past a bot check by
-    /// its FlareSolverr.
     pub fn by(self, by: crate::proxy::Carriage) -> Indexer {
         self.through(by.proxy).solving(by.solver)
     }
 
-    /// The same, a site's bot check passed with `solver`; none: not.
     pub fn solving(mut self, solver: Option<crate::solver::Solver>) -> Indexer {
         self.transport = self.transport.solving(solver);
         self
     }
 
-    /// The solver that gets its requests past a site's bot check.
     pub fn solver(&self) -> Option<&crate::solver::Solver> {
         self.transport.solver()
     }
 
-    /// Reach its site (the base URL) through `proxy` as its requests would, without sending
-    /// one (the proxy test; [`Transport::reach`]): with an HTTP proxy and a plain site,
-    /// the status of the proxy's answer to `HEAD`.
     pub async fn reach_through(
         &self,
         proxy: &crate::proxy::Proxy,
@@ -567,13 +479,10 @@ impl Indexer {
         self.transport.trying(proxy.clone()).reach(&site_requests_go_to).await
     }
 
-    /// The proxy its requests go through; none: straight to the site.
     pub fn proxy(&self) -> Option<&crate::proxy::Proxy> {
         self.transport.proxy()
     }
 
-    /// The compiled definition, compiling it on a blocking thread the first time.
-    /// A Torznab indexer is ready only once its caps were fetched ([`Indexer::ready_for`]).
     pub async fn ready(&self) -> Result<Arc<Ready>, String> {
         if let Some(id) = &self.cfg.native {
             return self
@@ -618,13 +527,10 @@ impl Indexer {
         }
     }
 
-    /// The least time between two requests to the site (before a definition's own delay).
     pub fn spacing(&self) -> Duration {
         self.transport.spacing()
     }
 
-    /// A Generic Torznab or Newznab indexer's base URL with a trailing slash, as its links are
-    /// sealed.
     pub fn torznab_sitelink(&self) -> String {
         let mut base = self.cfg.base_url.clone();
         if !base.ends_with('/') {
@@ -633,13 +539,10 @@ impl Indexer {
         base
     }
 
-    /// Whether this is a Generic Torznab or Newznab indexer (a site that pages and searches
-    /// itself, with caps of its own).
     pub fn is_generic(&self) -> bool {
         self.cfg.generic().is_some()
     }
 
-    /// Whether the indexer's releases are nzb files (Generic Newznab, a native Usenet tracker).
     pub fn is_usenet(&self) -> bool {
         self.cfg.usenet()
     }
@@ -651,15 +554,10 @@ impl Indexer {
         self.is_generic()
     }
 
-    /// Whether a grab answers with a redirect to the site's link instead of fetching it.
     pub fn redirects(&self) -> bool {
         self.supports_redirect() && self.cfg.options.redirect_on(self.is_usenet())
     }
 
-    /// What runs the indexer's searches: the compiled definition, or for Torznab the caps,
-    /// fetched from the site the first time (one fetch at a time; nothing is sent while the
-    /// indexer is in back-off, unless `heed` is false: the test action, which asks the site
-    /// whatever the back-off says). A failure is not recorded here: the caller records it.
     pub async fn ready_for(
         &self,
         ctx: &crate::api::State,
@@ -724,16 +622,10 @@ impl Indexer {
         ready.clone().map_err(|e| Failure { unsupported: true, ..Failure::new(e) })
     }
 
-    /// What runs the indexer's searches if it is ready now (compiled, or a Generic site's caps
-    /// fetched), without compiling or asking the site.
     pub fn ready_now(&self) -> Option<Arc<Ready>> {
         self.ready.get().and_then(|r| r.as_ref().ok()).cloned()
     }
 
-    /// Close idle connections to the site that are past their time or closed by it, and forget
-    /// the searches finished longer than [`HOST_SPACING`](crate::transport::HOST_SPACING) ago,
-    /// which a search drops only when the indexer is next searched. Run by `main`'s sweep. How
-    /// many connections closed.
     pub fn close_idle(&self, now: Instant) -> usize {
         {
             let mut flights = self.flights.lock().expect("flights lock");
@@ -745,26 +637,21 @@ impl Indexer {
         self.transport.close_idle(now)
     }
 
-    /// Searches in flight or finished within [`HOST_SPACING`](crate::transport::HOST_SPACING) (tests).
     #[cfg(test)]
     pub(crate) fn flights_kept(&self) -> usize {
         self.flights.lock().expect("flights lock").len()
     }
 
-    /// The session's cookies as they stand (tests).
     #[cfg(test)]
     pub(crate) fn session_cookies(&self) -> Vec<(String, String)> {
         self.session.lock().expect("session lock").session.cookies().to_vec()
     }
 
-    /// Seconds left in back-off (a part of one counted whole) and the unix second it ends in,
-    /// if the indexer is in back-off now.
     pub fn disabled(&self, now: UnixMs) -> Option<(u64, i64)> {
         let b = self.backoff.lock().expect("backoff lock");
         b.until.filter(|&u| u > now).map(|u| (now.secs_to(u), u.s()))
     }
 
-    /// The indexer's health now ([`Status`]).
     pub fn status(&self, now: UnixMs) -> Status {
         let b = self.backoff.lock().expect("backoff lock");
         let ok = self.last_success.load(std::sync::atomic::Ordering::Relaxed);
@@ -776,9 +663,6 @@ impl Indexer {
         }
     }
 
-    /// Note that the site answered at `now`. The indexer list is told on the first
-    /// success since the start, then on the first in each new minute of the clock (it shows
-    /// minutes): never a read of the list per search, and a site in steady use still told.
     fn note_success(&self, now: UnixMs) {
         let s = now.s().max(1);
         let before = self.last_success.swap(s, std::sync::atomic::Ordering::Relaxed);
@@ -789,8 +673,6 @@ impl Indexer {
         }
     }
 
-    /// Note a failure that is the site's or the definition's (not dredgr's own queue's) for the
-    /// status; returns the lock for the back-off to go on with.
     fn note_failure(&self, f: &Failure, now: UnixMs) -> std::sync::MutexGuard<'_, Backoff> {
         let why = self.redact(&f.message).into_owned();
         let mut b = self.backoff.lock().expect("backoff lock");
@@ -799,8 +681,6 @@ impl Indexer {
         b
     }
 
-    /// Whether the indexer's query or grab limit refuses a request at `now` (`crate::limits`);
-    /// nothing is locked when no limit is set.
     pub fn over_limit(&self, kind: Use, now: i64) -> Option<Refused> {
         let o = &self.cfg.options;
         let set = match kind {
@@ -813,8 +693,6 @@ impl Indexer {
         self.uses.lock().expect("uses lock").refused(kind, now, o)
     }
 
-    /// Count a query or grab that ended at `at` against the limits, whether one is set or not
-    /// (one set later counts the past); handed to the store for the next idle sweep to write.
     pub fn count(&self, kind: Use, at: i64) {
         self.uses.lock().expect("uses lock").note(kind, at);
         if let Some(saver) = &self.saver {
@@ -822,8 +700,6 @@ impl Indexer {
         }
     }
 
-    /// Hand a query's or grab's history entry to the store; never waits for it. Call
-    /// where the request is counted ([`Indexer::count`]).
     pub fn remember(&self, entry: crate::history::Entry) {
         if crate::log::enabled(crate::log::Level::Debug) {
             crate::log!(Debug, "{}", self.entry_line(&entry));
@@ -833,8 +709,6 @@ impl Indexer {
         }
     }
 
-    /// A history entry as a `debug` line. Out of line: it costs the request path
-    /// nothing at other levels.
     #[cold]
     fn entry_line(&self, e: &crate::history::Entry) -> String {
         use crate::history::What;
@@ -859,17 +733,14 @@ impl Indexer {
         )
     }
 
-    /// The uses counted now (tests, and the store's tests).
     pub fn uses(&self) -> Uses {
         self.uses.lock().expect("uses lock").clone()
     }
 
-    /// Record a search's (or a caps fetch's) outcome in the back-off.
     pub fn record(&self, result: &SearchResult, now: UnixMs) {
         self.record_outcome(result.as_ref().map(|_| ()), now);
     }
 
-    /// [`Indexer::record`] for any request's outcome (a search's or a grab's).
     fn record_outcome(&self, result: Result<(), &Failure>, now: UnixMs) {
         match result {
             Ok(()) => {
@@ -899,17 +770,12 @@ impl Indexer {
         }
     }
 
-    /// Hand the back-off and status to the store (called under the back-off lock, so the saves
-    /// keep the order of the changes); never waits for it.
     fn save_backoff(&self, b: &Backoff) {
         if let Some(saver) = &self.saver {
             saver.save_status(self.id, b.clone());
         }
     }
 
-    /// The test action: the search an app's RSS check sends (`t=search`, no
-    /// terms), on the indexer's session, sent whatever the back-off says and shared with no other
-    /// search; its outcome put into the back-off ([`Indexer::record_test`]).
     pub async fn test(&self, ctx: &crate::api::State, deadline: Instant) -> SearchResult {
         let query = Query { kind: dredgr_engine::search::SearchType::Search, ..Query::default() };
         let result = self.run(ctx, &query, deadline, &mut SearchTimes::default(), &mut Glimpse::default(), false).await;
@@ -942,20 +808,14 @@ impl Indexer {
         }
     }
 
-    /// The captcha waiting for an answer in the indexer's session: kept by the
-    /// last login that met one (a search, a test, a grab) or by [`Indexer::fetch_captcha`];
-    /// none once answered. Asks nothing of the site.
     pub fn captcha(&self) -> Option<Captcha> {
         Captcha::of(&self.session.lock().expect("session lock").session)
     }
 
-    /// Whether a captcha waits in the session ([`Indexer::captcha`] without building it).
     pub fn captcha_waits(&self) -> bool {
         self.session.lock().expect("session lock").session.captcha().is_some()
     }
 
-    /// Whether the indexer's login can show a captcha (a definition's `form` login with
-    /// `login.captcha`, a native tracker that says so); None until it is compiled.
     pub fn takes_captcha(&self) -> Option<bool> {
         let ready = self.ready_now()?;
         Some(match &ready.engine {
@@ -1012,8 +872,6 @@ impl Indexer {
             }
             Engine::Torznab(_) => return Err(unsupported()),
         }
-        // Into the session as it stands now, whatever another run stored meanwhile: the page
-        // the user is shown is the one the next login sends.
         let mut shared = self.session.lock().expect("session lock");
         if let Some(p) = session.take_pending() {
             shared.session.keep_pending(p);
@@ -1021,9 +879,6 @@ impl Indexer {
         Ok(Captcha::of(&shared.session))
     }
 
-    /// Answer the waiting captcha if it is the one the user saw (`id`, [`Captcha::id`]); the
-    /// next login sends the answer with that captcha's page. Err: another captcha
-    /// waits (the one given, a search met a new one meanwhile) or none does (None).
     pub fn answer_captcha(&self, id: &str, answer: &str) -> Result<(), Option<Captcha>> {
         let mut shared = self.session.lock().expect("session lock");
         match Captcha::of(&shared.session) {
@@ -1035,9 +890,6 @@ impl Indexer {
         }
     }
 
-    /// A new indexer of the same configuration and transport settings, continuing from this
-    /// one ([`Indexer::continuing`]): what a Generic site's test runs on, so its caps are
-    /// fetched again (they are otherwise kept until a restart).
     pub fn renewed(&self) -> Indexer {
         let mut ix = Indexer::with_limits(self.cfg.clone(), Limits::default());
         ix.transport = self.transport.fresh();
@@ -1046,12 +898,6 @@ impl Indexer {
         ix.continuing(self)
     }
 
-    /// Run a search, sharing it with identical searches in flight or just finished. The flag
-    /// says whether this call ran it (rather than sharing another call's run).
-    ///
-    /// The flight is looked up when this is called, not when first polled (callers await it at
-    /// once). Not an `async fn`: one keeps its arguments for its whole life, and the two queries
-    /// would then sit in the future, and be copied with it, until the end.
     pub fn search(
         self: &Arc<Self>,
         ctx: &Arc<crate::api::State>,
@@ -1079,8 +925,6 @@ impl Indexer {
                 .get_or_init(|| async move {
                     *led_ref = true;
                     let asked = std::time::Instant::now();
-                    // Run on its own task, so a client that hangs up does not cancel a search that
-                    // other clients share or that will be reused.
                     let task = tokio::spawn(async move {
                         let mut times = SearchTimes { hop: asked.elapsed(), ..SearchTimes::default() };
                         let mut last = Glimpse::default();
@@ -1107,9 +951,6 @@ impl Indexer {
         }
     }
 
-    /// One search. `heed`: whether the back-off stops it (false only for the test action).
-    /// `last`: the site's last answer, taken in as it comes (status 0 while none came).
-    ///
     /// Releases older than `maxage` days are dropped here, for every kind of indexer, as
     /// Prowlarr does (observed for a definition, Generic Torznab and Torrent RSS); dated by the
     /// clock at the end of the search.
@@ -1168,9 +1009,6 @@ impl Indexer {
         outcome.map(|o| self.releases_of(o))
     }
 
-    /// A search's releases. Rows the engine or a native tracker left out because they could not
-    /// be read, while the answer's others could: the search answers the rest; the user sees why
-    /// in the log and which indexer in the health checks.
     fn releases_of(&self, o: dredgr_engine::search::Outcome) -> Releases {
         self.left_out.store(o.unread.is_some(), std::sync::atomic::Ordering::Relaxed);
         if let Some(u) = &o.unread {
@@ -1187,10 +1025,6 @@ impl Indexer {
         o.releases
     }
 
-    /// A grab from a definition's site: the file at `link` (or the magnet link it redirects to),
-    /// logging in once if the site turned the grab away, through the same one-login-at-a-time
-    /// turn as searches; a 5xx is not asked again. The outcome is not
-    /// recorded in the back-off here: the caller does ([`Indexer::record_grab`]).
     pub async fn grab(
         &self,
         ctx: &crate::api::State,
@@ -1264,14 +1098,11 @@ impl Indexer {
         outcome.and_then(|o| o.grabbed.ok_or_else(|| Failure::new("the grab ended without a file")))
     }
 
-    /// The session to run a search or grab on, and the count of logins it reflects.
     fn session_copy(&self) -> (Session, u64) {
         let shared = self.session.lock().expect("session lock");
         (shared.session.clone(), shared.logins)
     }
 
-    /// Cookies a run's answers set are kept, unless a login of another run stored a newer
-    /// session meanwhile.
     fn keep_session(&self, session: Session, before: &Session, seen: u64) {
         if session != *before {
             let mut shared = self.session.lock().expect("session lock");
@@ -1286,24 +1117,17 @@ impl Indexer {
         }
     }
 
-    /// Hide the session's cookie values of [`SESSION_MIN`] bytes or more from the log, in place of
-    /// the ones of the session before.
     fn hide_session(&self, session: &Session) {
         let values = session.cookies().iter().map(|(_, v)| v.as_str()).filter(|v| v.len() >= SESSION_MIN);
         crate::log::hide::keep(&format!("indexer {} {} session", self.id, self.cfg.base_url), values);
     }
 
-    /// Hand the session to the store (called under the session lock, so the saves keep the order
-    /// of the changes); never waits for it.
     fn save_session(&self, session: &Session) {
         if let (Some(saver), Some(digest)) = (&self.saver, self.session_digest) {
             saver.save_session(self.id, digest, session.cookies().to_vec());
         }
     }
 
-    /// Send a run's requests until it ends. One login at a time per indexer: a run whose login
-    /// is due waits for the turn and takes the session another run got meanwhile instead of
-    /// logging in again; a login that ends stores its session at once.
     #[allow(clippy::too_many_arguments, reason = "a search's parts and its outputs, each lent apart")]
     async fn drive(
         &self,
@@ -1410,11 +1234,6 @@ impl Indexer {
         }
     }
 
-    /// Send `first` and `more` at once, at one turn of the host held for `hold`
-    /// ([`crate::transport::Transport::send_together`]), and answer them in that order; the
-    /// first transport failure fails them all. The send times add the slowest request's, the
-    /// wall time a user waits; the attempts every request's. Only a search's pages that do not
-    /// depend on each other come here ([`Run::alongside`]), never a login's.
     #[allow(clippy::too_many_arguments, reason = "a search's parts and its outputs, each lent apart")]
     async fn send_together(
         &self,
@@ -1439,8 +1258,6 @@ impl Indexer {
         done.into_iter().map(|(resp, _)| resp).collect()
     }
 
-    /// A Torznab search: one request as the engine plans it (none for a search the site cannot
-    /// answer, which is answered empty), its answer read as releases.
     #[allow(clippy::too_many_arguments, reason = "a search's parts and its outputs, each lent apart")]
     async fn run_torznab(
         &self,
@@ -1537,13 +1354,11 @@ pub fn after_search(releases: &mut Releases, query: &Query, now: Timestamp) {
     }
 }
 
-/// For a 429 answer, its `Retry-After` in seconds if it has a readable one.
 fn retry_of(resp: &dredgr_engine::search::Response) -> Option<Option<u64>> {
     (resp.status == 429).then(|| resp.header("retry-after").and_then(|v| retry_after_s(v, unix_now())))
 }
 
 impl Indexer {
-    /// How long the site's recent answers took, for log lines.
     pub fn history(&self) -> String {
         self.transport.history()
     }
@@ -1604,10 +1419,6 @@ impl Indexer {
         }
     }
 
-    /// Record a grab's outcome in the back-off: a file or magnet link got steps the
-    /// ladder down as a search's success does; a release gone at the site ([`gone`]), one whose
-    /// download block found no link (`no_backoff`) and a grab dredgr's own queue never sent
-    /// change nothing; any other failure backs off as a search's.
     pub fn record_grab(&self, outcome: Result<(), &Failure>, now: UnixMs) {
         match outcome {
             Err(f) if gone(f) || f.no_backoff => {}
@@ -1677,8 +1488,6 @@ fn http_date(v: &str) -> Option<i64> {
     Some(dredgr_engine::date::days_from_civil(year, mon, day as u32) * 86_400 + h * 3600 + m * 60 + s)
 }
 
-/// What tells a changed file: its modification time, size and identity (a file replaced by a
-/// rename has another inode, or file index on Windows, even within the clock's resolution).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Stamp {
     modified: Option<SystemTime>,
@@ -1704,8 +1513,6 @@ impl Stamp {
     }
 }
 
-/// A native tracker made ready: its caps written, its spacing the larger of the service's and
-/// the tracker's own limit, its credentials secret.
 fn native_ready(
     id: &str,
     base: &str,
@@ -1797,13 +1604,8 @@ fn compile(
     }))
 }
 
-/// Values shorter than this are not redacted: they would hide every such run of characters in a
-/// message ("1", "en") and keep nothing secret.
 const SECRET_MIN: usize = 4;
 
-/// The shortest cookie value hidden from the log: sessions and tokens are longer, while shorter
-/// values are a site's preferences (`lang=en`, `theme=dark`), which would hide those words from
-/// every line.
 const SESSION_MIN: usize = 8;
 
 /// The values of every setting but a checkbox's or a select's: credentials, keys,
@@ -1821,8 +1623,6 @@ fn secrets_of(declared: &[dredgr_engine::definition::Setting], settings: &[(Stri
     secrets
 }
 
-/// A secret as written and as it may appear in a URL (a space as `+` or `%20`, hex in either
-/// case), longest first, so that one containing another is hidden whole.
 fn add_secret(secrets: &mut Vec<String>, value: &str) {
     let plus = dredgr_engine::filter::url_encode(value);
     let space = plus.replace('+', "%20");
@@ -1847,9 +1647,6 @@ fn add_secret(secrets: &mut Vec<String>, value: &str) {
 mod tests {
     use super::*;
 
-    /// A definition at exactly one of its `legacylinks` is compiled at its first link: every
-    /// request and link goes there (`xtask compare_legacy`); an address written
-    /// another way is kept, with the slash added.
     #[test]
     fn a_legacy_link_compiles_to_the_first_link() {
         let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/defs/dredgrbenchjson.yml"))
@@ -1874,9 +1671,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// The ladder as Prowlarr climbs it (`verify/golden/<prowlarr>/test/ladder.json`):
-    /// past the grace 60, 300, 900 s for failures in a row; inside it 60 s each time, the step
-    /// kept, so the first failure past it is the second step; a 429 as before.
     #[test]
     fn the_ladder_and_the_grace_after_start() {
         let fail = Failure::new("500");
@@ -1904,8 +1698,6 @@ mod tests {
         );
     }
 
-    /// A query's or grab's `debug` line: who asked what, what came of it, how long it
-    /// took, whether the site was asked; the failure as the history keeps it (redacted).
     #[test]
     fn a_query_and_a_grab_as_debug_lines() {
         use crate::history::{Entry, Event, Route, Upstream, What};
@@ -1965,9 +1757,6 @@ mod tests {
         );
     }
 
-    /// The status the API shows: when the site started failing (cleared once it answers),
-    /// the last failure and why (kept, its secrets redacted), the back-off; dredgr's own queue
-    /// is no failure of the site; a definition dredgr cannot run is one, without back-off.
     #[test]
     fn the_status_follows_failures_and_successes() {
         let tz = crate::config::TorznabConfig {
@@ -2043,9 +1832,6 @@ mod tests {
         );
     }
 
-    /// The time left in back-off is never short of the back-off: a failure late
-    /// in one second, asked early in the next, still says the full 60 s, as Prowlarr does; a
-    /// part of a second left counts as one; the back-off holds to its millisecond.
     #[test]
     fn the_time_left_is_never_short_across_a_second_boundary() {
         let tz = crate::config::TorznabConfig { api_path: "/api".into(), api_key: None, additional_parameters: None };

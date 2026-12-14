@@ -283,7 +283,6 @@ fn view(call: &Call) -> Settings {
     }
 }
 
-/// The global proxy `g` as shown, its status what `seen` has of it.
 fn shown(g: &crate::proxy::Global, seen: &crate::proxy::Shared) -> GlobalProxy {
     let p = &*g.proxy;
     let status = super::proxies::reach_of(seen.seen(p));

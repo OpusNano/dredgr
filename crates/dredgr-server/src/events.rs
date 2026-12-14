@@ -143,7 +143,6 @@ impl Hub {
         self.0.wake.notified()
     }
 
-    /// Watch from now on.
     pub fn watch(&self) -> Watch {
         let events = self.0.events.subscribe();
         self.0.watching.fetch_add(1, Ordering::Relaxed);

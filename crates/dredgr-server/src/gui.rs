@@ -25,7 +25,6 @@ use bytes::Bytes;
 use hyper::header::{CACHE_CONTROL, CONTENT_ENCODING, CONTENT_TYPE, ETAG, HeaderValue, IF_NONE_MATCH, LOCATION, VARY};
 use hyper::{Method, Request, Response, StatusCode};
 
-/// One GUI file as built in: its path from `gui/`, content type, gzip member and length.
 pub struct Static {
     pub path: &'static str,
     pub kind: &'static str,
@@ -53,7 +52,6 @@ pub const HEADERS: [(&str, &str); 4] = [
     ("cross-origin-opener-policy", "same-origin"),
 ];
 
-/// A hashed asset's cache life: a year, never revalidated.
 const IMMUTABLE: &str = "public, max-age=31536000, immutable";
 
 /// Whether `req` is a browser's background request, which Prowlarr (3.0.2 and later, as ASP.NET
@@ -77,8 +75,6 @@ fn background<B>(req: &Request<B>) -> bool {
     query.join(",") == XHR || header.join(&b","[..]) == XHR.as_bytes()
 }
 
-/// The answer to `path` (after the URL base) when no other route took it; `sign_in` tells
-/// whether the request must sign in before a page (asked only for an indexer's bare path).
 pub fn serve<B>(req: &Request<B>, url_base: &str, mut path: &str, sign_in: impl FnOnce() -> bool) -> Answer {
     let empty = |status| {
         let mut r = Response::new(Reply::whole(Bytes::new()));
@@ -156,7 +152,6 @@ pub fn serve<B>(req: &Request<B>, url_base: &str, mut path: &str, sign_in: impl 
     }
 }
 
-/// Whether `path` is an indexer's bare path, `/<id>` or `/<id>/` (then `true`).
 fn bare_indexer(path: &str) -> Option<bool> {
     let rest = path.strip_prefix('/')?;
     let (id, slash) = match rest.strip_suffix('/') {
@@ -180,7 +175,6 @@ fn escape(text: &str) -> String {
     out
 }
 
-/// `f` gzipped, or inflated for a client that does not take gzip.
 fn file(f: &'static Static, gzip: bool) -> Answer {
     let body = if gzip {
         Bytes::from_static(f.gz)
@@ -211,12 +205,10 @@ fn gui_headers(r: &mut Answer) {
     }
 }
 
-/// Whether a request takes a gzipped answer (also the native API's).
 pub(crate) fn accepts_gzip(headers: &hyper::HeaderMap) -> bool {
     headers.get_all(hyper::header::ACCEPT_ENCODING).iter().any(|v| v.to_str().is_ok_and(takes_gzip))
 }
 
-/// Whether a request's `If-None-Match` names `tag`: the answer is a 304.
 pub(crate) fn none_match(headers: &hyper::HeaderMap, tag: &str) -> bool {
     headers.get_all(IF_NONE_MATCH).iter().any(|v| v.to_str().is_ok_and(|v| matches(v, tag)))
 }
@@ -235,7 +227,6 @@ fn takes_gzip(value: &str) -> bool {
     })
 }
 
-/// Whether an `If-None-Match` value names `tag` (weak comparison, RFC 9110 13.1.2), or is `*`.
 fn matches(value: &str, tag: &str) -> bool {
     value.trim() == "*" || value.split(',').any(|t| t.trim().trim_start_matches("W/") == tag)
 }

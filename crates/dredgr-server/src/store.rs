@@ -411,9 +411,7 @@ pub struct Start {
     pub api_key: Option<String>,
     /// The key of Prowlarr's download links an import brought.
     pub prowlarr_link_key: Option<String>,
-    /// The GUI's user, as stored: its username and hash text.
     pub user: Option<(String, String)>,
-    /// The GUI's login sessions not yet ended.
     pub logins: Vec<logins::Row>,
 }
 
@@ -525,7 +523,6 @@ impl Store {
         Store::open_with(&data_dir.join(FILE_NAME), MIGRATIONS)
     }
 
-    /// [`Store::open`] for a given file and schema (tests bring their own steps).
     pub fn open_with(path: &Path, migrations: &[&str]) -> Result<Store, Error> {
         let mut conn = open_file(path)?;
         migrate(&mut conn, path, migrations)?;
@@ -673,7 +670,6 @@ pub(crate) fn owner_only(path: &Path) -> std::io::Result<()> {
     }
 }
 
-/// Take group and other permissions off an existing file.
 fn tighten(path: &Path) -> std::io::Result<()> {
     #[cfg(unix)]
     {
@@ -689,7 +685,6 @@ fn tighten(path: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Bring the file to the last of `migrations`, copying it first if it holds data.
 fn migrate(conn: &mut Connection, path: &Path, migrations: &[&str]) -> Result<(), Error> {
     let app: i32 = conn.pragma_query_value(None, "application_id", |r| r.get(0))?;
     let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
@@ -759,7 +754,6 @@ impl<T> Current<T> {
         read(&self.0.read().unwrap_or_else(PoisonError::into_inner))
     }
 
-    /// Put `value` in place of the current value, which is returned.
     pub fn replace(&self, value: T) -> Arc<T> {
         std::mem::replace(&mut *self.0.write().unwrap_or_else(PoisonError::into_inner), Arc::new(value))
     }
@@ -950,7 +944,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// The snapshot: a reader keeps the value it loaded; later reads see the replacement.
     #[test]
     fn a_snapshot_is_replaced_whole() {
         let c = Current::new(vec![1, 2]);
@@ -984,7 +977,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// Close the store and wait until its writer has closed the file (its exclusive lock gone).
     fn wait_closed(store: Store) {
         rt().block_on(store.close());
         assert!(matches!(rt().block_on(store.call(|_| Ok(()))), Err(Error::Closed)));

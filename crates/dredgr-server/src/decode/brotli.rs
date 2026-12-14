@@ -285,7 +285,6 @@ impl Bits<'_> {
         self.take(k)
     }
 
-    /// Whether bits past the input's end were used.
     fn overrun(&self) -> bool {
         self.pos > self.input.len() && (self.pos - self.input.len()) * 8 > self.n as usize
     }
@@ -354,7 +353,6 @@ impl Codes {
         self.starts.clear();
     }
 
-    /// Reads the next prefix code of an alphabet of `size` symbols.
     fn read(&mut self, b: &mut Bits<'_>, size: usize, lengths: &mut [u8; 704]) -> Result<(), Error> {
         self.starts.push(self.table.len() as u32);
         read_code(b, size, &mut self.table, lengths)
@@ -809,7 +807,6 @@ fn context_map(
     Ok(())
 }
 
-/// The decoder's state across meta-blocks.
 struct Stream {
     window: usize,
     /// The last four distances, last first.
@@ -1272,7 +1269,6 @@ mod tests {
         }
     }
 
-    /// A results page: markup, release names, numbers.
     fn page(rows: usize) -> Vec<u8> {
         let mut s = String::from("<html><head><title>t</title></head><body><table>");
         for i in 0..rows {
@@ -1463,7 +1459,6 @@ mod tests {
         }
     }
 
-    /// Writes bits least significant first, as brotli reads them.
     struct Writer {
         out: Vec<u8>,
         bits: u64,

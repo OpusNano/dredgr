@@ -90,7 +90,6 @@ fn heap_of(body: &[u8], decode: impl Fn(Vec<u8>) -> Vec<u8>) -> (usize, usize) {
     (peak - base, allocs)
 }
 
-/// About 100,000 branches the predictor cannot learn (`--disturbed`).
 fn disturb(x: &mut u64) {
     let mut acc = 0u64;
     for _ in 0..100_000 {
@@ -118,7 +117,6 @@ fn disturb(x: &mut u64) {
     black_box(acc);
 }
 
-/// One way of decoding, run by [`time`]; returns the decoded size.
 type Job<'a> = Box<dyn FnMut() -> usize + 'a>;
 
 fn time(iters: usize, disturbed: bool, mut f: impl FnMut() -> usize) -> Vec<f64> {

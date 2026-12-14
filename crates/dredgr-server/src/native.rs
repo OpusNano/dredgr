@@ -24,7 +24,6 @@ use serde_json::{Value, json};
 use crate::api::{Reply, State};
 use crate::openapi::{Components, DateTime, Operation, Schema, api_object};
 
-/// Where the API's routes start, after the URL base.
 pub const PREFIX: &str = "/dredgr/v1";
 
 type Answer = crate::api::Answer;
@@ -107,7 +106,6 @@ pub enum Via {
 pub const BODY_LIMIT: usize = 256 * 1024;
 
 impl Call {
-    /// The path parameter `name` (a route only names those its path has).
     pub fn param(&self, name: &str) -> &str {
         self.params.iter().find(|(n, _)| *n == name).map_or("", |(_, v)| v.as_str())
     }
@@ -1112,7 +1110,6 @@ impl ProblemType {
         }
     }
 
-    /// The name `type` ends with.
     pub fn name(self) -> &'static str {
         match self {
             ProblemType::TestFailed => "test-failed",
@@ -1155,7 +1152,6 @@ impl ProblemType {
 }
 
 impl Problem {
-    /// A problem the HTTP status names (`type` `about:blank`).
     pub fn new(status: StatusCode, detail: impl Into<String>) -> Problem {
         Problem {
             r#type: "about:blank".into(),
@@ -1167,12 +1163,10 @@ impl Problem {
         }
     }
 
-    /// A problem of one of dredgr's problem types, with the test's `reason`.
     pub fn typed(kind: ProblemType, detail: impl Into<String>, reason: impl Into<String>) -> Problem {
         Problem { reason: Some(reason.into()), ..Problem::of(kind, detail) }
     }
 
-    /// A problem of one of dredgr's problem types, with no `reason`.
     pub fn of(kind: ProblemType, detail: impl Into<String>) -> Problem {
         Problem {
             r#type: format!("{PROBLEM_TYPES}{}", kind.name()),
@@ -1205,7 +1199,6 @@ fn json_answer(status: StatusCode, content_type: &'static str, body: &impl Seria
 
 /// What a handler answers with on success: by default JSON text, whole.
 pub trait Body {
-    /// The answer with this body and a success's `status`.
     fn into_answer(self, status: u16) -> Answer;
 }
 
@@ -1551,7 +1544,6 @@ impl Body for OpenApiDocument {
         if gzip {
             h.insert(CONTENT_ENCODING, HeaderValue::from_static("gzip"));
         }
-        // Asked again each time, answered 304 while the document is the same.
         h.insert(CACHE_CONTROL, HeaderValue::from_static("no-cache"));
         if let Ok(v) = HeaderValue::from_str(&tag) {
             h.insert(ETAG, v);
@@ -1794,7 +1786,6 @@ mod tests {
         content_type: String,
         headers: hyper::HeaderMap,
         body: Value,
-        /// The body as sent (a backup's archive).
         bytes: Bytes,
     }
 
@@ -1821,7 +1812,6 @@ mod tests {
         send_with(state, method, uri, &key, body).await
     }
 
-    /// A request with `headers` (no key unless they give it) and `body`.
     async fn send_with(
         state: &Arc<State>,
         method: &str,
@@ -1832,7 +1822,6 @@ mod tests {
         send_from(state, None, method, uri, headers, body).await
     }
 
-    /// [`send_with`] from the client address `peer`.
     async fn send_from(
         state: &Arc<State>,
         peer: Option<&str>,
@@ -1870,7 +1859,6 @@ mod tests {
         Got { status, content_type, headers, body, bytes }
     }
 
-    /// A GET with the key and `headers`: its status, headers and body as sent.
     async fn get_raw(state: &Arc<State>, uri: &str, headers: &[(&str, &str)]) -> (StatusCode, hyper::HeaderMap, Bytes) {
         let mut req =
             Request::builder().method("GET").uri(uri).header("host", "localhost:9696").header("X-Api-Key", "k/y+1");
@@ -1882,7 +1870,6 @@ mod tests {
         (status, headers, r.into_body().collect().await.expect("body").to_bytes())
     }
 
-    /// A header's value as text, empty when absent.
     fn hv(h: &hyper::HeaderMap, name: hyper::header::HeaderName) -> &str {
         h.get(name).map_or("", |v| v.to_str().expect("text"))
     }
@@ -2082,12 +2069,10 @@ mod tests {
             Stored { state: state_with(url_base, system, all), store, dir }
         }
 
-        /// A store holding nothing, as a new data directory's, the catalogue the rig's definitions.
         async fn empty(tag: &str) -> Stored {
             Stored::empty_with(tag, |_| {}).await
         }
 
-        /// [`Stored::empty`] with its `System` changed by `change`.
         async fn empty_with(tag: &str, change: impl FnOnce(&mut System)) -> Stored {
             let dir = std::env::temp_dir().join(format!("dredgr-native-{}-{tag}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
@@ -2760,12 +2745,10 @@ mod tests {
         .await
     }
 
-    /// The `Set-Cookie` sent, whole.
     fn set_cookie_of(got: &Got) -> String {
         got.headers.get(SET_COOKIE).map(|v| v.to_str().expect("text").to_string()).unwrap_or_default()
     }
 
-    /// The cookie a browser sends back for `got`'s `Set-Cookie`.
     fn cookie_of(got: &Got) -> String {
         set_cookie_of(got).split(';').next().unwrap_or_default().to_string()
     }
@@ -5601,11 +5584,8 @@ mod tests {
         /// Tokens handed out (`t<n>`); a search needs the last.
         logins: std::sync::atomic::AtomicUsize,
         searches: std::sync::atomic::AtomicUsize,
-        /// The login answers 401 with the site's message.
         refuse: std::sync::atomic::AtomicBool,
-        /// Searches answer 500.
         fail: std::sync::atomic::AtomicBool,
-        /// Searches answer no rows.
         empty: std::sync::atomic::AtomicBool,
     }
 
@@ -6239,7 +6219,6 @@ mod tests {
         fx.done().await;
     }
 
-    /// The Prowlarr backup `cargo xt compare backup` recorded.
     fn backup() -> Bytes {
         let pins = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../rig/pins.env")).expect("pins");
         let version = pins

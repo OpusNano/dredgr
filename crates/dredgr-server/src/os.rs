@@ -14,7 +14,6 @@ pub fn open_sqlite(path: &Path) -> rusqlite::Result<rusqlite::Connection> {
     open_sqlite_with(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE)
 }
 
-/// A SQLite file opened read-only, as [`open_sqlite`] opens one read-write.
 pub fn open_sqlite_read_only(path: &Path) -> rusqlite::Result<rusqlite::Connection> {
     open_sqlite_with(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
 }
@@ -38,9 +37,6 @@ pub fn sqlite_path(path: &Path) -> std::io::Result<Cow<'_, Path>> {
     Ok(Cow::Borrowed(path))
 }
 
-/// The name SQLite is given for a file (also `VACUUM INTO`'s): the path itself on Unix; on
-/// Windows its absolute verbatim form, `\\?\C:\...` or `\\?\UNC\server\share\...`, which
-/// Windows opens at any length without the system's long-path setting.
 #[cfg(windows)]
 pub fn sqlite_path(path: &Path) -> std::io::Result<Cow<'_, Path>> {
     // `/` turned to `\`, `.` and `..` resolved: a verbatim name is taken as it is.
@@ -67,9 +63,6 @@ pub fn len_and_id(file: &File) -> std::io::Result<(u64, u64)> {
     Ok((m.len(), m.ino()))
 }
 
-/// The file's size and what tells it from another on its volume while it exists: the inode on
-/// Unix, the file index on Windows (NTFS's file ID; a rename keeps it, a file put in another's
-/// place has its own). One call either way.
 #[cfg(windows)]
 pub fn len_and_id(file: &File) -> std::io::Result<(u64, u64)> {
     use std::os::windows::io::AsRawHandle as _;

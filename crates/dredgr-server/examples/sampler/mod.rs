@@ -93,7 +93,6 @@ pub fn sample_this_thread() {
     PER_THREAD.store(true, Ordering::SeqCst);
 }
 
-/// Run `f` under the sampler and print where the CPU time went.
 pub fn profile(label: &str, f: impl FnOnce()) {
     let per_thread = PER_THREAD.load(Ordering::SeqCst);
     install_handler();

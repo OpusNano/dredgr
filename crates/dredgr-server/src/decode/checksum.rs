@@ -127,13 +127,11 @@ mod clmul {
             x1 = fold(x1, k, load(at));
             at += 16;
         }
-        // 128 bits to 64.
         let mask = _mm_setr_epi32(!0, 0, !0, 0);
         let x2 = _mm_clmulepi64_si128(x1, k, 0x10);
         x1 = _mm_xor_si128(_mm_srli_si128(x1, 8), x2);
         let x2 = _mm_srli_si128(x1, 4);
         x1 = _mm_xor_si128(_mm_clmulepi64_si128(_mm_and_si128(x1, mask), _mm_set_epi64x(0, K5 as i64), 0x00), x2);
-        // Barrett reduction to 32.
         let p = pair(POLY);
         let x2 = _mm_clmulepi64_si128(_mm_and_si128(x1, mask), p, 0x10);
         let x2 = _mm_clmulepi64_si128(_mm_and_si128(x2, mask), p, 0x00);

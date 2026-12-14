@@ -2,7 +2,6 @@ use super::*;
 
 use serde_json::Value;
 
-/// Every check dredgr has, from the API's document (its `HealthCheck` enum).
 fn every_check() -> Vec<HealthCheck> {
     let doc = crate::native::document("");
     let words = doc["components"]["schemas"]["HealthCheck"]["enum"].as_array().cloned().expect("HealthCheck's values");

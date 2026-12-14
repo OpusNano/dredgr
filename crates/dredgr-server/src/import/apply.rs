@@ -19,7 +19,6 @@ use rusqlite::Connection;
 use super::plan::{Lacking, Note, Outcome, Plan};
 use crate::settings::Name;
 
-/// Why a plan was not applied; nothing was written.
 #[derive(Debug, thiserror::Error)]
 pub enum Refused {
     /// The store holds things of its own (what, in words).
@@ -137,7 +136,6 @@ pub fn file_wins(
     out
 }
 
-/// The report as printed: what was imported, then each note.
 pub fn report(plan: &Plan, notes: &[Note]) -> String {
     let entries: usize = plan.entries.iter().map(|(_, e)| e.len()).sum();
     let mut out = format!(

@@ -87,7 +87,6 @@ impl Hash {
         Ok(Hash::with(password, NonZeroU32::new(ITERATIONS).expect("not zero"), salt, HASH_LEN))
     }
 
-    /// `password` hashed with `iterations`, `salt` and `len` bytes out.
     fn with(password: &str, iterations: NonZeroU32, salt: Vec<u8>, len: usize) -> Hash {
         let mut derived = vec![0; len];
         pbkdf2::derive(pbkdf2::PBKDF2_HMAC_SHA512, iterations, &salt, password.as_bytes(), &mut derived);
@@ -140,7 +139,6 @@ impl Hash {
     }
 }
 
-/// The one user: the username (lower case) and the password's hash.
 #[derive(Clone, PartialEq, Eq)]
 pub struct User {
     pub username: String,
@@ -233,7 +231,6 @@ impl Auth {
         }
     }
 
-    /// With the login sessions the store kept.
     pub fn holding(mut self, logins: logins::Logins) -> Auth {
         self.logins = logins;
         self
@@ -243,18 +240,15 @@ impl Auth {
         self.user.read().expect("user lock").clone()
     }
 
-    /// The user from now on (saved by the caller first).
     pub fn set(&self, user: Option<User>) {
         *self.user.write().expect("user lock") = user;
     }
 
-    /// `f` on a blocking thread, in its turn.
     async fn in_turn<T: Send + 'static>(&self, f: impl FnOnce() -> T + Send + 'static) -> std::io::Result<T> {
         let _turn = self.turns.acquire().await.map_err(|_| std::io::Error::other("the checks are closed"))?;
         tokio::task::spawn_blocking(f).await.map_err(|e| std::io::Error::other(format!("a password check failed: {e}")))
     }
 
-    /// A new hash of `password` ([`Hash::new`]), in its turn.
     pub async fn hash(&self, password: String) -> std::io::Result<Hash> {
         self.in_turn(move || Hash::new(&password)).await?
     }

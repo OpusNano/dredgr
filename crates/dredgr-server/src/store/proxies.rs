@@ -19,7 +19,6 @@ pub enum Error {
         "the config file lists proxy {id}, but that id is the proxy {name:?} added through the API: give the file's proxy another id"
     )]
     TakenByApi { id: u32, name: String },
-    /// Another proxy has the name (its id).
     #[error("proxy {0} has this name")]
     NameTaken(u32),
     #[error("no tag has the id {0}")]
@@ -70,7 +69,6 @@ fn read(r: &Row<'_>) -> rusqlite::Result<Configured> {
     })
 }
 
-/// Every proxy, by id, with its tags.
 pub fn load(conn: &Connection) -> rusqlite::Result<Vec<Configured>> {
     let mut all: Vec<Configured> = {
         let mut q = conn.prepare(&format!("SELECT {COLUMNS} FROM proxy ORDER BY id"))?;
@@ -256,7 +254,6 @@ pub(crate) fn import(conn: &Connection, p: &Configured) -> Result<(), Error> {
     write_tags(conn, p.id, &p.tags)
 }
 
-/// Change the API's proxy `p.id`; None when there is none.
 pub fn update(conn: &mut Connection, p: &Configured) -> Result<Option<Configured>, Error> {
     let tx = conn.transaction()?;
     match get(&tx, p.id)? {
@@ -274,7 +271,6 @@ pub fn update(conn: &mut Connection, p: &Configured) -> Result<Option<Configured
     Ok(stored)
 }
 
-/// Delete the API's proxy `id`. False when there is none.
 pub fn delete(conn: &mut Connection, id: u32) -> Result<bool, Error> {
     let tx = conn.transaction()?;
     match get(&tx, id)? {

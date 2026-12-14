@@ -14,7 +14,6 @@ use rusqlite::{Connection, OptionalExtension as _, Row, params};
 /// only costs a read.
 static CHANGES: AtomicU64 = AtomicU64::new(0);
 
-/// Writes to the webhook tables so far (see [`CHANGES`]).
 pub fn changes() -> u64 {
     CHANGES.load(Ordering::Acquire)
 }
@@ -46,15 +45,12 @@ pub struct Webhook {
     pub tags: Vec<u32>,
 }
 
-/// Why a webhook could not be written; nothing was changed.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("{0}")]
     Sqlite(rusqlite::Error),
-    /// Another webhook has the name (its id).
     #[error("webhook {0} has this name")]
     NameTaken(u32),
-    /// No tag has this id.
     #[error("there is no tag {0}")]
     UnknownTag(u32),
 }
@@ -84,7 +80,6 @@ fn read(r: &Row<'_>) -> rusqlite::Result<Webhook> {
     })
 }
 
-/// Every webhook, by id, with its tags.
 pub fn all(conn: &Connection) -> rusqlite::Result<Vec<Webhook>> {
     let mut q = conn.prepare(&format!("SELECT {COLUMNS} FROM webhook ORDER BY id"))?;
     let mut all: Vec<Webhook> = q.query_map([], read)?.collect::<rusqlite::Result<_>>()?;
@@ -196,7 +191,6 @@ pub(crate) fn import(conn: &Connection, w: &Webhook) -> rusqlite::Result<()> {
     write_tags(conn, w.id, &w.tags)
 }
 
-/// Forget the webhook `id`; whether there was one.
 pub fn delete(conn: &mut Connection, id: u32) -> rusqlite::Result<bool> {
     let gone = conn.execute("DELETE FROM webhook WHERE id = ?1", [id])? == 1;
     changed();

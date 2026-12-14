@@ -83,7 +83,6 @@ pub fn supported(kind: AppKind, version: &str) -> Result<(), String> {
 /// entry it is sent by searching dredgr, which may take up to the deadline.
 const SLACK: Duration = Duration::from_secs(30);
 
-/// What a sync did.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Report {
     /// The app's version, as its answers say (empty when nothing was asked of it).
@@ -116,7 +115,6 @@ impl Note {
         Note { indexer: None, text: text.into() }
     }
 
-    /// The note as one line of the log.
     pub fn line(&self) -> String {
         match self.indexer {
             Some(ix) => format!("indexer {ix}: {}", self.text),
@@ -128,7 +126,6 @@ impl Note {
 /// Why a sync or a test could not run.
 #[derive(Debug, PartialEq, thiserror::Error)]
 pub enum Failed {
-    /// No app has this id.
     #[error("no such app")]
     NoApp,
     /// The store has stopped or refused the work.
@@ -180,7 +177,6 @@ impl<'a> Client<'a> {
         Client { state, app, limit: state.deadline.get() + SLACK }
     }
 
-    /// The app's API root (`AppKind::api`).
     fn api(&self) -> &'static str {
         self.app.kind.api()
     }
@@ -243,7 +239,6 @@ impl<'a> Client<'a> {
     }
 }
 
-/// The app as the planner sees it.
 fn planned(state: &State, app: &stored::App) -> App {
     App {
         kind: app.kind,
@@ -336,7 +331,6 @@ pub(crate) async fn join_all<F: Future>(futures: Vec<F>) -> Vec<F::Output> {
     out.into_iter().map(|o| o.expect("every future is ready")).collect()
 }
 
-/// The apps' health (`System::app_status`).
 pub fn health(state: &State) -> std::sync::MutexGuard<'_, super::status::Apps> {
     state.system.app_status.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
@@ -426,7 +420,6 @@ pub struct Targets {
     pub of: Vec<(u32, Vec<u32>)>,
 }
 
-/// [`Targets`] as they stand.
 pub async fn targets(state: &State) -> Result<Targets, Failed> {
     let (apps, profiles) = read(state, |c| Ok((stored::apps(c)?, stored::profiles(c)?))).await?;
     let apps: Vec<(u32, App)> =
@@ -606,11 +599,9 @@ pub fn log(id: u32, how: &str, r: &Report) {
 /// The automatic syncs still to run (`System::syncs`).
 #[derive(Debug, Default)]
 pub struct Queue {
-    /// Every app not disabled.
     all: bool,
     /// The apps whose schedule or missed sync is due ([`tick`]).
     due: bool,
-    /// These apps, in the order asked.
     apps: Vec<u32>,
     /// Whether the task that runs the queue is running. Set false only under the same lock that
     /// found the queue empty, so a change queued after that starts a new task.
