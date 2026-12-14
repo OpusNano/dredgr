@@ -137,12 +137,26 @@ pub struct Lacking {
     pub definition: String,
 }
 
+/// A backup's indexer of a tracker dredgr retired from its own code
+/// ([`dredgr_native::RETIRED`]), as Prowlarr stores the definition's: `definitionFile` and the
+/// carried settings under `extraFieldData`, the rest (address, base settings) as they were.
+fn moved_to_definition(ix: &super::Indexer) -> Option<super::Indexer> {
+    let r = dredgr_native::RETIRED.iter().find(|r| r.implementation == ix.implementation)?;
+    let mut settings = ix.settings.as_object().cloned().unwrap_or_default();
+    let extra: serde_json::Map<String, Value> =
+        r.settings.iter().filter_map(|&k| Some((k.to_string(), settings.remove(k)?))).collect();
+    settings.insert("definitionFile".into(), Value::from(r.definition));
+    settings.insert("extraFieldData".into(), Value::Object(extra));
+    Some(super::Indexer { implementation: CARDIGANN.into(), settings: Value::Object(settings), ..ix.clone() })
+}
+
 pub fn lacking(backup: &Backup, has: &dyn Fn(&str) -> bool) -> Vec<Lacking> {
     backup
         .indexers
         .iter()
+        .map(|ix| moved_to_definition(ix).unwrap_or_else(|| ix.clone()))
         .filter(|ix| ix.implementation == CARDIGANN)
-        .map(|ix| Lacking { indexer: ix.id, name: ix.name.clone(), definition: definition_file(ix).to_string() })
+        .map(|ix| Lacking { indexer: ix.id, definition: definition_file(&ix).to_string(), name: ix.name })
         .filter(|l| !has(&l.definition))
         .collect()
 }
@@ -466,9 +480,18 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
     let carriage = crate::proxy::Proxies::new(proxies.clone());
 
     let profile_ids: Vec<u32> = profiles.iter().map(|p| p.id).collect();
-    for ix in &backup.indexers {
+    for original in &backup.indexers {
+        let moved = moved_to_definition(original);
+        let ix = moved.as_ref().unwrap_or(original);
         let subject = format!("indexer {} ({})", ix.id, ix.name);
         let mut changes = Vec::new();
+        if moved.is_some() {
+            changes.push(format!(
+                "Prowlarr ran it with its own code ({}); dredgr runs the site through the definition `{}`",
+                original.implementation,
+                definition_file(ix)
+            ));
+        }
         let summary = if ix.implementation == CARDIGANN {
             let id = definition_file(ix);
             match definition(id) {
@@ -1751,7 +1774,7 @@ mod tests {
     fn native_trackers_imported() {
         let rows = NATIVE_ROWS.lines().map(expand_repeats).collect::<Vec<_>>();
         let table: Vec<Vec<&str>> = rows.iter().map(|l| l.split(" | ").collect()).collect();
-        assert_eq!(table.len(), 50);
+        assert_eq!(table.len(), 49);
         let backup = Backup {
             indexers: table
                 .iter()
@@ -1877,7 +1900,6 @@ mod tests {
 28 | DIC | DICMusic | {"baseUrl": "https://dicmusic.club/", "username": null, "password": null, "cookie": "session=c1; other=x", "useFreeleechToken": 1, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | dicmusic | https://dicmusic.club/ | cookie=session=c1; other=x & useFreeleechToken=1 | -
 29 | BS | BrokenStones | {"baseUrl": "https://brokenstones.is/", "username": "me", "password": "pw", "useFreeleechToken": 1, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | brokenstones | https://brokenstones.is/ | username=me & password=pw & useFreeleechToken=1 | -
 30 | LBL | Libble | {"baseUrl": "https://libble.me/", "username": "me", "password": "pw", "twoFactorAuthCode": "123456", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | libble | https://libble.me/ | username=me & password=pw & twoFactorAuthCode=123456 | -
-31 | HDT | HDTorrents | {"baseUrl": "https://hd-torrents.org/", "username": "me", "password": "pw", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | hdtorrents | https://hd-torrents.org/ | username=me & password=pw | -
 32 | SCD | SpeedCD | {"baseUrl": "https://speed.cd/", "username": "me", "password": "pw", "freeleechOnly": true, "excludeArchives": false, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | speedcd | https://speed.cd/ | username=me & password=pw & freeleechOnly=true & excludeArchives=false | -
 33 | XS | XSpeeds | {"baseUrl": "https://www.xspeeds.eu/", "username": "me", "password": "pw", "freeleechOnly": true, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | xspeeds | https://www.xspeeds.eu/ | username=me & password=pw & freeleechOnly=true | -
 35 | BHDTV | BitHDTV | {"baseUrl": "https://www.bit-hdtv.com/", "cookie": "uid=1; pass=p", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | bithdtv | https://www.bit-hdtv.com/ | cookie=uid=1; pass=p | -
@@ -1893,6 +1915,46 @@ mod tests {
 45 | PTM | PreToMe | {"baseUrl": "https://pretome.info/", "username": "me", "password": "pw", "pin": "1234", "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | pretome | https://pretome.info/ | username=me & password=pw & pin=1234 | -
 46 | TS | TorrentSyndikat | {"baseUrl": "https://torrent-syndikat.org/", "apiKey": "dredgr-fake-ts-key-0001", "productsOnly": true, "releaseTypes": [3, 1], "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | torrentsyndikat | https://torrent-syndikat.org/ | apiKey=dredgr-fake-ts-key-0001 & productsOnly=true & releaseTypes=3,1 | -
 47 | UO | Uniotaku | {"baseUrl": "https://tracker.uniotaku.com/", "username": "me", "password": "pw", "freeleechOnly": true, "baseSettings": {"queryLimit": null}, "torrentBaseSettings": {"seedRatio": null}} | uniotaku | https://tracker.uniotaku.com/ | username=me & password=pw & freeleechOnly=true | -"#;
+
+    #[test]
+    fn a_retired_native_is_imported_as_its_definition() {
+        let site = summary();
+        let password = dredgr_engine::definition::Setting {
+            name: "password".into(),
+            kind: "password".into(),
+            ..Default::default()
+        };
+        let def = Arc::new(Summary {
+            id: "hdtorrents".into(),
+            path: "hdtorrents.yml".into(),
+            links: vec!["https://hdts.ru/".into(), "https://hd-torrents.org/".into()],
+            settings: vec![site.settings[0].clone(), password, site.settings[1].clone()],
+            ..(*site).clone()
+        });
+        let hdt = indexer(
+            31,
+            "HDT",
+            "HDTorrents",
+            json!({"baseUrl": "https://hd-torrents.org/", "username": "me", "password": "pw", "baseSettings": {"queryLimit": 9}, "torrentBaseSettings": {"seedRatio": null}}),
+        );
+        let b = Backup { indexers: vec![hdt], mappings: Vec::new(), ..backup() };
+        let p = plan(&b, |id| (id == "hdtorrents").then(|| Arc::clone(&def)), 100_000);
+        let [ix] = &p.indexers[..] else { panic!("{:?}", p.notes) };
+        assert_eq!(
+            (ix.native.as_deref(), ix.definition.as_deref(), ix.base_url.as_str(), ix.options.query_limit),
+            (None, Some(std::path::Path::new("hdtorrents.yml")), "https://hd-torrents.org/", Some(9))
+        );
+        assert_eq!(ix.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into())]);
+        assert_eq!(
+            notes_of(&p, "indexer 31 (HDT)"),
+            [(
+                Outcome::Changed,
+                "Prowlarr ran it with its own code (HDTorrents); dredgr runs the site through the definition `hdtorrents`"
+            )]
+        );
+        let lacking = lacking(&b, &|_| false);
+        assert_eq!(lacking, [Lacking { indexer: 31, name: "HDT".into(), definition: "hdtorrents".into() }]);
+    }
 
     fn proxy(id: u32, name: &str, implementation: &str, settings: Value, tags: Vec<u32>) -> super::super::Proxy {
         super::super::Proxy { id, name: name.into(), implementation: implementation.into(), settings, tags }

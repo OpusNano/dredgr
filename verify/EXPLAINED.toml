@@ -1378,27 +1378,6 @@ reason = "One row's missing icon costs the user every other release and the inde
 compared = "xtask compare_native::replay (DIFFERENT_STATUS: `cat-missing` answered with all five torrents)"
 
 [[difference]]
-what = "hdtorrents-not-a-results-page: an HD-Torrents search answered with a page that neither holds the results table (`mainblockcontenttt`) nor links `logout.php` (a 403 or maintenance page, an empty body, JSON), with \"Error:You're not authorized\" right after a fresh login, or with a redirect"
-prowlarr = "reads whatever page it gets as no releases, following a redirect first, and logs in again on every search while the site refuses the new session: 200 without items, no back-off (verify/golden/.../native/hdtorrents.json: `e403`, `maintenance`, `empty-body`, `json`, `not-authorized`, `redirect-login`, `redirect-other`, `login-no-cookie`; hdtorrents-clock.json: `c-403`, `c-not-authorized`)"
-dredgr = "fails the search (the page or the refusal is named) and the indexer backs off; a logged-in page without the table (`no-table`), the table with only its header (`header-only`) and rows without the user bar (`rows-no-navus`) are read as Prowlarr reads them; 4xx pages with rows are read"
-reason = "A page that is not the search's answer, or a session refused right after the login that gave it, is a failure: answering no releases tells the apps the tracker has nothing, and they keep asking a site that is down or refusing the account. Failures are reported honestly so the apps back off. As libble-not-a-results-page."
-compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); verify/feeds/native.tsv"
-
-[[difference]]
-what = "hdtorrents-missing-parts: an HD-Torrents page whose user bar (`table.navus tr`) has one cell, or a row whose details link has no `onmouseover` (the poster)"
-prowlarr = "fails the whole search (an index out of range, a null passed to its poster pattern) and the indexer backs off (verify/golden/.../native/hdtorrents.json: `navus-one-cell`, `hover-none`)"
-dredgr = "reads the page without the rank (no rank: the factors the icons give) and the row without a poster"
-reason = "Neither part is the release: a missing poster or rank costs the user every release of the page and the indexer's back-off. Without a rank the factors are the row's own icons, never freer than the site says."
-compared = "xtask compare_native::replay (DIFFERENT_STATUS: `navus-one-cell`, `hover-none` answered with every row); verify/feeds/native.tsv"
-
-[[difference]]
-what = "hdtorrents-no-download-link: an HD-Torrents row whose download cell's first element has no `href` (text or an icon without its link)"
-prowlarr = "gives the release with the site's root address as its download link, which fetches the home page, not a torrent (verify/golden/.../native/hdtorrents.json: `download-text`, `download-nolink`: 8 releases)"
-dredgr = "leaves the row out and answers the others, as a row it cannot read (`rows-left-out`: logged, the health check names the indexer)"
-reason = "A release whose link cannot give its torrent fails the app's grab and counts against the indexer there; the row is unreadable, not a release."
-compared = "xtask compare_native::replay (FEWER_ITEMS: 7 of 8 releases, the row's left out); verify/feeds/native.tsv"
-
-[[difference]]
 what = "speedcd-not-a-results-page: a Speed.CD search answered, right after a fresh login, with a page that neither links `/browse.php` nor holds the results box (`boxContent`): a 403 or maintenance page, the login page, an empty body, JSON"
 prowlarr = "logs in again and reads the page it then gets as no releases: 200 without items, no back-off, and the same login on every search while it lasts (verify/golden/.../native/speedcd.json: `e403`, `logged-out`, `maintenance`, `empty-body`, `json`, `redirect-login`; speedcd-clock.json: `c-403`, `c-logged-out`)"
 dredgr = "logs in again as Prowlarr does, then fails the search (the page is named) and the indexer backs off; a logged-in page without the results (`no-box`, `header-only`) and the results without the menu (`rows-no-menu`) are read as Prowlarr reads them"
@@ -1409,21 +1388,21 @@ compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 
 what = "speedcd-no-download-link: a Speed.CD row without a `td:nth-child(4) a[href^=\"/download/\"]` (no link, or one elsewhere)"
 prowlarr = "gives the release with the site's root address as its download link, which fetches the home page, not a torrent (verify/golden/.../native/speedcd.json: `download-none`, `download-other`, `download-absolute`)"
 dredgr = "leaves the row out and answers the others, as a row it cannot read (`rows-left-out`: logged, the health check names the indexer)"
-reason = "A release whose link cannot give its torrent fails the app's grab and counts against the indexer there; the row is unreadable, not a release. As hdtorrents-no-download-link."
+reason = "A release whose link cannot give its torrent fails the app's grab and counts against the indexer there; the row is unreadable, not a release."
 compared = "xtask compare_native::replay (FEWER_ITEMS: the row's left out, the others compared); verify/feeds/native.tsv"
 
 [[difference]]
 what = "xspeeds-not-a-results-page: an XSpeeds search answered, right after a fresh login, with a page without `logout.php` (the site's sign of a logged-in page): a 403 or maintenance page, the login page, an empty body, JSON"
 prowlarr = "logs in again and reads the page it then gets as no releases: 200 without items, no back-off, and the same login on every search while it lasts (verify/golden/.../native/xspeeds.json: `e403`, `logged-out`, `maintenance`, `empty-body`, `json`, `redirect-login`; xspeeds-clock.json: `c-403`, `c-logged-out`)"
 dredgr = "logs in again as Prowlarr does, then fails the search (the page is named) and the indexer backs off"
-reason = "A page that is not the search's answer, right after the login that should have made it one, is a failure: answering no releases tells the apps the tracker has nothing, and they keep asking a site that is down or refusing the account. As hdtorrents-not-a-results-page and speedcd-not-a-results-page."
+reason = "A page that is not the search's answer, right after the login that should have made it one, is a failure: answering no releases tells the apps the tracker has nothing, and they keep asking a site that is down or refusing the account. As speedcd-not-a-results-page."
 compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); verify/feeds/native.tsv"
 
 [[difference]]
 what = "xspeeds-no-download-link: an XSpeeds row without an `a[href*=\"download.php\"]` (no link, or text in its place)"
 prowlarr = "gives the release without a download link, which no app can grab (verify/golden/.../native/xspeeds.json: `download-none`, `download-elsewhere`)"
 dredgr = "leaves the row out and answers the others, as a row it cannot read (`rows-left-out`: logged, the health check names the indexer)"
-reason = "A release whose link cannot give its torrent fails the app's grab and counts against the indexer there; the row is unreadable, not a release. As hdtorrents-no-download-link and speedcd-no-download-link."
+reason = "A release whose link cannot give its torrent fails the app's grab and counts against the indexer there; the row is unreadable, not a release. As speedcd-no-download-link."
 compared = "xtask compare_native::replay (FEWER_ITEMS: the row's left out, the others compared); verify/feeds/native.tsv"
 
 [[difference]]

@@ -61,7 +61,6 @@ mod filelist;
 mod gazellegames;
 mod greatposterwall;
 mod hdbits;
-mod hdtorrents;
 mod headphones;
 mod immortalseed;
 mod iptorrents;
@@ -201,7 +200,6 @@ pub const TRACKERS: &[Tracker] = &[
     brokenstones::TRACKER,
     desigaane::TRACKER,
     libble::TRACKER,
-    hdtorrents::TRACKER,
     speedcd::TRACKER,
     xspeeds::TRACKER,
     bithdtv::TRACKER,

@@ -535,11 +535,13 @@ mod tests {
     /// The same rule for native trackers, with the legacy addresses Prowlarr's schema lists,
     /// which dredgr's specs must list alike; an address in an older row is kept and shown, its
     /// requests going to the first link (a native add alone stores the first link: EXPLAINED
-    /// `native-legacy-address-kept`).
+    /// `native-legacy-address-kept`). A tracker dredgr retired to a definition
+    /// (`dredgr_native::RETIRED`) is the definition's to follow.
     #[test]
     fn native_trackers_follow_the_same_rule() {
         let g = golden();
-        for n in g["natives"].as_array().unwrap() {
+        let natives = g["natives"].as_array().unwrap().iter();
+        for n in natives.filter(|n| dredgr_native::retired(n["tracker"].as_str().unwrap()).is_none()) {
             let spec = dredgr_native::spec(n["tracker"].as_str().unwrap()).expect("a native tracker");
             let mut legacy: Vec<&str> =
                 n["legacyUrls"].as_array().unwrap().iter().map(|u| u.as_str().unwrap()).collect();

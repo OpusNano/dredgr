@@ -450,6 +450,7 @@ async fn serve(
     let history_store = store.clone();
     let sweep = async move {
         let saver = saver;
+        crate::upstream::move_retired(&bg).await;
         for ix in bg.config.load().indexers.values().filter(|ix| !ix.is_generic()) {
             if let Err(e) = ix.ready().await {
                 crate::log!(Warn, "indexer {} ({}): {}", ix.id, ix.name, ix.redact(&e));

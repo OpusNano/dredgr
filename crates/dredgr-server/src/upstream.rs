@@ -392,7 +392,7 @@ async fn tidy(state: &Arc<crate::api::State>, text: &str) -> usize {
     let sys = &state.system;
     let data_dir = sys.data_dir.clone();
     sys.catalogue.set_sources(&data_dir, catalogue_dirs(&data_dir, text));
-    let moved = retarget(state).await;
+    let moved = retarget(state).await + move_retired(state).await;
     let asked = sources(text).all(|u| {
         sys.definitions.status(u).last_try.is_some()
             || (read_meta(&data_dir, u).is_some() && dir(&data_dir, u).is_dir())
@@ -493,6 +493,74 @@ pub async fn retarget(state: &Arc<crate::api::State>) -> usize {
             ix.name,
             to.display(),
             from.display()
+        );
+        renewed.push(ix);
+    }
+    drop(edit);
+    for ix in &renewed {
+        crate::native::indexers::compile(ix).await;
+    }
+    if !renewed.is_empty() {
+        crate::sync::run::soon(state, crate::sync::run::Which::All);
+    }
+    renewed.len()
+}
+
+/// Moves each indexer saved through the API with a retired native tracker
+/// ([`dredgr_native::RETIRED`]) to the definition that runs the site now, once the folders
+/// offer it, keeping the settings both ask for; the number moved. Until then the indexer stays
+/// as saved and fails, saying which definition took its place.
+pub async fn move_retired(state: &Arc<crate::api::State>) -> usize {
+    let sys = &state.system;
+    let on: Vec<(u32, &'static dredgr_native::Retired)> = state.config.with(|c| {
+        c.indexers
+            .values()
+            .filter(|ix| ix.cfg.source == crate::config::Source::Api)
+            .filter_map(|ix| Some((ix.id, dredgr_native::retired(ix.cfg.native.as_deref()?)?)))
+            .collect()
+    });
+    if on.is_empty() {
+        return 0;
+    }
+    let catalogue = Arc::clone(&sys.catalogue);
+    let Ok(offered) = tokio::task::spawn_blocking(move || {
+        on.into_iter()
+            .filter_map(|(id, r)| Some((id, r, catalogue.find(r.definition)?.path.clone())))
+            .collect::<Vec<_>>()
+    })
+    .await
+    else {
+        return 0;
+    };
+    let mut renewed = Vec::new();
+    let edit = sys.edit.lock().await;
+    for (id, r, path) in offered {
+        let Some(old) = state.indexer(id).filter(|ix| ix.cfg.native.as_deref() == Some(r.id)) else {
+            continue;
+        };
+        let mut cfg = old.cfg.clone();
+        cfg.native = None;
+        cfg.definition = Some(path.clone());
+        cfg.settings.retain(|(k, _)| r.settings.contains(&k.as_str()));
+        if let Some(store) = &sys.store {
+            let row = cfg.clone();
+            let saved = store.call(move |c| Ok(crate::store::indexers::update(c, &row))).await;
+            if let Err(e) =
+                saved.as_ref().map_err(ToString::to_string).and_then(|s| s.as_ref().map_err(ToString::to_string))
+            {
+                crate::log!(Warn, "indexer {id} ({}): cannot move it to {}: {e}", old.name, path.display());
+                continue;
+            }
+        }
+        let ix = crate::native::indexers::build(state, cfg, Some(&old));
+        crate::native::indexers::swap(state, id, Some(Arc::clone(&ix)));
+        crate::log!(
+            Info,
+            "indexer {id} ({}): runs the definition {} now ({}): dredgr's own code for the site ({}) is retired",
+            ix.name,
+            r.definition,
+            path.display(),
+            r.id
         );
         renewed.push(ix);
     }

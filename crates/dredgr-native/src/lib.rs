@@ -114,7 +114,6 @@ mod gazelle;
 pub mod gazellegames;
 pub mod greatposterwall;
 pub mod hdbits;
-pub mod hdtorrents;
 pub mod headphones;
 pub mod immortalseed;
 pub mod iptorrents;
@@ -365,6 +364,36 @@ pub(crate) fn plain_category_map(table: &[(&str, u32)]) -> dredgr_engine::catego
     CategoryMap { mappings }
 }
 
+/// A tracker dredgr once ran with its own code and now runs through a definition: an indexer
+/// saved with the native id moves to that definition, its username and password kept (both
+/// ask for the same two settings).
+#[derive(Debug)]
+pub struct Retired {
+    /// The native id an indexer was saved with.
+    pub id: &'static str,
+    /// Prowlarr's implementation name for its own code of the tracker (a backup's indexer).
+    pub implementation: &'static str,
+    /// The definition that runs the tracker now.
+    pub definition: &'static str,
+    /// The settings carried over to the definition, by name.
+    pub settings: &'static [&'static str],
+}
+
+/// HD-Torrents: its login form asks for a `csrfToken` since 2026-11, which the definition reads
+/// and the tracker's own code never sent; Prowlarr marked its code obsolete for the definition
+/// (Prowlarr commit 9a0262c9c1, Prowlarr/Indexers commit 9246a15ec7).
+pub const RETIRED: &[Retired] = &[Retired {
+    id: "hdtorrents",
+    implementation: "HDTorrents",
+    definition: "hdtorrents",
+    settings: &["username", "password"],
+}];
+
+/// The retired tracker saved as native `id`, if it is one.
+pub fn retired(id: &str) -> Option<&'static Retired> {
+    RETIRED.iter().find(|r| r.id == id)
+}
+
 /// The trackers Prowlarr has no indexer for, verified against Jackett instead (their
 /// `compared_with` is the Jackett version).
 pub const JACKETT_ONLY: &[&str] =
@@ -441,7 +470,6 @@ pub fn session_is_cookies(id: &str) -> bool {
         || id == brokenstones::SPEC.id
         || id == desigaane::SPEC.id
         || id == libble::SPEC.id
-        || id == hdtorrents::SPEC.id
         || id == speedcd::SPEC.id
         || id == xspeeds::SPEC.id
         || id == torrentbytes::SPEC.id
@@ -549,7 +577,6 @@ static BUILT: &[(&Spec, Duration, Option<Build>)] = &[
     (&brokenstones::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(GreatPosterWall::new(Kind::BrokenStones, b, g)?)))),
     (&desigaane::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(GreatPosterWall::new(Kind::DesiGaane, b, g)?)))),
     (&libble::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(libble::Libble::new(b, g))))),
-    (&hdtorrents::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(hdtorrents::HdTorrents::new(b, g))))),
     (&speedcd::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(speedcd::SpeedCd::new(b, g))))),
     (&xspeeds::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(xspeeds::XSpeeds::new(b, g))))),
     (&torrentbytes::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(torrentbytes::TorrentBytes::new(b, g))))),
@@ -586,8 +613,11 @@ impl Native {
     /// `false`). Refused: an unknown tracker, a base URL that is not absolute, a setting the
     /// tracker does not have, a required one missing or empty.
     pub fn new(id: &str, base_url: &str, settings: &[(String, String)]) -> Result<Native, String> {
-        let spec = spec(id).ok_or_else(|| {
-            format!("no native tracker {id} (known: {})", trackers().map(|s| s.id).collect::<Vec<_>>().join(", "))
+        let spec = spec(id).ok_or_else(|| match retired(id) {
+            Some(r) => format!("the native tracker {id} is retired: the definition {} runs the site now", r.definition),
+            None => {
+                format!("no native tracker {id} (known: {})", trackers().map(|s| s.id).collect::<Vec<_>>().join(", "))
+            }
         })?;
         if let Some((k, _)) = settings.iter().find(|(k, _)| !spec.settings.iter().any(|s| s.name == k)) {
             return Err(format!("{}: no setting {k}", spec.name));
@@ -1043,6 +1073,20 @@ mod tests {
                 .all(session_is_cookies)
         );
         assert!(!session_is_cookies("hdbits"));
+    }
+
+    /// A retired id or implementation still taken by a live tracker would leave an indexer
+    /// both moved to the definition and run natively.
+    #[test]
+    fn retired_trackers_are_gone() {
+        for r in RETIRED {
+            assert!(trackers().all(|t| t.id != r.id && t.implementation != r.implementation), "{r:?}");
+            let e = Native::new(r.id, "https://x.test/", &[]).err().unwrap_or_default();
+            assert_eq!(
+                e,
+                format!("the native tracker {} is retired: the definition {} runs the site now", r.id, r.definition)
+            );
+        }
     }
 
     #[test]

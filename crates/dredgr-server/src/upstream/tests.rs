@@ -726,3 +726,48 @@ fn some_blocklisted_definitions_are_taken_anyway() {
     std::fs::write(dir(&data, url).join(BLOCKLIST), "anirena.yml\nzz.yml\nrutracker-ru.yml\n").expect("blocklist");
     assert_eq!(blocklist(&data, url), HashSet::from(["zz.yml".to_string()]));
 }
+
+/// An indexer saved through the API with a retired native tracker stays as saved until the
+/// folders offer the definition that took its place, then runs that definition with the
+/// settings both ask for; one from the config file is the file's to change.
+#[tokio::test]
+async fn a_retired_native_moves_to_its_definition() {
+    let data = scratch("retired");
+    let folder = data.join("defs");
+    std::fs::create_dir_all(&folder).expect("folder");
+    let r = &dredgr_native::RETIRED[0];
+    let system = crate::api::System {
+        data_dir: data.to_path_buf(),
+        catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![folder.clone()])),
+        ..Default::default()
+    };
+    let st = Arc::new(crate::api::State::test(Duration::from_secs(10), Default::default(), system));
+    let saved = |id, source| crate::config::IndexerConfig {
+        native: Some(r.id.to_string()),
+        source,
+        settings: [("username", "me"), ("password", "pw"), ("gone", "x")]
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .into(),
+        ..crate::config::IndexerConfig::test(id, "https://site.test/")
+    };
+    for (id, source) in [(5, crate::config::Source::Api), (6, crate::config::Source::File)] {
+        crate::native::indexers::swap(&st, id, Some(Arc::new(crate::indexer::Indexer::new(saved(id, source)))));
+    }
+    assert_eq!(move_retired(&st).await, 0, "the definition is not offered yet");
+    let e = st.indexer(5).expect("indexer").ready().await.err().expect("no native code");
+    assert!(e.to_string().contains(&format!("the definition {} runs the site now", r.definition)), "{e}");
+
+    let html = String::from_utf8(rig_def("dredgrbenchhtml")).expect("utf-8");
+    let def = html.replacen("id: dredgrbenchhtml", &format!("id: {}", r.definition), 1);
+    std::fs::write(folder.join(format!("{}.yml", r.definition)), def).expect("write");
+    assert_eq!(move_retired(&st).await, 1);
+    let moved = st.indexer(5).expect("indexer");
+    assert_eq!(
+        (moved.cfg.native.as_deref(), moved.cfg.definition.clone(), moved.cfg.base_url.as_str()),
+        (None, Some(folder.join(format!("{}.yml", r.definition))), "https://site.test/")
+    );
+    assert_eq!(moved.cfg.settings, [("username".to_string(), "me".to_string()), ("password".into(), "pw".into())]);
+    assert_eq!(name(&moved.ready().await.expect("compiled")), "dredgr bench HTML");
+    assert_eq!(st.indexer(6).expect("indexer").cfg.native.as_deref(), Some(r.id), "the config file's own");
+    assert_eq!(move_retired(&st).await, 0, "moved once");
+}

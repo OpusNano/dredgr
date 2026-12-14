@@ -105,8 +105,6 @@ const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     ("brokenstones", "s-gt-ago", "s-gt-ago", 429, 200, 1, "dicmusic-group-time"),
     ("desigaane", "s-gt-ago", "s-gt-ago", 429, 200, 1, "dicmusic-group-time"),
     ("libble", "cat-missing", "cat-missing", 429, 200, 5, "libble-no-category-icon"),
-    ("hdtorrents", "hover-none", "hover-none", 429, 200, 8, "hdtorrents-missing-parts"),
-    ("hdtorrents", "navus-one-cell", "navus-one-cell", 429, 200, 8, "hdtorrents-missing-parts"),
     ("xspeeds", "download-relative", "download-relative", 500, 200, 8, "xspeeds-relative-download-link"),
     ("bithdtv", "details-relative", "details-relative", 429, 200, 8, "bithdtv-relative-details-link"),
     ("revolutiontt", "banner-plain", "banner-plain", 429, 200, 8, "revolutiontt-rows"),
@@ -350,8 +348,6 @@ const FEWER_ITEMS: &[(&str, &str, &str, &[usize], &str)] = &[
     ("anidub", "tab-nested", "tab-nested", &[0], "anidub-tab-without-id"),
     ("shazbat", "no-download", "no-download", &[0], "shazbat-row-links"),
     ("shazbat", "tds-four", "tds-four", &[0], "shazbat-row-links"),
-    ("hdtorrents", "download-text", "download-text", &[0], "hdtorrents-no-download-link"),
-    ("hdtorrents", "download-nolink", "download-nolink", &[0], "hdtorrents-no-download-link"),
     ("speedcd", "download-none", "download-none", &[0], "speedcd-no-download-link"),
     ("speedcd", "download-other", "download-other", &[0], "speedcd-no-download-link"),
     ("speedcd", "download-absolute", "download-absolute", &[0], "speedcd-no-download-link"),
@@ -949,22 +945,6 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("desigaane", "time-zero", "time-zero", 5, false),
     ("libble", "download-none", "download-none", 4, false),
     ("libble", "leech-big", "leech-big", 4, false),
-    ("hdtorrents", "cat-none", "cat-none", 7, false),
-    ("hdtorrents", "cat-no-query", "cat-no-query", 7, false),
-    ("hdtorrents", "download-none", "download-none", 7, false),
-    ("hdtorrents", "date-one-digit", "date-one-digit", 7, false),
-    ("hdtorrents", "date-no-seconds", "date-no-seconds", 7, false),
-    ("hdtorrents", "date-long-month", "date-long-month", 7, false),
-    ("hdtorrents", "date-sept", "date-sept", 7, false),
-    ("hdtorrents", "date-text", "date-text", 7, false),
-    ("hdtorrents", "date-attr-first", "date-attr-first", 7, false),
-    ("hdtorrents", "date-quoted", "date-quoted", 7, false),
-    ("hdtorrents", "date-feb-30", "date-feb-30", 7, false),
-    ("hdtorrents", "date-none", "date-none", 7, false),
-    ("hdtorrents", "row-short", "row-short", 8, false),
-    ("hdtorrents", "row-note", "row-note", 8, false),
-    ("hdtorrents", "two-tables", "two-tables", 8, false),
-    ("hdtorrents", "nested-table", "nested-table", 8, false),
     ("speedcd", "title-other-link", "title-other-link", 7, false),
     ("speedcd", "title-absolute-link", "title-absolute-link", 7, false),
     ("speedcd", "title-no-div", "title-no-div", 7, false),
@@ -1198,15 +1178,6 @@ const FAILED_WHERE_PROWLARR_EMPTY: &[(&str, &str, &str, &str)] = &[
     ("libble", "empty-body", "keyword", "libble-not-a-results-page"),
     ("libble", "json", "keyword", "libble-not-a-results-page"),
     ("libble", "c-403", "limited", "libble-not-a-results-page"),
-    ("hdtorrents", "e403", "keyword", "hdtorrents-not-a-results-page"),
-    ("hdtorrents", "maintenance", "keyword", "hdtorrents-not-a-results-page"),
-    ("hdtorrents", "empty-body", "keyword", "hdtorrents-not-a-results-page"),
-    ("hdtorrents", "json", "keyword", "hdtorrents-not-a-results-page"),
-    ("hdtorrents", "not-authorized", "keyword", "hdtorrents-not-a-results-page"),
-    ("hdtorrents", "redirect-login", "keyword", "hdtorrents-not-a-results-page"),
-    ("hdtorrents", "redirect-other", "keyword", "hdtorrents-not-a-results-page"),
-    ("hdtorrents", "c-403", "limited", "hdtorrents-not-a-results-page"),
-    ("hdtorrents", "c-not-authorized", "limited", "hdtorrents-not-a-results-page"),
     ("speedcd", "e403", "keyword", "speedcd-not-a-results-page"),
     ("speedcd", "logged-out", "keyword", "speedcd-not-a-results-page"),
     ("speedcd", "maintenance", "keyword", "speedcd-not-a-results-page"),
@@ -2996,7 +2967,6 @@ async fn replay_group(
             matches!(
                 t.name,
                 "libble"
-                    | "hdtorrents"
                     | "speedcd"
                     | "xspeeds"
                     | "torrentbytes"
@@ -3024,7 +2994,6 @@ async fn replay_group(
             matches!(
                 t.name,
                 "libble"
-                    | "hdtorrents"
                     | "speedcd"
                     | "xspeeds"
                     | "torrentbytes"
@@ -3336,7 +3305,7 @@ async fn replay_phase(phase: Phase) -> (usize, Vec<String>, Vec<Answer>, Vec<(St
             "bakabt" => "login.php",
             "avistaz" | "cinemaz" | "privatehd" | "exoticaz" | "animez" => "api/v1/jackett/auth",
             "greatposterwall" | "secretcinema" | "dicmusic" | "brokenstones" | "desigaane" | "alpharatio"
-            | "libble" | "hdtorrents" => "login.php",
+            | "libble" => "login.php",
             "speedcd" => "checkpoint/API|checkpoint/",
             // The landing page, then the form (a GET of the first is the login's page).
             "xspeeds" | "revolutiontt" => "login.php|takelogin.php",

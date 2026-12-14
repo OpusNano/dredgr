@@ -16,7 +16,9 @@ apps.
 - A definition dredgr cannot fully understand is refused and reported, never run half-understood.
 - Built-in trackers written in code, such as PassThePopcorn, BroadcasTheNet, HDBits, the AvistaZ
   family, AnimeBytes, Redacted, MyAnonamouse and the others Prowlarr writes in code, and a few it
-  lacks.
+  lacks. When a site's definition takes over from dredgr's code (HD-Torrents), an indexer saved
+  through the API moves to the definition on its own, keeping its username and password; an
+  imported one comes in as the definition. One in the config file must be changed there.
 - Generic Newznab (all Usenet indexers), generic Torznab, Torrent RSS feeds and TorrentPotato.
 
 **Feeds**

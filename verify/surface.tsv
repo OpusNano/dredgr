@@ -325,10 +325,6 @@ tracker-setting	libble	username	Text	Username	Site Username		required
 tracker-setting	libble	password	Password	Password	Site Password		required
 tracker-setting	libble	twoFactorAuthCode	Text	2FA code	Only fill in the 2FA code box if you have enabled 2FA on the Libble Web Site. Otherwise just leave it empty.		optional
 tracker-caps	libble	abf048d0fd04
-tracker	hdtorrents	HD-Torrents	HDTorrents	en-US	https://hdts.ru/ https://hd-torrents.org/ https://hd-torrents.net/ https://hd-torrents.me/
-tracker-setting	hdtorrents	username	Text	Username	Site Username		required
-tracker-setting	hdtorrents	password	Password	Password	Site Password		required
-tracker-caps	hdtorrents	d5003fb2cce4
 tracker	speedcd	SpeedCD	SpeedCD	en-US	https://speed.cd/ https://speed.click/ https://speeders.me/
 tracker-setting	speedcd	username	Text	Username	Site Username		required
 tracker-setting	speedcd	password	Password	Password	Site Password		required
