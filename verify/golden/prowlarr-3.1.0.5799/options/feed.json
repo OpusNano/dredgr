@@ -2,6 +2,199 @@
   "caps_page": "tzcaps-all.xml",
   "page": "tz-magnets.xml",
   "prowlarr": "3.1.0.5799",
+  "scenario": {
+    "run": [
+      {
+        "config": "up",
+        "do": "site",
+        "label": "site up"
+      },
+      {
+        "do": "add",
+        "label": "add"
+      },
+      {
+        "do": "feed",
+        "label": "caps",
+        "path": "/{id}/api?t=caps"
+      },
+      {
+        "do": "feed",
+        "grab": true,
+        "keep": true,
+        "label": "search, prefer magnet off",
+        "path": "/{id}/api?t=search"
+      },
+      {
+        "do": "put",
+        "fields": {
+          "torrentBaseSettings.preferMagnetUrl": true
+        },
+        "label": "prefer magnet on"
+      },
+      {
+        "do": "feed",
+        "grab": true,
+        "label": "search, prefer magnet on",
+        "path": "/{id}/api?t=search"
+      },
+      {
+        "do": "feed",
+        "label": "tvsearch, prefer magnet on",
+        "path": "/{id}/api?t=tvsearch&q=x"
+      },
+      {
+        "do": "put",
+        "label": "disabled",
+        "set": {
+          "enable": false
+        }
+      },
+      {
+        "do": "feed",
+        "label": "caps, disabled",
+        "path": "/{id}/api?t=caps"
+      },
+      {
+        "do": "feed",
+        "label": "search, disabled",
+        "path": "/{id}/api?t=search"
+      },
+      {
+        "do": "feed",
+        "label": "tvsearch, disabled",
+        "path": "/{id}/api?t=tvsearch&q=x"
+      },
+      {
+        "do": "feed",
+        "label": "newznab path, disabled",
+        "path": "/api/v1/indexer/{id}/newznab?t=search"
+      },
+      {
+        "do": "grabs",
+        "first": 2,
+        "label": "grabs of earlier links, disabled"
+      },
+      {
+        "do": "health",
+        "label": "health, disabled and never failed"
+      },
+      {
+        "do": "put",
+        "fields": {
+          "torrentBaseSettings.preferMagnetUrl": false
+        },
+        "label": "enabled, prefer magnet off",
+        "set": {
+          "enable": true
+        }
+      },
+      {
+        "config": "failing",
+        "do": "site",
+        "label": "site failing"
+      },
+      {
+        "do": "feed",
+        "label": "search, failing",
+        "path": "/{id}/api?t=search&q=fails"
+      },
+      {
+        "do": "health",
+        "label": "health, failing"
+      },
+      {
+        "do": "put",
+        "label": "disabled while failing",
+        "set": {
+          "enable": false
+        }
+      },
+      {
+        "do": "health",
+        "label": "health, disabled while failing"
+      },
+      {
+        "config": "up",
+        "do": "site",
+        "label": "site up again"
+      },
+      {
+        "do": "put",
+        "label": "enabled again",
+        "set": {
+          "enable": true
+        }
+      },
+      {
+        "do": "health",
+        "label": "health, enabled again"
+      },
+      {
+        "do": "feed",
+        "label": "search, enabled again",
+        "path": "/{id}/api?t=search&q=again"
+      }
+    ],
+    "sites": {
+      "failing": {
+        "extends": "up",
+        "fallback": {
+          "body": "broken",
+          "content_type": "text/plain",
+          "status": 500
+        }
+      },
+      "up": {
+        "fallback": {
+          "body": {
+            "$base": "http://tracker.invalid/",
+            "$page": "tz-magnets.xml"
+          },
+          "content_type": "application/rss+xml; charset=utf-8",
+          "status": 200
+        },
+        "kind": "xml",
+        "record": true,
+        "routes": [
+          {
+            "body": {
+              "$page": "tzcaps-all.xml"
+            },
+            "content_type": "application/xml",
+            "path": "api",
+            "query": "t=caps"
+          },
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/1.torrent"
+          },
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/3.torrent"
+          },
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/5.torrent"
+          },
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/6.torrent"
+          },
+          {
+            "body": "d4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaaee",
+            "content_type": "application/x-bittorrent",
+            "path": "dl/7.torrent"
+          }
+        ],
+        "total": 0
+      }
+    }
+  },
   "site": "tzopt",
   "steps": [
     {
@@ -128,7 +321,7 @@
             "category": "5000,105000",
             "description": "",
             "enclosure": "length=6000 type=application/x-bittorrent",
-            "guid": "dbd90069-0377-4843-838c-d2768651a088",
+            "guid": "a23d301c-41bb-4459-888c-87b1a1f77330",
             "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
             "prowlarrindexer": "type=private tzopt",
             "pubDate": "Tue, 10 Nov 2026 05:00:00 +0000",
@@ -352,7 +545,7 @@
             "category": "5000,105000",
             "description": "",
             "enclosure": "length=6000 type=application/x-bittorrent",
-            "guid": "5c4d5124-3bd1-4cf3-92e3-64f49c4ad8b7",
+            "guid": "24102ac5-7a0e-4482-9ba0-1c3264bb7498",
             "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
             "prowlarrindexer": "type=private tzopt",
             "pubDate": "Tue, 10 Nov 2026 05:00:00 +0000",
@@ -559,7 +752,7 @@
             "category": "5000,105000",
             "description": "",
             "enclosure": "length=6000 type=application/x-bittorrent",
-            "guid": "2374c152-577c-4ffe-b70d-759ce6d8096c",
+            "guid": "5966d23a-fc87-415a-a793-05d18e1797a4",
             "order": "title description guid prowlarrindexer pubDate size link category category enclosure attr:category attr:category attr:genre attr:files attr:grabs attr:infohash attr:downloadvolumefactor attr:uploadvolumefactor",
             "prowlarrindexer": "type=private tzopt",
             "pubDate": "Tue, 10 Nov 2026 05:00:00 +0000",
@@ -778,7 +971,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 09:42:57 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/14/2026 05:22:35 due to recent failures.\" />",
         "headers": [
           [
             "cache-control",
@@ -885,7 +1078,7 @@
     },
     {
       "answer": {
-        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/07/2026 09:42:57 due to recent failures.\" />",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/14/2026 05:22:35 due to recent failures.\" />",
         "headers": [
           [
             "cache-control",

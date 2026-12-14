@@ -52,7 +52,7 @@ TorrentsCSV is recorded against both, the check that Jackett's recording agrees 
 
 ```
 cargo xt compare [<topic>]                   # engine and feeds, or one topic (list in xtask/src/main.rs)
-cargo xt compare limits|ladder|proxy|newznab|redirect|api|tags|test|backuproutes|vip|webhook|sync|syncmore|backup|arrversion|barepaths|webhookgrab [--scenario <file>]  # a topic run from the scenario stored in its golden, or from <file>
+cargo xt compare limits|ladder|proxy|newznab|redirect|options|api|tags|test|backuproutes|vip|webhook|sync|syncmore|backup|arrversion|barepaths|webhookgrab [--scenario <file>]  # a topic run from the scenario stored in its golden, or from <file>
 cargo xt compare appdown closed|refused|error [--scenario <file>]  # the same, for one way Sonarr is down
 cargo xt compare native [<tracker>...]       # native trackers; unchanged digests are skipped
 cargo xt compare jackett [<tracker>...]      # native trackers against Jackett (for those Prowlarr lacks)

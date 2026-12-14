@@ -57,6 +57,7 @@ struct Run {
     id: u64,
     item: Value,
     base: String,
+    links: Vec<Option<String>>,
     steps: Vec<Value>,
 }
 
@@ -67,7 +68,7 @@ impl Run {
             .unwrap_or_else(|e| panic!("{path}: {e}"))
     }
 
-    fn feed(&mut self, label: &str, path: &str, grab: bool) -> Vec<Option<String>> {
+    fn feed(&mut self, label: &str, path: &str, grab: bool, keep: bool) {
         mock("DELETE", "/__mock/log", None);
         let r = self.get(path);
         std::thread::sleep(SETTLE);
@@ -90,7 +91,9 @@ impl Run {
             answer["upstream"].as_array().map_or(0, Vec::len)
         );
         self.steps.push(json!({"step": label, "path": path, "answer": answer}));
-        links
+        if keep {
+            self.links = links;
+        }
     }
 
     /// Where a download link leads: Prowlarr's answer and the site's requests meanwhile.
@@ -109,9 +112,14 @@ impl Run {
         out
     }
 
-    fn put(&mut self, label: &str, change: impl FnOnce(&mut Value)) {
+    fn put(&mut self, label: &str, step: &Value) {
         mock("DELETE", "/__mock/log", None);
-        change(&mut self.item);
+        for (name, value) in step["set"].as_object().into_iter().flatten() {
+            self.item[name] = value.clone();
+        }
+        for (name, value) in step["fields"].as_object().into_iter().flatten() {
+            set_field(&mut self.item, name, value.clone());
+        }
         let r =
             api(&self.key, "PUT", &format!("/api/v1/indexer/{}?forceSave=true", self.id), Some(&self.item.to_string()));
         assert!(r.status == 202 || r.status == 200, "{label}: {} {:.600}", r.status, r.body);
@@ -145,12 +153,77 @@ impl Run {
         self.steps.push(json!({"step": label, "health": health, "indexer_status": status}));
     }
 
-    fn site(&mut self, label: &str, failing: bool) {
-        let cfg = site_config(&self.base, failing);
-        let r = mock("PUT", &format!("/__mock/sites/{SITE}"), Some(&cfg.to_string()));
-        assert_eq!(r.status, 200, "mock rejected the site: {}", r.body);
-        self.steps.push(json!({"step": label}));
+    /// Runs one step of the stored scenario (see [`GOLDEN`]).
+    fn step(&mut self, scenario: &Value, step: &Value) {
+        let label = step["label"].as_str().expect("label");
+        match step["do"].as_str().unwrap_or_else(|| panic!("a step without `do`: {step}")) {
+            "site" => {
+                crate::scenario::put_site(scenario, SITE, step["config"].as_str().expect("config"));
+                self.steps.push(json!({"step": label}));
+            }
+            "add" => {
+                let r = api(&self.key, "POST", "/api/v1/indexer?forceSave=true", Some(&self.item.to_string()));
+                assert_eq!(r.status, 201, "adding the indexer failed: {} {:.600}", r.status, r.body);
+                self.item = r.json();
+                self.id = self.item["id"].as_u64().expect("id");
+                self.steps.push(json!({"step": label}));
+            }
+            "feed" => {
+                let path = step["path"].as_str().expect("path").replace("{id}", &self.id.to_string());
+                self.feed(label, &path, step["grab"] == true, step["keep"] == true);
+            }
+            "put" => self.put(label, step),
+            "grabs" => {
+                let n = step["first"].as_u64().expect("first") as usize;
+                let links: Vec<String> = self.links.iter().take(n).flatten().cloned().collect();
+                let grabs: Vec<Value> = links.iter().map(|l| self.grab(l)).collect();
+                self.steps.push(json!({"step": label, "grabs": grabs}));
+            }
+            "health" => self.health(label),
+            other => panic!("unknown step {other:?}"),
+        }
     }
+}
+
+/// The golden, which also stores the scenario a recording reads back (`--scenario <file>`
+/// records from `<file>`): the mock site's configurations `sites` (as
+/// [`crate::scenario::site_config`] reads them) and `run`, the steps, each a `label` and what it
+/// `do`es:
+/// - `site`: the site gets the configuration `config`;
+/// - `add`: the Generic Torznab indexer on the site, saved without Prowlarr's test;
+/// - `feed`: GET `path` (`{id}` the indexer's id); `grab` follows each release's download link;
+///   `keep` keeps the links for a later `grabs`;
+/// - `put`: the indexer saved with its top-level keys `set` and its `fields` changed;
+/// - `grabs`: the kept links among the `first` releases followed again;
+/// - `health`: Prowlarr's health after `CheckHealth`, and the indexer's status.
+const GOLDEN: &str = "options/feed.json";
+
+pub fn run() -> bool {
+    let Some(scenario) = crate::scenario::stored("options", GOLDEN) else { return false };
+    rig::ensure_contained();
+    let _mock = rig::start_mock();
+    let version = rig::pin("PROWLARR_VERSION");
+    let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/options"));
+    std::fs::create_dir_all(&dir).expect("golden dir");
+    let url = format!("http://127.0.7.1:{}/site/{SITE}", rig::MOCK_PORT);
+
+    let data = rig::run_dir().join("prowlarr-options");
+    let _ = std::fs::remove_dir_all(&data);
+    let prowlarr = rig::start_prowlarr_at(&data);
+    eprintln!("Prowlarr {} is up", prowlarr.version);
+    let key = prowlarr.key.clone();
+    let schema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
+    let item = crate::compare_newznab::generic_item(&schema, "Torznab", SITE, &url, None, None);
+    let mut run = Run { key, id: 0, item, base: format!("{url}/"), links: Vec::new(), steps: Vec::new() };
+    for step in scenario["run"].as_array().expect("run") {
+        run.step(&scenario, step);
+    }
+
+    let doc = json!({"prowlarr": version, "site": SITE, "url": url, "page": PAGE, "caps_page": CAPS, "steps": run.steps, "scenario": scenario});
+    std::fs::write(dir.join("feed.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n")
+        .expect("write golden");
+    println!("\nProwlarr's answers are in {}", dir.display());
+    true
 }
 
 pub(crate) fn site_config(base: &str, failing: bool) -> Value {
@@ -163,75 +236,6 @@ pub(crate) fn site_config(base: &str, failing: bool) -> Value {
     }
     let fallback = if failing { answer(500, "text/plain", "broken") } else { answer(200, RSS, &site_page(base)) };
     json!({"kind": "xml", "total": 0, "record": true, "routes": routes, "fallback": fallback})
-}
-
-pub fn run() -> bool {
-    rig::ensure_contained();
-    let _mock = rig::start_mock();
-    let version = rig::pin("PROWLARR_VERSION");
-    let dir = rig::root().join(format!("verify/golden/prowlarr-{version}/options"));
-    std::fs::create_dir_all(&dir).expect("golden dir");
-    let url = format!("http://127.0.7.1:{}/site/{SITE}", rig::MOCK_PORT);
-    let base = format!("{url}/");
-
-    let data = rig::run_dir().join("prowlarr-options");
-    let _ = std::fs::remove_dir_all(&data);
-    let prowlarr = rig::start_prowlarr_at(&data);
-    eprintln!("Prowlarr {} is up", prowlarr.version);
-    let key = prowlarr.key.clone();
-    let schema = api(&key, "GET", "/api/v1/indexer/schema", None).json().as_array().cloned().expect("schema array");
-    let item = crate::compare_newznab::generic_item(&schema, "Torznab", SITE, &url, None, None);
-    let mut run = Run { key: key.clone(), id: 0, item, base: base.clone(), steps: Vec::new() };
-    run.site("site up", false);
-
-    let r = api(&key, "POST", "/api/v1/indexer?forceSave=true", Some(&run.item.to_string()));
-    assert_eq!(r.status, 201, "adding the indexer failed: {} {:.600}", r.status, r.body);
-    run.item = r.json();
-    run.id = run.item["id"].as_u64().expect("id");
-    let id = run.id;
-    run.steps.push(json!({"step": "add"}));
-
-    let search = format!("/{id}/api?t=search");
-    let caps = format!("/{id}/api?t=caps");
-    let tv = format!("/{id}/api?t=tvsearch&q=x");
-    let newznab = format!("/api/v1/indexer/{id}/newznab?t=search");
-    run.feed("caps", &caps, false);
-    let before = run.feed("search, prefer magnet off", &search, true);
-    run.put("prefer magnet on", |i| set_field(i, "torrentBaseSettings.preferMagnetUrl", json!(true)));
-    run.feed("search, prefer magnet on", &search, true);
-    run.feed("tvsearch, prefer magnet on", &tv, false);
-
-    run.put("disabled", |i| i["enable"] = json!(false));
-    run.feed("caps, disabled", &caps, false);
-    run.feed("search, disabled", &search, false);
-    run.feed("tvsearch, disabled", &tv, false);
-    run.feed("newznab path, disabled", &newznab, false);
-    // Links handed out while it was enabled: the first release's (a file) and the second's (a
-    // magnet), both from the search with prefer magnet off.
-    let grabs: Vec<Value> = before.iter().take(2).flatten().map(|l| run.grab(l)).collect();
-    run.steps.push(json!({"step": "grabs of earlier links, disabled", "grabs": grabs}));
-    run.health("health, disabled and never failed");
-
-    run.put("enabled, prefer magnet off", |i| {
-        i["enable"] = json!(true);
-        set_field(i, "torrentBaseSettings.preferMagnetUrl", json!(false));
-    });
-    run.site("site failing", true);
-    run.feed("search, failing", &format!("/{id}/api?t=search&q=fails"), false);
-    run.health("health, failing");
-    run.put("disabled while failing", |i| i["enable"] = json!(false));
-    run.health("health, disabled while failing");
-    run.site("site up again", false);
-    run.put("enabled again", |i| i["enable"] = json!(true));
-    run.health("health, enabled again");
-    run.feed("search, enabled again", &format!("/{id}/api?t=search&q=again"), false);
-
-    let doc =
-        json!({"prowlarr": version, "site": SITE, "url": url, "page": PAGE, "caps_page": CAPS, "steps": run.steps});
-    std::fs::write(dir.join("feed.json"), serde_json::to_string_pretty(&doc).expect("json") + "\n")
-        .expect("write golden");
-    println!("\nProwlarr's answers are in {}", dir.display());
-    true
 }
 
 /// Replays `verify/golden/<prowlarr>/options/feed.json` through dredgr's server, in process:
