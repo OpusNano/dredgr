@@ -289,4 +289,4 @@ watch torrentsyndikat prowlarr TorrentSyndikat.cs 4924b45b562fc124db2755cca03fe1
 watch uniotaku jackett Uniotaku.cs f9609429f9e38d92d268d03d359fb4fcd200d2dc
 watch uniotaku prowlarr Uniotaku.cs 3155343bcc50a70588209c4fe90be32a901ecd4e
 watch xspeeds jackett XSpeeds.cs 761d50545818822c06af95a28b4b37b3bbf50114
-watch xspeeds prowlarr XSpeeds.cs 1a075f201c2fc603c285c628f48d57df5b6316ec
+watch xspeeds prowlarr XSpeeds.cs 08cb8e7b5e43c0668ec99eea5a327a30cd4547c1

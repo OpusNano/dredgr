@@ -335,7 +335,7 @@ tracker	xspeeds	XSpeeds	XSpeeds	en-US	https://www.xspeeds.eu/
 tracker-setting	xspeeds	username	Text	Username	Site Username		required
 tracker-setting	xspeeds	password	Password	Password	Site Password		required
 tracker-setting	xspeeds	freeleechOnly	Checkbox	Freeleech Only	Show freeleech releases only	false	optional
-tracker-caps	xspeeds	2bc5655b431b
+tracker-caps	xspeeds	3f725389a304
 tracker	torrentbytes	Torrent Bytes	TorrentBytes	en-US	https://www.torrentbytes.net/
 tracker-setting	torrentbytes	username	Text	Username	Site Username		required
 tracker-setting	torrentbytes	password	Password	Password	Site Password		required

@@ -1399,6 +1399,13 @@ reason = "A page that is not the search's answer, right after the login that sho
 compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); verify/feeds/native.tsv"
 
 [[difference]]
+what = "xspeeds-rules-2026-12: XSpeeds' seeding rule on every release and two categories the site added after Prowlarr 3.1.0.5799 (166 Apps MacOS, 167 Weekend Deluxe 4K pack)"
+prowlarr = "3.1.0.5799 writes minimumratio 0.8 and no seed time on every release (verify/golden/.../native/xspeeds.json) and does not map 166 or 167: their releases get no category and a search cannot ask them; its commit of 2026-12-09 (08cb8e7b5e, \"Update categories and MR/MST for XSpeeds\") writes minimumratio 1.0 and minimumseedtime 259200 (72 hours) and maps 166 to PC/Mac and 167 to Movies"
+dredgr = "writes the rule and maps the categories as that commit does"
+reason = "The apps seed each grab to the ratio and time the release names: with the old rule a torrent leaves the client before the site's rule is met and the account gets a hit and run. Releases in the new categories are releases the tracker shows. Prowlarr follows in its next release."
+compared = "xtask compare_native::replay (Prowlarr's items given the new rule where they carry the old one; the two categories' caps entries left out of both sides); dredgr-native xspeeds::tests::the_categories_added_in_2026_12_are_asked_and_read"
+
+[[difference]]
 what = "xspeeds-no-download-link: an XSpeeds row without an `a[href*=\"download.php\"]` (no link, or text in its place)"
 prowlarr = "gives the release without a download link, which no app can grab (verify/golden/.../native/xspeeds.json: `download-none`, `download-elsewhere`)"
 dredgr = "leaves the row out and answers the others, as a row it cannot read (`rows-left-out`: logged, the health check names the indexer)"

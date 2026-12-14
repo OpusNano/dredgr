@@ -17,7 +17,8 @@
 //!   HH:mm`, Prowlarr's local time), cells 5 to 8 the size and counts.
 //! - Differences: a page without `logout.php` right after a login fails (EXPLAINED
 //!   `xspeeds-not-a-results-page`; Prowlarr: no releases); other rows Prowlarr fails on are left
-//!   out (`rows-left-out`).
+//!   out (`rows-left-out`); the seeding rule and categories are the site's of 2026-12
+//!   (`xspeeds-rules-2026-12`).
 
 use crate::formlogin::{FormLogin, Site, browse_query, releases};
 use crate::shared::{count, net_trim, query_value};
@@ -57,8 +58,10 @@ pub const SPEC: Spec = Spec {
     ..Spec::DEFAULT
 };
 
-/// The ratio Prowlarr writes for every torrent (no seed time).
-const MINIMUM_RATIO: f64 = 0.8;
+/// The site's seeding rule for every torrent, as Prowlarr's commit of 2026-12-09 (08cb8e7b5e)
+/// writes it: ratio 1.0 or 72 hours, in seconds.
+const MINIMUM_RATIO: f64 = 1.0;
+const MINIMUM_SEED_TIME: u64 = 259_200;
 
 /// The site's categories: its id, the standard category, its name. TOTM and TOTW are under TV
 /// and Movies both (Prowlarr's mapping).
@@ -68,6 +71,7 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
     ("112", 2020, "Anime Movies"),
     ("111", 2020, "Anime TV"),
     ("150", 4000, "Apps"),
+    ("166", 4030, "Apps MacOS"),
     ("153", 7000, "Books"),
     ("154", 3030, "Books Audiobooks"),
     ("155", 7000, "Books eBooks & Magazines"),
@@ -115,6 +119,7 @@ const CATEGORIES: &[(&str, u32, &str)] = &[
     ("138", 5000, "TOTW (x2 upload)"),
     ("139", 2000, "TOTM (Freeleech)"),
     ("138", 2000, "TOTW (x2 upload)"),
+    ("167", 2000, "Weekend Deluxe 4K pack"),
     ("20", 5060, "Sports"),
     ("88", 5060, "Sports/Football"),
     ("86", 5060, "Sports/MotorSports"),
@@ -337,8 +342,47 @@ fn torrent(
         download_volume_factor: Some(down),
         upload_volume_factor: Some(if has(&sel.double) { 2.0 } else { 1.0 }),
         minimum_ratio: Some(MINIMUM_RATIO),
+        minimum_seed_time: Some(MINIMUM_SEED_TIME),
         description,
         ..Release::default()
     };
     Ok(Some((release, Some(seeders + leechers))))
+}
+
+#[cfg(test)]
+mod tests {
+    use dredgr_engine::date::{Clock, Timestamp, UTC};
+    use dredgr_engine::search::Query;
+
+    use super::XSpeeds;
+    use crate::formlogin::FormLogin;
+
+    fn row(category: &str, id: u32) -> String {
+        format!(
+            "<tr><td><a href=\"browse.php?category={category}\">c</a></td>\
+             <td><div><a href=\"https://www.xspeeds.eu/details.php?id={id}\">Release {id}</a></div><div>01-12-2026 10:00</div></td>\
+             <td><a href=\"https://www.xspeeds.eu/download.php?id={id}\">d</a></td><td></td>\
+             <td>1.5 GB</td><td>3</td><td>4</td><td>5</td></tr>"
+        )
+    }
+
+    #[test]
+    fn the_categories_added_in_2026_12_are_asked_and_read() {
+        let t = XSpeeds::new("https://www.xspeeds.eu/".into(), |_| "");
+        let mac = dredgr_engine::categories::custom_id("166");
+        let asked = t.search_url(&Query { categories: vec![mac], ..Query::default() }).expect("an Apps MacOS search");
+        assert!(asked.contains("category=166&"), "{asked}");
+        let page = format!(
+            "<a href=\"logout.php\">x</a><table id=\"sortabletable\"><tbody>{}{}</tbody></table>",
+            row("166", 1),
+            row("167", 2)
+        );
+        let clock = Clock { now: Timestamp(1_800_000_000), zone: &UTC };
+        let found = t.read(&page, &clock, &[]).expect("a results page").releases.to_vec();
+        let cats: Vec<u32> = found.iter().map(|r| r.categories[0]).collect();
+        assert_eq!(cats, [4030, 2000]);
+        for r in &found {
+            assert_eq!((r.minimum_ratio, r.minimum_seed_time), (Some(1.0), Some(259_200)), "{}", r.title);
+        }
+    }
 }

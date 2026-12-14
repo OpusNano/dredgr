@@ -1882,12 +1882,56 @@ fn nzbindex_caps(caps: &str) -> String {
     caps.replace("  <categories>\n    <category id=\"8000\" name=\"Other\" />\n  </categories>", "  <categories />")
 }
 
-fn gazellegames_caps(caps: &str) -> String {
-    let entries: Vec<String> = GAZELLEGAMES_ADDED_PLATFORMS
-        .iter()
-        .map(|(_, name)| format!("<category id=\"{}\" name=\"{name}\" />", dredgr_engine::categories::custom_id(name)))
+/// A caps document without the entries of these site categories: (the site's id, its name).
+fn without_site_categories<'a>(caps: &str, added: impl Iterator<Item = (&'a str, &'a str)>) -> String {
+    let entries: Vec<String> = added
+        .map(|(id, name)| format!("<category id=\"{}\" name=\"{name}\" />", dredgr_engine::categories::custom_id(id)))
         .collect();
     caps.lines().filter(|l| !entries.iter().any(|e| l.trim() == e)).collect::<Vec<_>>().join("\n")
+}
+
+fn gazellegames_caps(caps: &str) -> String {
+    without_site_categories(caps, GAZELLEGAMES_ADDED_PLATFORMS.iter().map(|&(_, name)| (name, name)))
+}
+
+/// XSpeeds categories dredgr maps that the recorded 3.1.0.5799 does not (EXPLAINED
+/// `xspeeds-rules-2026-12`): (the site's id, its name).
+const XSPEEDS_ADDED_CATEGORIES: &[(&str, &str)] = &[("166", "Apps MacOS"), ("167", "Weekend Deluxe 4K pack")];
+
+/// Prowlarr's XSpeeds requests of a PC/Mac search (`cat=4030`) as the site's categories are now:
+/// Games PC Mac (107) and the added Apps MacOS (166) both PC/Mac, so the search asks every
+/// category (`category=0`), the site taking one (EXPLAINED `xspeeds-rules-2026-12`).
+fn xspeeds_categories_asked(requests: &[String], query: Option<&str>) -> Vec<String> {
+    if !query.is_some_and(|q| q.split(['?', '&']).any(|p| p == "cat=4030")) {
+        return requests.to_vec();
+    }
+    requests.iter().map(|r| r.replacen("category=107&", "category=0&", 1)).collect()
+}
+
+fn xspeeds_caps(caps: &str) -> String {
+    without_site_categories(caps, XSPEEDS_ADDED_CATEGORIES.iter().copied())
+}
+
+/// The recorded 3.1.0.5799's XSpeeds seeding rule, ratio 0.8 without a seed time, and the one
+/// the site has now, 1.0 or 72 hours (EXPLAINED `xspeeds-rules-2026-12`): Prowlarr's items are
+/// given the new one, so the old rule anywhere else still fails the comparison.
+const XSPEEDS_OLD_RATIO: &str = "0.8";
+const XSPEEDS_RATIO: &str = "1";
+const XSPEEDS_SEED_TIME: &str = "259200";
+
+fn xspeeds_seeding(items: &mut [Item]) {
+    for item in items {
+        if item.get("attr:minimumratio").map(String::as_str) != Some(XSPEEDS_OLD_RATIO)
+            || item.contains_key("attr:minimumseedtime")
+        {
+            continue;
+        }
+        item.insert("attr:minimumratio".into(), XSPEEDS_RATIO.into());
+        item.insert("attr:minimumseedtime".into(), XSPEEDS_SEED_TIME.into());
+        if let Some(order) = item.get_mut("order") {
+            *order = order.replace("attr:minimumratio", "attr:minimumratio attr:minimumseedtime");
+        }
+    }
 }
 
 /// Prowlarr's requests of a Shazbat search with each show tab answered 5xx counted three times:
@@ -2679,6 +2723,9 @@ async fn replay_group(
                         })
                         .collect();
                     let mut ours = feed_items(&body);
+                    if t.name == "xspeeds" {
+                        xspeeds_seeding(&mut theirs);
+                    }
                     if let Some(&(_, fixed, zone, _)) = site_zone {
                         for item in &mut theirs {
                             let Some(p) =
@@ -2819,6 +2866,11 @@ async fn replay_group(
                     crate::corpus::caps_compare(
                         &gazellegames_caps(s["body"].as_str().expect("caps body")),
                         &gazellegames_caps(&ours),
+                    )
+                } else if t.name == "xspeeds" {
+                    crate::corpus::caps_compare(
+                        &xspeeds_caps(s["body"].as_str().expect("caps body")),
+                        &xspeeds_caps(&ours),
                     )
                 } else {
                     crate::corpus::caps_compare(s["body"].as_str().expect("caps body"), &ours)
@@ -3084,6 +3136,7 @@ async fn replay_group(
         } else {
             (theirs, ours)
         };
+        let theirs = if t.name == "xspeeds" { xspeeds_categories_asked(&theirs, s["query"].as_str()) } else { theirs };
         let (theirs, ours) = if t.name == "anidub" {
             (
                 anidub_dance(
