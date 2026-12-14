@@ -49,6 +49,9 @@ const DIFFERENT: &[(&str, &str, &str)] = &[
 const DIFFERENT_STATUS: &[(&str, &str, &str, u16, u16, usize, &str)] = &[
     ("myanonamouse", "json-upper", "keyword", 429, 200, 3, "myanonamouse-json-type"),
     ("myanonamouse", "json-upper", "after", 429, 200, 3, "myanonamouse-json-type"),
+    ("myanonamouse", "vip-string", "vip-string", 429, 200, 3, "myanonamouse-2026-12"),
+    ("myanonamouse", "vip-two", "vip-two", 429, 200, 3, "myanonamouse-2026-12"),
+    ("myanonamouse", "free-string-zero", "free-string-zero", 429, 200, 3, "myanonamouse-2026-12"),
     ("mteamtp", "type-upper", "keyword", 429, 200, 3, "json-type-case"),
     ("mteamtp", "type-upper", "after", 429, 200, 3, "json-type-case"),
     ("knaben", "json-upper", "keyword", 429, 200, 1, "json-type-case"),
@@ -416,10 +419,8 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("myanonamouse", "id-big", "id-big", 2, false),
     ("myanonamouse", "id-null", "id-null", 2, false),
     ("myanonamouse", "title-object", "title-object", 2, false),
-    ("myanonamouse", "vip-string", "vip-string", 2, false),
     ("myanonamouse", "vip-null", "vip-null", 2, false),
     ("myanonamouse", "vip-text", "vip-text", 2, false),
-    ("myanonamouse", "free-string-zero", "free-string-zero", 2, false),
     ("myanonamouse", "cat-list", "cat-list", 2, false),
     ("myanonamouse", "added-missing", "added-missing", 2, false),
     ("myanonamouse", "added-iso", "added-iso", 2, false),
@@ -436,7 +437,6 @@ const LEFT_OUT_WHERE_PROWLARR_FAILS: &[(&str, &str, &str, usize, bool)] = &[
     ("myanonamouse", "title-bool", "title-bool", 2, false),
     ("myanonamouse", "lang-number", "lang-number", 2, false),
     ("myanonamouse", "vip-string-true", "vip-string-true", 2, false),
-    ("myanonamouse", "vip-two", "vip-two", 2, false),
     ("myanonamouse", "free-float", "free-float", 2, false),
     ("myanonamouse", "cat-null", "cat-null", 2, false),
     ("myanonamouse", "cat-float", "cat-float", 2, false),
@@ -1908,6 +1908,12 @@ fn xspeeds_categories_asked(requests: &[String], query: Option<&str>) -> Vec<Str
     requests.iter().map(|r| r.replacen("category=107&", "category=0&", 1)).collect()
 }
 
+/// Prowlarr's MyAnonamouse requests as its commit 3253468044 sends them: a search of every
+/// category names none instead of `tor[cat][]=0` (EXPLAINED `myanonamouse-2026-12`).
+fn myanonamouse_categories_asked(request: &str) -> String {
+    request.replacen("&tor[cat][]=0", "", 1)
+}
+
 fn xspeeds_caps(caps: &str) -> String {
     without_site_categories(caps, XSPEEDS_ADDED_CATEGORIES.iter().copied())
 }
@@ -3137,6 +3143,11 @@ async fn replay_group(
             (theirs, ours)
         };
         let theirs = if t.name == "xspeeds" { xspeeds_categories_asked(&theirs, s["query"].as_str()) } else { theirs };
+        let theirs: Vec<String> = if t.name == "myanonamouse" {
+            theirs.iter().map(|r| myanonamouse_categories_asked(r)).collect()
+        } else {
+            theirs
+        };
         let (theirs, ours) = if t.name == "anidub" {
             (
                 anidub_dance(
@@ -3183,8 +3194,9 @@ async fn replay_group(
             let theirs_h: Vec<String> = upstream
                 .iter()
                 .map(|u| {
+                    let uri = u["uri"].as_str().unwrap_or("");
                     shape(
-                        u["uri"].as_str().unwrap_or(""),
+                        &if t.name == "myanonamouse" { myanonamouse_categories_asked(uri) } else { uri.to_string() },
                         &mut u["headers"]
                             .as_array()
                             .into_iter()

@@ -57,6 +57,13 @@ reason = "Both are the user's session id pasted from the browser as it shows it;
 compared = "xtask compare_native::replay (DIFFERENT_ADDS: `cookie-spaces`, `cookie-named`); dredgr-native myanonamouse::tests"
 
 [[difference]]
+what = "myanonamouse-2026-12: a MyAnonamouse torrent whose `vip`, `free`, `personal_freeleech` or `fl_vip` is a number other than 0 and 1 or a text of digits, and a search of every category"
+prowlarr = "3.1.0.5799 reads the four flags as booleans, so such a torrent fails the whole search (verify/golden/.../native/myanonamouse.json: `vip-two`, `vip-string`, `free-string-zero`: 429), and asks every category with `tor[cat][]=0`; the site writes other numbers there (Prowlarr issue 2924: a search fails on `fl_vip`), and its commit of 2026-12-06 (3253468044, \"Fixed: (MAM) Parsing releases with not a boolean freeleech vip\"), after 3.2.0.5840, reads them as whole numbers, set when above 0, and names no category for every category"
+dredgr = "reads the flags as that commit does, and `true` and `false` as 3.1.0.5799 did; names no category for a search of every category"
+reason = "The torrents are the tracker's releases, and whether one is free or VIP decides whether a grab costs the user ratio or a freeleech wedge. The request follows Prowlarr's protocol for the site. Prowlarr follows in its next release."
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `vip-two`, `vip-string`, `free-string-zero`; Prowlarr's recorded searches without `tor[cat][]=0`); dredgr-native myanonamouse::tests::a_flag_is_set_by_any_whole_number_above_0, every_category_is_asked_by_naming_none"
+
+[[difference]]
 what = "myanonamouse-json-type: a MyAnonamouse answer whose `Content-Type` names JSON in other letters (`Application/JSON`)"
 prowlarr = "fails the search: it looks for `application/json` in lower case (verify/golden/.../native/myanonamouse.json: `json-upper`: 429)"
 dredgr = "reads the answer as JSON"

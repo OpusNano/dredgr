@@ -4471,7 +4471,7 @@ myanonamouse/filetype-blank/3:filetype-blank	eba3da1d8e88
 myanonamouse/filetype-case/3:filetype-case	dbdc9af1c3ce
 myanonamouse/free-float/3:free-float	a305148d1761
 myanonamouse/free-missing/3:free-missing	5c62bf821109
-myanonamouse/free-string-zero/3:free-string-zero	a5502e83f403
+myanonamouse/free-string-zero/3:free-string-zero	796e3988e1ba
 myanonamouse/grab-403/2:rss	acbc98fff482
 myanonamouse/grab-403/4:after	15f6c69518fe
 myanonamouse/grab-404/2:rss	352cafb0e6b3
@@ -4591,10 +4591,10 @@ myanonamouse/type-4/2:rss	84c5b706c397
 myanonamouse/type-5/2:rss	b5bd4a4cccea
 myanonamouse/vip-null/3:vip-null	e9cafaa41f5c
 myanonamouse/vip-string-true/3:vip-string-true	74de1314c98b
-myanonamouse/vip-string/3:vip-string	66579acf417b
+myanonamouse/vip-string/3:vip-string	71d476a285a2
 myanonamouse/vip-text/3:vip-text	a32bc80e431c
 myanonamouse/vip-true/3:vip-true	b526953c246c
-myanonamouse/vip-two/3:vip-two	86f50d98160e
+myanonamouse/vip-two/3:vip-two	0c19be31fd6d
 myanonamouse/wedge-vip/2:rss	7addb14ff053
 myanonamouse/wedge/2:rss	cb1bfd8b2ec2
 nebulance/bom/3:keyword	15f6c69518fe

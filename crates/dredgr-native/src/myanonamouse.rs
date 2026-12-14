@@ -7,8 +7,8 @@
 //! - No login: every request carries the `mam_id` cookie: the one the site last set (kept in the
 //!   indexer's session, as Prowlarr keeps it), else the user's setting.
 //! - Search: `GET <base>tor/js/loadSearchJSONbasic.php?tor[text]=..&tor[searchType]=..&..`, the
-//!   term's runs of non-word characters one space; the site's categories as `tor[cat][<i>]`, or
-//!   `tor[cat][]=0` for all; the app's offset and limit; sizes.
+//!   term's runs of non-word characters one space; the site's categories as `tor[cat][<i>]`, none
+//!   for all; the app's offset and limit; sizes.
 //! - Answer: `{"data": [..]}` read as Newtonsoft reads it into Prowlarr's class (the conversions
 //!   below); `Nothing returned, out of ..` is no torrents. The user's class (`jsonLoad.php`,
 //!   asked after an answer once an hour) says whether a torrent free to VIPs is free.
@@ -344,11 +344,10 @@ impl MyAnonamouse {
             url.push_str(&format!("&tor[browse_lang][{i}]="));
             dredgr_engine::filter::push_url_encoded(l, &mut url);
         }
-        // The site's categories in the caps' order (`cats-*`), all of them as `[]=0`.
+        // The site's categories in the caps' order (`cats-*`); none asks all of them, as
+        // Prowlarr after 3.2.0.5840 (commit 3253468044) asks, not `tor[cat][]=0` (EXPLAINED
+        // `myanonamouse-2026-12`).
         let cats = self.caps.map.tracker_categories(&q.categories);
-        if cats.is_empty() {
-            url.push_str("&tor[cat][]=0");
-        }
         for (i, c) in cats.iter().enumerate() {
             url.push_str(&format!("&tor[cat][{i}]={c}"));
         }
@@ -565,16 +564,16 @@ impl Scalar {
         }
     }
 
-    /// A `bool` property: missing is false; `true`, `false`, 0 and 1 are read (`rows`,
-    /// `vip-true`); any other number, null or a text fails (`vip-two`, `free-float`: `1.0`,
-    /// `vip-null`, `vip-string`: `1`, `vip-string-true`, `free-string-zero`, `vip-text`).
+    /// A flag (`vip`, `free`, `personal_freeleech`, `fl_vip`): set when above 0. The site writes
+    /// numbers other than 0 and 1 there (Prowlarr issue 2924, read since its commit 3253468044
+    /// as an `int`: EXPLAINED `myanonamouse-2026-12`), so it is read as an `int` property
+    /// ([`Scalar::int32`]: `vip-two`, `vip-string`: `"1"`, `free-string-zero`; `free-float`:
+    /// `1.0`, `vip-null`, `vip-string-true` and `vip-text` fail) or as `true` and `false`
+    /// (`vip-true`), which 3.1.0.5799 read.
     fn flag(self, field: &str) -> Result<bool, SearchError> {
         match self {
-            Scalar::Missing => Ok(false),
             Scalar::Bool(b) => Ok(b),
-            Scalar::Int(0) => Ok(false),
-            Scalar::Int(1) => Ok(true),
-            _ => Err(SearchError::Row(format!("`{field}` is not a boolean"))),
+            n => Ok(n.int32(field)? > 0),
         }
     }
 }
@@ -947,5 +946,41 @@ mod tests {
         for (text, ok) in rows {
             assert_eq!(added_date(text).is_some(), ok, "{text}");
         }
+    }
+
+    #[test]
+    fn a_flag_is_set_by_any_whole_number_above_0() {
+        let rows = [
+            (Scalar::Missing, Some(false)),
+            (Scalar::Bool(true), Some(true)),
+            (Scalar::Bool(false), Some(false)),
+            (Scalar::Int(0), Some(false)),
+            (Scalar::Int(1), Some(true)),
+            (Scalar::Int(2), Some(true)),
+            (Scalar::Int(-1), Some(false)),
+            (Scalar::Int(1 << 31), None),
+            (Scalar::Text("1".into()), Some(true)),
+            (Scalar::Text("0".into()), Some(false)),
+            (Scalar::Text("true".into()), None),
+            (Scalar::Text(String::new()), None),
+            (Scalar::Null, None),
+            (Scalar::Float, None),
+            (Scalar::Other, None),
+        ];
+        for (value, set) in rows {
+            let shown = format!("{value:?}");
+            assert_eq!(value.flag("fl_vip").ok(), set, "{shown}");
+        }
+    }
+
+    #[test]
+    fn every_category_is_asked_by_naming_none() {
+        let t = MyAnonamouse::new("http://mam.test/".into(), |_| "");
+        let mut q = Query { kind: SearchType::Search, q: Some("dune".into()), ..Query::default() };
+        let all = t.search_url(&q).unwrap();
+        assert!(!all.contains("tor[cat]"), "{all}");
+        q.categories = vec![3030];
+        let one = t.search_url(&q).unwrap();
+        assert!(one.contains("&tor[cat][0]=") && !one.contains("tor[cat][]"), "{one}");
     }
 }
