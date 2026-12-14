@@ -6,7 +6,7 @@
 
 use std::fmt::Write;
 
-use dredgr_native::{Native, SettingKind, Spec, TRACKERS};
+use dredgr_native::{Native, SettingKind, Spec, trackers};
 use dredgr_server::settings::Name;
 
 use crate::rig;
@@ -80,7 +80,7 @@ pub(crate) fn build() -> String {
     for (method, path) in dredgr_server::prowlarr_api::ROUTES {
         row(&mut out, &["route", "/api", method, path]);
     }
-    for spec in TRACKERS {
+    for spec in trackers() {
         let implementation = spec.implementation;
         let links = spec.links.join(" ");
         row(&mut out, &["tracker", spec.id, spec.name, implementation, spec.language, &links]);

@@ -564,11 +564,8 @@ pub(super) async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send 
 pub(super) async fn list_definitions(call: Call) -> Result<Vec<Definition>, Problem> {
     let catalogue = Arc::clone(&call.state.system.catalogue);
     let all = blocking(move || catalogue.list()).await?;
-    let mut out: Vec<Definition> = all
-        .iter()
-        .map(|s| definition_of(s))
-        .chain(dredgr_native::TRACKERS.iter().map(|t| native_definition(t)))
-        .collect();
+    let mut out: Vec<Definition> =
+        all.iter().map(|s| definition_of(s)).chain(dredgr_native::trackers().map(native_definition)).collect();
     out.sort_by(|a, b| a.id.cmp(&b.id));
     Ok(out)
 }
@@ -1086,7 +1083,7 @@ pub(crate) fn configure(
         if input.generic.is_some() {
             return Err(bad("generic: only a torznab or newznab indexer takes it."));
         }
-        let known = || dredgr_native::TRACKERS.iter().map(|t| t.id).collect::<Vec<_>>().join(", ");
+        let known = || dredgr_native::trackers().map(|t| t.id).collect::<Vec<_>>().join(", ");
         let spec = input.definition.as_deref().and_then(dredgr_native::spec).ok_or_else(|| {
             bad(format!("definition: give the id of a native tracker `/definitions` lists ({}).", known()))
         })?;

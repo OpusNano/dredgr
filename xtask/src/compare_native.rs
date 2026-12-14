@@ -1151,8 +1151,7 @@ mod tests {
                 .expect("golden"),
             )
             .expect("JSON");
-            let spec = dredgr_native::TRACKERS
-                .iter()
+            let spec = dredgr_native::trackers()
                 .find(|s| s.implementation == t.implementation)
                 .unwrap_or_else(|| panic!("{}: no native tracker named {}", t.name, t.implementation));
             let fields = doc["schema"]["fields"].as_array().expect("fields");

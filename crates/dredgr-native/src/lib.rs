@@ -29,6 +29,12 @@ use dredgr_engine::newznab::Caps;
 use dredgr_engine::release::{Release, Releases};
 use dredgr_engine::search::{Outcome, Query, Request, Response, Run, SearchError, Step, Unread};
 
+use avistaz::AvistaZ;
+use greatposterwall::{GreatPosterWall, Kind};
+use redacted::Redacted;
+use speedapp::SpeedApp;
+use torrentnetwork::TorrentNetwork;
+
 pub(crate) use asker::TrackerRun;
 
 /// Declares a tracker's `Selectors` struct and the `selectors()` accessor that compiles them
@@ -364,71 +370,11 @@ pub(crate) fn plain_category_map(table: &[(&str, u32)]) -> dredgr_engine::catego
 pub const JACKETT_ONLY: &[&str] =
     &["simurg", "torrentnetwork", "anilibria", "audiobookbay", "mejortorrent", "dontorrent", "lostfilm", "tamilmv"];
 
-pub const TRACKERS: &[&Spec] = &[
-    &gazellegames::SPEC,
-    &myanonamouse::SPEC,
-    &headphones::SPEC,
-    &nzbindex::SPEC,
-    &shazbat::SPEC,
-    &torrentscsv::SPEC,
-    &torrentpotato::SPEC,
-    &knaben::SPEC,
-    &toloka::SPEC,
-    &rutracker::SPEC,
-    &anidub::SPEC,
-    &lostfilm::SPEC,
-    &subsplease::SPEC,
-    &anidex::SPEC,
-    &bakabt::SPEC,
-    &avistaz::AVISTAZ.spec,
-    &avistaz::CINEMAZ.spec,
-    &avistaz::PRIVATEHD.spec,
-    &avistaz::EXOTICAZ.spec,
-    &avistaz::ANIMEZ.spec,
-    &ptp::SPEC,
-    &btn::SPEC,
-    &hdbits::SPEC,
-    &beyondhd::SPEC,
-    &filelist::SPEC,
-    &iptorrents::SPEC,
-    &torrentday::SPEC,
-    &animebytes::SPEC,
-    &torrentrss::SPEC,
-    &torrentrss::SHOWRSS,
-    &nebulance::SPEC,
-    &mteamtp::SPEC,
-    &greatposterwall::SPEC,
-    &redacted::REDACTED.spec,
-    &redacted::ORPHEUS.spec,
-    &simurg::SPEC,
-    &secretcinema::SPEC,
-    &dicmusic::SPEC,
-    &brokenstones::SPEC,
-    &desigaane::SPEC,
-    &libble::SPEC,
-    &hdtorrents::SPEC,
-    &speedcd::SPEC,
-    &xspeeds::SPEC,
-    &torrentbytes::SPEC,
-    &revolutiontt::SPEC,
-    &bithdtv::SPEC,
-    &pixelhd::SPEC,
-    &scenehd::SPEC,
-    &speedapp::SPEEDAPP.spec,
-    &speedapp::RETROFLIX.spec,
-    &torrentnetwork::SPEC,
-    &anilibria::SPEC,
-    &audiobookbay::SPEC,
-    &mejortorrent::SPEC,
-    &dontorrent::SPEC,
-    &tamilmv::SPEC,
-    &norbits::SPEC,
-    &alpharatio::SPEC,
-    &immortalseed::SPEC,
-    &pretome::SPEC,
-    &uniotaku::SPEC,
-    &torrentsyndikat::SPEC,
-];
+/// Every native tracker's spec, in a fixed order: the order of the schema answers and the one
+/// the import matches implementations in.
+pub fn trackers() -> impl Iterator<Item = &'static Spec> + Clone {
+    BUILT.iter().map(|&(spec, ..)| spec)
+}
 
 /// Whether the tracker of that id is a Usenet indexer: its releases nzb files, written as
 /// Newznab's and synced to the apps as a Newznab indexer (NZBIndex); every other is a
@@ -438,7 +384,7 @@ pub fn usenet(id: &str) -> bool {
 }
 
 pub fn spec(id: &str) -> Option<&'static Spec> {
-    TRACKERS.iter().copied().find(|s| s.id == id)
+    trackers().find(|s| s.id == id)
 }
 
 pub type SessionValues = Vec<(String, String)>;
@@ -507,99 +453,22 @@ pub fn session_is_cookies(id: &str) -> bool {
         || id == uniotaku::SPEC.id
 }
 
-#[derive(Debug)]
 pub struct Native {
     spec: &'static Spec,
     spacing: Duration,
-    tracker: Built,
+    tracker: Box<dyn Tracker>,
 }
 
-/// An enum with one variant per type, and a macro `$each!(value, x => call)` making `call` on
-/// whichever variant `value` holds. With a lifetime, each type also converts into the enum.
-macro_rules! one_of {
-    ($d:tt $each:ident $(#[$m:meta])* enum $name:ident { $($v:ident($t:ty),)* }) => {
-        $(#[$m])* pub(crate) enum $name { $($v($t),)* }
-        one_of!(@each $d $each $name $($v)*);
-    };
-    ($d:tt $each:ident $(#[$m:meta])* enum $name:ident<$lt:lifetime> { $($v:ident($t:ty),)* }) => {
-        $(#[$m])* pub(crate) enum $name<$lt> { $($v($t),)* }
-        $(impl<$lt> From<$t> for $name<$lt> {
-            fn from(x: $t) -> Self {
-                $name::$v(x)
-            }
-        })*
-        one_of!(@each $d $each $name $($v)*);
-    };
-    (@each $d:tt $each:ident $name:ident $($v:ident)*) => {
-        macro_rules! $each {
-            ($d x:expr, $d r:ident => $d call:expr) => {
-                match $d x { $($name::$v($d r) => $d call,)* }
-            };
-        }
-    };
-}
-
-one_of! { $ each_tracker
-    #[derive(Debug)]
-    enum Built {
-        GazelleGames(gazellegames::GazelleGames),
-        MyAnonamouse(myanonamouse::MyAnonamouse),
-        Headphones(headphones::Headphones),
-        NzbIndex(nzbindex::NzbIndex),
-        Shazbat(shazbat::Shazbat),
-        TorrentsCsv(torrentscsv::TorrentsCsv),
-        Knaben(knaben::Knaben),
-        Toloka(toloka::Toloka),
-        RuTracker(rutracker::RuTracker),
-        Anidub(anidub::Anidub),
-        LostFilm(lostfilm::LostFilm),
-        Anilibria(anilibria::Anilibria),
-        AudioBookBay(audiobookbay::AudioBookBay),
-        MejorTorrent(mejortorrent::MejorTorrent),
-        DonTorrent(dontorrent::DonTorrent),
-        TamilMv(tamilmv::TamilMv),
-        SubsPlease(subsplease::SubsPlease),
-        Anidex(anidex::Anidex),
-        BakaBt(bakabt::BakaBt),
-        AvistaZ(avistaz::AvistaZ),
-        Ptp(ptp::Ptp),
-        Btn(btn::Btn),
-        HdBits(hdbits::HdBits),
-        BeyondHd(beyondhd::BeyondHd),
-        TorrentPotato(torrentpotato::TorrentPotato),
-        FileList(filelist::FileList),
-        IpTorrents(iptorrents::IpTorrents),
-        TorrentDay(torrentday::TorrentDay),
-        AnimeBytes(animebytes::AnimeBytes),
-        TorrentRss(torrentrss::TorrentRss),
-        Nebulance(nebulance::Nebulance),
-        MTeamTp(mteamtp::MTeamTp),
-        GreatPosterWall(greatposterwall::GreatPosterWall),
-        Redacted(redacted::Redacted),
-        Simurg(simurg::Simurg),
-        Libble(libble::Libble),
-        HdTorrents(hdtorrents::HdTorrents),
-        SpeedCd(speedcd::SpeedCd),
-        XSpeeds(xspeeds::XSpeeds),
-        TorrentBytes(torrentbytes::TorrentBytes),
-        RevolutionTt(revolutiontt::RevolutionTt),
-        BitHdtv(bithdtv::BitHdtv),
-        PixelHd(pixelhd::PixelHd),
-        SceneHd(scenehd::SceneHd),
-        TorrentSyndikat(torrentsyndikat::TorrentSyndikat),
-        SpeedApp(speedapp::SpeedApp),
-        TorrentNetwork(torrentnetwork::TorrentNetwork),
-        NorBits(norbits::NorBits),
-        ImmortalSeed(immortalseed::ImmortalSeed),
-        PreToMe(pretome::PreToMe),
-        Uniotaku(uniotaku::Uniotaku),
+impl std::fmt::Debug for Native {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Native").field("id", &self.spec.id).field("base_url", &self.base_url()).finish_non_exhaustive()
     }
 }
 
 /// A configured native tracker's behaviour; the defaults are a tracker's whose files are fetched
 /// as linked, whose test sends the search an app's RSS check sends with the session as it is,
 /// whose login shows no captcha and who derives no secret from its settings.
-pub(crate) trait Tracker: std::fmt::Debug + Send + Sync {
+pub(crate) trait Tracker: Send + Sync {
     fn caps(&self) -> &Caps;
     fn base_url(&self) -> &str;
     fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a>;
@@ -623,140 +492,93 @@ pub(crate) trait Tracker: std::fmt::Debug + Send + Sync {
     }
 }
 
-impl Tracker for Built {
-    fn caps(&self) -> &Caps {
-        each_tracker!(self, t => t.caps())
-    }
-    fn base_url(&self) -> &str {
-        each_tracker!(self, t => t.base_url())
-    }
-    fn search<'a>(&'a self, session: &'a mut Session, query: &'a Query, clock: Clock<'a>) -> TrackerRun<'a> {
-        each_tracker!(self, t => t.search(session, query, clock))
-    }
-    fn grab<'a>(&'a self, session: &'a mut Session, link: &str) -> Option<TrackerRun<'a>> {
-        each_tracker!(self, t => t.grab(session, link))
-    }
-    fn derived_secrets(&self) -> Vec<&str> {
-        each_tracker!(self, t => t.derived_secrets())
-    }
-    fn test_term(&self) -> Option<&'static str> {
-        each_tracker!(self, t => t.test_term())
-    }
-    fn before_test(&self, session: &mut Session) {
-        each_tracker!(self, t => t.before_test(session))
-    }
-    fn takes_captcha(&self) -> bool {
-        each_tracker!(self, t => t.takes_captcha())
-    }
-    fn captcha<'a>(&'a self, session: &'a mut Session, clock: Clock<'a>) -> Option<TrackerRun<'a>> {
-        each_tracker!(self, t => t.captcha(session, clock))
-    }
-}
-
 /// Least time between two requests of a tracker that sets no limit of its own: Prowlarr's
 /// default.
 const DEFAULT_SPACING: Duration = Duration::from_secs(2);
 
 /// How [`BUILT`] makes a tracker: from the base URL (absolute, with a trailing slash) and the
 /// settings by name (`""` for one not set); an error says which setting is wrong.
-type Build = for<'s> fn(String, &dyn Fn(&str) -> &'s str) -> Result<Built, String>;
+type Build = for<'s> fn(String, &dyn Fn(&str) -> &'s str) -> Result<Box<dyn Tracker>, String>;
 
-/// The trackers dispatched through [`Tracker`], but TorrentPotato and the Torrent RSS Feeds
-/// (built at their feed's URL): each one's spec, the least time between two requests (the
-/// tracker's own limit, as Prowlarr's implementation keeps it) and how it is made.
-const BUILT: &[(&Spec, Duration, Build)] = &[
-    (&gazellegames::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::GazelleGames(gazellegames::GazelleGames::new(b, g)?))),
-    (&myanonamouse::SPEC, myanonamouse::SPACING, |b, g| Ok(Built::MyAnonamouse(myanonamouse::MyAnonamouse::new(b, g)))),
-    (&headphones::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::Headphones(headphones::Headphones::new(b, g)))),
-    (&nzbindex::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::NzbIndex(nzbindex::NzbIndex::new(b, g)))),
-    (&shazbat::SPEC, shazbat::SPACING, |b, g| Ok(Built::Shazbat(shazbat::Shazbat::new(b, g)?))),
-    (&torrentscsv::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::TorrentsCsv(torrentscsv::TorrentsCsv::new(b, g)))),
-    (&knaben::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::Knaben(knaben::Knaben::new(b, g)))),
-    (&toloka::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::Toloka(toloka::Toloka::new(b, g)))),
-    (&rutracker::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::RuTracker(rutracker::RuTracker::new(b, g)))),
-    (&anidub::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::Anidub(anidub::Anidub::new(b, g)))),
-    (&lostfilm::SPEC, lostfilm::SPACING, |b, g| Ok(Built::LostFilm(lostfilm::LostFilm::new(b, g)?))),
-    (&anilibria::SPEC, anilibria::SPACING, |b, g| Ok(Built::Anilibria(anilibria::Anilibria::new(b, g)))),
-    (&audiobookbay::SPEC, audiobookbay::SPACING, |b, _| Ok(Built::AudioBookBay(audiobookbay::AudioBookBay::new(b)))),
-    (&mejortorrent::SPEC, mejortorrent::SPACING, |b, g| Ok(Built::MejorTorrent(mejortorrent::MejorTorrent::new(b, g)))),
-    (&dontorrent::SPEC, dontorrent::SPACING, |b, g| Ok(Built::DonTorrent(dontorrent::DonTorrent::new(b, g)))),
-    (&tamilmv::SPEC, tamilmv::SPACING, |b, g| Ok(Built::TamilMv(tamilmv::TamilMv::new(b, g)))),
-    (&subsplease::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::SubsPlease(subsplease::SubsPlease::new(b, g)))),
-    (&anidex::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::Anidex(anidex::Anidex::new(b, g)))),
-    (&bakabt::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::BakaBt(bakabt::BakaBt::new(b, g)))),
-    (&avistaz::AVISTAZ.spec, avistaz::SPACING, |b, g| {
-        Ok(Built::AvistaZ(avistaz::AvistaZ::new(&avistaz::AVISTAZ, b, g)))
-    }),
-    (&avistaz::CINEMAZ.spec, avistaz::SPACING, |b, g| {
-        Ok(Built::AvistaZ(avistaz::AvistaZ::new(&avistaz::CINEMAZ, b, g)))
-    }),
-    (&avistaz::PRIVATEHD.spec, avistaz::SPACING, |b, g| {
-        Ok(Built::AvistaZ(avistaz::AvistaZ::new(&avistaz::PRIVATEHD, b, g)))
-    }),
-    (&avistaz::EXOTICAZ.spec, avistaz::SPACING, |b, g| {
-        Ok(Built::AvistaZ(avistaz::AvistaZ::new(&avistaz::EXOTICAZ, b, g)))
-    }),
-    (&avistaz::ANIMEZ.spec, avistaz::SPACING, |b, g| Ok(Built::AvistaZ(avistaz::AvistaZ::new(&avistaz::ANIMEZ, b, g)))),
-    (&ptp::SPEC, ptp::SPACING, |b, g| Ok(Built::Ptp(ptp::Ptp::new(b, g)))),
-    (&btn::SPEC, btn::SPACING, |b, g| Ok(Built::Btn(btn::Btn::new(b, g)))),
-    (&hdbits::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::HdBits(hdbits::HdBits::new(b, g)))),
-    (&beyondhd::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::BeyondHd(beyondhd::BeyondHd::new(b, g)))),
-    (&filelist::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::FileList(filelist::FileList::new(b, g)))),
-    (&iptorrents::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::IpTorrents(iptorrents::IpTorrents::new(b, g)))),
-    (&torrentday::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::TorrentDay(torrentday::TorrentDay::new(b, g)))),
-    (&animebytes::SPEC, animebytes::SPACING, |b, g| Ok(Built::AnimeBytes(animebytes::AnimeBytes::new(b, g)))),
-    (&nebulance::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::Nebulance(nebulance::Nebulance::new(b, g)))),
-    (&mteamtp::SPEC, mteamtp::SPACING, |b, g| Ok(Built::MTeamTp(mteamtp::MTeamTp::new(b, g)?))),
-    (&simurg::SPEC, simurg::SPACING, |b, g| Ok(Built::Simurg(simurg::Simurg::new(b, g)?))),
-    (&libble::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::Libble(libble::Libble::new(b, g)))),
-    (&hdtorrents::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::HdTorrents(hdtorrents::HdTorrents::new(b, g)))),
-    (&speedcd::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::SpeedCd(speedcd::SpeedCd::new(b, g)))),
-    (&xspeeds::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::XSpeeds(xspeeds::XSpeeds::new(b, g)))),
-    (&torrentbytes::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::TorrentBytes(torrentbytes::TorrentBytes::new(b, g)))),
-    (&revolutiontt::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::RevolutionTt(revolutiontt::RevolutionTt::new(b, g)))),
-    (&bithdtv::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::BitHdtv(bithdtv::BitHdtv::new(b, g)))),
-    (&pixelhd::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::PixelHd(pixelhd::PixelHd::new(b, g)))),
-    (&scenehd::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::SceneHd(scenehd::SceneHd::new(b, g)))),
-    (&torrentsyndikat::SPEC, DEFAULT_SPACING, |b, g| {
-        Ok(Built::TorrentSyndikat(torrentsyndikat::TorrentSyndikat::new(b, g)))
-    }),
-    (&torrentnetwork::SPEC, torrentnetwork::SPACING, |b, g| {
-        Ok(Built::TorrentNetwork(torrentnetwork::TorrentNetwork::new(b, g)))
-    }),
-    (&norbits::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::NorBits(norbits::NorBits::new(b, g)))),
-    (&immortalseed::SPEC, immortalseed::SPACING, |b, g| Ok(Built::ImmortalSeed(immortalseed::ImmortalSeed::new(b, g)))),
-    (&pretome::SPEC, pretome::SPACING, |b, g| Ok(Built::PreToMe(pretome::PreToMe::new(b, g)))),
-    (&uniotaku::SPEC, DEFAULT_SPACING, |b, g| Ok(Built::Uniotaku(uniotaku::Uniotaku::new(b, g)))),
-    (&greatposterwall::SPEC, DEFAULT_SPACING, |b, g| {
-        Ok(Built::GreatPosterWall(greatposterwall::GreatPosterWall::new(greatposterwall::Kind::GreatPosterWall, b, g)?))
-    }),
-    (&secretcinema::SPEC, DEFAULT_SPACING, |b, g| {
-        Ok(Built::GreatPosterWall(greatposterwall::GreatPosterWall::new(greatposterwall::Kind::SecretCinema, b, g)?))
-    }),
-    (&dicmusic::SPEC, DEFAULT_SPACING, |b, g| {
-        Ok(Built::GreatPosterWall(greatposterwall::GreatPosterWall::new(greatposterwall::Kind::DicMusic, b, g)?))
-    }),
-    (&brokenstones::SPEC, DEFAULT_SPACING, |b, g| {
-        Ok(Built::GreatPosterWall(greatposterwall::GreatPosterWall::new(greatposterwall::Kind::BrokenStones, b, g)?))
-    }),
-    (&desigaane::SPEC, DEFAULT_SPACING, |b, g| {
-        Ok(Built::GreatPosterWall(greatposterwall::GreatPosterWall::new(greatposterwall::Kind::DesiGaane, b, g)?))
-    }),
-    (&alpharatio::SPEC, alpharatio::SPACING, |b, g| {
-        Ok(Built::GreatPosterWall(greatposterwall::GreatPosterWall::new(greatposterwall::Kind::AlphaRatio, b, g)?))
-    }),
-    (&redacted::REDACTED.spec, redacted::SPACING, |b, g| {
-        Ok(Built::Redacted(redacted::Redacted::new(&redacted::REDACTED, b, g)?))
-    }),
-    (&redacted::ORPHEUS.spec, redacted::SPACING, |b, g| {
-        Ok(Built::Redacted(redacted::Redacted::new(&redacted::ORPHEUS, b, g)?))
-    }),
-    (&speedapp::SPEEDAPP.spec, speedapp::SPEEDAPP.spacing, |b, g| {
-        Ok(Built::SpeedApp(speedapp::SpeedApp::new(&speedapp::SPEEDAPP, b, g)))
-    }),
-    (&speedapp::RETROFLIX.spec, speedapp::RETROFLIX.spacing, |b, g| {
-        Ok(Built::SpeedApp(speedapp::SpeedApp::new(&speedapp::RETROFLIX, b, g)))
-    }),
+/// Every native tracker, in the order of [`trackers`]: its spec, the least time between two
+/// requests (the tracker's own limit, as Prowlarr's implementation keeps it) and how it is made
+/// from a base URL; none for TorrentPotato and the Torrent RSS Feeds, built at their feed's URL.
+static BUILT: &[(&Spec, Duration, Option<Build>)] = &[
+    (&gazellegames::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(gazellegames::GazelleGames::new(b, g)?)))),
+    (&myanonamouse::SPEC, myanonamouse::SPACING, Some(|b, g| Ok(Box::new(myanonamouse::MyAnonamouse::new(b, g))))),
+    (&headphones::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(headphones::Headphones::new(b, g))))),
+    (&nzbindex::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(nzbindex::NzbIndex::new(b, g))))),
+    (&shazbat::SPEC, shazbat::SPACING, Some(|b, g| Ok(Box::new(shazbat::Shazbat::new(b, g)?)))),
+    (&torrentscsv::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(torrentscsv::TorrentsCsv::new(b, g))))),
+    (&torrentpotato::SPEC, DEFAULT_SPACING, None),
+    (&knaben::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(knaben::Knaben::new(b, g))))),
+    (&toloka::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(toloka::Toloka::new(b, g))))),
+    (&rutracker::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(rutracker::RuTracker::new(b, g))))),
+    (&anidub::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(anidub::Anidub::new(b, g))))),
+    (&lostfilm::SPEC, lostfilm::SPACING, Some(|b, g| Ok(Box::new(lostfilm::LostFilm::new(b, g)?)))),
+    (&subsplease::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(subsplease::SubsPlease::new(b, g))))),
+    (&anidex::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(anidex::Anidex::new(b, g))))),
+    (&bakabt::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(bakabt::BakaBt::new(b, g))))),
+    (&avistaz::AVISTAZ.spec, avistaz::SPACING, Some(|b, g| Ok(Box::new(AvistaZ::new(&avistaz::AVISTAZ, b, g))))),
+    (&avistaz::CINEMAZ.spec, avistaz::SPACING, Some(|b, g| Ok(Box::new(AvistaZ::new(&avistaz::CINEMAZ, b, g))))),
+    (&avistaz::PRIVATEHD.spec, avistaz::SPACING, Some(|b, g| Ok(Box::new(AvistaZ::new(&avistaz::PRIVATEHD, b, g))))),
+    (&avistaz::EXOTICAZ.spec, avistaz::SPACING, Some(|b, g| Ok(Box::new(AvistaZ::new(&avistaz::EXOTICAZ, b, g))))),
+    (&avistaz::ANIMEZ.spec, avistaz::SPACING, Some(|b, g| Ok(Box::new(AvistaZ::new(&avistaz::ANIMEZ, b, g))))),
+    (&ptp::SPEC, ptp::SPACING, Some(|b, g| Ok(Box::new(ptp::Ptp::new(b, g))))),
+    (&btn::SPEC, btn::SPACING, Some(|b, g| Ok(Box::new(btn::Btn::new(b, g))))),
+    (&hdbits::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(hdbits::HdBits::new(b, g))))),
+    (&beyondhd::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(beyondhd::BeyondHd::new(b, g))))),
+    (&filelist::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(filelist::FileList::new(b, g))))),
+    (&iptorrents::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(iptorrents::IpTorrents::new(b, g))))),
+    (&torrentday::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(torrentday::TorrentDay::new(b, g))))),
+    (&animebytes::SPEC, animebytes::SPACING, Some(|b, g| Ok(Box::new(animebytes::AnimeBytes::new(b, g))))),
+    (&torrentrss::SPEC, DEFAULT_SPACING, None),
+    (&torrentrss::SHOWRSS, DEFAULT_SPACING, None),
+    (&nebulance::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(nebulance::Nebulance::new(b, g))))),
+    (&mteamtp::SPEC, mteamtp::SPACING, Some(|b, g| Ok(Box::new(mteamtp::MTeamTp::new(b, g)?)))),
+    (
+        &greatposterwall::SPEC,
+        DEFAULT_SPACING,
+        Some(|b, g| Ok(Box::new(GreatPosterWall::new(Kind::GreatPosterWall, b, g)?))),
+    ),
+    (&redacted::REDACTED.spec, redacted::SPACING, Some(|b, g| Ok(Box::new(Redacted::new(&redacted::REDACTED, b, g)?)))),
+    (&redacted::ORPHEUS.spec, redacted::SPACING, Some(|b, g| Ok(Box::new(Redacted::new(&redacted::ORPHEUS, b, g)?)))),
+    (&simurg::SPEC, simurg::SPACING, Some(|b, g| Ok(Box::new(simurg::Simurg::new(b, g)?)))),
+    (&secretcinema::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(GreatPosterWall::new(Kind::SecretCinema, b, g)?)))),
+    (&dicmusic::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(GreatPosterWall::new(Kind::DicMusic, b, g)?)))),
+    (&brokenstones::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(GreatPosterWall::new(Kind::BrokenStones, b, g)?)))),
+    (&desigaane::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(GreatPosterWall::new(Kind::DesiGaane, b, g)?)))),
+    (&libble::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(libble::Libble::new(b, g))))),
+    (&hdtorrents::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(hdtorrents::HdTorrents::new(b, g))))),
+    (&speedcd::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(speedcd::SpeedCd::new(b, g))))),
+    (&xspeeds::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(xspeeds::XSpeeds::new(b, g))))),
+    (&torrentbytes::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(torrentbytes::TorrentBytes::new(b, g))))),
+    (&revolutiontt::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(revolutiontt::RevolutionTt::new(b, g))))),
+    (&bithdtv::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(bithdtv::BitHdtv::new(b, g))))),
+    (&pixelhd::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(pixelhd::PixelHd::new(b, g))))),
+    (&scenehd::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(scenehd::SceneHd::new(b, g))))),
+    (
+        &speedapp::SPEEDAPP.spec,
+        speedapp::SPEEDAPP.spacing,
+        Some(|b, g| Ok(Box::new(SpeedApp::new(&speedapp::SPEEDAPP, b, g)))),
+    ),
+    (
+        &speedapp::RETROFLIX.spec,
+        speedapp::RETROFLIX.spacing,
+        Some(|b, g| Ok(Box::new(SpeedApp::new(&speedapp::RETROFLIX, b, g)))),
+    ),
+    (&torrentnetwork::SPEC, torrentnetwork::SPACING, Some(|b, g| Ok(Box::new(TorrentNetwork::new(b, g))))),
+    (&anilibria::SPEC, anilibria::SPACING, Some(|b, g| Ok(Box::new(anilibria::Anilibria::new(b, g))))),
+    (&audiobookbay::SPEC, audiobookbay::SPACING, Some(|b, _| Ok(Box::new(audiobookbay::AudioBookBay::new(b))))),
+    (&mejortorrent::SPEC, mejortorrent::SPACING, Some(|b, g| Ok(Box::new(mejortorrent::MejorTorrent::new(b, g))))),
+    (&dontorrent::SPEC, dontorrent::SPACING, Some(|b, g| Ok(Box::new(dontorrent::DonTorrent::new(b, g))))),
+    (&tamilmv::SPEC, tamilmv::SPACING, Some(|b, g| Ok(Box::new(tamilmv::TamilMv::new(b, g))))),
+    (&norbits::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(norbits::NorBits::new(b, g))))),
+    (&alpharatio::SPEC, alpharatio::SPACING, Some(|b, g| Ok(Box::new(GreatPosterWall::new(Kind::AlphaRatio, b, g)?)))),
+    (&immortalseed::SPEC, immortalseed::SPACING, Some(|b, g| Ok(Box::new(immortalseed::ImmortalSeed::new(b, g))))),
+    (&pretome::SPEC, pretome::SPACING, Some(|b, g| Ok(Box::new(pretome::PreToMe::new(b, g))))),
+    (&uniotaku::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(uniotaku::Uniotaku::new(b, g))))),
+    (&torrentsyndikat::SPEC, DEFAULT_SPACING, Some(|b, g| Ok(Box::new(torrentsyndikat::TorrentSyndikat::new(b, g))))),
 ];
 
 impl Native {
@@ -765,7 +587,7 @@ impl Native {
     /// tracker does not have, a required one missing or empty.
     pub fn new(id: &str, base_url: &str, settings: &[(String, String)]) -> Result<Native, String> {
         let spec = spec(id).ok_or_else(|| {
-            format!("no native tracker {id} (known: {})", TRACKERS.iter().map(|s| s.id).collect::<Vec<_>>().join(", "))
+            format!("no native tracker {id} (known: {})", trackers().map(|s| s.id).collect::<Vec<_>>().join(", "))
         })?;
         if let Some((k, _)) = settings.iter().find(|(k, _)| !spec.settings.iter().any(|s| s.name == k)) {
             return Err(format!("{}: no setting {k}", spec.name));
@@ -841,7 +663,7 @@ impl Native {
             }
             let mut tracker = torrentrss::TorrentRss::new(feed.to_string(), get)?;
             tracker.spec = spec;
-            return Ok(Native { spec, spacing: DEFAULT_SPACING, tracker: Built::TorrentRss(tracker) });
+            return Ok(Native { spec, spacing: DEFAULT_SPACING, tracker: Box::new(tracker) });
         }
         if spec.id == torrentpotato::SPEC.id {
             // The provider's API URL, asked as written (trimmed; Prowlarr's request).
@@ -855,7 +677,7 @@ impl Native {
                 return Err(format!("base URL {api} is not an absolute http or https URL"));
             }
             let tracker = torrentpotato::TorrentPotato::new(api.to_string(), get)?;
-            return Ok(Native { spec, spacing: DEFAULT_SPACING, tracker: Built::TorrentPotato(tracker) });
+            return Ok(Native { spec, spacing: DEFAULT_SPACING, tracker: Box::new(tracker) });
         }
         let mut base = dredgr_engine::definition::current_link(base_url.trim(), spec.links, spec.legacy).to_string();
         if !base.ends_with('/') {
@@ -869,8 +691,8 @@ impl Native {
             return Err(format!("base URL {base} is not an absolute http or https URL"));
         }
         match BUILT.iter().find(|(s, ..)| s.id == spec.id) {
-            Some(&(spec, spacing, build)) => build(base, &get).map(|tracker| Native { spec, spacing, tracker }),
-            None => unreachable!("every tracker of TRACKERS is built here"),
+            Some(&(spec, spacing, Some(build))) => build(base, &get).map(|tracker| Native { spec, spacing, tracker }),
+            _ => unreachable!("every tracker but those built at their feed's URL is built here"),
         }
     }
 

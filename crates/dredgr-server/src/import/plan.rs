@@ -486,7 +486,7 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
             None
         };
         // Prowlarr's implementation is the tracker's name.
-        let native = dredgr_native::TRACKERS.iter().copied().find(|t| t.implementation == ix.implementation);
+        let native = dredgr_native::trackers().find(|t| t.implementation == ix.implementation);
         let kind = match ix.implementation.as_str() {
             CARDIGANN => IndexerKind::Definition,
             "Torznab" => IndexerKind::Torznab,
