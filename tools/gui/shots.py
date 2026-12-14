@@ -170,6 +170,7 @@ MAX_ROWS = 200
 LARGE_READS = ("/dredgr/v1/openapi.json", "/dredgr/v1/definitions")
 PAST_SKELETON_MS = 400
 READY_TIMEOUT = 10_000
+PRESSURE = pathlib.Path("/proc/pressure")
 SHOT_MAX_HEIGHT = 6000
 TABS = 60
 AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
@@ -541,7 +542,13 @@ class Run:
         """Loads and checks one screen in one viewport and theme. `smoke`: the page checks only (no
         shot, ARIA, axe or focus). `quick` (the check while building): the page loads, no console
         error, exception, CSP violation or failed or undocumented request; its shot, no baseline. Timing budgets are not judged here but by `timed`, alone; the time
-        to data on screen is reported as ready_ms when this page ran alone, else as ready_busy_ms."""
+        to data on screen is reported as ready_ms when this page ran alone, else as ready_busy_ms.
+        A failure that timed out also says how long the machine stalled meanwhile (`with_stalls`)."""
+        before, t0 = stalls(), time.monotonic()
+        res = self.check_page(screen, viewport, theme, storage, smoke, quick)
+        return with_stalls(res, before, stalls(), time.monotonic() - t0)
+
+    def check_page(self, screen, viewport, theme, storage, smoke, quick):
         name = f"{screen['name']}.{viewport}.{theme}"
         failures, flags, metrics = [], [], {}
         ctx = self.context(viewport, theme, storage)
@@ -815,6 +822,37 @@ def load_screens(path):
         if s.get("scenario") not in SCENARIOS:
             sys.exit(f"screens: {s['name']}: scenario must be one of {SCENARIOS}")
     return reg
+
+
+def stalls():
+    """The kernel's pressure-stall totals since boot, in microseconds: {"cpu": some task waited for
+    a CPU, "memory" and "io": every task waited for memory (reclaim, swap-in) or IO}; a kind the
+    kernel does not report is left out (Linux without PSI)."""
+    out = {}
+    for kind, line in (("cpu", 0), ("memory", 1), ("io", 1)):
+        try:
+            out[kind] = int((PRESSURE / kind).read_text().splitlines()[line].rsplit("total=", 1)[1])
+        except (OSError, IndexError, ValueError):
+            pass
+    return out
+
+
+def with_stalls(res, before, after, wall_s):
+    """`res` with each failure that timed out (`ready`, or a Playwright timeout) followed by the
+    machine's stalls during the page (`stalls` before and after, over `wall_s` seconds): work beside
+    the check, such as a build, stalls the browser and dredgr alike, and a timeout then says so."""
+    def timed_out(kind, text):
+        return kind == "ready" or kind in ("steps", "harness") and "Timeout" in text
+    if not any(timed_out(*f) for f in res["failures"]) or not after:
+        return res
+    ms = {k: (after[k] - before.get(k, after[k])) // 1000 for k in after}
+    bits = []
+    if full := [f"{name} {ms[k]} ms" for k, name in (("memory", "memory"), ("io", "IO")) if k in ms]:
+        bits.append(", ".join(full) + " with every task stalled")
+    if "cpu" in ms:
+        bits.append(f"{ms['cpu']} ms with a task waiting for a CPU")
+    note = f"the machine over the page's {wall_s:.1f} s: " + "; ".join(bits)
+    return {**res, "failures": [(k, f"{t} ({note})") if timed_out(k, t) else (k, t) for k, t in res["failures"]]}
 
 
 def ready_verdict(runs, limit, label):

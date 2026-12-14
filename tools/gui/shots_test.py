@@ -277,6 +277,9 @@ def main():
     od = " ".join(d for c, d in pages["openapi.desktop.light"]["failures"])
     check("openapi names the unknown path, the wrong method and the feed route",
           all(s in od for s in ("GET /dredgr/v1/nope", "DELETE /dredgr/v1/health", "GET /1/api")), od[:300])
+    rt = " ".join(d for c, d in pages["ready.desktop.light"]["failures"])
+    check("a ready timeout says how long the machine stalled meanwhile",
+          not shots.PRESSURE.is_dir() or "the machine over the page's" in rt, rt[:300])
     check("focus names only the element without a visible focus",
           [d for c, d in pages["focus.desktop.light"]["failures"]] and
           all("nofocus" in d for c, d in pages["focus.desktop.light"]["failures"]),
