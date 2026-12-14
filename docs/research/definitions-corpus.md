@@ -2,9 +2,8 @@
 
 Source: `github.com/Prowlarr/Indexers` at commit `25d3299` (2026-11-10), directories
 `definitions/v11` (581 files) and `definitions/v12` (1 file). Format reference:
-`wiki.servarr.com/prowlarr/cardigann-yml-definition`. Numbers below are **measured** with
-`tools/corpus-stats/analyze_defs.py <defs_dir>...` and will drift as upstream changes; re-run
-rather than trust them.
+`wiki.servarr.com/prowlarr/cardigann-yml-definition`. Numbers below are **measured** by counting the
+definitions' keys and will drift as upstream changes; recount rather than trust them.
 
 Note on provenance: the wiki format reference is itself synced from Jackett's wiki. It was read as
 the published description of the definition format (the contract), not as a description of how any

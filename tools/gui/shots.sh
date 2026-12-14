@@ -27,7 +27,7 @@ case "${1:-}" in
       cargo build -q -p dredgr-server
       cargo build -q --release -p dredgr-mock
     fi
-    tools/gui/ns.sh up >/dev/null
+    rig/ns.sh up >/dev/null
     prep=$(python3 -I tools/gui/shots.py prep "${@:2}")
     jq -r '.notes[]' <<<"$prep"
     need=$(jq -r '.need' <<<"$prep")
@@ -46,13 +46,13 @@ case "${1:-}" in
     exit "$rc" ;;
   accept) exec python3 -I tools/gui/shots.py "$@" ;;
   test)
-    tools/gui/ns.sh up >/dev/null
+    rig/ns.sh up >/dev/null
     exec rig/in.sh "$py" -I tools/gui/shots_test.py ;;
   flows)
     shift
     cargo build -q -p dredgr-server
     cargo build -q --release -p dredgr-mock
-    tools/gui/ns.sh up >/dev/null
+    rig/ns.sh up >/dev/null
     exec rig/in.sh "$py" -I tools/gui/flows_test.py "$@" ;;
   *) echo "usage: tools/gui/shots.sh run [--only a,b] [--smoke c,d] [--quick] [--workers N] [--reuse] [--no-throttle] [--timed all|plan] [--no-warm] | accept [--only a,b] | test | flows [Flows.test_x ...]" >&2; exit 2 ;;
 esac

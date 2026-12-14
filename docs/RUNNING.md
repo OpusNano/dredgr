@@ -153,8 +153,7 @@ soak too (see Soak).
 cargo xtask package [musl]                   # PGO package of a clean tree into target/package/
 cargo xt package <target triple|binary>      # other systems, or a build already made
 tools/release/tags.sh --test                 # the tag rules
-tools/release/image-check.sh dredgr:check    # check a locally built image
-tools/release/nas-check.sh dredgr:check unraid|truenas   # check the NAS templates
+tools/release/nas-check.sh dredgr:check image|unraid|truenas   # check a locally built image, the NAS templates
 git tag -a vX.Y -m "<release notes>" && git push origin vX.Y   # after setting Cargo.toml's version
 ```
 

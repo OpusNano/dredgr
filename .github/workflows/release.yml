@@ -490,7 +490,7 @@ jobs:
           provenance: false
           sbom: false
       - name: The image starts, runs as 9696, writes /data, answers /ping
-        run: tools/release/image-check.sh dredgr:check
+        run: tools/release/nas-check.sh dredgr:check image
       - name: As Unraid's template and TrueNAS SCALE's snippet run it, after a Prowlarr import
         run: |
           tools/release/nas-check.sh dredgr:check unraid

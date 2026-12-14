@@ -33,7 +33,7 @@
   "crates/dredgr-server/src/gui.rs",
   "tools/gui/fixture.py",
   "tools/gui/fixture.sh",
-  "tools/gui/ns.sh",
+  "rig/ns.sh",
   "tools/gui/warm.py",
   "tools/gui/bridge.py",
   "crates/dredgr-server/src/openapi.json"

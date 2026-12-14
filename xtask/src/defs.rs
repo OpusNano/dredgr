@@ -150,9 +150,8 @@ fn all_filters(def: &Definition) -> Vec<&Filter> {
     out
 }
 
-/// Counts of what the loader actually read, to compare against an independent count of the same
-/// corpus (`tools/corpus-stats/analyze_defs.py`). A strict loader that reads nothing would also
-/// report no diagnostics; these numbers show it reads everything.
+/// Counts of what the loader actually read. A strict loader that reads nothing would also report
+/// no diagnostics; these numbers show it reads everything.
 #[derive(Debug, Default)]
 struct Totals {
     with_login: usize,

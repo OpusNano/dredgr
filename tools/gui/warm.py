@@ -6,7 +6,7 @@ standard library only; tools/gui/shots.sh calls it around each `run`.
     python3 -I tools/gui/warm.py status | down                                 # list | stop them all
 
 An instance is one scenario of tools/gui/fixture.py brought up by its own `up`, unchanged, in a rig
-namespace of its own (`gw<scenario><n>`, tools/gui/ns.sh): dredgr on 9696, the mock on 18100 and
+namespace of its own (`gw<scenario><n>`, rig/ns.sh): dredgr on 9696, the mock on 18100 and
 Sonarr on 8989 as in a fresh scenario, so the fixture's data (the backup's feeds at :18100, the
 captcha definition's link) holds as it is. The `gui` namespace, where the browser runs, reaches its
 dredgr through tools/gui/bridge.py's namespace half on a unix socket (.rig/gui/warm/<ns>.sock;
@@ -44,7 +44,7 @@ STATE = ROOT / ".rig/gui/warm"
 SCENARIOS = ("empty", "imported", "stress", "failing", "apps", "login")
 REUSE_S = 420
 INPUTS = ("target/debug/dredgr", "target/release/dredgr-mock", "tools/gui/fixture.py", "tools/gui/bridge.py",
-          "tools/gui/ns.sh", "rig/contain-check.sh", "vendor/indexers/definitions", "rig/defs")
+          "rig/ns.sh", "rig/contain-check.sh", "vendor/indexers/definitions", "rig/defs")
 BACKUP = next(f"verify/golden/prowlarr-{l.split('=', 1)[1].strip()}/import/backup.zip"
               for l in (ROOT / "rig/pins.env").read_text().splitlines() if l.startswith("PROWLARR_VERSION="))
 SCENARIO_INPUTS = {"imported": (BACKUP, "rig/pins.env"), "apps": (BACKUP, "rig/pins.env")}
@@ -151,15 +151,15 @@ def ns_env(ns):
 
 
 def stop(ns):
-    """Everything in the instance's namespace, the namespace too (tools/gui/ns.sh down)."""
-    subprocess.run([str(ROOT / "tools/gui/ns.sh"), "down"], env=ns_env(ns), stdout=subprocess.DEVNULL,
+    """Everything in the instance's namespace, the namespace too (rig/ns.sh down)."""
+    subprocess.run([str(ROOT / "rig/ns.sh"), "down"], env=ns_env(ns), stdout=subprocess.DEVNULL,
                    stderr=subprocess.DEVNULL)
     for p in (slot_file(ns), sock(ns)):
         p.unlink(missing_ok=True)
 
 
 def stop_all(names):
-    """stop() for each, at once (each takes about a second: tools/gui/ns.sh down waits)."""
+    """stop() for each, at once (each takes about a second: rig/ns.sh down waits)."""
     names = list(names)
     if names:
         with concurrent.futures.ThreadPoolExecutor(len(names)) as ex:
@@ -174,7 +174,7 @@ def fill(ns, scenario, k):
     env = ns_env(ns)
     t = time.monotonic()
     with open(log, "wb") as out:
-        subprocess.run([str(ROOT / "tools/gui/ns.sh"), "up"], env=env, stdout=out, stderr=subprocess.STDOUT, check=True)
+        subprocess.run([str(ROOT / "rig/ns.sh"), "up"], env=env, stdout=out, stderr=subprocess.STDOUT, check=True)
         r = subprocess.run([str(ROOT / "rig/in.sh"), "python3", "-I", str(ROOT / "tools/gui/fixture.py"), "up", scenario],
                            env=env, stdout=out, stderr=subprocess.STDOUT)
     if r.returncode:

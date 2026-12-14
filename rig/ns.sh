@@ -18,7 +18,7 @@ case "${1:-status}" in
     # A plain `sh` stays bwrap's parent: bubblewrap 0.11's --die-with-parent ends the sandbox
     # when bwrap's own parent exits (this script), so bwrap must not be its child.
     setsid sh -c '"$@"; :' holder "$root/rig/contain.sh" sh -c "echo \$\$ > '$pidfile'; exec sleep infinity" \
-      >/dev/null 2>"$root/.rig/ns${name:+-$name}.err" </dev/null &
+      >/dev/null 2>"$root/.rig/ns${name:+-$name}.err" </dev/null 9>&- &
     for _ in $(seq 50); do alive && break; sleep 0.1; done
     alive || { echo "namespace failed to start: $(cat "$root/.rig/ns${name:+-$name}.err")" >&2; exit 1; }
     echo "namespace up (holder pid $(cat "$pidfile"))" ;;
