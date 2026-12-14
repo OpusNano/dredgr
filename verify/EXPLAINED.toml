@@ -435,7 +435,7 @@ what = "querystring-site-encoding: a `querystring` key or value whose percent-es
 prowlarr = "decodes the escapes as UTF-8 in every encoding and leaves those of bytes that are not UTF-8 as written: `Caf%E9`, and `%CF%F0%E8+%E2%E5%F2` reads `%CF%F0%E8 %E2%E5%F2` on a windows-1251 site (verify/golden/.../feed/probeencdec-rss.json, probeenclatin1dec-rss.json, probeenclatin2dec-rss.json: `q=`)"
 dredgr = "reads every escape of such a key or value in the definition's encoding: `Café`, `При вет`. A key or value whose escapes are all valid UTF-8 decodes as UTF-8 on every site, as in Prowlarr (`%D0%9F` is `П` on a windows-1251 site too); each key and value decides alone; a UTF-8 definition keeps the escapes as written, and code that reads links itself (Anidex) reads them as on a UTF-8 site"
 reason = "Names intact: a site on a single-byte encoding writes its links' escapes in that encoding, so `Caf%E9` is `Café` there, and a title with escapes left in is text no app matches. Text in such an encoding with a letter outside ASCII is almost never valid UTF-8, so links that are UTF-8 (every one recorded) read as before."
-compared = "xtask compare.rs TEXT_WHERE_PROWLARR_DIFFERS (`rss on probeencdec`, `probeenclatin1dec`, `probeenclatin2dec`: Prowlarr's `q=` decoded in the probe's encoding equals dredgr's, and must be there as written); dredgr-engine filter::tests::querystring_reads_escapes_that_are_not_utf8_in_the_site_encoding, filter::tests::querystring_details"
+compared = "xtask compare.rs TEXT_WHERE_PROWLARR_DIFFERS (`rss on probeencdec`, `probeenclatin1dec`, `probeenclatin2dec`: Prowlarr's `q=` decoded in the probe's encoding equals dredgr's, and must be there as written)"
 
 [[difference]]
 what = "contains-cdata: `:contains()` on an XML element whose text is a CDATA section (`<raw_title><![CDATA[Show 720p]]></raw_title>`, read by showrss's category `case`, dasunerwartete-api's `free_button:contains(Only Upload)` and the `:contains` error checks of dasunerwartete-api and yggreborn-api)"
@@ -449,7 +449,7 @@ what = "a template with `or` over three calls: `{{ if or (eq .Query.Type \"movie
 prowlarr = "throws KeyNotFoundException '.False (.False)' while building the request, on every search: the indexer never searches and goes into back-off"
 dredgr = "evaluates it by Go's template rules (the first true argument) and searches"
 reason = "Prowlarr's answer is provably wrong for the user: the definition cannot work at all. Seen in `cargo xtask corpus` (Prowlarr's log, 2026-11-15)."
-compared = "not by Prowlarr (it sends nothing): dredgr's rendering by template.rs, eq_ne_and_nesting"
+compared = "not by Prowlarr (it sends nothing): dredgr-engine template::tests::or_of_three_calls_takes_the_first_true"
 
 [[difference]]
 what = "template output in a `$raw` input that is not URL-safe (keywords with spaces or letters outside ASCII, `$raw: \"r={{ .Keywords }}\"`)"
@@ -638,7 +638,7 @@ what = "a grab from a site with a login, when the site turns it away (session en
 prowlarr = "never logs in for a grab: sends the old cookie, follows the redirect to the login page, answers the app 500 \"Download failed\" and puts the indexer into back-off (`grab-relogin-*`, `grab-login-refused`)"
 dredgr = "logs in once (sharing the login with searches and grabs that found the session ended at the same time) and asks for the link again; the app gets the file. A page at the link that shows the session (the login test passes) fails without a login"
 reason = "The site would hand over the file after a login; the user should not lose the release and the indexer should not be marked failing for a session one login renews."
-compared = "xtask login.rs replay_grab (requests up to dredgr's login, outcome otherwise); dredgr-engine test grabs_follow_redirects_and_log_in_once_when_turned_away; dredgr-server test a_grab_logs_in_when_the_site_turned_it_away"
+compared = "xtask login.rs replay_grab (requests up to dredgr's login, outcome otherwise); dredgr-engine test grabs_follow_redirects_and_log_in_once_when_turned_away"
 
 [[difference]]
 what = "a site whose certificate the system refuses (expired, self-signed, another CA's, another name) and whose definition lists that certificate's SHA-1 thumbprint in `certificates` (15 upstream definitions)"
@@ -701,7 +701,7 @@ what = "the name of an app's indexer entry the sync manages"
 prowlarr = "`{Name} (Prowlarr)` for the entries it creates; an adopted entry and a name changed in the app are overwritten with it at the next sync (verify/golden/.../sync/sync.json, steps `Sonarr added (full sync)` and `Sonarr's entry for indexer 3 edited in Sonarr`)"
 dredgr = "`{Name} (dredgr)` for the entries it creates, and only names ending ` (dredgr)` follow the indexer's; any other name (an adopted Prowlarr entry, a name the user gave in the app) is kept. The app test's entry is `Test (dredgr)` (Prowlarr's `Test (Prowlarr)`)"
 reason = "The user's choice (2026-11-10): adopted entries keep their names, new ones are `{Name} (dredgr)`. The name is the user's label in the app; the apps act on the feed URL, categories and flags, which dredgr still overwrites."
-compared = "xtask compare_sync::replay::prowlarrs_sync_steps_plan_the_same_writes and compare_syncmore::replay (Lidarr, Whisparr; sync/syncmore.json): Prowlarr's suffix read as dredgr's, names the user gave kept; Prowlarr's PUT that only renames the adopted entry is not expected. dredgr_server sync::run::tests::the_app_test_sends_prowlarrs_test_entry and lidarr_and_whisparr_are_synced_at_their_own_api: the recorded test entry, the name apart. End to end: `cargo xt arr sync` (xtask arr_sync), real Sonarr 4 and Radarr 6 after each step; `cargo xt arr syncmore`, real Lidarr and Whisparr"
+compared = "xtask compare_sync::replay::prowlarrs_sync_steps_plan_the_same_writes and compare_syncmore::replay (Lidarr, Whisparr; sync/syncmore.json): Prowlarr's suffix read as dredgr's, names the user gave kept; Prowlarr's PUT that only renames the adopted entry is not expected. dredgr_server sync::run::tests::the_app_test_sends_prowlarrs_test_entry: the recorded test entry, the name apart. End to end: `cargo xt arr sync` (xtask arr_sync), real Sonarr 4 and Radarr 6 after each step; `cargo xt arr syncmore`, real Lidarr and Whisparr"
 
 [[difference]]
 what = "when an app's tags take effect on its indexer entries"
@@ -743,7 +743,7 @@ what = "app-backoff-schedule: what the 6-hourly app sync counts from"
 prowlarr = "one task for every app, every 360 minutes from its last run (a manual full sync counts; appdown-*.json `scheduled_sync`: due 48921, ran 48933)"
 dredgr = "each app is synced whole 6 hours after its own last sync of any kind (every dredgr sync of an app is whole: after a change, the user's, the schedule's, a catch-up); the first 6 hours after the start"
 reason = "In Prowlarr a change syncs one indexer, so only the full sync puts hand edits right; in dredgr every sync does, so an app synced 1 hour ago is as whole as one just synced by the schedule. Same guarantee, fewer requests."
-compared = "dredgr_server sync::status::tests::sonarr_down_as_prowlarr_saw_it (declared: step 28, `the scheduled sync`, not due for Sonarr: 6 h after the sync of step 27) and the_schedule_every_six_hours_from_the_last_sync"
+compared = "dredgr_server sync::status::tests::sonarr_down_as_prowlarr_saw_it (declared: step 28, `the scheduled sync`, not due for Sonarr: 6 h after the sync of step 27)"
 
 [[difference]]
 what = "app-backoff-health: when the health checks name a failing app"
@@ -764,7 +764,7 @@ what = "sonarr5-season-pack-goal: Sonarr 5's season-pack seed goal and ratio (`s
 prowlarr = "3.1 writes neither: an entry it adds takes Sonarr's schema default, goal 0 (standard seed goals), so Sonarr ignores the season-pack seed time Prowlarr writes; only entries that existed at Sonarr's migration 220 got goal 1"
 dredgr = "with a pack seed time set: goal 1 in an entry it adds and whenever it changes the entry's pack seed time, otherwise the goal is left as the app has it, so one the user changes in Sonarr stays; the season-pack ratio follows the indexer's seed ratio. Without a pack seed time both are left as the app has them. Sonarr 4 has neither field and gets neither"
 reason = "Sonarr 5 applies the season-pack seed time only with goal 1 (`SeedConfigProvider`, 5.0.0.3041): without it the pack seed time the user set in dredgr would be silently ignored on every new indexer."
-compared = "dredgr_server sync::tests::sonarr5_gets_the_season_pack_goal_only_with_a_pack_seed_time, a_later_sync_keeps_the_season_pack_goal_the_user_set, sonarr4_entries_get_no_season_pack_goal (a Sonarr 5 schema from 5.0.0.3041's `SeedCriteriaSettings`; the rig runs Sonarr 4, so no recording)"
+compared = "dredgr_server sync::tests::sonarr5_gets_the_season_pack_goal_only_with_a_pack_seed_time, a_later_sync_keeps_the_season_pack_goal_the_user_set (a Sonarr 5 schema from 5.0.0.3041's `SeedCriteriaSettings`; the rig runs Sonarr 4, so no recording)"
 
 [[difference]]
 what = "import-bind-all: Prowlarr's BindAddress `*` (every address)"
@@ -778,7 +778,7 @@ what = "held-prowlarr-links: a download link Prowlarr minted that an app still h
 prowlarr = "serves it: the site's file (200), or 301 to the site for Newznab (`cargo xt arr switch`, `.rig/run/arr-switch.json`: every held link answered)"
 dredgr = "serves it the same once the import took Prowlarr's link key (`downloadprotectionkey`, in its backup) and the request carries the API key in use: the site's file or redirect, as for its own links (a download block's repeats left out, `download-block-requests`). 404 with an empty body and no request to any site when the API key is another (a key of the user's own given at the switch), the link was minted with another key, or the store holds no Prowlarr key (imported by a dredgr that did not yet take it)"
 reason = "The link is the site's link encrypted with AES-CBC under that key, without a MAC: altered, it could steer a grab elsewhere, so dredgr takes one only with the API key, as Prowlarr's route requires it (dredgr's own links are authenticated tokens and need none). On a 404 Sonarr 4 and Radarr 6 drop the release (\"no longer available\") and count no failure against the indexer; any other status makes them back off the whole indexer."
-compared = "`cargo xt arr switch` (every held link of both apps served as Prowlarr served it; the releases waiting in the delay profile grabbed through their held links, not again after); dredgr_server links::tests::prowlarrs_links_open_with_its_key (a recorded Prowlarr link), api::tests::a_link_prowlarr_minted_is_served_with_its_key, api::tests::a_grab_follows_a_changed_base_url (no key imported: 404)"
+compared = "`cargo xt arr switch` (every held link of both apps served as Prowlarr served it; the releases waiting in the delay profile grabbed through their held links, not again after); dredgr_server links::tests::prowlarrs_links_open_with_its_key (a recorded Prowlarr link), api::tests::a_link_prowlarr_minted_is_served_with_its_key (no key imported: 404)"
 
 [[difference]]
 what = "download-block-requests: the requests of a grab through a definition's `download` block with `selectors`"
@@ -827,7 +827,7 @@ what = "proxy-credentials-unasked: an HTTP proxy with a user name and password, 
 prowlarr = "sends the request without credentials, gets the proxy's 407, sends it again with `Proxy-Authorization: Basic` (verify/golden/.../proxy/proxy.json: 36 exchanges with phttpauth for 18 requests carried), on every request anew"
 dredgr = "sends `Proxy-Authorization: Basic` with the first try of every request and CONNECT: one exchange a request (18 for the same 18); a 407 then means the credentials are refused (TransportError::Proxy, not retried)"
 reason = "Half the exchanges with the proxy, so a round trip to it less on every search and grab through it; the credentials reach only the proxy the user gave them for, which Prowlarr sends them to as well, after its 407."
-compared = "dredgr-server transport::tests::what_an_http_proxy_receives, each_protocol_reaches_plain_and_https_sites, a_refusing_proxy_fails_the_request_once"
+compared = "dredgr-server transport::tests::what_an_http_proxy_receives, a_refusing_proxy_fails_the_request_once"
 
 [[difference]]
 what = "proxy-test-on-the-sites: how a proxy is tested, before a save and on demand, and `forceSave`"
@@ -841,14 +841,14 @@ what = "proxies-failing-from-use: which proxies the health check names failing, 
 prowlarr = "`IndexerProxyStatusCheck`: each health check run (at start, on changes, on its schedule) fetches `https://prowlarr.servarr.com/v1/ping` through every proxy and names those it failed through (verify/golden/.../proxy/proxy.json, `failing proxies: status`: pdown, prefuse, pbadauth and the SOCKS4 proxies, whose ping host the rig cannot resolve); the global proxy is never named (`global down: status`); a FlareSolverr is had open the ping and named when that fails (verify/golden/.../flare/flare.json, `status`: fserr, fshang, fsdown)"
 dredgr = "`proxiesFailing`: no traffic of its own; every new connection dredgr makes through a proxy (searches, logins, grabs, caps, app syncs, the proxy test) tells whether it works. Named failing: a proxy dredgr could not connect to, that did not answer in time, refused its credentials or spoke no protocol it should (pdown, pbadauth), until a tunnel through it opens again; the global proxy too. Not named: a proxy that answered but refused the site (prefuse: the site's failure, shown on its indexer with the proxy's words). A FlareSolverr the same way, from its calls and tests: named when it could not be asked, did not answer within its own timeout, answered other than FlareSolverr's JSON, or answered its test with an error (fsdown, fshang; fserr once tested or called with an answer that is not its own); not named for a challenge it answered it could not pass (tunsolv, fserr's calls: its own JSON, the indexer's failure with the solver's words), and no longer once it answers as FlareSolverr"
 reason = "No third party asked and no request beyond those the user's apps cause; a proxy refusing one site is that site's problem (down, or not allowed through), and naming the proxy for it would send the user to the wrong place, while the indexer's own status says what the proxy answered. A failing global proxy stops every indexer without its own: the user should see why. A FlareSolverr failing one site's challenge is that site's (its check changed, or blocks the solver), and FlareSolverr's own errors cannot tell a broken browser from a hard page, so only a solver that does not answer as FlareSolverr is named from its calls."
-compared = "dredgr-server transport::tests::connections_through_a_proxy_tell_whether_it_works, a_refusing_proxy_fails_the_request_once, a_solver_is_failing_only_when_it_does_not_answer_as_flaresolverr, native::tests::health_checks_name_the_proxies_failing, a_flaresolverr_is_tested_by_its_api_and_named_while_failing; xtask compare_proxy::tests::the_proxies_failing_differ_only_as_explained, compare_flare::replay::failing_solvers_as_recorded"
+compared = "dredgr-server transport::tests::connections_through_a_proxy_tell_whether_it_works, a_refusing_proxy_fails_the_request_once, a_solver_is_failing_only_when_it_does_not_answer_as_flaresolverr; xtask compare_proxy::tests::the_proxies_failing_differ_only_as_explained, compare_flare::replay::failing_solvers_as_recorded"
 
 [[difference]]
 what = "solver-cookies-kept-for-the-indexer: which requests of an indexer bound to FlareSolverr carry the solver's cookies, and how often the solver is called"
 prowlarr = "after a solved challenge, sends the challenged request again with the solver's agent and cookies, but the next request of the same search (the caps fetch's search, a Cardigann login after its search page) goes without the cookie, meets the check and calls the solver again (verify/golden/.../flare/flare.json: `tsolve: search 1` 2 calls, `clogin: search 1` 2 calls, every `v-*` page that is a challenge 2 calls); later searches carry it; two requests challenged at once each call; the cookies its add's test got are not kept for the saved indexer (`cjson: search 1`, `cpost: search 1` called again)"
 dredgr = "keeps the solver's cookies for the indexer from the call on: every later request of the indexer carries them (its login too), first in `Cookie`, so a search that meets the check calls the solver once; an indexer's requests challenged at once share one call; a cookie the site stops taking costs one call, as Prowlarr's; the cookies its test action got serve its searches after"
 reason = "A solver call takes seconds (a browser solving a challenge) and the request it serves waits for it; each extra call is a search slower by as much and one more page the site serves the solver's browser. The cookie is the same one Prowlarr sends a moment later for the same indexer."
-compared = "xtask compare_flare::replay::the_generic_cases_through_the_server_by_the_rule, the_cardigann_cases_and_adds_through_the_api_by_the_rule (calls where Prowlarr called, as many or fewer, never elsewhere; none where the test's cookies got every request past the check); dredgr-server transport::tests::a_challenge_is_solved_once_and_kept, challenges_at_once_share_a_call_and_failures_end_the_request"
+compared = "xtask compare_flare::replay::the_generic_cases_through_the_server_by_the_rule, the_cardigann_cases_and_adds_through_the_api_by_the_rule (calls where Prowlarr called, as many or fewer, never elsewhere; none where the test's cookies got every request past the check); dredgr-server transport::tests::challenges_at_once_share_a_call_and_failures_end_the_request"
 
 [[difference]]
 what = "solver-clearance-after-the-switch: the first request after the switch to a site behind FlareSolverr"
@@ -869,7 +869,7 @@ what = "solver-test-without-a-page: how a FlareSolverr is tested, before a save 
 prowlarr = "has the solver open `https://prowlarr.servarr.com/v1/ping` (`request.get`, `maxTimeout` its timeout) and saves it only when that answers `status: ok`, `forceSave` or not (verify/golden/.../flare/flare.json: `add solver fserr, failing`, `fshang`, `fsdown` 400 with and without it, \"Unable to connect to proxy\")"
 dredgr = "asks the solver's API `sessions.list` (the global proxy's way, as its calls, within 10 s) and takes an answer of `status: ok`; no page is opened; a failing test saves nothing (400, why) unless `?forceSave=true`, as for proxies and apps; `POST /dredgr/v1/proxies/{id}/test` the same"
 reason = "dredgr asks no third party the user did not configure, and a page through the solver's browser costs seconds; `sessions.list` shows the solver is up and speaks FlareSolverr's API, which is what an add can check (a site's challenge it cannot pass shows on that indexer's test). `forceSave` lets the user keep a solver that is not started yet."
-compared = "dredgr-server native::tests::a_flaresolverr_is_tested_by_its_api_and_named_while_failing; xtask compare_flare::replay::failing_solvers_as_recorded (refused where Prowlarr refused, saved where it saved)"
+compared = "xtask compare_flare::replay::failing_solvers_as_recorded (refused where Prowlarr refused, saved where it saved)"
 
 [[difference]]
 what = "site-429-the-same-behind-a-solver: how long an indexer bound to a FlareSolverr backs off when its site answers 429 without `Retry-After`"
@@ -911,7 +911,7 @@ what = "definitions-changed-taken-at-once: when a running indexer takes its chan
 prowlarr = "a running indexer keeps the definition it was made with while it is used (searches 1 to 3 min apart kept version 1 for 10 min after the refresh wrote version 2) and takes the file after an idle spell (2 h; 608 s in a first run) or a restart (verify/golden/.../upstream/upstream.json: `search after the update` to `search 2 h later`, `search after the restart`)"
 dredgr = "an indexer whose definition file changed since it was compiled (a refresh wrote it, or a user edited a custom file: looked at on the 15 s idle sweep) is made anew on the file at once, its session, back-off and counted uses carried over; the apps are then synced"
 reason = "A changed definition upstream is usually a fix for a site that changed; the user gets it at the refresh, not after an idle spell that a busy indexer may never have, and what runs is always what a restart would run."
-compared = "dredgr-server upstream::tests::an_indexer_takes_its_changed_definition; xtask compare_upstream::replay::the_recorded_timeline_through_dredgr (version 2 searched right after the refresh), tests::running_indexers_keep_the_old_definition_while_used (Prowlarr's rule)"
+compared = "dredgr-server upstream::tests::an_indexer_takes_its_changed_definition; xtask compare_upstream::replay::the_recorded_timeline_through_dredgr (version 2 searched right after the refresh), compare_upstream::tests::running_indexers_keep_the_old_definition_while_used (Prowlarr's rule)"
 
 [[difference]]
 what = "native-login-first: a native tracker's search when dredgr holds no token or session for it (the AvistaZ family: AvistaZ, CinemaZ, PrivateHD, ExoticaZ, AnimeZ, one base; GreatPosterWall's login by form: Prowlarr searches without a session, is redirected to the login page, logs in and searches again; Secret Cinema's, DICMusic's, BrokenStones', AlphaRatio's, UniOtaku's and Libble's, whose add's session Prowlarr does not keep, so its first search after the add does the same where dredgr's uses the add's; the SpeedApp family, SpeedApp.io and RetroFlix, as AvistaZ's; BakaBT's, Anidub's, RuTracker.org's, Toloka.to's and Shazbat's, logins by form)"
@@ -974,7 +974,7 @@ what = "btn-relative-link: a BroadcasTheNet torrent whose `DownloadURL` is not a
 prowlarr = "the search fails inside its API with HTTP 500 (\"Invalid URI: The format of the URI could not be determined.\", a stack trace in the body; verify/golden/.../native/btn.json: `download-relative`)"
 dredgr = "leaves that torrent out and answers the others (`rows-left-out`); an answer whose every torrent is so fails the search as a site's unreadable answer does: the indexer backs off and the apps get Prowlarr's back-off answer (429)"
 reason = "The site's answer is broken; an unhandled error with a stack trace tells the apps nothing and leaves the indexer to be asked again at once. Resolving the link against the API's address would point at the wrong host (the files are on broadcasthe.net, the API on api.broadcasthe.net)."
-compared = "xtask compare_native::replay (LEFT_OUT_WHERE_PROWLARR_FAILS: Prowlarr 500, dredgr 2 of 3 releases); dredgr-native btn::tests::links_take_the_requests_scheme"
+compared = "xtask compare_native::replay (LEFT_OUT_WHERE_PROWLARR_FAILS: Prowlarr 500, dredgr 2 of 3 releases); verify/feeds/native.tsv"
 
 [[difference]]
 what = "hdbits-negative-count: an HDBits torrent whose seeders or leechers the API gives as a negative number"
@@ -1052,21 +1052,21 @@ what = "greatposterwall-time-zone: a GreatPosterWall torrent whose `time` names 
 prowlarr = "reads the time in the zone it names, converts it to its machine's local time, then takes that as China's time and subtracts eight hours (04:34:56 UTC for `...12:34:56Z`, 03:34:56 UTC for `...+01:00` on a machine in UTC; verify/golden/.../native/greatposterwall.json: `time-z`, `time-offset`)"
 dredgr = "reads the time in the zone it names (12:34:56 and 11:34:56 UTC)"
 reason = "A time that says its zone means that zone; reading it as China's moves the release 8 hours into the past, and Prowlarr's result even depends on its host's zone."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: pubDate of `time-z` and `time-offset`, the rest equal); dredgr-native greatposterwall::tests::times_are_read_in_chinas_time"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: pubDate of `time-z` and `time-offset`, the rest equal); verify/feeds/native.tsv"
 
 [[difference]]
 what = "greatposterwall-token-retry: a GreatPosterWall grab with freeleech tokens \"preferred\" whose file the site refuses with a page saying no token can be spent (\"You do not have any freeleech tokens left.\" and Prowlarr's three other messages)"
 prowlarr = "fails the grab (500) and backs the indexer off: its file request rejects the page as no torrent before its own check, meant to ask again without `usetoken`, runs (`GazelleBase.Download`; verify/golden/.../native/greatposterwall.json: `token-preferred`)"
 dredgr = "asks for the file once more without `usetoken` and hands it out, as Prowlarr's code means to; with tokens \"required\", or a page with none of the four messages, the grab fails as Prowlarr's"
 reason = "\"Preferred\" is the user asking for a token if possible and the file anyway; failing the grab and the indexer gives them nothing."
-compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 200; the rest of the group follows Prowlarr's back-off and is left uncompared); dredgr-native greatposterwall::tests::grabs_send_the_session_and_retry_without_a_token"
+compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 200; the rest of the group follows Prowlarr's back-off and is left uncompared); verify/requests/native.tsv"
 
 [[difference]]
 what = "gazelle-grab-login: a GreatPosterWall, Secret Cinema, DICMusic, BrokenStones, DesiGaane or AlphaRatio grab whose session ended at the site (the file's link redirected to `login.php`), or with no session held"
 prowlarr = "never logs in for a grab: sends the old cookie, follows the redirect to the login page, fails the grab (500) and backs the indexer off (verify/golden/.../native/greatposterwall.json: `grab-session-ended`, `login-200`, `grab-login`; the same groups of secretcinema.json, dicmusic.json, brokenstones.json, alpharatio.json)"
 dredgr = "logs in once (sharing the login with searches that found the session ended at the same time; first, with no session held) and asks for the link again; the app gets the file. Turned away again, the login page is followed and the grab fails as Prowlarr's; a `cookie` setting never logs in"
 reason = "The site hands over the file after one login; the user should not lose the release, nor the indexer be marked failing, for a session one login renews (as a definition's grab; these trackers' searches already log in again)."
-compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 200 at `login-200` of each and GreatPosterWall's `grab-session-ended`; GRAB_LOGINS: each `grab-login`, the same failure with one login more); dredgr-native greatposterwall::tests::grabs_log_in_once_when_the_session_ended"
+compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 200 at `login-200` of each and GreatPosterWall's `grab-session-ended`; GRAB_LOGINS: each `grab-login`, the same failure with one login more); verify/requests/native.tsv"
 
 [[difference]]
 what = "redacted-out-of-range: a Redacted torrent whose seeders, snatches or file count are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
@@ -1108,63 +1108,63 @@ what = "secretcinema-out-of-range: a Secret Cinema torrent whose seeders, snatch
 prowlarr = "writes the negative count as it is (seeders -3 with peers 1) and the sum cast to a signed 32-bit number (peers -2147483631 for 25 and 2147483640; verify/golden/.../native/secretcinema.json: `seed-neg`, `leech-sum`)"
 dredgr = "writes a count below 0 as 0 and the sum as it is (peers 2147483665); peers is never below 0"
 reason = "No torrent has fewer than no seeders, snatches or files, and a negative sum is an overflow in Prowlarr's addition, not a value; as GreatPosterWall, Redacted and the others."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seed-neg`, attr:peers of `leech-sum`, the rest equal); dredgr-native secretcinema::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seed-neg`, attr:peers of `leech-sum`, the rest equal); verify/feeds/native.tsv"
 
 [[difference]]
 what = "secretcinema-time-zone: a Secret Cinema torrent whose `time` names its zone (`2026-11-10T12:34:56Z`, `2026-11-10 12:34:56 +01:00`); the site's own form, `yyyy-MM-dd HH:mm:ss` without a zone, is read in UTC+2 on both sides"
 prowlarr = "ignores a `Z` and reads the time as UTC+2 (10:34:56 UTC for `...12:34:56Z`); converts a time with an offset to its machine's local time, then takes that as UTC+2 (09:34:56 UTC for `...+01:00` on a machine in UTC; verify/golden/.../native/secretcinema.json: `time-z`, `time-offset`)"
 dredgr = "reads the time in the zone it names (12:34:56 and 11:34:56 UTC)"
 reason = "A time that says its zone means that zone; Prowlarr's moves the release two hours or more, by its host's zone. As greatposterwall-time-zone."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: pubDate of `time-z` and `time-offset`, the rest equal); dredgr-native secretcinema::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: pubDate of `time-z` and `time-offset`, the rest equal); verify/feeds/native.tsv"
 
 [[difference]]
 what = "secretcinema-group-time: a Secret Cinema group of one torrent whose `groupTime` (seconds since 1970) has a fraction (`1762900000.5`)"
 prowlarr = "reads every digit of the text as one number (`CoerceLong`: 17629000005 seconds, 22 Aug 2528; verify/golden/.../native/secretcinema.json: `s-gt-fraction`)"
 dredgr = "drops the fraction (1762900000 seconds, 11 Nov 2025); the site's own form, whole seconds, and every other shape (`-5` as 5, a text without digits as 1970, a date or too many digits failing) as Prowlarr"
 reason = "Half a second past a time is that time, not five centuries later: a date in 2528 puts the release first in every list and no app's age limit can judge it."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: pubDate of `s-gt-fraction`); dredgr-native secretcinema::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: pubDate of `s-gt-fraction`); verify/feeds/native.tsv"
 
 [[difference]]
 what = "secretcinema-title-name: a Secret Cinema film without a release name holding a year, whose film's name has `SD` or `BDMV` as a word in any case (`SD Gundam & bdmv Story`); its title is built from the group's name, year, media and edition"
 prowlarr = "replaces `SD` with `DVDRip` and `BDMV` with `COMPLETE BLURAY` in the whole built title, the film's name too (`DVDRip Gundam & COMPLETE BLURAY Story (2023) DVD`; verify/golden/.../native/secretcinema.json: `rows`, torrents 9201 and 9202)"
 dredgr = "replaces them in the media and edition only, the words Prowlarr means to standardise (`SD Gundam & bdmv Story (2023) COMPLETE BLURAY / DVDRip Edition`); every other title as Prowlarr's"
 reason = "The name is the film's: a changed name is a different film to the apps, which then cannot match the release to the film the user wants (AGENTS.md: names intact)."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: title of the searches serving those torrents, the rest equal); dredgr-native secretcinema::tests::titles_are_built_as_observed"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: title of the searches serving those torrents, the rest equal); verify/feeds/native.tsv"
 
 [[difference]]
 what = "secretcinema-token-retry: a Secret Cinema grab with freeleech tokens \"preferred\" whose file the site refuses with a page saying no token can be spent (\"You do not have any freeleech tokens left.\" and Prowlarr's three other messages); the link carries `useToken=1` (Prowlarr's, capital T)"
 prowlarr = "fails the grab (500) and backs the indexer off: its retry without the token looks for `usetoken=1` in the link, which Secret Cinema's links never hold, and the page is no torrent (`GazelleBase.Download`; verify/golden/.../native/secretcinema.json: `token-preferred`)"
 dredgr = "asks for the file once more without `useToken` (the pair named in any case) and hands it out; with tokens \"required\", or a page with none of the four messages, the grab fails as Prowlarr's"
 reason = "\"Preferred\" is the user asking for a token if possible and the file anyway; failing the grab and the indexer gives them nothing. As greatposterwall-token-retry."
-compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 200; the rest of the group follows Prowlarr's back-off and is left uncompared); dredgr-native secretcinema::tests::grabs_retry_without_a_token"
+compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 200; the rest of the group follows Prowlarr's back-off and is left uncompared); verify/requests/native.tsv"
 
 [[difference]]
 what = "dicmusic-out-of-range: a DICMusic, BrokenStones, DesiGaane, AlphaRatio, Libble or TorrentPotato torrent whose seeders, snatches or file count are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
 prowlarr = "writes the negative count as it is (seeders -3 with peers 1) and the sum cast to a signed 32-bit number (peers -2147483631 for 25 and 2147483640; verify/golden/.../native/dicmusic.json, brokenstones.json, alpharatio.json: `seed-neg`, `leech-sum`)"
 dredgr = "writes a count below 0 as 0 and the sum as it is (peers 2147483665); peers is never below 0"
 reason = "No torrent has fewer than no seeders, snatches or files, and a negative sum is an overflow in Prowlarr's addition, not a value; as Secret Cinema, Redacted and the others. BrokenStones, DesiGaane, AlphaRatio and TorrentPotato (`shapes`: seeders -2 and leechers -5, 2,000,000,000 each) the same."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seed-neg`, attr:peers of `leech-sum`, the rest equal); dredgr-native gazelle::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:seeders of `seed-neg`, attr:peers of `leech-sum`, the rest equal); verify/feeds/native.tsv"
 
 [[difference]]
 what = "dicmusic-group-time: a DICMusic, BrokenStones, DesiGaane or AlphaRatio group of one torrent whose `groupTime` is not whole seconds (the site's own form) nor a date, but `yesterday`, `2 hours ago` or another relative time"
 prowlarr = "fails the search and backs the indexer off (`DateTimeUtil.FromFuzzyTime` cannot read it; verify/golden/.../native/dicmusic.json, brokenstones.json, alpharatio.json: `s-gt-text`, `s-gt-ago`); whole seconds (spaces and a sign allowed) and a date on its own wall clock are read as dredgr reads them"
 dredgr = "reads the relative time from the search's clock, as Orpheus' (one reader); empty, a fraction or too many digits fail the row as Prowlarr's fail the search"
 reason = "`2 hours ago` is a time the site gave: a failed search costs the user every other release and the indexer's back-off. As orpheus-group-time. BrokenStones, DesiGaane and AlphaRatio the same."
-compared = "xtask compare_native::replay (DIFFERENT_STATUS: `s-gt-text`, `s-gt-ago` answered with the row); dredgr-native gazelle::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `s-gt-text`, `s-gt-ago` answered with the row); verify/feeds/native.tsv"
 
 [[difference]]
 what = "dicmusic-cover: a DICMusic, BrokenStones, DesiGaane or AlphaRatio group whose `cover` starts `http` in another case (`HTTPS://img.test/..`) or with spaces before it (` https://img.test/..`)"
 prowlarr = "takes it for a path on the site and joins it to the site's address (`https://dicmusic.com/HTTPS://img.test/..`; verify/golden/.../native/dicmusic.json, brokenstones.json, alpharatio.json: `cover-upper`, `cover-spaced`), a poster link that leads nowhere"
 dredgr = "drops the spaces around it and matches `http` in any case, so the cover is the absolute link it is; a path (`static/covers/..`, `/static/..`) is joined to the address as Prowlarr's"
 reason = "A scheme is the same in any case (RFC 3986 3.1) and spaces around a link are no part of it; the apps show the poster the site gave. BrokenStones, DesiGaane and AlphaRatio the same."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:coverurl of `cover-upper`, `cover-spaced`); dredgr-native gazelle::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:coverurl of `cover-upper`, `cover-spaced`); verify/feeds/native.tsv"
 
 [[difference]]
 what = "dicmusic-token-retry: a DICMusic, BrokenStones, DesiGaane or AlphaRatio grab with freeleech tokens \"preferred\" whose file the site refuses with a page saying no token can be spent (\"You do not have any freeleech tokens left.\" and Prowlarr's three other messages)"
 prowlarr = "fails the grab (500) and backs the indexer off: its file request rejects the page as no torrent before its own check, meant to ask again without `usetoken`, runs (`GazelleBase.Download`; verify/golden/.../native/dicmusic.json, brokenstones.json, alpharatio.json: `token-preferred`, `token-enough`, `token-large`, `token-here`)"
 dredgr = "asks for the file once more without `usetoken` and hands it out, as Prowlarr's code means to; with tokens \"required\", or a page with none of the four messages (`token-broken`), the grab fails as Prowlarr's"
 reason = "\"Preferred\" is the user asking for a token if possible and the file anyway; failing the grab and the indexer gives them nothing. As greatposterwall-token-retry (GreatPosterWall's runs). BrokenStones, DesiGaane and AlphaRatio the same."
-compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 200; the rest of the group follows Prowlarr's back-off and is left uncompared); dredgr-native gazelle::tests::grabs_retry_without_a_token"
+compared = "xtask compare_native::replay (DIFFERENT_GRABS: Prowlarr 500, dredgr 200; the rest of the group follows Prowlarr's back-off and is left uncompared); verify/requests/native.tsv"
 
 [[difference]]
 what = "mteamtp-magnet: an M-Team - TP grab whose file link (the address the download token names) redirects to a magnet link"
@@ -1214,21 +1214,21 @@ what = "site-says-failed: a 200 search page without rows that one of the definit
 prowlarr = "applies no `search.error` check to a 200 page and reads it as no results: an empty feed, nothing logged, no back-off (dredgrprobehtml mode errornorows, dredgrprobexml mode errorpage)"
 dredgr = "fails the search with the check's message (`the site says: ...`; for the Torznab document its description and code), after the login a page meaning \"log in first\" asks for; the indexer backs off as for any failure. A page with rows keeps them, as in Prowlarr"
 reason = "A site that says its search failed (an error box, a revoked key, a reached limit) is a failure the apps must see to back off, not an empty answer (AGENTS.md: failures reported honestly). The upstream checks exclude their sites' own no-results text, so they were written for empty pages; pages with rows are left alone so no check (e.g. `:root:contains(\"Internal Server Error\")`) can take a release away."
-compared = "xtask compare.rs FAILED_WHERE_PROWLARR_FINDS_NOTHING (live and replay: Prowlarr found nothing, dredgr's exact failure); dredgr-engine tests/search_html.rs an_error_check_on_a_page_without_rows_fails_the_search and two more; dredgr-server api::tests::a_page_that_says_the_search_failed_fails_it_and_backs_off"
+compared = "xtask compare.rs FAILED_WHERE_PROWLARR_FINDS_NOTHING (live and replay: Prowlarr found nothing, dredgr's exact failure); dredgr-engine tests/search_html.rs an_error_check_on_a_page_without_rows_fails_the_search and two more"
 
 [[difference]]
 what = "no-login-on-429: a definition with a login whose search request, sent with the session's cookies, is answered 429"
 prowlarr = "logs in and asks the search again (verify/golden/.../login/relogin-429.json step 3: the 429, the login POST, its redirect, the search again)"
 dredgr = "fails the search with HTTP 429 after that one request, no login; the indexer backs off by the site's `Retry-After` and keeps its session. Without a session (none yet, or a `get` login keeping no cookies) a 429 still logs in, as in Prowlarr; 5xx unchanged"
 reason = "A 429 is the site's rate limit, not a lost session: a login and a second ask send a site that asked for fewer requests more of them, and the search usually meets the limit again. A session the site ended meanwhile shows itself on the first search after the back-off and is renewed then."
-compared = "xtask login::tests::recorded_logins_replay_without_differences (`relogin-429` step 3, declared by `is_429_with_session`: dredgr's one request equal to Prowlarr's first, both answered 429); dredgr-engine tests/search.rs a_429_with_a_session_fails_without_logging_in; dredgr-server api::tests::a_429_to_a_logged_in_search_backs_off_without_a_login"
+compared = "xtask login::tests::recorded_logins_replay_without_differences (`relogin-429` step 3, declared by `is_429_with_session`: dredgr's one request equal to Prowlarr's first, both answered 429); dredgr-engine tests/search.rs a_429_with_a_session_fails_without_logging_in"
 
 [[difference]]
 what = "rows-left-out: a page of a definition's search with a row that cannot be read (a field that is not optional finds nothing, an info hash that is none, a date or number that cannot be read, a date header that cannot be read, a last torrent of a `rows.after` page without all its rows) among rows that can; a native tracker's answer with a torrent (a PassThePopcorn film, an AnimeBytes group) that cannot be read (a field missing, a date, number or link that cannot be read) among torrents that can"
 prowlarr = "fails the whole search on the first such row (\"Error while parsing field=...\"), and refuses to add an indexer whose test meets one (verify/golden/.../search/probefailfield-rss.json: one row of twelve readable); fails with \"Index was out of range\" on an `after` page whose last torrent lacks its following rows (search/probeafterodd-rss.json); a native tracker's search fails on the first such torrent and the indexer backs off (verify/golden/.../native/<tracker>.json: the cases in xtask compare_native::replay LEFT_OUT_WHERE_PROWLARR_FAILS, e.g. ptp `upload-null`)"
 dredgr = "leaves such rows out and answers the others; logs a warning with how many rows and why the first could not be read; the `indexersLeavingRowsOut` health check names the indexer until a search reads every row. A page none of whose rows can be read fails the search with the first row's reason, as before; for a native tracker, an answer (BroadcasTheNet: all of a search's calls) none of whose torrents can be read. A value of the wrong kind (a text where a number belongs, an object where a text does) leaves out its torrent (a film's or group's: all of theirs) in the trackers whose readers take each torrent on its own: the Gazelle family (GreatPosterWall, Redacted, Orpheus, Secret Cinema, DICMusic, BrokenStones, AlphaRatio, GazelleGames), PassThePopcorn, BeyondHD, FileList and Nebulance (a torrent not an object too), HDBits (its `imdb` and `tvdb` objects too), M-Team (its `status` too) BroadcasTheNet (a torrent under a key no whole number too) and AnimeBytes (a group of the wrong kind left out with each of its torrents; its editions and files too), and those reading each torrent apart (AvistaZ, CinemaZ, PrivateHD, SceneHD, SpeedApp, TorrentSyndikat, TorrentDay, Uniotaku, MyAnonamouse, NZBIndex, Knaben, TorrentsCSV, SubsPlease; ExoticaZ's `category` object of the wrong kind too); a value of the wrong kind in the answer's own fields fails it in every tracker"
 reason = "One odd row (a torrent without a size, a date the site wrote differently) should not cost the user every other release of the page, nor make the apps back off from a site that answers (AGENTS.md: every release the tracker shows). A definition that no longer fits its site fails on every row, so it is still a failure the apps see; a partial misfit is reported to the user in the log and health checks rather than to the apps."
-compared = "xtask compare.rs LEFT_OUT_WHERE_PROWLARR_FAILS (`rss on probefailfield`: 1 release kept, 11 rows left out, where Prowlarr fails; `rss on probeafterodd`: 2 kept, the incomplete third left out); xtask compare_native::replay LEFT_OUT_WHERE_PROWLARR_FAILS (786 native cases: the releases kept, the health check naming the indexer); dredgr-native's `a_torrent_that_cannot_be_read_is_left_out` tests and lib::tests; dredgr-engine tests/search.rs a_bad_row_is_left_out_and_a_page_of_only_bad_rows_fails, tests/search_html.rs a_row_that_cannot_be_read_is_left_out_of_a_page_with_others, an_incomplete_last_group_of_after_rows_is_left_out and two more; dredgr-server api::tests::a_row_that_cannot_be_read_is_left_out_and_the_search_succeeds"
+compared = "xtask compare.rs LEFT_OUT_WHERE_PROWLARR_FAILS (`rss on probefailfield`: 1 release kept, 11 rows left out, where Prowlarr fails; `rss on probeafterodd`: 2 kept, the incomplete third left out); xtask compare_native::replay LEFT_OUT_WHERE_PROWLARR_FAILS (786 native cases: the releases kept, the health check naming the indexer); dredgr-native lib::tests; dredgr-engine tests/search.rs a_bad_row_is_left_out_and_a_page_of_only_bad_rows_fails, tests/search_html.rs a_row_that_cannot_be_read_is_left_out_of_a_page_with_others and two more; dredgr-server api::tests::a_row_that_cannot_be_read_is_left_out_and_the_search_succeeds"
 
 [[difference]]
 what = "utf8-page-says-so: a page (search, login or download block) of a definition that names a single-byte encoding (windows-1251 and the like) which says it is UTF-8, by a UTF-8 `Content-Type` charset or a UTF-8 byte order mark, and whose bytes are UTF-8"
@@ -1270,7 +1270,7 @@ what = "webhook-grab: which grabs a webhook's `Grab` event tells, and what it sa
 prowlarr = "an event for every grab through its download link that reaches the indexer's download (a file, a failure, a magnet the site redirects to, an indexer handing out the site's link), to each notification with `onGrab` whose tags are none or shared with the indexer; `trigger` `manual` and `source` `Prowlarr` for a request carrying `X-Prowlarr-Client` (its own UI), sent only to those with `includeManualGrabs`; a link without its `file` refused (500, `Invalid Prowlarr link`), no event; the release as the link knows it: title, indexer name, no size, empty categories, genres and flags, `publishDate` `0001-01-01T00:00:00Z`; `host` the first label of the name the client's address resolves back to (golden `webhook/grab.json`)"
 dredgr = "the same grabs (those the history records), webhooks, tags and body, `instanceName` \"dredgr\"; every grab is `api` with the `source` of its `User-Agent` (no `includeManualGrabs`: dredgr has no UI that grabs); a link without `file` is served and its event has an empty `releaseTitle`; sent in a task of its own after the answer, so a slow receiver never delays the app"
 reason = "dredgr has no web interface or download clients, so no grab is manual; a header that only Prowlarr's own UI sends is not a reason to send fewer events. A link the app holds without its title is still the app's grab (dredgr's links do not depend on it). The rest is Prowlarr's, so a receiver made for it keeps working."
-compared = "dredgr_server webhook::tests::prowlarr_grabs_replayed (every recorded event, receiver by receiver, equal but `instanceName`; the two steps above checked as declared), webhook::tests::grab_sources_by_prowlarrs_rule, native::tests::webhooks_are_sent_grabs (through the download route: a failed grab, a magnet, tags, a refused grab sends none)"
+compared = "dredgr_server webhook::tests::prowlarr_grabs_replayed (every recorded event, receiver by receiver, equal but `instanceName`; the two steps above checked as declared), native::tests::webhooks_are_sent_grabs (through the download route: a failed grab, a magnet, tags, a refused grab sends none)"
 
 [[difference]]
 what = "webhook-save-and-start: a webhook whose test fails, and the issues standing when the first webhook that wants health events is added"
@@ -1354,7 +1354,7 @@ what = "libble-not-a-results-page: a Libble search answered, right after a fresh
 prowlarr = "follows the redirect and reads whatever page it lands on as no releases: 200 without items, no back-off (verify/golden/.../native/libble.json: `e403`, `maintenance`, `empty-body`, `json`, `redirect-login`, `redirect-other`; libble-clock.json: `c-403`)"
 dredgr = "fails the search (the page is named) and the indexer backs off; a logged-in page without the table (`no-table`) and a table without the logout link (`rows-no-logout`) are read as Prowlarr reads them"
 reason = "A page that is not the search's answer even with a new session is a failure: answering no releases tells the apps the tracker has nothing, and they keep asking a site that is down or refusing the account. Failures are reported honestly so the apps back off."
-compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); dredgr-native libble::tests::pages_that_are_not_answers_fail"
+compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); verify/feeds/native.tsv"
 
 [[difference]]
 what = "libble-no-login-on-failure: a Libble or ImmortalSeed search answered 429 or 5xx"
@@ -1375,56 +1375,56 @@ what = "hdtorrents-not-a-results-page: an HD-Torrents search answered with a pag
 prowlarr = "reads whatever page it gets as no releases, following a redirect first, and logs in again on every search while the site refuses the new session: 200 without items, no back-off (verify/golden/.../native/hdtorrents.json: `e403`, `maintenance`, `empty-body`, `json`, `not-authorized`, `redirect-login`, `redirect-other`, `login-no-cookie`; hdtorrents-clock.json: `c-403`, `c-not-authorized`)"
 dredgr = "fails the search (the page or the refusal is named) and the indexer backs off; a logged-in page without the table (`no-table`), the table with only its header (`header-only`) and rows without the user bar (`rows-no-navus`) are read as Prowlarr reads them; 4xx pages with rows are read"
 reason = "A page that is not the search's answer, or a session refused right after the login that gave it, is a failure: answering no releases tells the apps the tracker has nothing, and they keep asking a site that is down or refusing the account. Failures are reported honestly so the apps back off. As libble-not-a-results-page."
-compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); dredgr-native hdtorrents::tests::pages_that_are_not_answers_fail"
+compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); verify/feeds/native.tsv"
 
 [[difference]]
 what = "hdtorrents-missing-parts: an HD-Torrents page whose user bar (`table.navus tr`) has one cell, or a row whose details link has no `onmouseover` (the poster)"
 prowlarr = "fails the whole search (an index out of range, a null passed to its poster pattern) and the indexer backs off (verify/golden/.../native/hdtorrents.json: `navus-one-cell`, `hover-none`)"
 dredgr = "reads the page without the rank (no rank: the factors the icons give) and the row without a poster"
 reason = "Neither part is the release: a missing poster or rank costs the user every release of the page and the indexer's back-off. Without a rank the factors are the row's own icons, never freer than the site says."
-compared = "xtask compare_native::replay (DIFFERENT_STATUS: `navus-one-cell`, `hover-none` answered with every row); dredgr-native hdtorrents::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `navus-one-cell`, `hover-none` answered with every row); verify/feeds/native.tsv"
 
 [[difference]]
 what = "hdtorrents-no-download-link: an HD-Torrents row whose download cell's first element has no `href` (text or an icon without its link)"
 prowlarr = "gives the release with the site's root address as its download link, which fetches the home page, not a torrent (verify/golden/.../native/hdtorrents.json: `download-text`, `download-nolink`: 8 releases)"
 dredgr = "leaves the row out and answers the others, as a row it cannot read (`rows-left-out`: logged, the health check names the indexer)"
 reason = "A release whose link cannot give its torrent fails the app's grab and counts against the indexer there; the row is unreadable, not a release."
-compared = "xtask compare_native::replay (FEWER_ITEMS: 7 of 8 releases, the row's left out); dredgr-native hdtorrents::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (FEWER_ITEMS: 7 of 8 releases, the row's left out); verify/feeds/native.tsv"
 
 [[difference]]
 what = "speedcd-not-a-results-page: a Speed.CD search answered, right after a fresh login, with a page that neither links `/browse.php` nor holds the results box (`boxContent`): a 403 or maintenance page, the login page, an empty body, JSON"
 prowlarr = "logs in again and reads the page it then gets as no releases: 200 without items, no back-off, and the same login on every search while it lasts (verify/golden/.../native/speedcd.json: `e403`, `logged-out`, `maintenance`, `empty-body`, `json`, `redirect-login`; speedcd-clock.json: `c-403`, `c-logged-out`)"
 dredgr = "logs in again as Prowlarr does, then fails the search (the page is named) and the indexer backs off; a logged-in page without the results (`no-box`, `header-only`) and the results without the menu (`rows-no-menu`) are read as Prowlarr reads them"
 reason = "A page that is not the search's answer, right after the login that should have made it one, is a failure: answering no releases tells the apps the tracker has nothing, and they keep asking a site that is down or refusing the account."
-compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); dredgr-native speedcd::tests::pages_that_are_not_answers_fail"
+compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); verify/feeds/native.tsv"
 
 [[difference]]
 what = "speedcd-no-download-link: a Speed.CD row without a `td:nth-child(4) a[href^=\"/download/\"]` (no link, or one elsewhere)"
 prowlarr = "gives the release with the site's root address as its download link, which fetches the home page, not a torrent (verify/golden/.../native/speedcd.json: `download-none`, `download-other`, `download-absolute`)"
 dredgr = "leaves the row out and answers the others, as a row it cannot read (`rows-left-out`: logged, the health check names the indexer)"
 reason = "A release whose link cannot give its torrent fails the app's grab and counts against the indexer there; the row is unreadable, not a release. As hdtorrents-no-download-link."
-compared = "xtask compare_native::replay (FEWER_ITEMS: the row's left out, the others compared); dredgr-native speedcd::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (FEWER_ITEMS: the row's left out, the others compared); verify/feeds/native.tsv"
 
 [[difference]]
 what = "xspeeds-not-a-results-page: an XSpeeds search answered, right after a fresh login, with a page without `logout.php` (the site's sign of a logged-in page): a 403 or maintenance page, the login page, an empty body, JSON"
 prowlarr = "logs in again and reads the page it then gets as no releases: 200 without items, no back-off, and the same login on every search while it lasts (verify/golden/.../native/xspeeds.json: `e403`, `logged-out`, `maintenance`, `empty-body`, `json`, `redirect-login`; xspeeds-clock.json: `c-403`, `c-logged-out`)"
 dredgr = "logs in again as Prowlarr does, then fails the search (the page is named) and the indexer backs off"
 reason = "A page that is not the search's answer, right after the login that should have made it one, is a failure: answering no releases tells the apps the tracker has nothing, and they keep asking a site that is down or refusing the account. As hdtorrents-not-a-results-page and speedcd-not-a-results-page."
-compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); dredgr-native xspeeds::tests::pages_that_are_not_answers_fail"
+compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); verify/feeds/native.tsv"
 
 [[difference]]
 what = "xspeeds-no-download-link: an XSpeeds row without an `a[href*=\"download.php\"]` (no link, or text in its place)"
 prowlarr = "gives the release without a download link, which no app can grab (verify/golden/.../native/xspeeds.json: `download-none`, `download-elsewhere`)"
 dredgr = "leaves the row out and answers the others, as a row it cannot read (`rows-left-out`: logged, the health check names the indexer)"
 reason = "A release whose link cannot give its torrent fails the app's grab and counts against the indexer there; the row is unreadable, not a release. As hdtorrents-no-download-link and speedcd-no-download-link."
-compared = "xtask compare_native::replay (FEWER_ITEMS: the row's left out, the others compared); dredgr-native xspeeds::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (FEWER_ITEMS: the row's left out, the others compared); verify/feeds/native.tsv"
 
 [[difference]]
 what = "xspeeds-relative-download-link: an XSpeeds row whose download link is relative (`download.php?id=..`, the site's absolute links assumed elsewhere)"
 prowlarr = "fails the whole search, 500 \"Invalid URI: The format of the URI could not be determined.\" (verify/golden/.../native/xspeeds.json: `download-relative`); its details links it keeps as written, relative or not (`details-relative`, `details-rooted`)"
 dredgr = "reads the link against the site's address, as a browser on the site's page does, and answers every release; details links kept as written, as Prowlarr's"
 reason = "The link names the torrent on the site; one relative link must not cost every release of the page and a back-off."
-compared = "xtask compare_native::replay (DIFFERENT_STATUS: Prowlarr 500, dredgr 200 with 8 items); dredgr-native xspeeds::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: Prowlarr 500, dredgr 200 with 8 items); verify/feeds/native.tsv"
 
 [[difference]]
 what = "bithdtv-cookie-refused: a BitHDTV search answered with the site's login form (a password field) instead of the results table: the cookie expired or is wrong"
@@ -1438,28 +1438,28 @@ what = "bithdtv-relative-details-link: a BitHDTV row whose details link is relat
 prowlarr = "fails the whole search on a relative link (429 after its back-off, verify/golden/.../native/bithdtv.json: `details-relative`); a rooted one it gives as `file:///details.php%3Fid=..` for guid and comments (`details-rooted`)"
 dredgr = "reads the link against the site's address, as a browser on the site's page does: every release answered, with a details link that opens"
 reason = "The link names the torrent on the site; one relative link must not cost every release of the page and a back-off, and a `file:` link is no link. As xspeeds-relative-download-link."
-compared = "xtask compare_native::replay (DIFFERENT_STATUS: Prowlarr 429, dredgr 200 with 8 items; DIFFERENT_FIELDS: guid, comments); dredgr-native bithdtv::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: Prowlarr 429, dredgr 200 with 8 items; DIFFERENT_FIELDS: guid, comments); verify/feeds/native.tsv"
 
 [[difference]]
 what = "torrentbytes-not-a-results-page: a TorrentBytes search answered, right after a fresh login, with a page without `my.php` (the site's sign of a logged-in page) and without the results table: a 403 or maintenance page, the login page, an empty body, JSON"
 prowlarr = "logs in again and reads the page it then gets as no releases: 200 without items, no back-off, and the same login on every search while it lasts (verify/golden/.../native/torrentbytes.json: `e403`, `logged-out`, `maintenance`, `empty-body`, `json`, `redirect-login`, `marker-in-comment`)"
 dredgr = "fails the search, naming the page; the indexer backs off and its health says why"
 reason = "A page that is not the search's answer, right after the login that should have made it one, is a failure: answering no releases tells the apps the tracker has nothing, and they keep asking a site that is down or refusing the account. As xspeeds-not-a-results-page."
-compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); dredgr-native torrentbytes::tests::pages_that_are_not_answers_fail"
+compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); verify/feeds/native.tsv"
 
 [[difference]]
 what = "torrentbytes-blank-row: a TorrentBytes row whose title is blank (no `title` and an empty first child of the details link, or the download link where the details link should be) before other rows"
 prowlarr = "stops reading the page at that row (its way of reading a \"no results\" table): the rows after it are lost, 200 with the rows before (verify/golden/.../native/torrentbytes.json: `row-blank-first`, `row-blank-middle`, `title-blank`, `details-first`)"
 dredgr = "passes over that row and reads the rest: every release the page lists"
 reason = "The site's \"no results\" table has one blank row and nothing after it, so both read it as no releases; a blank row before real ones must not hide them."
-compared = "xtask compare_native::replay (MORE_ITEMS: the rows after the blank one); dredgr-native torrentbytes::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (MORE_ITEMS: the rows after the blank one); verify/feeds/native.tsv"
 
 [[difference]]
 what = "torrentbytes-links: a TorrentBytes row whose details or download link is rooted (`/details.php?..`) or absolute, or whose category link is not exactly `browse.php?cat=<id>` (a second argument, `cat` not first, rooted or absolute); the site's links are relative as Prowlarr reads them"
 prowlarr = "puts the site's address before whatever the link is (`https://host//details.php?..`, `https://host/https://..`) and reads the category as the link's text after its 15th character, so such a row has no category and is dropped (verify/golden/.../native/torrentbytes.json: `details-rooted`, `details-absolute`, `download-rooted`, `download-absolute`, `cat-second-arg`, `cat-first-arg`, `cat-rooted`, `cat-absolute`)"
 dredgr = "reads the links against the site's address, as a browser on the page does, and the category from the link's `cat`: the release answered, with links that open"
 reason = "The links name the torrent on the site; an address glued twice is no link, and a release lost for the shape of its category link is a release the tracker shows and the user does not get. As bithdtv-relative-details-link and xspeeds-relative-download-link."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: guid, comments, link; MORE_ITEMS: the category's rows); dredgr-native torrentbytes::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: guid, comments, link; MORE_ITEMS: the category's rows); verify/feeds/native.tsv"
 
 [[difference]]
 what = "revolutiontt-revopeers: RevolutionTT's new name and address; the site became RevoPeers at `https://revopeers.me/` and took in GimmePeers (Jackett moved its indexer there on 2026-07-02, Jackett/Jackett#16934; Jackett 0.25.103's RevoPeers asks the same `login.php`, `takelogin.php` and `browse.php` and reads the same `#torrents-table`)"
@@ -1473,35 +1473,35 @@ what = "revolutiontt-not-a-results-page: a RevolutionTT search answered, right a
 prowlarr = "logs in again and reads the page it then gets as no releases: 200 without items, no back-off, and the same login on every search while it lasts (verify/golden/.../native/revolutiontt.json)"
 dredgr = "fails the search, naming the page; the indexer backs off and its health says why"
 reason = "A page that is not the search's answer, right after the login that should have made it one, is a failure: answering no releases tells the apps the tracker has nothing, and they keep asking a site that is down or refusing the account. As xspeeds-not-a-results-page and torrentbytes-not-a-results-page."
-compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY); dredgr-native revolutiontt::tests::pages_that_are_not_answers_fail"
+compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY); verify/feeds/native.tsv"
 
 [[difference]]
 what = "revolutiontt-rows: a RevolutionTT results table whose first row is a torrent (no header row, or the header in a `thead`), or with a row that has no download link and no details link (a plain banner), or two tables with the results' id"
 prowlarr = "passes over the first row whatever it is, losing that torrent, and fails the whole search on a row without a details link (verify/golden/.../native/revolutiontt.json: `no-header`, `thead`, `banner-plain`, `two-tables`)"
 dredgr = "reads every row with a download link as a torrent and passes over the others (the header, banners): every release the page lists"
 reason = "Prowlarr's own test for a row that is no torrent is the download link (its banner check); the header is such a row, so reading by that test keeps the site's normal page the same and loses no torrent when the page's shape moves."
-compared = "xtask compare_native::replay (MORE_ITEMS, LEFT_OUT_WHERE_PROWLARR_FAILS); dredgr-native revolutiontt::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (MORE_ITEMS, LEFT_OUT_WHERE_PROWLARR_FAILS); verify/feeds/native.tsv"
 
 [[difference]]
 what = "revolutiontt-links: a RevolutionTT row whose details or download link is rooted (`/details.php?..`) or absolute, or whose category link is not exactly `browse.php?cat=<id>` (a second argument, `cat` not first, rooted or absolute); the site's links are relative as Prowlarr reads them"
 prowlarr = "puts the site's address before whatever the link is (`https://host//details.php?..`, `https://host/https://..`) and reads the category as the link with `browse.php?cat=` cut out, so such a row has no category and is dropped (verify/golden/.../native/revolutiontt.json: `details-rooted`, `details-absolute`, `cat-second-arg`, `cat-first-arg`, `cat-rooted`, `cat-absolute`)"
 dredgr = "reads the links against the site's address, as a browser on the page does, and the category from the link's `cat`: the release answered, with links that open"
 reason = "The links name the torrent on the site; an address glued twice is no link, and a release lost for the shape of its category link is a release the tracker shows and the user does not get. As torrentbytes-links."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: guid, comments; MORE_ITEM_AT: the category's rows); dredgr-native revolutiontt::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: guid, comments; MORE_ITEM_AT: the category's rows); verify/feeds/native.tsv"
 
 [[difference]]
 what = "revolutiontt-no-download-link: a RevolutionTT row whose download link has no `href`"
 prowlarr = "gives the release with the site's home page as its link (verify/golden/.../native/revolutiontt.json: `download-no-href`)"
 dredgr = "leaves the row out (`rows-left-out`): there is no file to give"
 reason = "A grab of the home page is an HTML page, not a torrent: the app's grab fails and the indexer is blamed. As xspeeds-no-download-link."
-compared = "xtask compare_native::replay (FEWER_ITEMS); dredgr-native revolutiontt::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (FEWER_ITEMS); verify/feeds/native.tsv"
 
 [[difference]]
 what = "revolutiontt-counts: a RevolutionTT row whose files or snatches have a thousands' comma (`1,234`)"
 prowlarr = "reads the digits up to the comma: 1 file, 12 snatches for `12,345` (verify/golden/.../native/revolutiontt.json: `files-commas`, `grabs-commas`)"
 dredgr = "reads the whole number: 1234 files, 12345 snatches"
 reason = "The count the site shows is the right answer; its first digits are not. The rest as Prowlarr's: the first number in the text, 0 for none."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: files, grabs); dredgr-native revolutiontt::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: files, grabs); verify/feeds/native.tsv"
 
 [[difference]]
 what = "pixelhd-cookie-refused: a PiXELHD search answered with the site's login form (a password field, no film) instead of the results: the cookie expired or is wrong"
@@ -1515,14 +1515,14 @@ what = "pixelhd-download-link: a PiXELHD torrent row whose download link is root
 prowlarr = "reads only a link written `torrents.php?action=download..`; for any other the release links the site's address (verify/golden/.../native/pixelhd.json: `download-rooted`, `download-absolute`, `download-none`)"
 dredgr = "reads a rooted or absolute link against the site's address, as a browser on the page does; a row without a download link is left out (`rows-left-out`): there is no file to give"
 reason = "The file is what the app grabs: the site's address is an HTML page, so the grab fails and the indexer is blamed. As revolutiontt-no-download-link."
-compared = "xtask compare_native::replay (FEWER_ITEMS: `download-none`; the release link Prowlarr proxies is not compared); dredgr-native pixelhd::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (FEWER_ITEMS: `download-none`; the release link Prowlarr proxies is not compared); verify/feeds/native.tsv"
 
 [[difference]]
 what = "pixelhd-imdb-link: a PiXELHD film whose IMDb link has a query or goes to a sub-page (`imdb.com/title/tt0111161/?ref_=..`, `../tt0111161/reviews`)"
 prowlarr = "reads the id from the link's last part alone: none for these (verify/golden/.../native/pixelhd.json: `imdb-query`, `imdb-sub-page`); the plain link as dredgr"
 dredgr = "reads the digits after `imdb.com/title/tt`, up to the path's next part or the query: the film's id"
 reason = "The link names the film; its id lets the apps match the release to the movie, which a query string must not cost. A link without digits there (`ttabc`) or `tt0000000` has none, as Prowlarr's."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:imdb); dredgr-native pixelhd::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: attr:imdb); verify/feeds/native.tsv"
 
 [[difference]]
 what = "scenehd-refused: a SceneHD answer that is a list of torrents, one of whose names holds the site's refusal text (`User not found or passkey not set`)"
@@ -1585,84 +1585,84 @@ what = "norbits-not-a-results-page: a NorBits search answered, right after a fre
 prowlarr = "logs in again and reads the page it then gets as no releases: 200 without items, no back-off, and the same login on every search while it lasts (verify/golden/.../native/norbits.json: `e403`, `logged-out`, `maintenance`, `empty-body`, `json`, `redirect-login`, `redirect-other`; norbits-clock.json: `c-403`)"
 dredgr = "fails the search, naming the page; the indexer backs off and its health says why"
 reason = "A page that is not the search's answer, right after the login that should have made it one, is a failure: answering no releases tells the apps the tracker has nothing, and they keep asking a site that is down or refusing the account. As torrentbytes-not-a-results-page and revolutiontt-not-a-results-page."
-compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); dredgr-native norbits::tests::pages_that_are_not_answers_fail"
+compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); verify/feeds/native.tsv"
 
 [[difference]]
 what = "norbits-links: a NorBits row whose details link is absolute (`https://norbits.net/details.php?..`), or that has no download link"
 prowlarr = "puts the site's address before the link after cutting its leading `/` (`https://host/https://norbits.net/..`), and gives a row without a download link with the site's address as its file (verify/golden/.../native/norbits.json: `details-absolute`, `download-none`)"
 dredgr = "reads the links against the site's address, as a browser on the page does; a row without a download link is left out"
 reason = "The links name the torrent on the site; an address glued twice is no link, and a release whose file is the home page cannot be grabbed: the app grabs, fails and backs the indexer off. As torrentbytes-links and revolutiontt-links."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: guid, comments; FEWER_ITEMS: `download-none`); dredgr-native norbits::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: guid, comments; FEWER_ITEMS: `download-none`); verify/feeds/native.tsv"
 
 [[difference]]
 what = "norbits-blank-snatches: a NorBits row whose snatches cell is empty"
 prowlarr = "fails the whole search (it reads the cell's first node, which is not there): 429 and a back-off (verify/golden/.../native/norbits.json: `grabs-blank`)"
 dredgr = "answers the release with its snatches not known (no `grabs` attribute) and the other rows"
 reason = "The torrent is on the tracker and every other field of it reads; a count the site left blank is unknown, not a reason to lose the release or the page."
-compared = "xtask compare_native::replay (DIFFERENT_STATUS: `grabs-blank`); dredgr-native norbits::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (DIFFERENT_STATUS: `grabs-blank`); verify/feeds/native.tsv"
 
 [[difference]]
 what = "immortalseed-not-a-results-page: an ImmortalSeed search answered, right after a fresh login, with a page without `logout.php` (the site's sign of a logged-in page) and without the results table: a 403 or maintenance page, the login page, an empty body, JSON"
 prowlarr = "logs in again and reads the page it then gets as no releases: 200 without items, no back-off, and the same login on every search while it lasts (verify/golden/.../native/immortalseed.json: `e403`, `logged-out`, `maintenance`, `empty-body`, `json`, `redirect-login`; immortalseed-clock.json: `c-403`)"
 dredgr = "fails the search, naming the page; the indexer backs off and its health says why"
 reason = "A page that is not the search's answer, right after the login that should have made it one, is a failure: answering no releases tells the apps the tracker has nothing, and they keep asking a site that is down or refusing the account. As torrentbytes-not-a-results-page, revolutiontt-not-a-results-page and norbits-not-a-results-page."
-compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); dredgr-native immortalseed::tests::pages_that_are_not_answers_fail"
+compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); verify/feeds/native.tsv"
 
 [[difference]]
 what = "immortalseed-links: an ImmortalSeed row whose details or download link is relative (`details.php?id=..`, `/details.php?id=..`, `download.php?id=..`), or that has no download link"
 prowlarr = "gives a relative details link as it is (no address), fails the whole search on a relative download link (500, \"Invalid URI\"), and gives a row without a download link with no file (verify/golden/.../native/immortalseed.json: `details-relative`, `details-rooted`, `download-relative`, `download-none`)"
 dredgr = "reads the links against the site's address, as a browser on the page does; a row without a download link is left out"
 reason = "The links name the torrent on the site; a relative link given to an app is no link, one page's relative file is no reason to lose the other releases, and a release without a file cannot be grabbed: the app grabs, fails and backs the indexer off. As torrentbytes-links and norbits-links."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: guid, comments; DIFFERENT_STATUS: `download-relative`; FEWER_ITEMS: `download-none`); xtask compare_native::immortalseed::tests; dredgr-native immortalseed::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: guid, comments; DIFFERENT_STATUS: `download-relative`; FEWER_ITEMS: `download-none`); xtask compare_native::immortalseed::tests; verify/feeds/native.tsv"
 
 [[difference]]
 what = "pretome-not-a-results-page: a PreToMe search answered, right after a fresh login, with a redirect or a page without `logout.php` (the site's sign of a logged-in page) and without torrent rows: a 403 or maintenance page, the login page, an empty body, JSON"
 prowlarr = "logs in again and reads the page it then gets as no releases: 200 without items, no back-off, and the same login on every search while it lasts (verify/golden/.../native/pretome.json: `e403`, `redirect-login`, `redirect-other`, `redirect-self`, `redirect-elsewhere`, `logged-out`, `maintenance`, `empty-body`, `json`; pretome-clock.json: `c-403`)"
 dredgr = "fails the search, naming the page; the indexer backs off and its health says why"
 reason = "A page that is not the search's answer, right after the login that should have made it one, is a failure: answering no releases tells the apps the tracker has nothing, and they keep asking a site that is down or refusing the account. As immortalseed-not-a-results-page and torrentbytes-not-a-results-page."
-compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); dredgr-native pretome::tests::pages_that_are_not_answers_fail"
+compared = "xtask compare_native::replay (FAILED_WHERE_PROWLARR_EMPTY: Prowlarr 200 without items, dredgr a failure; the rest of each group left uncompared); verify/feeds/native.tsv"
 
 [[difference]]
 what = "pretome-links: a PreToMe row without a download link Prowlarr's parser reads (`a[href^=\"download.php\"]`): none, a rooted one (`/download.php?id=..`) or an absolute one"
 prowlarr = "gives the release the site's address as its file (`https://pretome.info/`, no torrent) (verify/golden/.../native/pretome.json: `download-none`, `download-rooted`, `download-absolute`)"
 dredgr = "leaves the row out (counted in `indexersLeavingRowsOut`)"
 reason = "The site's home page given as a release's file cannot be grabbed: the app grabs, fails and backs the indexer off. As immortalseed-links and torrentbytes-links."
-compared = "xtask compare_native::replay (FEWER_ITEMS: `download-none`, `download-rooted`, `download-absolute`); dredgr-native pretome::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (FEWER_ITEMS: `download-none`, `download-rooted`, `download-absolute`); verify/feeds/native.tsv"
 
 [[difference]]
 what = "torrentsyndikat-out-of-range: a TorrentSyndikat torrent whose seeders or snatches are below 0, whose seeders and leechers add up beyond 2,147,483,647, or whose IMDb or TMDb id is below 0"
 prowlarr = "writes the negative count as it is, the sum cast to a signed 32-bit number, and the negative id as it is (`-0000005`, `-278`) (verify/golden/.../native/torrentsyndikat.json: `seed-neg`, `snatch-neg`, `leech-sum`, `imdb-neg`, `tmdb-neg`)"
 dredgr = "writes a count below 0 as 0, the sum as it is, and no id for one below 0; peers is never below 0"
 reason = "No torrent has fewer than no seeders, a negative sum is an overflow in Prowlarr's addition, and no title has a negative id: an app matching by it finds nothing or the wrong title. As scenehd-out-of-range."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `seed-neg`, `snatch-neg`, `leech-sum`, `imdb-neg`, `tmdb-neg`); dredgr-native torrentsyndikat::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `seed-neg`, `snatch-neg`, `leech-sum`, `imdb-neg`, `tmdb-neg`); verify/feeds/native.tsv"
 
 [[difference]]
 what = "torrentsyndikat-links: a TorrentSyndikat torrent without an id (null or missing), or with an absolute poster link"
 prowlarr = "gives the torrent without an id the links `details.php?id=` and `download.php?id=&apikey=..` (no torrent), and writes an absolute poster after the site's address, its first character dropped (`https://torrent-syndikat.org/ttps://..`) (verify/golden/.../native/torrentsyndikat.json: `id-null`, `id-missing`, `poster-absolute`)"
 dredgr = "leaves the torrent without an id out (counted in `indexersLeavingRowsOut`) and keeps an absolute poster link as it is"
 reason = "A file link without the torrent's id cannot be grabbed: the app grabs, fails and backs the indexer off. A poster written after the site's address is no picture. Rooted posters (the site's own form) are read as Prowlarr reads them. As pretome-links."
-compared = "xtask compare_native::replay (FEWER_ITEMS: `id-null`, `id-missing`; DIFFERENT_FIELDS: `poster-absolute`); dredgr-native torrentsyndikat::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (FEWER_ITEMS: `id-null`, `id-missing`; DIFFERENT_FIELDS: `poster-absolute`); verify/feeds/native.tsv"
 
 [[difference]]
 what = "uniotaku-session-ended: a UniOtaku search redirected to the login page (or answered with something that is not the site's JSON) while the indexer holds the session's `uid` and `pass` cookies, the site having ended the session"
 prowlarr = "follows the redirect, finds the cookies it sent and logs in only when the answer's cookies lack `uid` or `pass`, so it reads the login page as the answer: the search fails and the indexer backs off, the same on every search until its stored cookies expire after 30 days (verify/golden/.../native/uniotaku.json: `login` `renewed`, its grab and test; uniotaku-clock.json: `c-login-wrong`)"
 dredgr = "logs in again and asks once more, once per search; after that login a redirect or an answer that is not the site's JSON fails the search"
 reason = "A session the site ended is the usual case of a tracker's login (a password change, a logout elsewhere, the site's own expiry); answering every search with a failure for up to 30 days leaves the user without results from a working account. As PreToMe's and the other form logins'."
-compared = "xtask compare_native::replay (`login`, `c-login-wrong`); dredgr-native uniotaku::tests::sessions_end_and_log_in_again"
+compared = "xtask compare_native::replay (`login`, `c-login-wrong`); verify/requests/native.tsv"
 
 [[difference]]
 what = "uniotaku-no-name: a UniOtaku row without a details link Prowlarr's parser reads (`a[href^=\"torrents-details.php?id=\"]`: none, rooted, absolute, another case, a cell that is not a text) or whose link has no name"
 prowlarr = "answers a release titled by the group alone (` [SubGrp]`), its guid, details and download links the site's address when there is no link (verify/golden/.../native/uniotaku.json: `details-none`, `details-rooted`, `details-absolute`, `details-upper`, `details-null`, `details-number`, `no-title-group`, `title-blank`)"
 dredgr = "leaves the row out (counted in `indexersLeavingRowsOut`)"
 reason = "A release without its name cannot be matched by any app, and one whose link is the site's home page grabs a page, not a torrent: the app fails the grab and backs the indexer off. As torrentsyndikat-links."
-compared = "xtask compare_native::replay (FEWER_ITEMS); dredgr-native uniotaku::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (FEWER_ITEMS); verify/feeds/native.tsv"
 
 [[difference]]
 what = "uniotaku-out-of-range: a UniOtaku row whose seeders or leechers are below 0, or whose seeders and leechers add up beyond 2,147,483,647"
 prowlarr = "writes the negative count as it is and the sum cast to a signed 32-bit number (verify/golden/.../native/uniotaku.json: `seeders-neg`, `counts-sum-big`)"
 dredgr = "writes a count below 0 as 0 and the sum as it is; peers is never below 0"
 reason = "No torrent has fewer than no seeders, and a negative sum is an overflow in Prowlarr's addition. As torrentsyndikat-out-of-range."
-compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `seeders-neg`, `counts-sum-big`); dredgr-native uniotaku::tests::rows_are_read_as_observed"
+compared = "xtask compare_native::replay (DIFFERENT_FIELDS: `seeders-neg`, `counts-sum-big`); verify/feeds/native.tsv"
 
 [[difference]]
 what = "uniotaku-magnet: a UniOtaku grab whose download link (from the torrent's details page) redirects to a magnet link"
@@ -1746,7 +1746,7 @@ what = "prowlarr-api-indexers: `GET /api/v1/indexer`, Prowlarr's IndexerResource
 prowlarr = "has `added`, each field's help texts, every setting's value, a disabled Generic site's `indexerUrls` as `[\"\"]` (verify/golden/.../api/api.json: `indexers`, `indexers, at the end`)"
 dredgr = "the same resource otherwise, without `added` (dredgr does not keep when an indexer was made) and the help texts (Prowlarr's form's); a secret's value left out (every text setting of a definition, a password, a set API key); `indexerUrls` the indexer's address first, then the site's other links; `status.disabledTill` only while the back-off lasts. For definitions and native trackers (not recorded here) the fields follow Prowlarr's Cardigann schema as recorded in the corpus (`definitionFile` hidden, `baseUrl`, base and torrent settings, then the definition's own; a select's value its option's index), native trackers' by dredgr's setting names; capabilities from the same caps as the feed's, limits 100 and 100 as observed for Generic sites"
 reason = "Dashboards read id, name, indexerUrls[0] and enable (Homarr); a secret shown in a list read by every dashboard would leak it; the empty address of a disabled site is no use to the user."
-compared = "xtask compare_api::replay::prowlarrs_api_answers_as_recorded (`indexers`, `indexers, at the end`: every value but these; `indexer status, *`; `test all`); dredgr-server prowlarr_api::indexers::tests::a_definition_as_cardigann, categories_in_prowlarrs_order; api::tests::prowlarrs_testall_reports_a_failing_indexer"
+compared = "xtask compare_api::replay::prowlarrs_api_answers_as_recorded (`indexers`, `indexers, at the end`: every value but these; `indexer status, *`; `test all`); dredgr-server prowlarr_api::indexers::tests::categories_in_prowlarrs_order; verify/answers/prowlarr.tsv (the indexer list after a definition and a form login are added; `testall`'s 400 with each failure, then the indexer status)"
 
 [[difference]]
 what = "prowlarr-api-health: `GET /api/v1/health`, Prowlarr's HealthResource"

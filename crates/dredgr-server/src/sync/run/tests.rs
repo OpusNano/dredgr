@@ -1024,3 +1024,60 @@ fn pin(name: &str) -> String {
         .find_map(|l| l.strip_prefix(&format!("{name}=")).map(|v| v.trim().trim_matches('"').to_string()))
         .expect("pinned")
 }
+
+/// The app test sends the entry Prowlarr sends (recorded in the sync golden, step 2), named for
+/// dredgr: a Newznab entry at dredgr's indexer 0 with every category the app syncs and its
+/// search flags off; the app's refusal is the reason.
+#[tokio::test]
+async fn the_app_test_sends_prowlarrs_test_entry() {
+    let fx = Fixture::new("test", "dredgr-k3y").await;
+    assert_eq!(test_stored(&fx.state, 1).await, Ok(Ok("4.0.20.3014".to_string())));
+    let sent = fx.app.lock().expect("mock").log.last().cloned().expect("sent");
+    assert_eq!((sent.0.as_str(), sent.1.as_str()), ("POST", "/api/v3/indexer/test"));
+
+    let golden_path = format!(
+        "{}/../../verify/golden/prowlarr-{}/sync/sync.json",
+        env!("CARGO_MANIFEST_DIR"),
+        pin("PROWLARR_VERSION")
+    );
+    let golden: Value = serde_json::from_str(&std::fs::read_to_string(&golden_path).expect("golden")).expect("json");
+    let recorded = golden["steps"][2]["sent_to_apps"]
+        .as_array()
+        .expect("sent")
+        .iter()
+        .find(|r| r["path"] == "/api/v3/indexer/test")
+        .expect("the test")["request"]
+        .clone();
+    for k in [
+        "configContract",
+        "enableAutomaticSearch",
+        "enableInteractiveSearch",
+        "enableRss",
+        "id",
+        "implementation",
+        "priority",
+        "tags",
+    ] {
+        assert_eq!(sent.2[k], recorded[k], "{k}");
+    }
+    assert_eq!((&sent.2["name"], &recorded["name"]), (&json!("Test (dredgr)"), &json!("Test (Prowlarr)")));
+    for f in recorded["fields"].as_array().expect("fields") {
+        let name = f["name"].as_str().expect("name");
+        let want = match name {
+            "baseUrl" => json!("http://127.0.0.1:9696/0/"),
+            "apiKey" => json!("dredgr-k3y"),
+            _ => f["value"].clone(),
+        };
+        assert_eq!(value(&sent.2, name), &want, "{name}");
+    }
+
+    fx.app.lock().expect("mock").test_fails = true;
+    let failed = test_stored(&fx.state, 1).await.expect("ran");
+    assert!(
+        matches!(&failed, Err(w) if w.starts_with("the app's test of dredgr: the app answered 400: Query successful")),
+        "{failed:?}"
+    );
+    assert_eq!(test_stored(&fx.state, 7).await, Err(Failed::NoApp));
+    assert!(!fx.app_url.is_empty());
+    fx.done().await;
+}

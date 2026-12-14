@@ -566,3 +566,35 @@ impl RuTracker {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dredgr_engine::categories::custom_id;
+
+    /// The forums the site changed after Prowlarr 2.7.0.5723 (EXPLAINED
+    /// `rutracker-categories-2026-11`), which the replay leaves out of both sides.
+    #[test]
+    fn forums_are_the_sites_current_ones() {
+        let t = RuTracker::new("https://rutracker.org/".into(), |_| "");
+        let cats = |forum: &str| t.caps.map.release_categories(forum);
+        // 1171 was a show's forum (TV/SD), now series in UHD; 1311 an Olympics' forum (TV/Sport),
+        // now the 2022 games' biathlon (TV/Other); 2147 the 2026 football World Cup's final tournament.
+        assert_eq!(cats("1171"), [5045, custom_id("1171")]);
+        assert_eq!(cats("1311"), [5050, custom_id("1311")]);
+        assert_eq!(cats("2147"), [5060, custom_id("2147")]);
+        assert_eq!(cats("1396"), [3000, custom_id("1396")]);
+        // Gone from the site: 893 (Japanese cartoons), 2406, 2315.
+        for gone in ["893", "2406", "2315"] {
+            assert_eq!(cats(gone), Vec::<u32>::new(), "{gone}");
+        }
+        let mut ids: Vec<&str> = categories::CATEGORIES.iter().map(|c| c.0).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), 1325, "1,325 forums, none twice");
+        assert!(
+            categories::CATEGORIES.iter().all(|c| c.2.starts_with("|- ") || !c.2.contains('|')),
+            "a name with a stray prefix"
+        );
+    }
+}

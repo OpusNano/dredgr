@@ -1227,4 +1227,91 @@ mod tests {
     fn the_machine_has_been_busy() {
         assert!(machine_busy_us() > 0);
     }
+
+    /// Every `<module>::tests::<name>` an EXPLAINED `compared` field names is a function of that
+    /// module, in the crate named right before it (any crate when none is), and every other
+    /// `snake_case_name` of three words or more there (a test listed after another) is in the
+    /// sources, so deleting a test cannot leave an entry pointing at nothing.
+    #[test]
+    fn explained_names_only_tests_that_exist() {
+        let root = root();
+        let crates = [
+            ("dredgr-engine", "crates/dredgr-engine/src"),
+            ("dredgr-native", "crates/dredgr-native/src"),
+            ("dredgr-server", "crates/dredgr-server/src"),
+            ("dredgr-mock", "crates/dredgr-mock/src"),
+            ("xtask", "xtask/src"),
+        ];
+        let defines = |src: &str, module: &str, name: &str| {
+            let dir = root.join(src);
+            let files = if module.is_empty() {
+                vec![dir.join("lib.rs"), dir.join("main.rs"), dir.join("tests.rs")]
+            } else {
+                let path = module.replace("::", "/");
+                vec![dir.join(format!("{path}.rs")), dir.join(&path).join("mod.rs"), dir.join(&path).join("tests.rs")]
+            };
+            let wanted = format!("fn {name}(");
+            files.iter().any(|f| std::fs::read_to_string(f).is_ok_and(|text| text.contains(&wanted)))
+        };
+        fn read_rs(dir: &Path, out: &mut String) {
+            for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    read_rs(&path, out);
+                } else if path.extension().is_some_and(|e| e == "rs") {
+                    out.push_str(&std::fs::read_to_string(&path).expect("source"));
+                }
+            }
+        }
+        let mut sources = String::new();
+        for dir in ["crates", "xtask/src"] {
+            read_rs(&root.join(dir), &mut sources);
+        }
+        let explained = std::fs::read_to_string(root.join("verify/EXPLAINED.toml")).expect("EXPLAINED.toml");
+        let mut checked = 0;
+        let mut missing = Vec::new();
+        for (n, line) in explained.lines().enumerate() {
+            let Some(field) = line.strip_prefix("compared = ") else { continue };
+            let mut krate = None;
+            for word in field.split(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | ':'))) {
+                let word = word.trim_end_matches(':');
+                if word.is_empty() {
+                    continue;
+                }
+                if let Some(&(_, src)) = crates.iter().find(|(c, _)| *c == word.replace('_', "-")) {
+                    krate = Some(src);
+                    continue;
+                }
+                let krate = krate.take();
+                let (path, name) = match word.strip_prefix("tests::") {
+                    Some(name) => ("", name),
+                    None => match word.rsplit_once("::tests::") {
+                        Some(found) => found,
+                        None => {
+                            let bare = word.matches('_').count() >= 2
+                                && word.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
+                            if bare && !sources.contains(word) {
+                                missing.push(format!("line {}: {word}", n + 1));
+                            }
+                            continue;
+                        }
+                    },
+                };
+                let module = crates
+                    .iter()
+                    .find_map(|(c, _)| path.strip_prefix(&format!("{}::", c.replace('-', "_"))))
+                    .unwrap_or(path);
+                checked += 1;
+                let found = match krate {
+                    Some(src) => defines(src, module, name),
+                    None => crates.iter().any(|(_, src)| defines(src, module, name)),
+                };
+                if !found {
+                    missing.push(format!("line {}: {word}", n + 1));
+                }
+            }
+        }
+        assert!(checked > 50, "only {checked} tests named: the field's form changed");
+        assert!(missing.is_empty(), "tests named in verify/EXPLAINED.toml that do not exist:\n{}", missing.join("\n"));
+    }
 }

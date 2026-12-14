@@ -783,6 +783,19 @@ mod tests {
         Var::Result(n.into())
     }
 
+    /// Three `eq` calls under one `or` (world-of-tomorrow-api's `t` input until upstream took the
+    /// third out; no recorded definition has one): Go's rules, the first true argument. Prowlarr
+    /// throws on it (verify/EXPLAINED.toml).
+    #[test]
+    fn or_of_three_calls_takes_the_first_true() {
+        let t = r#"{{ if or (eq .Result.cat "movie") (eq .Result.cat "tvsearch") (eq .Result.cat "book") }}{{ .Result.cat }}{{ else }}search{{ end }}"#;
+        for (cat, want) in
+            [("movie", "movie"), ("tvsearch", "tvsearch"), ("book", "book"), ("music", "search"), ("search", "search")]
+        {
+            assert_eq!(render(t, &Map::default().with(res("cat"), cat)), want, "{cat}");
+        }
+    }
+
     #[test]
     fn plain_text_and_variables() {
         let ctx = Map::default().with(cfg("sitelink"), "https://x/").with(res("_id"), "42");

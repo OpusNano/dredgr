@@ -303,6 +303,32 @@ fn added(p: &Plan) -> &Value {
 }
 
 #[test]
+fn sonarr5_gets_the_season_pack_goal_only_with_a_pack_seed_time() {
+    let mut ix = indexer(3, &[5000]);
+    ix.seed_ratio = Some(2.5);
+    ix.pack_seed_time = Some(120);
+    let p = plan(&sonarr(), std::slice::from_ref(&ix), &[], &sonarr5_schema(), &[]);
+    let entry = added(&p);
+    assert_eq!(
+        (
+            value(entry, "seedCriteria.seasonPackSeedGoal"),
+            value(entry, "seedCriteria.seasonPackSeedRatio"),
+            value(entry, "seedCriteria.seasonPackSeedTime")
+        ),
+        (json!(1), json!(2.5), json!(120))
+    );
+
+    ix.pack_seed_time = None;
+    let p = plan(&sonarr(), &[ix], &[], &sonarr5_schema(), &[]);
+    let entry = added(&p);
+    assert_eq!(
+        (value(entry, "seedCriteria.seasonPackSeedGoal"), value(entry, "seedCriteria.seasonPackSeedRatio")),
+        (json!(0), Value::Null),
+        "the app's own default"
+    );
+}
+
+#[test]
 fn a_later_sync_keeps_the_season_pack_goal_the_user_set() {
     let mut ix = indexer(3, &[5000]);
     ix.seed_ratio = Some(2.5);
