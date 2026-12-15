@@ -1,8 +1,8 @@
 //! App sync's planner: what dredgr must write into one app (Sonarr,
-//! Radarr, Lidarr, Whisparr, Readarr, Mylar) so that the app holds an indexer entry for each indexer it should,
+//! Radarr, Lidarr, Whisparr, Readarr, Mylar, LazyLibrarian) so that the app holds an indexer entry for each indexer it should,
 //! set as it should, and none it should not. Pure: it reads the app's entries as the app's API
 //! lists them (`GET {api}/indexer`, [`Row::api`]) and the app's indexer schema
-//! (`GET {api}/indexer/schema`), Mylar's providers as [`mylar`] turns them into entries, and gives the requests to send; sending them, retrying and
+//! (`GET {api}/indexer/schema`), Mylar's and LazyLibrarian's providers as [`mylar`] and [`lazylibrarian`] turn them into entries, and gives the requests to send; sending them, retrying and
 //! recording what was created is the caller's.
 //!
 //! The rules are those Prowlarr's sync follows (observed, `verify/golden/<prowlarr>/sync/`),
@@ -31,6 +31,7 @@ api_enum! {
         Whisparr = "whisparr",
         Readarr = "readarr",
         Mylar = "mylar",
+        LazyLibrarian = "lazylibrarian",
     }
 }
 
@@ -78,7 +79,7 @@ pub struct Row {
     pub oldest: &'static [[u32; 3]],
 }
 
-const ROWS: [Row; 6] = [
+const ROWS: [Row; 7] = [
     Row {
         name: "Sonarr",
         api: "/api/v3",
@@ -145,11 +146,35 @@ const ROWS: [Row; 6] = [
         synced: mylar::SYNCED,
         oldest: &[],
     },
+    Row {
+        name: "LazyLibrarian",
+        api: "/api",
+        url: "http://localhost:5299",
+        sync: &[3030, 7000, 7010, 7020, 7030, 7040, 7050, 7060],
+        anime: &[],
+        pack_seed_field: None,
+        blocklist_flag: false,
+        synced: lazylibrarian::SYNCED,
+        oldest: &[],
+    },
 ];
 
 impl AppKind {
-    pub const ALL: [AppKind; 6] =
-        [AppKind::Sonarr, AppKind::Radarr, AppKind::Lidarr, AppKind::Whisparr, AppKind::Readarr, AppKind::Mylar];
+    pub const ALL: [AppKind; 7] = [
+        AppKind::Sonarr,
+        AppKind::Radarr,
+        AppKind::Lidarr,
+        AppKind::Whisparr,
+        AppKind::Readarr,
+        AppKind::Mylar,
+        AppKind::LazyLibrarian,
+    ];
+
+    /// Whether the app is written through its provider commands (`GET /api?cmd=…`), not an
+    /// indexer API.
+    pub fn commands(self) -> bool {
+        matches!(self, AppKind::Mylar | AppKind::LazyLibrarian)
+    }
 
     pub fn row(self) -> &'static Row {
         &ROWS[self as usize]
@@ -243,10 +268,11 @@ impl App {
             return None;
         }
         let mylar = self.kind == AppKind::Mylar;
+        let lazylibrarian = self.kind == AppKind::LazyLibrarian;
         let mut with_pack = Vec::new();
         let base = format!("{}/{}/", self.dredgr_url, ix.id);
         let mut fields = vec![
-            ("baseUrl", json!(if mylar { base + "api" } else { base })),
+            ("baseUrl", json!(if self.kind.commands() { base + "api" } else { base })),
             ("apiPath", json!("/api")),
             ("apiKey", json!(self.api_key)),
         ];
@@ -275,7 +301,7 @@ impl App {
             Protocol::Torrent => ("Torznab", "TorznabSettings"),
             Protocol::Usenet => ("Newznab", "NewznabSettings"),
         };
-        let top = if mylar {
+        let top = if self.kind.commands() {
             vec![("enabled", json!(on && (p.rss || p.automatic || p.interactive)))]
         } else {
             vec![
@@ -292,6 +318,15 @@ impl App {
         }
         if self.kind == AppKind::Sonarr {
             fields.push(("animeStandardFormatSearch", json!(self.anime_standard_format_search)));
+        }
+        if lazylibrarian {
+            // Prowlarr's (recorded): LazyLibrarian searches the highest `dlpriority` first.
+            fields.push(("dlpriority", json!(51 - ix.priority)));
+            if ix.protocol == Protocol::Torrent {
+                fields.push(("seeders", json!(ix.minimum_seeders.unwrap_or(p.minimum_seeders))));
+                fields.push(("seed_ratio", json!(ix.seed_ratio.unwrap_or_default())));
+                fields.push(("seed_duration", json!(ix.seed_time.unwrap_or_default())));
+            }
         }
         if ix.protocol == Protocol::Torrent {
             fields.push(("minimumSeeders", json!(ix.minimum_seeders.unwrap_or(p.minimum_seeders))));
@@ -330,14 +365,14 @@ impl App {
     fn ours(&self, entry: &Value, known: &[(u64, u64)]) -> Option<u64> {
         let url = field(entry, "baseUrl")?.as_str()?;
         let mut trimmed = url.trim_end_matches('/');
-        if self.kind == AppKind::Mylar {
+        if self.kind.commands() {
             trimmed = trimmed.strip_suffix("/api").unwrap_or(trimmed);
         }
         let (base, id) = trimmed.rsplit_once('/')?;
         if id.is_empty() || !id.bytes().all(|b| b.is_ascii_digit()) {
             return None;
         }
-        let id: u64 = id.parse().ok()?;
+        let id = u64::from(id.parse::<u32>().ok()?);
         if base.eq_ignore_ascii_case(self.dredgr_url.trim_end_matches('/')) {
             return Some(id);
         }
@@ -538,6 +573,7 @@ pub fn field<'a>(entry: &'a Value, name: &str) -> Option<&'a Value> {
     entry.get("fields")?.as_array()?.iter().find(|f| f.get("name").and_then(Value::as_str) == Some(name))?.get("value")
 }
 
+pub mod lazylibrarian;
 pub mod mylar;
 pub mod run;
 pub mod status;

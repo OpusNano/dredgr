@@ -601,7 +601,10 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
             note(
                 subject,
                 Outcome::NotImported,
-                format!("dredgr syncs Sonarr, Radarr, Lidarr, Whisparr, Readarr and Mylar, not {}", a.implementation),
+                format!(
+                    "dredgr syncs Sonarr, Radarr, Lidarr, Whisparr, Readarr, Mylar and LazyLibrarian, not {}",
+                    a.implementation
+                ),
             );
             continue;
         };
@@ -652,7 +655,7 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
     let key = key_digest(api_key.as_deref().unwrap_or(""));
     for app in &apps {
         let mut entries = Vec::new();
-        // Prowlarr's mappings of Mylar's providers hold no id (0) but their kind and name (recorded).
+        // Prowlarr's mappings of Mylar's and LazyLibrarian's providers hold no id (0) but their kind and name (recorded).
         for m in backup.mappings.iter().filter(|m| m.app_id == app.id && m.remote_indexer_id > 0) {
             if indexers.iter().any(|i| i.id == m.indexer_id) {
                 entries.push(Entry { entry: u64::from(m.remote_indexer_id), indexer: m.indexer_id, key });

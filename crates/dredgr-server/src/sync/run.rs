@@ -1,6 +1,7 @@
-//! App sync's executor: talks to one app (Sonarr, Radarr, Lidarr, Whisparr, Readarr, Mylar)
-//! through its API (`Row::api`: `/api/v1` for Lidarr and Readarr, `/api/v3` for the others; the
-//! `X-Api-Key` header; Mylar's commands, `super::mylar`), tests it, and syncs it: reads what the app holds, asks
+//! App sync's executor: talks to one app (Sonarr, Radarr, Lidarr, Whisparr, Readarr, Mylar,
+//! LazyLibrarian) through its API (`Row::api`: `/api/v1` for Lidarr and Readarr, `/api/v3` for the
+//! others; the `X-Api-Key` header; Mylar's and LazyLibrarian's commands, `super::mylar` and
+//! `super::lazylibrarian`), tests it, and syncs it: reads what the app holds, asks
 //! the planner (`super::plan_keyed`) what to write, writes it, and records in the store which
 //! entries are dredgr's (`store::apps::Entry`).
 //!
@@ -12,7 +13,9 @@
 //! failures) is sent again with `forceSave=true`, so the app holds every indexer it should even
 //! while one fails (a POST too: Prowlarr's was not seen refused). Mylar says its version only in a
 //! call of its own, which dredgr does not make (the version is empty): its test and sync list its
-//! providers, and a provider without an id (before Mylar 0.5.9) is refused.
+//! providers, and a provider without an id (before Mylar 0.5.9) is refused. LazyLibrarian's test
+//! asks its version (`getVersion`) and lists its providers, as its sync does (a key that may only
+//! read is refused there); an indexer it was given but whose caps it could not read is warned of.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -23,7 +26,7 @@ use std::time::Duration;
 use serde_json::Value;
 use tokio::time::Instant;
 
-use super::{App, AppKind, Op, Profile, Protocol, caps_categories, mylar, plan_keyed, test_entry};
+use super::{App, AppKind, Op, Profile, Protocol, caps_categories, lazylibrarian, mylar, plan_keyed, test_entry};
 use crate::api::State;
 use crate::indexer::{Engine, unix_now};
 use crate::store::apps::{self as stored, Entry, key_digest};
@@ -148,7 +151,9 @@ impl<'a> Client<'a> {
         self.app.kind == AppKind::Mylar
     }
 
-    /// Mylar's command `query`: its answer's `data`, or why Mylar refused it.
+    /// The app's command `query` (Mylar's or LazyLibrarian's): its answer, or why the app refused
+    /// it. Mylar's keys are lower case, LazyLibrarian's capitalised; LazyLibrarian's
+    /// `listProviders` answers the lists alone, without `Success`.
     async fn command(&self, query: &str) -> Result<Value, String> {
         let key = self.app.api_key.as_str();
         let url = format!("{}/api?{query}&apikey={}", self.app.base_url, dredgr_engine::filter::url_encode(key));
@@ -161,20 +166,38 @@ impl<'a> Client<'a> {
             .await
             .map_err(|e| format!("{what}: {e}"))?;
         let body: Value = serde_json::from_slice(&r.body).unwrap_or(Value::Null);
-        match body.get("success") {
-            Some(Value::Bool(true)) => Ok(body.get("data").cloned().unwrap_or(Value::Null)),
+        let name = self.app.kind.row().name;
+        match body.get("success").or(body.get("Success")) {
+            Some(Value::Bool(true)) => Ok(body),
             Some(_) => Err(format!(
-                "{what}: Mylar answered: {}",
-                body.pointer("/error/message").and_then(Value::as_str).unwrap_or("no reason given")
+                "{what}: {name} answered: {}",
+                body.pointer("/error/message")
+                    .or(body.pointer("/Error/Message"))
+                    .and_then(Value::as_str)
+                    .unwrap_or("no reason given")
             )),
-            None => Err(format!("{what}: the app answered {} without Mylar's success flag: is it a Mylar?", r.status)),
+            None if self.app.kind == AppKind::LazyLibrarian && body.is_object() => Ok(body),
+            None => Err(format!("{what}: the app answered {} without {name}'s success flag: is it {name}?", r.status)),
         }
+    }
+
+    /// The `data` of the app's answer to the command `query`.
+    async fn data(&self, query: &str) -> Result<Value, String> {
+        let Value::Object(mut body) = self.command(query).await? else { return Ok(Value::Null) };
+        Ok(match body.remove("data").or_else(|| body.remove("Data")) {
+            Some(data) => data,
+            None => Value::Object(body),
+        })
     }
 
     /// The app's entries as the planner reads them.
     async fn listed(&self) -> Result<Vec<Value>, String> {
-        if self.mylar() {
-            return mylar::entries(&self.command("cmd=listProviders").await?);
+        match self.app.kind {
+            AppKind::Mylar => return mylar::entries(&self.data("cmd=listProviders").await?),
+            AppKind::LazyLibrarian => {
+                return lazylibrarian::entries(&self.data("cmd=listProviders").await?, &self.app.dredgr_url);
+            }
+            _ => {}
         }
         let list = self.ask("GET", "/indexer", None).await?;
         match list.body {
@@ -187,7 +210,7 @@ impl<'a> Client<'a> {
     /// made, and the app's reason when the write was forced.
     async fn send(&self, op: &Op, listed: &[Value]) -> Result<(Option<u64>, Option<String>), String> {
         if self.mylar() {
-            let data = self.command(&mylar::command(op, listed).ok_or("Mylar no longer lists it")?).await?;
+            let data = self.data(&mylar::command(op, listed).ok_or("Mylar no longer lists it")?).await?;
             let Op::Add { indexer, entry } = op else { return Ok((None, None)) };
             let made = mylar::added(&data);
             if let Some(id) = made
@@ -197,6 +220,10 @@ impl<'a> Client<'a> {
                 self.command(&mylar::command(&off, listed).unwrap_or_default()).await?;
             }
             return Ok((made, None));
+        }
+        if self.app.kind == AppKind::LazyLibrarian {
+            self.command(&lazylibrarian::command(op, listed).ok_or("LazyLibrarian no longer lists it")?).await?;
+            return Ok((if let Op::Add { indexer, .. } = op { Some(*indexer) } else { None }, None));
         }
         match op {
             Op::Add { entry, .. } => self
@@ -242,8 +269,10 @@ impl<'a> Client<'a> {
     }
 
     async fn schema(&self) -> Result<(String, Vec<Value>), String> {
-        if self.mylar() {
-            return Ok((String::new(), mylar::template()));
+        match self.app.kind {
+            AppKind::Mylar => return Ok((String::new(), mylar::template())),
+            AppKind::LazyLibrarian => return Ok((String::new(), lazylibrarian::template())),
+            _ => {}
         }
         let a = self.ask("GET", "/indexer/schema", None).await?;
         let name = self.app.kind.row().name;
@@ -303,6 +332,11 @@ pub async fn test(state: &State, app: &stored::App) -> Result<String, String> {
     let c = Client::new(state, app);
     if c.mylar() {
         return c.listed().await.map(|_| String::new());
+    }
+    if app.kind == AppKind::LazyLibrarian {
+        let version = c.command("cmd=getVersion").await?;
+        c.listed().await?;
+        return Ok(version.get("current_version").and_then(Value::as_str).unwrap_or_default().to_string());
     }
     let (version, schema) = c.schema().await?;
     let entry = test_entry(&planned(state, app), &schema).ok_or("the app's indexer schema has no Newznab entry")?;
@@ -568,6 +602,21 @@ async fn exchange(
             }
             (Op::Delete { indexer, .. }, Err(e)) => {
                 report.problems.push(Note::of(indexer, format!("Not deleted: {e}")))
+            }
+        }
+    }
+    if app.kind == AppKind::LazyLibrarian && !report.added.is_empty() {
+        for e in c.listed().await.unwrap_or_default() {
+            let ix = e.get("id").and_then(Value::as_u64).and_then(|i| u32::try_from(i).ok());
+            if let Some(ix) = ix.filter(|ix| report.added.contains(ix))
+                && e.get("capsRead") == Some(&Value::Bool(false))
+            {
+                report.warnings.push(Note::of(
+                    u64::from(ix),
+                    "LazyLibrarian could not read this indexer's caps from dredgr: it searches the categories it guesses. \
+                     Check that LazyLibrarian reaches dredgr at its address for the app."
+                        .into(),
+                ));
             }
         }
     }

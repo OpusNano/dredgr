@@ -66,6 +66,15 @@ and interactive switches: an indexer is on or off. Mylar searches these provider
 own switches are on, which dredgr cannot set: in Mylar, **Settings → Search providers**, turn on
 **Use Newznab**, and **Torrents** with **Enable Torznab**.
 
+**LazyLibrarian** (through the API for now, `kind` `lazylibrarian`, address
+`http://localhost:5299` if left out): dredgr adds its indexers that have books, audiobooks,
+magazines or comics (categories 3030 and 7000 to 7060) as LazyLibrarian's Newznab and Torznab
+providers, named like `Name (dredgr)`, with the indexer's priority (LazyLibrarian's search
+priority, 51 minus dredgr's) and, for torrents, its minimum seeders, seed ratio and seed time.
+An indexer is on or off: on when its sync profile has any search on. LazyLibrarian reads each
+provider's categories from dredgr itself; if it cannot reach dredgr at the dredgr address set for
+the app, the sync warns. The API key must be LazyLibrarian's full one, not the read-only key.
+
 **Only some indexers for an app?** Give the app and those indexers the same tag (**Tags**).
 
 **Sync profiles** (on the **Apps** page) choose which searches an indexer serves: RSS,

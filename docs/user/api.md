@@ -1530,12 +1530,12 @@ An app as it should be: a new one, or every value of one to change (what is left
 - `animeStandardFormatSearch` (boolean or null): Sonarr only; left out: true.
 - `animeSyncCategories` (array of integer or null): Sonarr only; left out: 5070.
 - `apiKey` (string or null): The app's API key (the app's Settings, General). Required for a new app; left out or null keeps the one the app has.
-- `baseUrl` (string or null): The app's address (`http://` or `https://`, its URL base included). Left out: where the app listens by default (`http://localhost:8989` for Sonarr, `:7878` for Radarr, `:8686` for Lidarr, `:6969` for Whisparr, `:8787` for Readarr, `:8090` for Mylar).
+- `baseUrl` (string or null): The app's address (`http://` or `https://`, its URL base included). Left out: where the app listens by default (`http://localhost:8989` for Sonarr, `:7878` for Radarr, `:8686` for Lidarr, `:6969` for Whisparr, `:8787` for Readarr, `:8090` for Mylar, `:5299` for LazyLibrarian).
 - `dredgrUrl` (string or null): dredgr's address as the app reaches it. Left out: `http://localhost:{port}{url base}` of the address and URL base dredgr runs with.
 - `kind` ([AppKind](#appkind), always present): Which app it is; an app's kind cannot change.
 - `name` (string, always present): What to call it; no other app may have the same name (letter case aside).
 - `rejectBlocklistedTorrentHashes` (boolean or null): Left out: false. Whisparr's entries have no such setting: kept, but not written.
-- `syncCategories` (array of integer or null): Left out: the app's usual ones (Sonarr: 5000, 5010, 5020, 5030, 5040, 5045, 5050, 5090; Radarr: 2000 to 2090; Lidarr: 3000, 3010, 3030, 3040, 3050, 3060; Whisparr: 6000 to 6090 but 6060; Readarr: 3030 and 7000 to 7060; Mylar: 7030).
+- `syncCategories` (array of integer or null): Left out: the app's usual ones (Sonarr: 5000, 5010, 5020, 5030, 5040, 5045, 5050, 5090; Radarr: 2000 to 2090; Lidarr: 3000, 3010, 3030, 3040, 3050, 3060; Whisparr: 6000 to 6090 but 6060; Readarr: 3030 and 7000 to 7060; Mylar: 7030; LazyLibrarian: as Readarr).
 - `syncLevel` ([SyncLevel](#synclevel) or null): Left out: `fullSync`.
 - `tags` (array of integer or null): Tag ids (`/tags`); each must exist. Left out for none.
 
@@ -1549,8 +1549,9 @@ Which app it is.
 - `whisparr`
 - `readarr`
 - `mylar`
+- `lazylibrarian`
 
-Type: string, one of `sonarr`, `radarr`, `lidarr`, `whisparr`, `readarr`, `mylar`
+Type: string, one of `sonarr`, `radarr`, `lidarr`, `whisparr`, `readarr`, `mylar`, `lazylibrarian`
 
 ### AppStatus
 
@@ -1575,7 +1576,7 @@ How the app is doing since dredgr started: its back-off, its last failure and it
 
 ### AppTest
 
-What a test of an app found: whether it answers as the app it is said to be, at a version dredgr syncs (Sonarr 3.0.5 and later, Radarr 3.1.1 and later but 4.0.0 to 4.0.3, Lidarr 1.0.2 and later, any Whisparr or Readarr, Mylar 0.5.9 and later), takes its API key, and reaches dredgr (the app's own test of an indexer entry at dredgr's test feed, `{dredgrUrl}/0/api`; Mylar has no such test: its provider list is asked for).
+What a test of an app found: whether it answers as the app it is said to be, at a version dredgr syncs (Sonarr 3.0.5 and later, Radarr 3.1.1 and later but 4.0.0 to 4.0.3, Lidarr 1.0.2 and later, any Whisparr or Readarr, Mylar 0.5.9 and later, any LazyLibrarian), takes its API key, and reaches dredgr (the app's own test of an indexer entry at dredgr's test feed, `{dredgrUrl}/0/api`; Mylar and LazyLibrarian have no such test: their provider list is asked for).
 
 - `ok` (boolean, always present): Whether the app works with dredgr.
 - `reason` (string or null, always present): Why the app does not work with dredgr, when it does not; null when it does.
@@ -2687,7 +2688,7 @@ What a sync wrote into the app.
 - `deletedIndexerIds` (array of integer, always present): The indexers whose entries were deleted from the app, by id.
 - `problems` (array of [SyncNote](#syncnote), always present): Writes that failed; the next sync tries them again.
 - `updatedIndexerIds` (array of integer, always present): The indexers whose entries in the app were written again (their values, or dredgr's key alone at `addOnly`), by id.
-- `version` (string, always present): The app's version, as it says it; empty when nothing was asked of it (sync level disabled) or it does not say (Mylar).
+- `version` (string, always present): The app's version, as it says it; empty when nothing was asked of it (sync level disabled) or the sync does not ask it (Mylar, LazyLibrarian).
 - `warnings` (array of [SyncNote](#syncnote), always present): What did not stop the sync but should be known: indexers left out because their categories cannot be known now (their entries stay as they are), entries the app saved though its own test of them failed.
 
 ### SyncTargets

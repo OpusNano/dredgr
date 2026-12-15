@@ -119,7 +119,7 @@
             ]
           },
           "baseUrl": {
-            "description": "The app's address (`http://` or `https://`, its URL base included). Left out: where the app listens by default (`http://localhost:8989` for Sonarr, `:7878` for Radarr, `:8686` for Lidarr, `:6969` for Whisparr, `:8787` for Readarr, `:8090` for Mylar).",
+            "description": "The app's address (`http://` or `https://`, its URL base included). Left out: where the app listens by default (`http://localhost:8989` for Sonarr, `:7878` for Radarr, `:8686` for Lidarr, `:6969` for Whisparr, `:8787` for Readarr, `:8090` for Mylar, `:5299` for LazyLibrarian).",
             "type": [
               "string",
               "null"
@@ -148,7 +148,7 @@
             ]
           },
           "syncCategories": {
-            "description": "Left out: the app's usual ones (Sonarr: 5000, 5010, 5020, 5030, 5040, 5045, 5050, 5090; Radarr: 2000 to 2090; Lidarr: 3000, 3010, 3030, 3040, 3050, 3060; Whisparr: 6000 to 6090 but 6060; Readarr: 3030 and 7000 to 7060; Mylar: 7030).",
+            "description": "Left out: the app's usual ones (Sonarr: 5000, 5010, 5020, 5030, 5040, 5045, 5050, 5090; Radarr: 2000 to 2090; Lidarr: 3000, 3010, 3030, 3040, 3050, 3060; Whisparr: 6000 to 6090 but 6060; Readarr: 3030 and 7000 to 7060; Mylar: 7030; LazyLibrarian: as Readarr).",
             "items": {
               "maximum": 4294967295,
               "minimum": 0,
@@ -190,14 +190,15 @@
         "type": "object"
       },
       "AppKind": {
-        "description": "Which app it is.\n\n- `sonarr`\n- `radarr`\n- `lidarr`\n- `whisparr`\n- `readarr`\n- `mylar`",
+        "description": "Which app it is.\n\n- `sonarr`\n- `radarr`\n- `lidarr`\n- `whisparr`\n- `readarr`\n- `mylar`\n- `lazylibrarian`",
         "enum": [
           "sonarr",
           "radarr",
           "lidarr",
           "whisparr",
           "readarr",
-          "mylar"
+          "mylar",
+          "lazylibrarian"
         ],
         "type": "string"
       },
@@ -314,7 +315,7 @@
         "type": "object"
       },
       "AppTest": {
-        "description": "What a test of an app found: whether it answers as the app it is said to be, at a version dredgr syncs (Sonarr 3.0.5 and later, Radarr 3.1.1 and later but 4.0.0 to 4.0.3, Lidarr 1.0.2 and later, any Whisparr or Readarr, Mylar 0.5.9 and later), takes its API key, and reaches dredgr (the app's own test of an indexer entry at dredgr's test feed, `{dredgrUrl}/0/api`; Mylar has no such test: its provider list is asked for).",
+        "description": "What a test of an app found: whether it answers as the app it is said to be, at a version dredgr syncs (Sonarr 3.0.5 and later, Radarr 3.1.1 and later but 4.0.0 to 4.0.3, Lidarr 1.0.2 and later, any Whisparr or Readarr, Mylar 0.5.9 and later, any LazyLibrarian), takes its API key, and reaches dredgr (the app's own test of an indexer entry at dredgr's test feed, `{dredgrUrl}/0/api`; Mylar and LazyLibrarian have no such test: their provider list is asked for).",
         "properties": {
           "ok": {
             "description": "Whether the app works with dredgr.",
@@ -4438,7 +4439,7 @@
             "type": "array"
           },
           "version": {
-            "description": "The app's version, as it says it; empty when nothing was asked of it (sync level disabled) or it does not say (Mylar).",
+            "description": "The app's version, as it says it; empty when nothing was asked of it (sync level disabled) or the sync does not ask it (Mylar, LazyLibrarian).",
             "type": "string"
           },
           "warnings": {

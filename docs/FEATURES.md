@@ -34,7 +34,8 @@ apps.
 
 **App sync**
 - Sonarr (v3, v4), Radarr, Lidarr, Whisparr and Readarr; Mylar 0.5.9 and later (its Newznab and
-  Torznab providers, comics only; through the API until the GUI offers it).
+  Torznab providers, comics only) and LazyLibrarian (its Newznab and Torznab providers, books,
+  audiobooks, magazines and comics); both through the API until the GUI offers them.
 - Sync levels (off, add and remove only, full) and sync profiles.
 - Syncs on change and on a schedule; takes over the entries Prowlarr created in the apps, after an
   import.
@@ -70,7 +71,6 @@ apps.
 
 ## Not yet
 
-- Mylar and LazyLibrarian sync. Add a dredgr feed to them by hand as a Torznab indexer.
 - Full Prowlarr API for editing indexers and settings (only if a config tool needs it).
 - Web page extras: custom filters, translations, UI settings, file browser.
 

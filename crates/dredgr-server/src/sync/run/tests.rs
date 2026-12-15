@@ -504,8 +504,9 @@ fn the_versions_synced_are_prowlarrs() {
             );
         }
     }
-    // Mylar's answers say no version (`super::mylar`).
-    let versioned: Vec<AppKind> = AppKind::ALL.into_iter().filter(|&k| k != AppKind::Mylar).collect();
+    // Mylar's answers say no version (`super::mylar`) and LazyLibrarian's is a commit or a date:
+    // dredgr syncs any.
+    let versioned: Vec<AppKind> = AppKind::ALL.into_iter().filter(|k| !k.commands()).collect();
     assert_eq!(seen, versioned, "every app's versions recorded");
     for kind in versioned {
         let app = kind.word();
@@ -1159,5 +1160,142 @@ async fn mylar_is_synced_through_its_provider_commands() {
     mylar.lock().expect("mylar").no_ids = true;
     let old = sync(&fx.state, 2).await.expect_err("too old");
     assert_eq!(old, Failed::App("Mylar is too old: dredgr syncs Mylar 0.5.9 and later".into()));
+    fx.done().await;
+}
+
+/// LazyLibrarian's provider API as its `api.py` answers it: `Success` in every answer but the
+/// lists of `listProviders`, providers
+/// found by display name within `providertype`, every value listed as a string, a delete that
+/// empties the host, an empty slot listed after each kind, `UPDATED` set when the caps were read.
+#[derive(Default)]
+struct LazyLibrarian {
+    providers: Vec<(String, Value)>,
+    caps_fail: bool,
+    log: Vec<String>,
+}
+
+fn lazylibrarian_answer(m: &mut LazyLibrarian, q: &HashMap<String, String>) -> Value {
+    if q.get("apikey").map(String::as_str) != Some(APP_KEY) {
+        return json!({ "Success": false, "Error": { "Code": 401, "Message": "Incorrect API key" } });
+    }
+    let cmd = q["cmd"].as_str();
+    m.log.push(q.get("name").map_or(cmd.to_string(), |n| format!("{cmd} {n}")));
+    let ok = |data: &str| json!({ "Success": true, "Data": data, "Error": { "Code": 200, "Message": "OK" } });
+    let kind = q.get("providertype").cloned().unwrap_or_default();
+    let at = m.providers.iter().position(|(k, p)| *k == kind && q.get("name").is_some_and(|n| p["DISPNAME"] == **n));
+    let set = |p: &mut Value| {
+        for (k, v) in q.iter().filter(|(k, _)| !["cmd", "apikey", "name", "providertype"].contains(&k.as_str())) {
+            let v = if k == "enabled" { if v == "true" { "1" } else { "" } } else { v };
+            let k = match k.as_str() {
+                "altername" => "DISPNAME",
+                "prov_apikey" => "API",
+                k => &k.to_ascii_uppercase(),
+            };
+            p[k] = json!(v);
+        }
+    };
+    match (cmd, at) {
+        ("getVersion", _) => json!({ "Success": true, "current_version": "4f00d" }),
+        ("listProviders", _) => {
+            let of = |k: &str| -> Vec<Value> {
+                let mut l: Vec<Value> = m.providers.iter().filter(|p| p.0 == k).map(|p| p.1.clone()).collect();
+                l.push(json!({ "DISPNAME": "", "HOST": "", "API": "", "ENABLED": "", "UPDATED": "" }));
+                l
+            };
+            json!({ "newznab": of("newznab"), "torznab": of("torznab"), "rss": [] })
+        }
+        ("addProvider", _) => {
+            let mut p = json!({ "DISPNAME": q["name"], "UPDATED": if m.caps_fail { "" } else { "2026-12-15" } });
+            set(&mut p);
+            m.providers.push((kind, p));
+            ok("Added")
+        }
+        ("changeProvider", Some(at)) => {
+            set(&mut m.providers[at].1);
+            ok("Changed")
+        }
+        ("delProvider", Some(at)) => {
+            m.providers.remove(at);
+            ok("Deleted")
+        }
+        _ => json!({ "Success": false, "Error": { "Code": 404, "Message": "Provider not found" } }),
+    }
+}
+
+#[tokio::test]
+async fn lazylibrarian_is_synced_through_its_provider_commands() {
+    let fx = Fixture::new("lazylibrarian", "dredgr-k3y").await;
+    fx.site.lock().expect("site").caps.insert("/nzb/".into(), caps(&[(7000, "Books"), (7020, "Books/EBook")]));
+    let ll = Arc::new(Mutex::new(LazyLibrarian::default()));
+    let own = |name: &str, host: &str| json!({ "DISPNAME": name, "HOST": host, "API": "k", "ENABLED": "1", "UPDATED": "", "DLPRIORITY": "0", "SEEDERS": "0", "SEED_RATIO": "0.0", "SEED_DURATION": "0" });
+    ll.lock().expect("ll").providers = vec![
+        ("torznab".into(), own("gone (dredgr)", "http://127.0.0.1:9696/99/api")),
+        ("torznab".into(), own("Elsewhere (Prowlarr)", "http://prowlarr:9696/2/api")),
+    ];
+    let shared = Arc::clone(&ll);
+    let addr = crate::testkit::site::serve(false, move |r| {
+        let q = crate::api::params(r.target().strip_prefix("/api?"));
+        let text = lazylibrarian_answer(&mut shared.lock().expect("ll"), &q).to_string();
+        Some(format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{text}", text.len()).into_bytes())
+    })
+    .await;
+    let base = format!("http://{addr}");
+    fx.store
+        .call(move |c| {
+            c.execute(
+                "INSERT INTO app (id, name, kind, level, base_url, api_key, dredgr_url, sync_categories, anime_categories, anime_standard_format_search, reject_blocklisted)
+                    VALUES (2, 'LazyLibrarian', 'lazylibrarian', 'fullSync', ?1, ?2, 'http://127.0.0.1:9696', '[3030,7000,7020]', '[]', 0, 0)",
+                [base.as_str(), APP_KEY],
+            )
+        })
+        .await
+        .expect("app");
+    let log = || std::mem::take(&mut ll.lock().expect("ll").log);
+    let ours = || {
+        ll.lock()
+            .expect("ll")
+            .providers
+            .iter()
+            .filter(|p| p.1["HOST"] == "http://127.0.0.1:9696/2/api")
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+
+    assert_eq!(test_stored(&fx.state, 2).await, Ok(Ok("4f00d".into())));
+    assert_eq!(log(), ["getVersion", "listProviders"]);
+    let unread =
+        |r: &Report| r.warnings.iter().filter(|w| w.text.contains("could not read this indexer's caps")).count();
+    let report = sync(&fx.state, 2).await.expect("sync");
+    assert_eq!((report.added.clone(), report.deleted.clone(), unread(&report)), (vec![2], vec![99], 0), "{report:?}");
+    assert_eq!(log(), ["listProviders", "delProvider gone (dredgr)", "addProvider nzb (dredgr)", "listProviders"]);
+    let added = ours();
+    assert_eq!(added.len(), 1);
+    let p = &added[0].1;
+    assert_eq!(
+        (added[0].0.as_str(), &p["API"], &p["ENABLED"], &p["DLPRIORITY"]),
+        ("newznab", &json!("dredgr-k3y"), &json!("1"), &json!("26"))
+    );
+    assert_eq!(p.get("CATEGORIES"), None, "LazyLibrarian reads them from the caps");
+    sync(&fx.state, 2).await.expect("again");
+    assert_eq!(log(), ["listProviders"], "nothing changed: nothing written");
+
+    // Renamed in LazyLibrarian: renamed back, not added again; the other Prowlarr's entry is left alone.
+    ll.lock().expect("ll").providers.iter_mut().for_each(|p| {
+        if p.1["DISPNAME"] == "nzb (dredgr)" {
+            p.1["DISPNAME"] = json!("old (dredgr)")
+        }
+    });
+    sync(&fx.state, 2).await.expect("rename");
+    assert_eq!(log(), ["listProviders", "changeProvider old (dredgr)"]);
+    assert_eq!(ours().iter().map(|p| p.1["DISPNAME"].clone()).collect::<Vec<_>>(), [json!("nzb (dredgr)")]);
+    assert_eq!(ll.lock().expect("ll").providers.len(), 2);
+
+    // An add whose caps LazyLibrarian could not read is warned of.
+    {
+        let mut m = ll.lock().expect("ll");
+        (m.caps_fail, m.providers) = (true, vec![]);
+    }
+    let report = sync(&fx.state, 2).await.expect("caps");
+    assert_eq!((report.added.clone(), unread(&report)), (vec![2], 1), "{report:?}");
     fx.done().await;
 }

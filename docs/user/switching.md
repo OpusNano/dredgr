@@ -2,7 +2,7 @@
 
 dredgr is a separate program, not a new version of Prowlarr. It can import Prowlarr's backup, so
 you do not set everything up again. The import keeps Prowlarr's address, API key and indexer ids:
-Sonarr, Radarr, Lidarr, Whisparr, Readarr and Mylar keep working and you change nothing in them.
+Sonarr, Radarr, Lidarr, Whisparr, Readarr, Mylar and LazyLibrarian keep working and you change nothing in them.
 
 It takes about 5 minutes.
 

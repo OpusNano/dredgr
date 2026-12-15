@@ -753,6 +753,13 @@ reason = "Mylar must still hold the provider after it restarts. A profile withou
 compared = "dredgr_server sync::tests::mylar_gets_names_without_its_separator_and_only_its_fields and sync::run::tests::mylar_is_synced_through_its_provider_commands; xtask compare_syncbooks::replay keeps the user's adopted provider's name, so the recorded rename with \", \" is not compared"
 
 [[difference]]
+what = "lazylibrarian-commands: what a sync asks LazyLibrarian and writes into it"
+prowlarr = "`getVersion` at each sync, then `listNabProviders` (which shows no priority or seed values) before each change; at every full sync a `changeProvider` of every provider it manages, also when nothing changed (verify/golden/.../sync/syncbooks.json, step `a full sync with nothing changed`); `categories` with every add and change, which LazyLibrarian replaces by those it reads from the indexer's caps"
+dredgr = "`listProviders` once per sync (with `getVersion` for the app test), and once more after an add, to warn of an indexer whose caps LazyLibrarian could not read (it reports that add as a success); `changeProvider` only for a provider whose name, host, key, `enabled`, `dlpriority` or seed values differ from the indexer's; no `categories`; `enabled` false also when the indexer's sync profile turns every search off (Prowlarr not recorded there)"
+reason = "A sync with nothing to do costs LazyLibrarian one request, and `listProviders` shows every value dredgr writes, so a changed priority or seed value is still written. The categories LazyLibrarian keeps are those of the caps either way; sending them would only make every entry look changed. A profile without any search means the app should not search the indexer, and LazyLibrarian has only the one switch."
+compared = "xtask compare_syncbooks::replay (Prowlarr's commands read as the writes they stand for, a `changeProvider` that changes nothing in what dredgr compares dropped); dredgr_server sync::run::tests::lazylibrarian_is_synced_through_its_provider_commands"
+
+[[difference]]
 what = "app-backoff-user: a sync of one app the user asks for while the app is in back-off"
 prowlarr = "the manual full sync (`ApplicationIndexerSync` command) skips an app in back-off, also once it is up again (verify/golden/.../sync/appdown-*.json, step `Sonarr up, at once: a full sync`: nothing sent to Sonarr)"
 dredgr = "`POST /dredgr/v1/apps/{id}/sync` is always sent and its outcome counts for the back-off (a sync that works ends it); the automatic syncs (after changes, the schedule) skip the app as Prowlarr's do"
