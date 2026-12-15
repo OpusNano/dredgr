@@ -1,12 +1,12 @@
 //! `cargo xt compare syncmore`: what the pinned Prowlarr's application sync writes into the
-//! pinned Lidarr and Whisparr, recorded as `cargo xt compare sync` records it for Sonarr and
+//! pinned Lidarr, Whisparr and Readarr, recorded as `cargo xt compare sync` records it for Sonarr and
 //! Radarr (`compare_sync::record`, from the scenario stored in the golden).
 //!
 //! `cargo xt compare sync` settled the rules that do not depend on the app (levels, tags, adoption,
 //! names); this run records what does: each app's API root (Lidarr's is v1), its entries' fields
-//! (Lidarr's discography seed time, Whisparr's own), the categories each syncs, the app test, and
-//! that the rules hold the same. The sites' caps cover audio, XXX, TV only (neither app's), all of
-//! them, and Usenet with audio and XXX.
+//! (Lidarr's and Readarr's discography seed time, Whisparr's own), the categories each syncs, the
+//! app test, and that the rules hold the same. The sites' caps cover audio, XXX, TV only (none of
+//! the apps'), all of them but books, Usenet with audio and XXX, and books.
 
 use crate::rig;
 
@@ -41,6 +41,10 @@ mod replay {
                     (Some(1.5), Some(30), Some(90), Some(2))
             }
             "syncoff" => ix.enabled = false,
+            "syncbook" => {
+                (ix.seed_ratio, ix.seed_time, ix.pack_seed_time, ix.minimum_seeders) =
+                    (Some(3.0), Some(45), Some(75), Some(4))
+            }
             _ => {}
         };
         let compared = steps(&golden, ["lidarr", "whisparr"], schemas, &[1, 2], added, |label, w| match label {
@@ -75,6 +79,11 @@ mod replay {
                 (a.level, a.sync_categories) = (Level::Full, vec![6040]);
             }
             "whisparr removed from Prowlarr" => w.apps[1] = None,
+            "indexer 10 added (books)" => w.add(10),
+            "indexer 10's seed settings changed" => (w.ix(10).seed_time, w.ix(10).pack_seed_time) = (None, Some(30)),
+            "readarr added (full sync)"
+            | "readarr's entry for indexer 10 edited in readarr, then a full sync"
+            | "the applications Prowlarr holds" => {}
             other => panic!("a step this replay does not know: {other} (re-recorded? model it here)"),
         });
         assert!(
@@ -127,7 +136,7 @@ mod tests {
         assert_eq!(doc["prowlarr"], version.as_str());
         let steps = doc["steps"].as_array().expect("steps");
         assert!(steps.len() >= 15, "{} steps", steps.len());
-        for app in ["lidarr", "whisparr"] {
+        for app in ["lidarr", "whisparr", "readarr"] {
             let mut seen = false;
             for s in steps {
                 match &s[app] {
