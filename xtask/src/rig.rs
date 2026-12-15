@@ -44,6 +44,7 @@ pub enum Range {
     Flare = 23,
     SyncMore = 24,
     ArrGrabFail = 25,
+    SyncBooks = 26,
 }
 
 impl Range {
@@ -869,7 +870,8 @@ impl Load {
     }
 }
 
-/// A real *arr client (Sonarr, Radarr, Lidarr, Whisparr, Readarr) of the pinned release, started inside the rig.
+/// A real *arr client (Sonarr, Radarr, Lidarr, Whisparr, Readarr) or Python app (Mylar,
+/// LazyLibrarian) of the pinned release, started inside the rig.
 pub struct Arr {
     pub name: &'static str,
     pub version: String,
@@ -888,6 +890,17 @@ impl Arr {
     /// The root of the app's API: Lidarr's and Readarr's is v1, the others' v3.
     pub fn api(&self) -> &'static str {
         if matches!(self.name, "lidarr" | "readarr") { "/api/v1" } else { "/api/v3" }
+    }
+
+    /// Whether the app is a Python app, whose API is [`Arr::cmd`]'s and whose indexers are
+    /// providers.
+    pub fn has_providers(&self) -> bool {
+        matches!(self.name, "mylar" | "lazylibrarian")
+    }
+
+    /// A Python app's API (`GET /api?apikey=…&cmd=…`) with the app's key and `query`.
+    pub fn cmd(&self, query: &str) -> String {
+        self.url(&format!("/api?apikey={}&{query}", self.key))
     }
 }
 
@@ -933,27 +946,11 @@ pub fn start_arr(app: &'static str, data: &Path, fresh: bool) -> Arr {
 /// The API key of every Python app the rig starts: both refuse one that is not 32 characters.
 pub const PY_APP_KEY: &str = "d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9";
 
-/// Mylar or LazyLibrarian of the pinned version, started inside the rig.
-pub struct PyApp {
-    pub name: &'static str,
-    pub version: String,
-    _proc: Proc,
-    pub port: u16,
-    pub ready_after: Duration,
-}
-
-impl PyApp {
-    /// The app's API with the rig's key and `query` (`cmd=…&…`).
-    pub fn api(&self, query: &str) -> String {
-        format!("http://127.0.0.1:{}/api?apikey={PY_APP_KEY}&{query}", self.port)
-    }
-}
-
 /// Start the pinned Mylar (`"mylar"`) or LazyLibrarian (`"lazylibrarian"`) on `data`, emptied
 /// first, with its API on and only loopback served, and wait until `cmd=listProviders` answers.
 /// Their update, TLS and theme checks fail on DNS inside the namespace; the API is served
 /// regardless.
-pub fn start_py_app(app: &'static str, data: &Path) -> PyApp {
+pub fn start_py_app(app: &'static str, data: &Path) -> Arr {
     let (version, script, port, config) = match app {
         "mylar" => (pin("MYLAR_VERSION"), "Mylar.py", 8090, "[Interface]\nhttp_host = 127.0.0.1\nhttp_port = 8090\n"),
         "lazylibrarian" => (
@@ -978,11 +975,12 @@ pub fn start_py_app(app: &'static str, data: &Path) -> PyApp {
         cmd.arg("--nojobs");
     }
     let proc = spawn(app, &mut cmd, &run_dir().join(format!("{app}.log")));
-    let app = PyApp { name: app, version, _proc: proc, port, ready_after: Duration::ZERO };
+    let (key, data) = (PY_APP_KEY.to_string(), data.to_path_buf());
+    let app = Arr { name: app, version, _proc: proc, key, port, data, ready_after: Duration::ZERO };
     let ready_after = wait_every(app.name, Duration::from_secs(60), Duration::from_millis(50), || {
-        http::get(&app.api("cmd=listProviders"), 1).is_ok_and(|r| r.status == 200)
+        http::get(&app.cmd("cmd=listProviders"), 1).is_ok_and(|r| r.status == 200)
     });
-    PyApp { ready_after, ..app }
+    Arr { ready_after, ..app }
 }
 
 /// `cargo xt pyapps` (in the rig, after `rig/fetch.sh mylar` and `rig/fetch.sh lazylibrarian`):
@@ -993,8 +991,8 @@ pub fn check_py_apps() -> bool {
         let app = start_py_app(name, &run_dir().join(format!("pyapp/{name}")));
         let refused =
             |url: &str| http::get(url, 5).is_ok_and(|r| r.body.to_lowercase().contains(r#""success": false"#));
-        let own = !refused(&app.api("cmd=listProviders"));
-        let wrong = refused(&app.api("cmd=listProviders").replace(PY_APP_KEY, &"0".repeat(32)));
+        let own = !refused(&app.cmd("cmd=listProviders"));
+        let wrong = refused(&app.cmd("cmd=listProviders").replace(PY_APP_KEY, &"0".repeat(32)));
         println!(
             "{name} {}: listProviders answered {:.2} s after start; own key {}, wrong key {}",
             app.version,

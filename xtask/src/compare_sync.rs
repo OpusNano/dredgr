@@ -214,7 +214,13 @@ fn serve(
             _ => json!(String::from_utf8_lossy(&answer).chars().take(500).collect::<String>()),
         });
         let ua = headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("user-agent")).map(|(_, v)| v.clone());
-        log.lock().expect("proxy log").push(json!({"app": app, "method": method, "path": target, "request": request, "status": status, "answer_id": answer_id, "refusal": refusal, "user_agent": ua}));
+        let mut record = json!({"app": app, "method": method, "path": target, "request": request, "status": status, "answer_id": answer_id, "refusal": refusal, "user_agent": ua});
+        // A Python app's answer to a change is all it says of it (a new provider's id among it);
+        // its list is recorded after each step.
+        if target.starts_with("/api?") && !["cmd=listProviders", "cmd=getVersion"].iter().any(|c| target.contains(c)) {
+            record["answer"] = parsed.clone().unwrap_or_else(|| json!(String::from_utf8_lossy(&answer)));
+        }
+        log.lock().expect("proxy log").push(record);
         if let Some(v) = version.lock().expect("version").clone() {
             for (k, value) in &mut answer_headers {
                 if k.eq_ignore_ascii_case("x-application-version") {
@@ -343,12 +349,14 @@ pub fn run() -> bool {
 ///   and `fields`), `add_app`
 ///   (`app`, at full sync), `edit` (GET the item at `path` without its query, apply `set` and
 ///   `fields`, PUT it to `path`), `call` (`method`, `path`, `body`; its answer is named `as`),
-///   `edit_entry` and `delete_entry` (in `app`, its entry for Prowlarr's indexer `indexer`) and
-///   `sync` (a full sync). In an action, `{key}` is Prowlarr's API key, `{prowlarr_url}` the
+///   `edit_entry` and `delete_entry` (in `app`, its entry for Prowlarr's indexer `indexer`),
+///   `app_call` (a Python app's API called with `query`, as its user would) and `sync` (a full
+///   sync). In an action, `{key}` is Prowlarr's API key, `{prowlarr_url}` the
 ///   address the apps reach it at, `{site:<name>}` a site's URL, and answers named by `as` are
 ///   referred to as `crate::scenario::with_ids` reads them.
 ///
-/// API keys are written as `{PROWLARR_KEY}` and `{<APP>_KEY}`.
+/// The golden ends with Prowlarr's indexer mappings (`mappings`). API keys are written as
+/// `{PROWLARR_KEY}` and `{<APP>_KEY}`.
 pub(crate) fn record(topic: &str, golden: &str, range: rig::Range) -> bool {
     let Some(scenario) = crate::scenario::stored(topic, golden) else { return false };
     rig::ensure_contained();
@@ -384,7 +392,11 @@ pub(crate) fn record(topic: &str, golden: &str, range: rig::Range) -> bool {
     let mut apps = Vec::new();
     for a in scenario["apps"].as_array().expect("apps") {
         let name: &'static str = a["name"].as_str().expect("name").to_string().leak();
-        let app = rig::start_arr(name, &rig::run_dir().join(format!("{stem}/{name}")), true);
+        let dir = rig::run_dir().join(format!("{stem}/{name}"));
+        let app = match name {
+            "mylar" | "lazylibrarian" => rig::start_py_app(name, &dir),
+            _ => rig::start_arr(name, &dir, true),
+        };
         Proxy::start(name, a["proxy"].as_u64().expect("proxy") as u16, app.port, Arc::clone(&log));
         eprintln!("{name} {} is up", app.version);
         apps.push(app);
@@ -424,6 +436,7 @@ pub(crate) fn record(topic: &str, golden: &str, range: rig::Range) -> bool {
         doc[a.name] = json!(a.version);
     }
     doc["app_schema"] = json!(kept_schema);
+    doc["mappings"] = mappings();
     doc["steps"] = json!(run.steps);
     doc["scenario"] = scenario.clone();
     let mut text = String::new();
@@ -436,6 +449,23 @@ pub(crate) fn record(topic: &str, golden: &str, range: rig::Range) -> bool {
     std::fs::write(&path, text + "\n").expect("write golden");
     eprintln!("\nwritten to {}", path.display());
     true
+}
+
+/// Prowlarr's `ApplicationIndexerMapping` rows (which app entry is which indexer's), as its backup
+/// holds them.
+fn mappings() -> Value {
+    use dredgr_server::store::rusqlite::{Connection, OpenFlags};
+    let db = rig::run_dir().join("arr/prowlarr/prowlarr.db");
+    let db = Connection::open_with_flags(&db, OpenFlags::SQLITE_OPEN_READ_ONLY).expect("Prowlarr's database");
+    let mut st = db
+        .prepare(
+            "SELECT IndexerId, AppId, RemoteIndexerId, RemoteIndexerName FROM ApplicationIndexerMapping ORDER BY Id",
+        )
+        .expect("mapping query");
+    let rows = st.query_map([], |r| {
+        Ok(json!({"indexerId": r.get::<_, i64>(0)?, "appId": r.get::<_, i64>(1)?, "remoteIndexerId": r.get::<_, i64>(2)?, "remoteIndexerName": r.get::<_, Option<String>>(3)?}))
+    });
+    Value::Array(rows.expect("mappings").map(|r| r.expect("mapping row")).collect())
 }
 
 fn indexer_schema(app: &Arr) -> Value {
@@ -488,6 +518,10 @@ impl<'s> Run<'s> {
 
     fn entries(&self, name: &str) -> Value {
         let app = self.app(name);
+        if app.has_providers() {
+            let r = http::get(&app.cmd("cmd=listProviders"), 30).expect("listProviders");
+            return serde_json::from_str(&r.body).unwrap_or_else(|_| panic!("{name}'s providers: {}", r.body));
+        }
         let list = api(&app.url(""), &app.key, "GET", &format!("{}/indexer", app.api()), None).json();
         Value::Array(list.as_array().expect("indexer list").iter().map(entry).collect())
     }
@@ -587,6 +621,13 @@ impl<'s> Run<'s> {
                 apply(&mut item, &a);
                 let path = format!("{}/indexer?forceSave=true", app.api());
                 self.act_app(actions, str_of("app"), "POST", &path, Some(item));
+            }
+            "app_call" => {
+                let app = self.app(str_of("app"));
+                let r = http::get(&app.cmd(str_of("query")), 30).expect("app call");
+                eprintln!("  {} {} -> {}", app.name, str_of("query"), r.status);
+                let answer = serde_json::from_str(&r.body).unwrap_or_else(|_| json!(crate::scenario::short(&r.body)));
+                actions.push(json!({"via": app.name, "method": "GET", "path": format!("/api?{}", str_of("query")), "status": r.status, "answer": answer}));
             }
             "add_app" => {
                 let n = self.apps.iter().position(|x| x.name == str_of("app")).expect("app");

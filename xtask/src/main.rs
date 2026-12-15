@@ -31,6 +31,7 @@ mod compare_redirect;
 mod compare_restart;
 mod compare_schema;
 mod compare_sync;
+mod compare_syncbooks;
 mod compare_syncmore;
 mod compare_tags;
 mod compare_test;
@@ -227,6 +228,7 @@ const COMPARE_TOPICS: &[(&str, Task)] = &[
     ("barepaths", compare_barepaths::run),
     ("sync", compare_sync::run),
     ("syncmore", compare_syncmore::run),
+    ("syncbooks", compare_syncbooks::run),
     ("arrversion", compare_arrversion::run),
     ("appdown", compare_appdown::run),
     ("backup", compare_backup::run),
