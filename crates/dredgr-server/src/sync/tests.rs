@@ -142,7 +142,7 @@ fn lidarr_and_whisparr_entries_get_their_fields() {
         "an indexer with only anime categories not wanted"
     );
     assert_eq!(
-        (AppKind::Lidarr.api(), AppKind::Whisparr.api(), AppKind::Sonarr.api()),
+        (AppKind::Lidarr.row().api, AppKind::Whisparr.row().api, AppKind::Sonarr.row().api),
         ("/api/v1", "/api/v3", "/api/v3")
     );
 }

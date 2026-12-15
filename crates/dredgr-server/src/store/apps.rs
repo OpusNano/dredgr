@@ -391,7 +391,10 @@ mod tests {
     use crate::testkit::dir;
 
     fn sonarr(name: &str, tags: Vec<u32>) -> App {
-        let (base, sync, anime) = AppKind::Sonarr.defaults();
+        let (base, sync, anime) = {
+            let r = AppKind::Sonarr.row();
+            (r.url, r.sync, r.anime)
+        };
         App {
             id: 0,
             name: name.into(),
@@ -510,19 +513,61 @@ mod tests {
             assert_eq!(entries(c, 1)?.iter().map(|e| (e.entry, e.indexer)).collect::<Vec<_>>(), [(12, 5)]);
             assert!(matches!(crate::store::tags::delete(c, 1), Err(crate::store::tags::TagError::InUse { ref apps, .. }) if apps == &[1]), "the app's tag kept");
             for (n, kind) in [AppKind::Lidarr, AppKind::Whisparr].into_iter().enumerate() {
-                let (base, sync, _) = kind.defaults();
-                let a = App { kind, name: kind.name().into(), base_url: base.into(), sync_categories: sync.to_vec(), anime_categories: vec![], anime_standard_format_search: false, ..sonarr("x", vec![]) };
+                let (base, sync) = (kind.row().url, kind.row().sync);
+                let a = App { kind, name: kind.row().name.into(), base_url: base.into(), sync_categories: sync.to_vec(), anime_categories: vec![], anime_standard_format_search: false, ..sonarr("x", vec![]) };
                 let made = add_app(c, &a).expect("add");
                 assert_eq!(made.id, 3 + n as u32, "the counter kept: 2 is never given again");
                 assert_eq!(app(c, made.id)?, Some(made));
             }
-            assert!(c.execute("UPDATE app SET kind = 'readarr' WHERE id = 1", []).is_err());
+            assert!(c.execute("UPDATE app SET kind = 'gaming' WHERE id = 1", []).is_err());
             assert!(delete_app(c, 1)?);
             let left: i64 = c.query_row("SELECT count(*) FROM app_entry", [], |r| r.get(0))?;
             assert_eq!(left, 0, "the entries still go with their app");
             Ok(())
         }))
         .expect("v15 work");
+        rt.block_on(store.close());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn migration_20_keeps_the_apps_and_takes_three_more_kinds() {
+        let d = dir("apps-migrate20");
+        let path = d.join(crate::store::FILE_NAME);
+        let rt = tokio::runtime::Builder::new_current_thread().build().expect("rt");
+        let old = Store::open_with(&path, &crate::store::MIGRATIONS[..19]).expect("v19");
+        let insert = |kind: &str| {
+            format!(
+                "INSERT INTO app (name, kind, level, base_url, api_key, dredgr_url, sync_categories, anime_categories, anime_standard_format_search, reject_blocklisted) VALUES ('{kind}', '{kind}', 'fullSync', 'u', 'k', 'u', '[]', '[]', 0, 0)"
+            )
+        };
+        rt.block_on(old.call(move |c| {
+            c.execute_batch("INSERT INTO tag (id, label) VALUES (1, 'tv');")?;
+            add_app(c, &sonarr("Sonarr", vec![1])).expect("sonarr");
+            add_app(c, &sonarr("Gone", vec![])).expect("gone");
+            assert!(delete_app(c, 2)?);
+            c.execute("INSERT INTO app_entry (app, entry, indexer, key) VALUES (1, 12, 5, zeroblob(32))", [])?;
+            assert!(c.execute(&insert("readarr"), []).is_err());
+            Ok(())
+        }))
+        .expect("rows");
+        rt.block_on(old.close());
+        let store = Store::open(&d).expect("v20");
+        rt.block_on(store.call(move |c| {
+            let mut want = sonarr("Sonarr", vec![1]);
+            want.id = 1;
+            assert_eq!(apps(c)?, std::slice::from_ref(&want));
+            assert_eq!(entries(c, 1)?.iter().map(|e| (e.entry, e.indexer)).collect::<Vec<_>>(), [(12, 5)]);
+            assert!(matches!(crate::store::tags::delete(c, 1), Err(crate::store::tags::TagError::InUse { ref apps, .. }) if apps == &[1]), "the app's tag kept");
+            for (n, kind) in ["readarr", "mylar", "lazylibrarian"].into_iter().enumerate() {
+                c.execute(&insert(kind), [])?;
+                let id: i64 = c.query_row("SELECT max(id) FROM app", [], |r| r.get(0))?;
+                assert_eq!(id, 3 + n as i64, "the counter kept: 2 is never given again");
+            }
+            assert!(c.execute(&insert("gaming"), []).is_err());
+            Ok(())
+        }))
+        .expect("after");
         rt.block_on(store.close());
         let _ = std::fs::remove_dir_all(&d);
     }
@@ -562,7 +607,7 @@ mod tests {
                 c.execute("INSERT INTO app_entry (app, entry, indexer, key) VALUES (1, 13, 5, zeroblob(31))", [])
                     .is_err()
             );
-            assert!(c.execute("UPDATE app SET kind = 'readarr' WHERE id = 1", []).is_err());
+            assert!(c.execute("UPDATE app SET kind = 'gaming' WHERE id = 1", []).is_err());
             assert!(delete_app(c, 1)?);
             assert!(!delete_app(c, 1)?);
             let entries: i64 = c.query_row("SELECT count(*) FROM app_entry", [], |r| r.get(0))?;

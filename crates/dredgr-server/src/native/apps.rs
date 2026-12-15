@@ -11,17 +11,8 @@ use hyper::StatusCode;
 use super::{Call, NoContent, Problem, ProblemType, bad, id_of, missing, refused, stopped, taken, unknown_tag};
 use crate::openapi::{DateTime, api_enum, api_input, api_object};
 use crate::store::apps::{self as stored, Error};
+pub use crate::sync::AppKind;
 use crate::sync::{self, Profile};
-
-api_enum! {
-    /// Which app it is.
-    pub enum AppKind {
-        Sonarr = "sonarr",
-        Radarr = "radarr",
-        Lidarr = "lidarr",
-        Whisparr = "whisparr",
-    }
-}
 
 api_enum! {
     /// How far dredgr keeps the app's indexers in step with its own.
@@ -253,15 +244,6 @@ impl From<sync::run::Report> for SyncReport {
 const ABOUT: &str = "apps or sync profiles";
 const CANNOT: &str = "apps and sync profiles can be neither read nor changed";
 
-fn kind_of(k: sync::AppKind) -> AppKind {
-    match k {
-        sync::AppKind::Sonarr => AppKind::Sonarr,
-        sync::AppKind::Radarr => AppKind::Radarr,
-        sync::AppKind::Lidarr => AppKind::Lidarr,
-        sync::AppKind::Whisparr => AppKind::Whisparr,
-    }
-}
-
 fn status_of(s: &sync::status::Apps, id: u32, disabled: bool, now: i64) -> AppStatus {
     use super::indexers::at;
     let st = s.get(id);
@@ -285,7 +267,7 @@ fn app_of(a: stored::App, health: &sync::status::Apps, now: i64) -> App {
     App {
         id: a.id,
         name: a.name,
-        kind: kind_of(a.kind),
+        kind: a.kind,
         sync_level: match a.level {
             sync::Level::Disabled => SyncLevel::Disabled,
             sync::Level::AddOnly => SyncLevel::AddOnly,
@@ -343,12 +325,7 @@ pub(crate) fn configure(
     default_dredgr_url: &dyn Fn() -> String,
 ) -> Result<stored::App, Problem> {
     let name = name_of(&input.name, "app")?;
-    let kind = match input.kind {
-        AppKind::Sonarr => sync::AppKind::Sonarr,
-        AppKind::Radarr => sync::AppKind::Radarr,
-        AppKind::Lidarr => sync::AppKind::Lidarr,
-        AppKind::Whisparr => sync::AppKind::Whisparr,
-    };
+    let kind = input.kind;
     if let Some(c) = current
         && c.kind != kind
     {
@@ -357,7 +334,8 @@ pub(crate) fn configure(
             c.kind.word()
         )));
     }
-    let (default_url, default_sync, default_anime) = kind.defaults();
+    let row = kind.row();
+    let (default_url, default_sync, default_anime) = (row.url, row.sync, row.anime);
     let sonarr = kind == sync::AppKind::Sonarr;
     if !sonarr && (input.anime_sync_categories.is_some() || input.anime_standard_format_search.is_some()) {
         return Err(bad("animeSyncCategories, animeStandardFormatSearch: only Sonarr takes them."));

@@ -597,19 +597,13 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
     let default_dredgr_url = format!("http://localhost:{}{}", values.listen.port(), values.url_base);
     for a in &backup.apps {
         let subject = format!("app {} ({})", a.id, a.name);
-        let kind = match a.implementation.as_str() {
-            "Sonarr" => AppKind::Sonarr,
-            "Radarr" => AppKind::Radarr,
-            "Lidarr" => AppKind::Lidarr,
-            "Whisparr" => AppKind::Whisparr,
-            other => {
-                note(
-                    subject,
-                    Outcome::NotImported,
-                    format!("dredgr syncs Sonarr, Radarr, Lidarr and Whisparr, not {other}"),
-                );
-                continue;
-            }
+        let Some(kind) = AppKind::ALL.into_iter().find(|k| k.row().name == a.implementation) else {
+            note(
+                subject,
+                Outcome::NotImported,
+                format!("dredgr syncs Sonarr, Radarr, Lidarr and Whisparr, not {}", a.implementation),
+            );
+            continue;
         };
         let s = &a.settings;
         let text = |k: &str| s.get(k).and_then(Value::as_str).map(str::to_string);
@@ -1736,7 +1730,7 @@ mod tests {
             })
             .collect();
         use crate::sync::{AppKind as K, Level as L};
-        let whisparr = K::Whisparr.defaults().1.to_vec();
+        let whisparr = K::Whisparr.row().sync.to_vec();
         assert_eq!(
             got,
             [

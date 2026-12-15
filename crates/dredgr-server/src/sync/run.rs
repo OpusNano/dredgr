@@ -1,5 +1,5 @@
 //! App sync's executor: talks to one app (Sonarr, Radarr, Lidarr, Whisparr)
-//! through its API (`AppKind::api`: `/api/v1` for Lidarr, `/api/v3` for the others; the
+//! through its API (`Row::api`: `/api/v1` for Lidarr, `/api/v3` for the others; the
 //! `X-Api-Key` header), tests it, and syncs it: reads what the app holds, asks
 //! the planner (`super::plan_keyed`) what to write, writes it, and records in the store which
 //! entries are dredgr's (`store::apps::Entry`).
@@ -33,13 +33,8 @@ use crate::store::apps::{self as stored, Entry, key_digest};
 /// whatever it says (Prowlarr reads none of it). Other than Whisparr's, a version that is not
 /// numbers between dots is refused (Prowlarr fails its test).
 pub fn supported(kind: AppKind, version: &str) -> Result<(), String> {
-    let name = kind.name();
-    let synced = match kind {
-        AppKind::Sonarr => "3.0.5 and later",
-        AppKind::Radarr => "3.1.1 to 3.x and 4.0.4 and later",
-        AppKind::Lidarr => "1.0.2 and later",
-        AppKind::Whisparr => return Ok(()),
-    };
+    let (name, row) = (kind.row().name, kind.row());
+    let Some(last) = row.oldest.last() else { return Ok(()) };
     let parts: Option<Vec<u32>> = version.trim().split('.').map(|p| p.parse().ok()).collect();
     let Some(parts) = parts else {
         return Err(format!("{name} says its version is {version:?}, which dredgr cannot read"));
@@ -47,15 +42,9 @@ pub fn supported(kind: AppKind, version: &str) -> Result<(), String> {
     // Missing parts count as 0 (Radarr "3" is before 3.1.1).
     let at = |i: usize| parts.get(i).copied().unwrap_or(0);
     let v = [at(0), at(1), at(2)];
-    let oldest = match kind {
-        AppKind::Sonarr => [3, 0, 5],
-        AppKind::Radarr if v[0] == 3 => [3, 1, 1],
-        AppKind::Radarr => [4, 0, 4],
-        AppKind::Lidarr => [1, 0, 2],
-        AppKind::Whisparr => [0, 0, 0],
-    };
-    if v < oldest {
-        return Err(format!("{name} {version} is too old: dredgr syncs {name} {synced}"));
+    let oldest = row.oldest.iter().find(|o| o[0] == v[0]).unwrap_or(last);
+    if v < *oldest {
+        return Err(format!("{name} {version} is too old: dredgr syncs {name} {}", row.synced));
     }
     Ok(())
 }
@@ -150,7 +139,7 @@ impl<'a> Client<'a> {
     }
 
     fn api(&self) -> &'static str {
-        self.app.kind.api()
+        self.app.kind.row().api
     }
 
     /// `method` on `{base}{api}{path}`, with `body` as JSON. A transport failure, or a 401
@@ -179,7 +168,7 @@ impl<'a> Client<'a> {
 
     async fn schema(&self) -> Result<(String, Vec<Value>), String> {
         let a = self.ask("GET", "/indexer/schema", None).await?;
-        let name = self.app.kind.name();
+        let name = self.app.kind.row().name;
         let Some(version) = a.version.clone() else {
             return Err(format!(
                 "{} answers without saying its version (no X-Application-Version header): is it a {name}?",

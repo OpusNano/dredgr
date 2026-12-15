@@ -1,7 +1,7 @@
 //! App sync's planner: what dredgr must write into one app (Sonarr,
 //! Radarr, Lidarr, Whisparr) so that the app holds an indexer entry for each indexer it should,
 //! set as it should, and none it should not. Pure: it reads the app's entries as the app's API
-//! lists them (`GET {api}/indexer`, [`AppKind::api`]) and the app's indexer schema
+//! lists them (`GET {api}/indexer`, [`Row::api`]) and the app's indexer schema
 //! (`GET {api}/indexer/schema`), and gives the requests to send; sending them, retrying and
 //! recording what was created is the caller's.
 //!
@@ -12,6 +12,7 @@
 //! app's list against the wanted set, so a change (an app's tags, too) applies at once rather
 //! than at the next scheduled sync; and the list is read once, not each entry again.
 
+use crate::openapi::api_enum;
 use serde_json::{Map, Value, json};
 
 pub const SUFFIX: &str = " (dredgr)";
@@ -21,12 +22,14 @@ const MASKED: &str = "********";
 const SEASON_PACK_GOAL: &str = "seedCriteria.seasonPackSeedGoal";
 const SEASON_PACK_RATIO: &str = "seedCriteria.seasonPackSeedRatio";
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AppKind {
-    Sonarr,
-    Radarr,
-    Lidarr,
-    Whisparr,
+api_enum! {
+    /// Which app it is.
+    pub enum AppKind {
+        Sonarr = "sonarr",
+        Radarr = "radarr",
+        Lidarr = "lidarr",
+        Whisparr = "whisparr",
+    }
 }
 
 /// Prowlarr's sync levels: `disabled`, `addOnly` ("add and remove only"), `fullSync`.
@@ -50,62 +53,81 @@ pub struct App {
     pub tags: Vec<u64>,
 }
 
+/// What differs between the apps, one row per [`AppKind`] in its order.
+pub struct Row {
+    pub name: &'static str,
+    /// The API's root path.
+    pub api: &'static str,
+    /// Where the app listens unless told otherwise.
+    pub url: &'static str,
+    /// The categories the app syncs and (Sonarr) syncs as anime: the defaults of Prowlarr's app
+    /// schema (recorded, `app_schema` in `verify/golden/<prowlarr>/sync/sync.json` and
+    /// `syncmore.json`).
+    pub sync: &'static [u32],
+    pub anime: &'static [u32],
+    /// The entry field an indexer's pack seed time goes to (minutes): Sonarr's and Whisparr's
+    /// season packs, Lidarr's discographies; Radarr has none (recorded).
+    pub pack_seed_field: Option<&'static str>,
+    pub blocklist_flag: bool,
+    /// The versions synced, as text for a refusal.
+    pub synced: &'static str,
+    /// The oldest version synced, by major version: the row of the version's own major, else the
+    /// last. Empty: any version (Prowlarr reads none of Whisparr's).
+    pub oldest: &'static [[u32; 3]],
+}
+
+const ROWS: [Row; 4] = [
+    Row {
+        name: "Sonarr",
+        api: "/api/v3",
+        url: "http://localhost:8989",
+        sync: &[5000, 5010, 5020, 5030, 5040, 5045, 5050, 5090],
+        anime: &[5070],
+        pack_seed_field: Some("seedCriteria.seasonPackSeedTime"),
+        blocklist_flag: true,
+        synced: "3.0.5 and later",
+        oldest: &[[3, 0, 5]],
+    },
+    Row {
+        name: "Radarr",
+        api: "/api/v3",
+        url: "http://localhost:7878",
+        sync: &[2000, 2010, 2020, 2030, 2040, 2045, 2050, 2060, 2070, 2080, 2090],
+        anime: &[],
+        pack_seed_field: None,
+        blocklist_flag: true,
+        synced: "3.1.1 to 3.x and 4.0.4 and later",
+        oldest: &[[3, 1, 1], [4, 0, 4]],
+    },
+    Row {
+        name: "Lidarr",
+        api: "/api/v1",
+        url: "http://localhost:8686",
+        sync: &[3000, 3010, 3030, 3040, 3050, 3060],
+        anime: &[],
+        pack_seed_field: Some("seedCriteria.discographySeedTime"),
+        blocklist_flag: true,
+        synced: "1.0.2 and later",
+        oldest: &[[1, 0, 2]],
+    },
+    Row {
+        name: "Whisparr",
+        api: "/api/v3",
+        url: "http://localhost:6969",
+        sync: &[6000, 6010, 6020, 6030, 6040, 6045, 6050, 6070, 6080, 6090],
+        anime: &[],
+        pack_seed_field: Some("seedCriteria.seasonPackSeedTime"),
+        blocklist_flag: false,
+        synced: "any version",
+        oldest: &[],
+    },
+];
+
 impl AppKind {
     pub const ALL: [AppKind; 4] = [AppKind::Sonarr, AppKind::Radarr, AppKind::Lidarr, AppKind::Whisparr];
 
-    pub fn word(self) -> &'static str {
-        match self {
-            AppKind::Sonarr => "sonarr",
-            AppKind::Radarr => "radarr",
-            AppKind::Lidarr => "lidarr",
-            AppKind::Whisparr => "whisparr",
-        }
-    }
-
-    pub fn name(self) -> &'static str {
-        match self {
-            AppKind::Sonarr => "Sonarr",
-            AppKind::Radarr => "Radarr",
-            AppKind::Lidarr => "Lidarr",
-            AppKind::Whisparr => "Whisparr",
-        }
-    }
-
-    pub fn api(self) -> &'static str {
-        match self {
-            AppKind::Lidarr => "/api/v1",
-            AppKind::Sonarr | AppKind::Radarr | AppKind::Whisparr => "/api/v3",
-        }
-    }
-
-    /// Where the app listens unless told otherwise, and the categories it syncs and (Sonarr)
-    /// syncs as anime: the defaults of Prowlarr's app schema (recorded, `app_schema` in
-    /// `verify/golden/<prowlarr>/sync/sync.json` and `syncmore.json`).
-    pub fn defaults(self) -> (&'static str, &'static [u32], &'static [u32]) {
-        match self {
-            AppKind::Sonarr => ("http://localhost:8989", &[5000, 5010, 5020, 5030, 5040, 5045, 5050, 5090], &[5070]),
-            AppKind::Radarr => {
-                ("http://localhost:7878", &[2000, 2010, 2020, 2030, 2040, 2045, 2050, 2060, 2070, 2080, 2090], &[])
-            }
-            AppKind::Lidarr => ("http://localhost:8686", &[3000, 3010, 3030, 3040, 3050, 3060], &[]),
-            AppKind::Whisparr => {
-                ("http://localhost:6969", &[6000, 6010, 6020, 6030, 6040, 6045, 6050, 6070, 6080, 6090], &[])
-            }
-        }
-    }
-
-    /// The entry field an indexer's pack seed time goes to (minutes): Sonarr's and Whisparr's
-    /// season packs, Lidarr's discographies; Radarr has none (recorded).
-    fn pack_seed_field(self) -> Option<&'static str> {
-        match self {
-            AppKind::Sonarr | AppKind::Whisparr => Some("seedCriteria.seasonPackSeedTime"),
-            AppKind::Lidarr => Some("seedCriteria.discographySeedTime"),
-            AppKind::Radarr => None,
-        }
-    }
-
-    fn has_blocklist_flag(self) -> bool {
-        self != AppKind::Whisparr
+    pub fn row(self) -> &'static Row {
+        &ROWS[self as usize]
     }
 }
 
@@ -242,7 +264,7 @@ impl App {
             fields.push(("minimumSeeders", json!(ix.minimum_seeders.unwrap_or(p.minimum_seeders))));
             fields.push(("seedCriteria.seedRatio", json!(ix.seed_ratio)));
             fields.push(("seedCriteria.seedTime", json!(ix.seed_time)));
-            if let Some(pack) = self.kind.pack_seed_field() {
+            if let Some(pack) = self.kind.row().pack_seed_field {
                 fields.push((pack, json!(ix.pack_seed_time)));
             }
             // Sonarr 5 (`SeedConfigProvider`) applies the season-pack seed time and ratio
@@ -253,11 +275,18 @@ impl App {
                 fields.push((SEASON_PACK_RATIO, json!(ix.seed_ratio)));
                 with_pack.push((SEASON_PACK_GOAL, json!(1)));
             }
-            if self.kind.has_blocklist_flag() {
+            if self.kind.row().blocklist_flag {
                 fields.push(("rejectBlocklistedTorrentHashesWhileGrabbing", json!(self.reject_blocklisted)));
             }
         }
-        Some(Wanted { indexer: ix, implementation, top, fields, with_pack, pack_field: self.kind.pack_seed_field() })
+        Some(Wanted {
+            indexer: ix,
+            implementation,
+            top,
+            fields,
+            with_pack,
+            pack_field: self.kind.row().pack_seed_field,
+        })
     }
 
     pub fn sends(&self, ix: &Indexer) -> bool {

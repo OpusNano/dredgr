@@ -924,7 +924,7 @@ pub(crate) mod replay {
         /// App `implementation` (`Sonarr`, `Lidarr`, ...) as Prowlarr's app schema has it by
         /// default, at full sync.
         pub(crate) fn app(&self, kind: AppKind) -> App {
-            let (golden, i) = (self.golden, kind.name());
+            let (golden, i) = (self.golden, kind.row().name);
             let sonarr = kind == AppKind::Sonarr;
             App {
                 kind,
