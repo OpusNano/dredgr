@@ -943,20 +943,28 @@ pub fn start_arr(app: &'static str, data: &Path, fresh: bool) -> Arr {
     Arr { name: app, version, _proc: proc, key, port, data: data.to_path_buf(), ready_after }
 }
 
-/// The API key of every Python app the rig starts: both refuse one that is not 32 characters.
-pub const PY_APP_KEY: &str = "d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9";
+/// The API keys of the Python apps the rig starts, Mylar's and LazyLibrarian's: both refuse one
+/// that is not 32 characters. They differ, so a golden can tell them apart.
+const PY_APP_KEYS: [&str; 2] = ["d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9", "e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0"];
 
 /// Start the pinned Mylar (`"mylar"`) or LazyLibrarian (`"lazylibrarian"`) on `data`, emptied
 /// first, with its API on and only loopback served, and wait until `cmd=listProviders` answers.
 /// Their update, TLS and theme checks fail on DNS inside the namespace; the API is served
 /// regardless.
 pub fn start_py_app(app: &'static str, data: &Path) -> Arr {
-    let (version, script, port, config) = match app {
-        "mylar" => (pin("MYLAR_VERSION"), "Mylar.py", 8090, "[Interface]\nhttp_host = 127.0.0.1\nhttp_port = 8090\n"),
+    let (version, script, port, key, config) = match app {
+        "mylar" => (
+            pin("MYLAR_VERSION"),
+            "Mylar.py",
+            8090,
+            PY_APP_KEYS[0],
+            "[Interface]\nhttp_host = 127.0.0.1\nhttp_port = 8090\n",
+        ),
         "lazylibrarian" => (
             pin("LAZYLIBRARIAN_COMMIT"),
             "LazyLibrarian.py",
             5299,
+            PY_APP_KEYS[1],
             "[General]\nlaunch_browser = False\n[WebServer]\nhttp_host = 127.0.0.1\nhttp_port = 5299\n\
              [Telemetry]\ntelemetry_enable = False\n[SearchScan]\nversioncheck_interval = 0\n",
         ),
@@ -968,14 +976,14 @@ pub fn start_py_app(app: &'static str, data: &Path) -> Arr {
     let _ = std::fs::remove_dir_all(data);
     std::fs::create_dir_all(data).expect("app data dir");
     let ini = data.join("config.ini");
-    std::fs::write(&ini, format!("{config}[API]\napi_enabled = True\napi_key = {PY_APP_KEY}\n")).expect("config.ini");
+    std::fs::write(&ini, format!("{config}[API]\napi_enabled = True\napi_key = {key}\n")).expect("config.ini");
     let mut cmd = Command::new(python);
     cmd.current_dir(dir.join("app")).args([script, "--nolaunch", "--datadir"]).arg(data).arg("--config").arg(&ini);
     if app == "lazylibrarian" {
         cmd.arg("--nojobs");
     }
     let proc = spawn(app, &mut cmd, &run_dir().join(format!("{app}.log")));
-    let (key, data) = (PY_APP_KEY.to_string(), data.to_path_buf());
+    let (key, data) = (key.to_string(), data.to_path_buf());
     let app = Arr { name: app, version, _proc: proc, key, port, data, ready_after: Duration::ZERO };
     let ready_after = wait_every(app.name, Duration::from_secs(60), Duration::from_millis(50), || {
         http::get(&app.cmd("cmd=listProviders"), 1).is_ok_and(|r| r.status == 200)
@@ -992,7 +1000,7 @@ pub fn check_py_apps() -> bool {
         let refused =
             |url: &str| http::get(url, 5).is_ok_and(|r| r.body.to_lowercase().contains(r#""success": false"#));
         let own = !refused(&app.cmd("cmd=listProviders"));
-        let wrong = refused(&app.cmd("cmd=listProviders").replace(PY_APP_KEY, &"0".repeat(32)));
+        let wrong = refused(&app.cmd("cmd=listProviders").replace(&app.key, &"0".repeat(32)));
         println!(
             "{name} {}: listProviders answered {:.2} s after start; own key {}, wrong key {}",
             app.version,

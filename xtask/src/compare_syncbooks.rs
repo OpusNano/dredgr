@@ -1,11 +1,11 @@
 //! `cargo xt compare syncbooks`: what the pinned Prowlarr's application sync writes into the
-//! pinned Mylar, recorded as `cargo xt compare sync` records it for the *arr apps
+//! pinned Mylar and LazyLibrarian, recorded as `cargo xt compare sync` records it for the *arr apps
 //! (`compare_sync::record`, from the scenario stored in the golden).
 //!
-//! Mylar's API (`GET /api?cmd=…&apikey=…`) lists, adds, changes and deletes Newznab and Torznab
-//! providers; after each step the golden keeps its `listProviders` answer. The sites' caps cover
+//! Both apps' APIs (`GET /api?cmd=…&apikey=…`) list, add, change and delete Newznab and Torznab
+//! providers; after each step the golden keeps each app's `listProviders` answer. The sites' caps cover
 //! books, audiobooks, magazines and comics, Usenet with the same, and TV only; the steps are
-//! `syncmore`'s, a provider the user made in Mylar, and last a rename to a name with ", " in it
+//! `syncmore`'s done to both apps, a provider the user made in each, and last a rename to a name with ", " in it
 //! (Mylar stores providers joined with ", ").
 
 use crate::rig;
@@ -28,6 +28,9 @@ mod replay {
     /// The write a command of Prowlarr's to Mylar stands for, its provider found by name in
     /// `listed`.
     fn write(r: &Value, listed: &[Value]) -> Option<Value> {
+        if r["app"] != "mylar" {
+            return None;
+        }
         let q = dredgr_server::api::params(r["path"].as_str()?.strip_prefix("/api?"));
         let name = q.get("altername").or(q.get("name"))?;
         let id = || {
@@ -71,7 +74,7 @@ mod replay {
         let (compared, targets) =
             steps(&golden, ["mylar"], [mylar::template()], &[1, 2], added, |label, w| match label {
                 "indexers added, no apps yet" => (3..=7).for_each(|id| w.add(id)),
-                "mylar added (full sync)" => w.apps[0] = Some(w.app(AppKind::Mylar)),
+                "apps added (full sync)" => w.apps[0] = Some(w.app(AppKind::Mylar)),
                 "indexer 3 renamed, priority 5" => (w.ix(3).name, w.ix(3).priority) = ("syncbooks renamed".into(), 5),
                 "indexer 4 disabled" => w.disable(4),
                 "indexer 4 enabled again" => w.enable(4),
@@ -80,17 +83,17 @@ mod replay {
                 }
                 "indexer 3's seed settings changed" => (w.ix(3).seed_ratio, w.ix(3).seed_time) = (Some(1.0), Some(30)),
                 "indexer 7 deleted" => w.indexers.retain(|i| i.id != 7),
-                "mylar tagged" => w.apps[0].as_mut().expect("mylar").tags = vec![1],
-                "mylar tagged: indexer 3 given its tag, a full sync" => w.ix(3).tags = vec![1],
-                "mylar set to add and remove only, its tag removed" => {
+                "apps tagged" => w.apps[0].as_mut().expect("mylar").tags = vec![1],
+                "apps tagged: indexer 3 given their tag, a full sync" => w.ix(3).tags = vec![1],
+                "apps set to add and remove only, their tags removed" => {
                     let a = w.apps[0].as_mut().expect("mylar");
                     (a.level, a.tags) = (Level::AddOnly, vec![]);
                 }
                 "add and remove only: indexer 4 renamed" => w.ix(4).name = "syncbooksnzb renamed".into(),
                 "add and remove only: indexer 8 added" => w.add(8),
-                "mylar back to full sync" => w.apps[0].as_mut().expect("mylar").level = Level::Full,
+                "apps back to full sync" => w.apps[0].as_mut().expect("mylar").level = Level::Full,
                 "indexer 3 renamed to a name with a comma" => w.ix(3).name = "syncbooks, renamed".into(),
-                "the user's own providers in mylar"
+                "the user's own providers in mylar and lazylibrarian"
                 | "a full sync with nothing changed"
                 | "the app test"
                 | "the applications Prowlarr holds" => {}
@@ -111,22 +114,29 @@ mod tests {
     #[test]
     fn the_golden_is_scrubbed_and_complete() {
         let golden = crate::compare_sync::replay::golden("syncbooks.json", "syncbooks");
-        let text = golden.to_string();
+        // LazyLibrarian's version is the 40-digit commit it is pinned at.
+        let text = golden.to_string().replace(golden["lazylibrarian"].as_str().expect("version"), "");
         let hex_run = text.as_bytes().split(|b| !b.is_ascii_hexdigit()).map(<[u8]>::len).max().unwrap_or(0);
         assert!(hex_run < 32, "a {hex_run}-digit hex run in the golden: an API key left in?");
-        assert!(text.contains("prov_apikey={PROWLARR_KEY}") && text.contains("apikey={MYLAR_KEY}"));
+        assert!(text.contains("prov_apikey={PROWLARR_KEY}"));
         let steps = golden["steps"].as_array().expect("steps");
         assert!(steps.len() >= 15, "{} steps", steps.len());
         assert!(steps[0]["mylar"]["success"] == true, "Mylar's providers in the first step: {}", steps[0]["mylar"]);
-        let to_mylar: Vec<&Value> =
-            steps.iter().flat_map(|s| s["sent_to_apps"].as_array().into_iter().flatten()).collect();
-        for cmd in ["addProvider", "changeProvider", "delProvider"] {
-            assert!(
-                to_mylar.iter().any(|r| r["path"].as_str().is_some_and(|p| p.contains(&format!("cmd={cmd}")))),
-                "no {cmd}"
-            );
-        }
+        assert!(steps[0]["lazylibrarian"]["torznab"].is_array(), "LazyLibrarian's: {}", steps[0]["lazylibrarian"]);
         let mappings = golden["mappings"].as_array().expect("mappings");
-        assert!(mappings.iter().any(|m| m["appId"] == 1), "no mapping of Mylar's: {mappings:?}");
+        for (id, app) in [(1, "mylar"), (2, "lazylibrarian")] {
+            assert!(text.contains(&format!("apikey={{{}_KEY}}", app.to_uppercase())), "{app}'s key");
+            let sent: Vec<&Value> = steps
+                .iter()
+                .flat_map(|s| s["sent_to_apps"].as_array().into_iter().flatten())
+                .filter(|r| r["app"] == app)
+                .collect();
+            for cmd in ["addProvider", "changeProvider", "delProvider"] {
+                let to = |r: &&&Value| r["path"].as_str().is_some_and(|p| p.contains(&format!("cmd={cmd}")));
+                assert!(sent.iter().filter(to).all(|r| r["answer"].is_object()), "{app}: an answer to {cmd} not kept");
+                assert!(sent.iter().any(|r| to(&r)), "no {cmd} to {app}");
+            }
+            assert!(mappings.iter().any(|m| m["appId"] == id), "no mapping of {app}'s: {mappings:?}");
+        }
     }
 }
