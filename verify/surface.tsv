@@ -452,4 +452,4 @@ gui-route	settings	GET /settings
 gui-route	import	POST /import
 gui-route	add	POST /indexers
 gui-route	edit	PATCH /indexers/{id}
-openapi	abee9e7f2c05
+openapi	1cc50e765f57

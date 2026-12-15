@@ -58,6 +58,14 @@ dredgr adds its indexers to your apps and keeps them up to date.
 
 dredgr syncs after every change and every 6 hours. **Sync now** on the app does it at once.
 
+**Mylar** (0.5.9 and later; through the API for now, `kind` `mylar`, address
+`http://localhost:8090` if left out): dredgr adds its indexers that have comics (category 7030)
+as Mylar's Newznab and Torznab providers, named like `Name (dredgr)` without a space after a
+comma (Mylar cannot keep one). Mylar has no priority, seed settings or separate RSS, automatic
+and interactive switches: an indexer is on or off. Mylar searches these providers only when its
+own switches are on, which dredgr cannot set: in Mylar, **Settings → Search providers**, turn on
+**Use Newznab**, and **Torrents** with **Enable Torznab**.
+
 **Only some indexers for an app?** Give the app and those indexers the same tag (**Tags**).
 
 **Sync profiles** (on the **Apps** page) choose which searches an indexer serves: RSS,

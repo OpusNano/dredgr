@@ -739,6 +739,20 @@ reason = "The list holds the same entries; a sync with nothing to do costs the a
 compared = "xtask compare_sync::replay and compare_syncmore::replay compare the writes (POST, PUT, DELETE), not the GETs"
 
 [[difference]]
+what = "mylar-commands: how a sync names the Mylar provider it changes or deletes, and what it asks Mylar first"
+prowlarr = "`getVersion` when the app is added or edited, then `listProviders` two to four times per sync; `changeProvider` and `delProvider` by `name` (with `altername` for a rename). Mylar compares that name lowered with the stored one, so every delete of a name with a capital, as all of Prowlarr's `{Name} (Prowlarr)`, is refused (`does not exist`, verify/golden/.../sync/syncbooks.json, step `indexer 7 deleted`): the provider stays, and later full syncs send the delete again (steps `a full sync with nothing changed`, `mylar tagged: indexer 3 given its tag, a full sync`)"
+dredgr = "`listProviders` once per sync and for the app test; `changeProvider` and `delProvider` by `prov_id`, the name sent as it should be (`name`), so deletes succeed and a second sync with nothing changed sends nothing more"
+reason = "A provider Prowlarr fails to delete keeps sending Mylar's searches to an indexer that is gone. The id is what Mylar lists; one list is all a sync needs."
+compared = "xtask compare_syncbooks::replay (Prowlarr's commands read as the writes they stand for, the provider found by the name Prowlarr gives; declared: a delete of a provider Prowlarr asked to delete in an earlier step is compared on neither side, and the app's targets leave out only the providers Prowlarr deletes in that step); dredgr_server sync::run::tests::mylar_is_synced_through_its_provider_commands"
+
+[[difference]]
+what = "mylar-values: the name and `enabled` of a Mylar provider the sync writes"
+prowlarr = "the indexer's name with ` (Prowlarr)` as it is, \", \" included (step `indexer 3 renamed to a name with a comma`; Mylar 0.8.3 stores its providers joined with \", \" and splits them on \", \" when it starts, so such a name breaks the provider); `enabled` the indexer's own"
+dredgr = "the name with the spaces after each comma left out (`A, B` becomes `A,B (dredgr)`); `enabled` false also when the indexer's sync profile turns every search off (Prowlarr not recorded there), written by a `changeProvider` after the add, which Mylar always enables"
+reason = "Mylar must still hold the provider after it restarts. A profile without any search means the app should not search the indexer, and Mylar has only the one switch."
+compared = "dredgr_server sync::tests::mylar_gets_names_without_its_separator_and_only_its_fields and sync::run::tests::mylar_is_synced_through_its_provider_commands; xtask compare_syncbooks::replay keeps the user's adopted provider's name, so the recorded rename with \", \" is not compared"
+
+[[difference]]
 what = "app-backoff-user: a sync of one app the user asks for while the app is in back-off"
 prowlarr = "the manual full sync (`ApplicationIndexerSync` command) skips an app in back-off, also once it is up again (verify/golden/.../sync/appdown-*.json, step `Sonarr up, at once: a full sync`: nothing sent to Sonarr)"
 dredgr = "`POST /dredgr/v1/apps/{id}/sync` is always sent and its outcome counts for the back-off (a sync that works ends it); the automatic syncs (after changes, the schedule) skip the app as Prowlarr's do"

@@ -374,3 +374,42 @@ fn a_later_sync_keeps_the_season_pack_goal_the_user_set() {
         "without a pack seed time both stay as the app has them"
     );
 }
+
+#[test]
+fn mylar_gets_names_without_its_separator_and_only_its_fields() {
+    let app = App { kind: AppKind::Mylar, sync_categories: vec![7030], anime_categories: vec![], ..sonarr() };
+    let mut ix = Indexer { name: "A, B,  C".into(), seed_ratio: Some(2.0), ..indexer(3, &[7000, 7030]) };
+    let plan = plan(&app, std::slice::from_ref(&ix), &[], &mylar::template(), &[]);
+    let [Op::Add { entry, .. }] = &plan.ops[..] else { panic!("{plan:?}") };
+    let sent = crate::api::params(mylar::command(&plan.ops[0], &[]).as_deref());
+    let sent: Vec<(&str, &str)> = ["cmd", "providertype", "name", "host", "prov_apikey", "enabled", "categories"]
+        .map(|k| (k, sent[k].as_str()))
+        .into();
+    assert_eq!(
+        sent,
+        [
+            ("cmd", "addProvider"),
+            ("providertype", "torznab"),
+            ("name", "A,B,C (dredgr)"),
+            ("host", "http://127.0.0.1:9696/3/api"),
+            ("prov_apikey", "key"),
+            ("enabled", "true"),
+            ("categories", "7030")
+        ]
+    );
+    let mut listed = json!({ "newznabs": [], "torznabs": [{ "id": 5, "name": "A,B,C (dredgr)", "host": "http://127.0.0.1:9696/3/api", "apikey": "key", "categories": "7030", "enabled": true }] });
+    let held = mylar::entries(&listed).expect("entries");
+    assert_eq!(held[0]["fields"].as_array().map(Vec::len), entry["fields"].as_array().map(Vec::len));
+    (ix.priority, ix.seed_time, ix.profile.rss) = (1, Some(60), false);
+    assert_eq!(super::plan(&app, std::slice::from_ref(&ix), &held, &mylar::template(), &[]).ops, []);
+    ix.name = "A, D".into();
+    let renamed = super::plan(&app, std::slice::from_ref(&ix), &held, &mylar::template(), &[]);
+    let sent = crate::api::params(mylar::command(&renamed.ops[0], &held).as_deref());
+    assert_eq!(
+        (sent["cmd"].as_str(), sent["prov_id"].as_str(), sent["name"].as_str()),
+        ("changeProvider", "5", "A,D (dredgr)")
+    );
+    listed["torznabs"][0]["categories"] = json!("7030#7000");
+    assert_eq!(field(&mylar::entries(&listed).expect("entries")[0], "categories"), Some(&json!([7030, 7000])));
+    assert_eq!(mylar::added(&json!("Successfully added torznab provider x [prov_id: 12]")), Some(12));
+}

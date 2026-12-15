@@ -1,6 +1,6 @@
-//! App sync's executor: talks to one app (Sonarr, Radarr, Lidarr, Whisparr, Readarr)
+//! App sync's executor: talks to one app (Sonarr, Radarr, Lidarr, Whisparr, Readarr, Mylar)
 //! through its API (`Row::api`: `/api/v1` for Lidarr and Readarr, `/api/v3` for the others; the
-//! `X-Api-Key` header), tests it, and syncs it: reads what the app holds, asks
+//! `X-Api-Key` header; Mylar's commands, `super::mylar`), tests it, and syncs it: reads what the app holds, asks
 //! the planner (`super::plan_keyed`) what to write, writes it, and records in the store which
 //! entries are dredgr's (`store::apps::Entry`).
 //!
@@ -10,7 +10,9 @@
 //! app's own test of a Newznab entry at dredgr's indexer 0 (`super::test_entry`); an entry the
 //! app refuses to save because its own test of the entry failed (a 400 with the app's validation
 //! failures) is sent again with `forceSave=true`, so the app holds every indexer it should even
-//! while one fails (a POST too: Prowlarr's was not seen refused).
+//! while one fails (a POST too: Prowlarr's was not seen refused). Mylar says its version only in a
+//! call of its own, which dredgr does not make (the version is empty): its test and sync list its
+//! providers, and a provider without an id (before Mylar 0.5.9) is refused.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -21,7 +23,7 @@ use std::time::Duration;
 use serde_json::Value;
 use tokio::time::Instant;
 
-use super::{App, AppKind, Op, Profile, Protocol, caps_categories, plan_keyed, test_entry};
+use super::{App, AppKind, Op, Profile, Protocol, caps_categories, mylar, plan_keyed, test_entry};
 use crate::api::State;
 use crate::indexer::{Engine, unix_now};
 use crate::store::apps::{self as stored, Entry, key_digest};
@@ -142,6 +144,79 @@ impl<'a> Client<'a> {
         self.app.kind.row().api
     }
 
+    fn mylar(&self) -> bool {
+        self.app.kind == AppKind::Mylar
+    }
+
+    /// Mylar's command `query`: its answer's `data`, or why Mylar refused it.
+    async fn command(&self, query: &str) -> Result<Value, String> {
+        let key = self.app.api_key.as_str();
+        let url = format!("{}/api?{query}&apikey={}", self.app.base_url, dredgr_engine::filter::url_encode(key));
+        let what = format!("GET /api?{}", query.split('&').next().unwrap_or(query));
+        let r = self
+            .state
+            .system
+            .apps
+            .call("GET", &url, &[("X-Api-Key", key)], None, self.limit)
+            .await
+            .map_err(|e| format!("{what}: {e}"))?;
+        let body: Value = serde_json::from_slice(&r.body).unwrap_or(Value::Null);
+        match body.get("success") {
+            Some(Value::Bool(true)) => Ok(body.get("data").cloned().unwrap_or(Value::Null)),
+            Some(_) => Err(format!(
+                "{what}: Mylar answered: {}",
+                body.pointer("/error/message").and_then(Value::as_str).unwrap_or("no reason given")
+            )),
+            None => Err(format!("{what}: the app answered {} without Mylar's success flag: is it a Mylar?", r.status)),
+        }
+    }
+
+    /// The app's entries as the planner reads them.
+    async fn listed(&self) -> Result<Vec<Value>, String> {
+        if self.mylar() {
+            return mylar::entries(&self.command("cmd=listProviders").await?);
+        }
+        let list = self.ask("GET", "/indexer", None).await?;
+        match list.body {
+            Value::Array(actual) if (200..300).contains(&list.status) => Ok(actual),
+            _ => Err(list.refusal(&format!("GET {}/indexer", self.api()))),
+        }
+    }
+
+    /// Write `op` (`listed`: the app's entries it was planned on): the id of the entry an add
+    /// made, and the app's reason when the write was forced.
+    async fn send(&self, op: &Op, listed: &[Value]) -> Result<(Option<u64>, Option<String>), String> {
+        if self.mylar() {
+            let data = self.command(&mylar::command(op, listed).ok_or("Mylar no longer lists it")?).await?;
+            let Op::Add { indexer, entry } = op else { return Ok((None, None)) };
+            let made = mylar::added(&data);
+            if let Some(id) = made
+                && entry.get("enabled") == Some(&Value::Bool(false))
+            {
+                let off = Op::Update { indexer: *indexer, id, entry: entry.clone() };
+                self.command(&mylar::command(&off, listed).unwrap_or_default()).await?;
+            }
+            return Ok((made, None));
+        }
+        match op {
+            Op::Add { entry, .. } => self
+                .save("POST", "/indexer", entry)
+                .await
+                .map(|(a, forced)| (a.body.get("id").and_then(Value::as_u64).filter(|&id| id > 0), forced)),
+            Op::Update { id, entry, .. } => {
+                self.save("PUT", &format!("/indexer/{id}"), entry).await.map(|(_, forced)| (None, forced))
+            }
+            Op::Delete { id, .. } => {
+                let a = self.ask("DELETE", &format!("/indexer/{id}"), None).await?;
+                if a.ok() || a.status == 404 {
+                    Ok((None, None))
+                } else {
+                    Err(a.refusal(&format!("DELETE {}/indexer/{id}", self.api())))
+                }
+            }
+        }
+    }
+
     /// `method` on `{base}{api}{path}`, with `body` as JSON. A transport failure, or a 401
     /// (the app's key is wrong), is an error; any other answer is the app's.
     async fn ask(&self, method: &str, path: &str, body: Option<&Value>) -> Result<Answer, String> {
@@ -167,6 +242,9 @@ impl<'a> Client<'a> {
     }
 
     async fn schema(&self) -> Result<(String, Vec<Value>), String> {
+        if self.mylar() {
+            return Ok((String::new(), mylar::template()));
+        }
         let a = self.ask("GET", "/indexer/schema", None).await?;
         let name = self.app.kind.row().name;
         let Some(version) = a.version.clone() else {
@@ -223,6 +301,9 @@ async fn read<T: Send + 'static>(
 
 pub async fn test(state: &State, app: &stored::App) -> Result<String, String> {
     let c = Client::new(state, app);
+    if c.mylar() {
+        return c.listed().await.map(|_| String::new());
+    }
     let (version, schema) = c.schema().await?;
     let entry = test_entry(&planned(state, app), &schema).ok_or("the app's indexer schema has no Newznab entry")?;
     let a = c.ask("POST", "/indexer/test", Some(&entry)).await?;
@@ -430,14 +511,7 @@ async fn exchange(
     report.version = version;
     let mut left_out = Vec::new();
     let indexers = indexers(state, profiles, &mut left_out, true).await;
-    let list = c.ask("GET", "/indexer", None).await.map_err(Failed::App)?;
-    let listed = format!("GET {}/indexer", c.api());
-    let Value::Array(actual) = &list.body else {
-        return Err(Failed::App(list.refusal(&listed)));
-    };
-    if !list.ok() {
-        return Err(Failed::App(list.refusal(&listed)));
-    }
+    let actual = &c.listed().await.map_err(Failed::App)?;
     let digest = key_digest(&state.api_key);
     let pairs: Vec<(u64, u64)> = known.iter().map(|e| (e.entry, u64::from(e.indexer))).collect();
     let ids: Vec<u64> = actual.iter().filter_map(|e| e.get("id").and_then(Value::as_u64)).collect();
@@ -459,48 +533,42 @@ async fn exchange(
     report.problems.extend(plan.problems.into_iter().map(|(ix, text)| Note::of(ix, text)));
     let mut after: Vec<Entry> = known.into_iter().filter(|k| ids.contains(&k.entry)).collect();
     for op in plan.ops {
-        match op {
-            Op::Add { indexer, entry } => match c.save("POST", "/indexer", &entry).await {
-                Ok((a, forced)) => match a.body.get("id").and_then(Value::as_u64).filter(|&id| id > 0) {
-                    Some(made) => {
-                        after.retain(|e| e.entry != made);
-                        after.push(Entry { entry: made, indexer: indexer_id(indexer), key: digest });
-                        report.added.push(indexer_id(indexer));
-                        if let Some(why) = forced {
-                            report.warnings.push(Note::of(
-                                indexer,
-                                format!("Added though the app's own test of it failed ({why})."),
-                            ));
-                        }
-                    }
-                    None => report
-                        .problems
-                        .push(Note::of(indexer, "The app answered the add without the entry's id.".into())),
-                },
-                Err(e) => report.problems.push(Note::of(indexer, format!("Not added: {e}"))),
-            },
-            Op::Update { indexer, id, entry } => match c.save("PUT", &format!("/indexer/{id}"), &entry).await {
-                Ok((_, forced)) => {
-                    after.retain(|e| e.entry != id);
-                    after.push(Entry { entry: id, indexer: indexer_id(indexer), key: digest });
-                    report.updated.push(indexer_id(indexer));
-                    if let Some(why) = forced {
-                        report.warnings.push(Note::of(
-                            indexer,
-                            format!("Updated though the app's own test of it failed ({why})."),
-                        ));
-                    }
+        let sent = c.send(&op, actual).await;
+        match (op, sent) {
+            (Op::Add { indexer, .. }, Ok((Some(made), forced))) => {
+                after.retain(|e| e.entry != made);
+                after.push(Entry { entry: made, indexer: indexer_id(indexer), key: digest });
+                report.added.push(indexer_id(indexer));
+                if let Some(why) = forced {
+                    report
+                        .warnings
+                        .push(Note::of(indexer, format!("Added though the app's own test of it failed ({why}).")));
                 }
-                Err(e) => report.problems.push(Note::of(indexer, format!("Not updated: {e}"))),
-            },
-            Op::Delete { indexer, id } => match c.ask("DELETE", &format!("/indexer/{id}"), None).await {
-                Ok(a) if a.ok() || a.status == 404 => {
-                    after.retain(|e| e.entry != id);
-                    report.deleted.push(indexer_id(indexer));
+            }
+            (Op::Add { indexer, .. }, Ok((None, _))) => {
+                report.problems.push(Note::of(indexer, "The app answered the add without the entry's id.".into()))
+            }
+            (Op::Add { indexer, .. }, Err(e)) => report.problems.push(Note::of(indexer, format!("Not added: {e}"))),
+            (Op::Update { indexer, id, .. }, Ok((_, forced))) => {
+                after.retain(|e| e.entry != id);
+                after.push(Entry { entry: id, indexer: indexer_id(indexer), key: digest });
+                report.updated.push(indexer_id(indexer));
+                if let Some(why) = forced {
+                    report
+                        .warnings
+                        .push(Note::of(indexer, format!("Updated though the app's own test of it failed ({why}).")));
                 }
-                Ok(a) => report.problems.push(Note::of(indexer, a.refusal("Not deleted"))),
-                Err(e) => report.problems.push(Note::of(indexer, format!("Not deleted: {e}"))),
-            },
+            }
+            (Op::Update { indexer, .. }, Err(e)) => {
+                report.problems.push(Note::of(indexer, format!("Not updated: {e}")))
+            }
+            (Op::Delete { indexer, id }, Ok(_)) => {
+                after.retain(|e| e.entry != id);
+                report.deleted.push(indexer_id(indexer));
+            }
+            (Op::Delete { indexer, .. }, Err(e)) => {
+                report.problems.push(Note::of(indexer, format!("Not deleted: {e}")))
+            }
         }
     }
     match read(state, move |c| stored::set_entries(c, id, &after)).await {

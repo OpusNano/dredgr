@@ -504,8 +504,10 @@ fn the_versions_synced_are_prowlarrs() {
             );
         }
     }
-    assert_eq!(seen, AppKind::ALL, "every app's versions recorded");
-    for kind in AppKind::ALL {
+    // Mylar's answers say no version (`super::mylar`).
+    let versioned: Vec<AppKind> = AppKind::ALL.into_iter().filter(|&k| k != AppKind::Mylar).collect();
+    assert_eq!(seen, versioned, "every app's versions recorded");
+    for kind in versioned {
         let app = kind.word();
         let header = golden[format!("{app}_header")].as_str().unwrap_or_else(|| panic!("{app}'s header in the golden"));
         assert!(supported(kind, header).is_ok(), "{app}'s own version {header}");
@@ -1026,5 +1028,136 @@ async fn the_app_test_sends_prowlarrs_test_entry() {
     );
     assert_eq!(test_stored(&fx.state, 7).await, Err(Failed::NoApp));
     assert!(!fx.app_url.is_empty());
+    fx.done().await;
+}
+
+/// Mylar's provider API as its 0.8.3 `api.py` answers it: every answer a `200` saying `success`,
+/// ids from 1 across both kinds, an add enabled whatever `enabled` says.
+#[derive(Default)]
+struct Mylar {
+    providers: Vec<(String, Value)>,
+    next: u64,
+    log: Vec<String>,
+    no_ids: bool,
+}
+
+fn mylar_answer(m: &mut Mylar, q: &HashMap<String, String>) -> Value {
+    if q.get("apikey").map(String::as_str) != Some(APP_KEY) {
+        return json!({ "success": false, "error": { "code": 460, "message": "Incorrect API key" } });
+    }
+    let (cmd, id) = (q["cmd"].as_str(), q.get("prov_id").and_then(|i| i.parse::<u64>().ok()));
+    m.log.push(id.map_or(cmd.to_string(), |id| format!("{cmd} {id}")));
+    let at = m.providers.iter().position(|(_, p)| id.is_some() && p["id"].as_u64() == id);
+    match (cmd, at) {
+        ("listProviders", _) => {
+            let of = |kind: &str| -> Vec<Value> {
+                let listed = m.providers.iter().filter(|(k, _)| k == kind).map(|(_, p)| p.clone());
+                listed.map(|mut p| if m.no_ids { json!({ "name": p["name"].take() }) } else { p }).collect()
+            };
+            json!({ "success": true, "data": { "newznabs": of("newznab"), "torznabs": of("torznab") } })
+        }
+        ("addProvider", _) => {
+            m.next += 1;
+            let p = json!({ "id": m.next, "name": q["name"], "host": q["host"], "apikey": q["prov_apikey"], "categories": q["categories"], "enabled": true });
+            m.providers.push((q["providertype"].clone(), p));
+            json!({ "success": true, "data": format!("Successfully added provider [prov_id: {}]", m.next) })
+        }
+        ("changeProvider", Some(at)) => {
+            let p = &mut m.providers[at].1;
+            for (k, field) in
+                [("name", "name"), ("host", "host"), ("prov_apikey", "apikey"), ("categories", "categories")]
+            {
+                if let Some(v) = q.get(k) {
+                    p[field] = json!(v);
+                }
+            }
+            p["enabled"] = json!(q.get("enabled").is_none_or(|e| e == "true"));
+            json!({ "success": true, "data": "Successfully changed" })
+        }
+        ("delProvider", Some(at)) => {
+            m.providers.remove(at);
+            json!({ "success": true, "data": "Successfully removed" })
+        }
+        _ => json!({ "success": false, "error": { "code": 460, "message": "does not exist" } }),
+    }
+}
+
+#[tokio::test]
+async fn mylar_is_synced_through_its_provider_commands() {
+    let fx = Fixture::new("mylar", "dredgr-k3y").await;
+    fx.site.lock().expect("site").caps.insert("/nzb/".into(), caps(&[(7000, "Books"), (7030, "Books/Comics")]));
+    let mylar = Arc::new(Mutex::new(Mylar::default()));
+    {
+        let mut m = mylar.lock().expect("mylar");
+        let own = |id: u64, name: &str, host: &str| json!({ "id": id, "name": name, "host": host, "apikey": "k", "categories": "7030", "enabled": true });
+        m.providers.push(("torznab".into(), own(1, "gone (dredgr)", "http://127.0.0.1:9696/99/api")));
+        m.providers.push(("torznab".into(), own(2, "Mine", "http://tracker.example/api")));
+        m.next = 2;
+    }
+    let shared = Arc::clone(&mylar);
+    let addr = crate::testkit::site::serve(false, move |r| {
+        let q = crate::api::params(r.target().strip_prefix("/api?"));
+        let text = mylar_answer(&mut shared.lock().expect("mylar"), &q).to_string();
+        Some(
+            format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{text}",
+                text.len()
+            )
+            .into_bytes(),
+        )
+    })
+    .await;
+    let base = format!("http://{addr}");
+    fx.store
+        .call(move |c| {
+            c.execute(
+                "INSERT INTO app (id, name, kind, level, base_url, api_key, dredgr_url, sync_categories, anime_categories, anime_standard_format_search, reject_blocklisted)
+                    VALUES (2, 'Mylar', 'mylar', 'fullSync', ?1, ?2, 'http://127.0.0.1:9696', '[7030]', '[]', 0, 0)",
+                [base.as_str(), APP_KEY],
+            )
+        })
+        .await
+        .expect("app");
+    let log = || std::mem::take(&mut mylar.lock().expect("mylar").log);
+    let providers = || mylar.lock().expect("mylar").providers.clone();
+
+    assert_eq!(test_stored(&fx.state, 2).await, Ok(Ok(String::new())));
+    let report = sync(&fx.state, 2).await.expect("sync");
+    assert_eq!(
+        (report.added.clone(), report.deleted.clone(), report.problems.len()),
+        (vec![2], vec![99], 0),
+        "{report:?}"
+    );
+    assert_eq!(log(), ["listProviders", "listProviders", "delProvider 1", "addProvider"]);
+    let (kind, made) = providers().pop().expect("added");
+    assert_eq!(
+        (kind.as_str(), &made["name"], &made["host"], &made["apikey"], &made["categories"]),
+        (
+            "newznab",
+            &json!("nzb (dredgr)"),
+            &json!("http://127.0.0.1:9696/2/api"),
+            &json!("dredgr-k3y"),
+            &json!("7030")
+        )
+    );
+    sync(&fx.state, 2).await.expect("again");
+    assert_eq!(log(), ["listProviders"], "nothing changed: nothing written");
+
+    // No search of the profile on: the add, enabled by Mylar whatever it is sent, is disabled.
+    fx.store
+        .call(|c| c.execute("UPDATE sync_profile SET rss = 0, automatic = 0, interactive = 0 WHERE id = 1", []))
+        .await
+        .expect("profile");
+    mylar.lock().expect("mylar").providers.retain(|(_, p)| p["id"] != 3);
+    let report = sync(&fx.state, 2).await.expect("off");
+    assert_eq!((report.added.clone(), report.problems.len()), (vec![2], 0), "{report:?}");
+    assert_eq!(log(), ["listProviders", "addProvider", "changeProvider 4"]);
+    assert_eq!(providers().last().expect("added").1["enabled"], false);
+    sync(&fx.state, 2).await.expect("again");
+    assert_eq!(log(), ["listProviders"]);
+
+    mylar.lock().expect("mylar").no_ids = true;
+    let old = sync(&fx.state, 2).await.expect_err("too old");
+    assert_eq!(old, Failed::App("Mylar is too old: dredgr syncs Mylar 0.5.9 and later".into()));
     fx.done().await;
 }

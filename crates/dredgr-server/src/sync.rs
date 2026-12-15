@@ -1,8 +1,8 @@
 //! App sync's planner: what dredgr must write into one app (Sonarr,
-//! Radarr, Lidarr, Whisparr, Readarr) so that the app holds an indexer entry for each indexer it should,
+//! Radarr, Lidarr, Whisparr, Readarr, Mylar) so that the app holds an indexer entry for each indexer it should,
 //! set as it should, and none it should not. Pure: it reads the app's entries as the app's API
 //! lists them (`GET {api}/indexer`, [`Row::api`]) and the app's indexer schema
-//! (`GET {api}/indexer/schema`), and gives the requests to send; sending them, retrying and
+//! (`GET {api}/indexer/schema`), Mylar's providers as [`mylar`] turns them into entries, and gives the requests to send; sending them, retrying and
 //! recording what was created is the caller's.
 //!
 //! The rules are those Prowlarr's sync follows (observed, `verify/golden/<prowlarr>/sync/`),
@@ -30,6 +30,7 @@ api_enum! {
         Lidarr = "lidarr",
         Whisparr = "whisparr",
         Readarr = "readarr",
+        Mylar = "mylar",
     }
 }
 
@@ -77,7 +78,7 @@ pub struct Row {
     pub oldest: &'static [[u32; 3]],
 }
 
-const ROWS: [Row; 5] = [
+const ROWS: [Row; 6] = [
     Row {
         name: "Sonarr",
         api: "/api/v3",
@@ -133,11 +134,22 @@ const ROWS: [Row; 5] = [
         synced: "any version",
         oldest: &[],
     },
+    Row {
+        name: "Mylar",
+        api: "/api",
+        url: "http://localhost:8090",
+        sync: &[7030],
+        anime: &[],
+        pack_seed_field: None,
+        blocklist_flag: false,
+        synced: mylar::SYNCED,
+        oldest: &[],
+    },
 ];
 
 impl AppKind {
-    pub const ALL: [AppKind; 5] =
-        [AppKind::Sonarr, AppKind::Radarr, AppKind::Lidarr, AppKind::Whisparr, AppKind::Readarr];
+    pub const ALL: [AppKind; 6] =
+        [AppKind::Sonarr, AppKind::Radarr, AppKind::Lidarr, AppKind::Whisparr, AppKind::Readarr, AppKind::Mylar];
 
     pub fn row(self) -> &'static Row {
         &ROWS[self as usize]
@@ -215,8 +227,9 @@ pub fn caps_categories(map: &dredgr_engine::categories::CategoryMap) -> Vec<u32>
 
 struct Wanted<'a> {
     indexer: &'a Indexer,
+    name: String,
     implementation: &'static str,
-    top: [(&'static str, Value); 5],
+    top: Vec<(&'static str, Value)>,
     fields: Vec<(&'static str, Value)>,
     with_pack: Vec<(&'static str, Value)>,
     pack_field: Option<&'static str>,
@@ -229,9 +242,11 @@ impl App {
         if !self.tags.is_empty() && !self.tags.iter().any(|t| ix.tags.contains(t)) {
             return None;
         }
+        let mylar = self.kind == AppKind::Mylar;
         let mut with_pack = Vec::new();
+        let base = format!("{}/{}/", self.dredgr_url, ix.id);
         let mut fields = vec![
-            ("baseUrl", json!(format!("{}/{}/", self.dredgr_url, ix.id))),
+            ("baseUrl", json!(if mylar { base + "api" } else { base })),
             ("apiPath", json!("/api")),
             ("apiKey", json!(self.api_key)),
         ];
@@ -260,13 +275,21 @@ impl App {
             Protocol::Torrent => ("Torznab", "TorznabSettings"),
             Protocol::Usenet => ("Newznab", "NewznabSettings"),
         };
-        let top = [
-            ("enableRss", json!(on && p.rss)),
-            ("enableAutomaticSearch", json!(on && p.automatic)),
-            ("enableInteractiveSearch", json!(on && p.interactive)),
-            ("priority", json!(ix.priority)),
-            ("configContract", json!(contract)),
-        ];
+        let top = if mylar {
+            vec![("enabled", json!(on && (p.rss || p.automatic || p.interactive)))]
+        } else {
+            vec![
+                ("enableRss", json!(on && p.rss)),
+                ("enableAutomaticSearch", json!(on && p.automatic)),
+                ("enableInteractiveSearch", json!(on && p.interactive)),
+                ("priority", json!(ix.priority)),
+                ("configContract", json!(contract)),
+            ]
+        };
+        let mut name = format!("{}{SUFFIX}", ix.name);
+        if mylar {
+            name = mylar::listable(&name);
+        }
         if self.kind == AppKind::Sonarr {
             fields.push(("animeStandardFormatSearch", json!(self.anime_standard_format_search)));
         }
@@ -291,6 +314,7 @@ impl App {
         }
         Some(Wanted {
             indexer: ix,
+            name,
             implementation,
             top,
             fields,
@@ -305,7 +329,10 @@ impl App {
 
     fn ours(&self, entry: &Value, known: &[(u64, u64)]) -> Option<u64> {
         let url = field(entry, "baseUrl")?.as_str()?;
-        let trimmed = url.trim_end_matches('/');
+        let mut trimmed = url.trim_end_matches('/');
+        if self.kind == AppKind::Mylar {
+            trimmed = trimmed.strip_suffix("/api").unwrap_or(trimmed);
+        }
         let (base, id) = trimmed.rsplit_once('/')?;
         if id.is_empty() || !id.bytes().all(|b| b.is_ascii_digit()) {
             return None;
@@ -398,7 +425,7 @@ pub fn plan_keyed(
                 o.remove(k);
             }
         }
-        write(&mut entry, w, Some(format!("{}{SUFFIX}", w.indexer.name)), false);
+        write(&mut entry, w, Some(w.name.clone()), false);
         plan.ops.push(Op::Add { indexer: w.indexer.id, entry });
     }
     plan
@@ -439,7 +466,7 @@ pub fn test_entry(app: &App, schema: &[Value]) -> Option<Value> {
             o.remove(k);
         }
     }
-    write(&mut entry, &w, Some(format!("{}{SUFFIX}", probe.name)), false);
+    write(&mut entry, &w, Some(w.name.clone()), false);
     Some(entry)
 }
 
@@ -447,12 +474,8 @@ fn write(entry: &mut Value, w: &Wanted<'_>, name: Option<String>, stale_key: boo
     let Some(o) = entry.as_object_mut() else { return false };
     let mut changed = false;
     let new = name.is_some();
-    let name = name.or_else(|| {
-        o.get("name")
-            .and_then(Value::as_str)
-            .filter(|n| n.ends_with(SUFFIX))
-            .map(|_| format!("{}{SUFFIX}", w.indexer.name))
-    });
+    let name =
+        name.or_else(|| o.get("name").and_then(Value::as_str).filter(|n| n.ends_with(SUFFIX)).map(|_| w.name.clone()));
     if let Some(name) = name {
         changed |= set(o, "name", json!(name));
     }
@@ -515,6 +538,7 @@ pub fn field<'a>(entry: &'a Value, name: &str) -> Option<&'a Value> {
     entry.get("fields")?.as_array()?.iter().find(|f| f.get("name").and_then(Value::as_str) == Some(name))?.get("value")
 }
 
+pub mod mylar;
 pub mod run;
 pub mod status;
 

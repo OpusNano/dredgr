@@ -33,7 +33,8 @@ apps.
   `tt`, on a TV or movie search with Torznab error 201.
 
 **App sync**
-- Sonarr (v3, v4), Radarr, Lidarr, Whisparr and Readarr.
+- Sonarr (v3, v4), Radarr, Lidarr, Whisparr and Readarr; Mylar 0.5.9 and later (its Newznab and
+  Torznab providers, comics only; through the API until the GUI offers it).
 - Sync levels (off, add and remove only, full) and sync profiles.
 - Syncs on change and on a schedule; takes over the entries Prowlarr created in the apps, after an
   import.

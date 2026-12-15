@@ -601,7 +601,7 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
             note(
                 subject,
                 Outcome::NotImported,
-                format!("dredgr syncs Sonarr, Radarr, Lidarr, Whisparr and Readarr, not {}", a.implementation),
+                format!("dredgr syncs Sonarr, Radarr, Lidarr, Whisparr, Readarr and Mylar, not {}", a.implementation),
             );
             continue;
         };
@@ -652,7 +652,8 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
     let key = key_digest(api_key.as_deref().unwrap_or(""));
     for app in &apps {
         let mut entries = Vec::new();
-        for m in backup.mappings.iter().filter(|m| m.app_id == app.id) {
+        // Prowlarr's mappings of Mylar's providers hold no id (0) but their kind and name (recorded).
+        for m in backup.mappings.iter().filter(|m| m.app_id == app.id && m.remote_indexer_id > 0) {
             if indexers.iter().any(|i| i.id == m.indexer_id) {
                 entries.push(Entry { entry: u64::from(m.remote_indexer_id), indexer: m.indexer_id, key });
             } else if app.level != crate::sync::Level::Disabled {
@@ -1677,7 +1678,7 @@ mod tests {
     }
 
     #[test]
-    fn lidarr_whisparr_and_readarr_imported() {
+    fn lidarr_whisparr_readarr_and_mylar_imported() {
         let backup = Backup {
             apps: vec![
                 PApp {
@@ -1720,6 +1721,12 @@ mod tests {
             mappings: vec![
                 Mapping { indexer_id: 6, app_id: 6, remote_indexer_id: 12, remote_indexer_name: None },
                 Mapping { indexer_id: 4, app_id: 6, remote_indexer_id: 11, remote_indexer_name: None },
+                Mapping {
+                    indexer_id: 4,
+                    app_id: 7,
+                    remote_indexer_id: 0,
+                    remote_indexer_name: Some("Torznab,x".into()),
+                },
             ],
             ..backup()
         };
@@ -1779,15 +1786,13 @@ mod tests {
                     false,
                     true
                 ),
+                (7, K::Mylar, L::Full, "http://mylar:8090", "http://localhost:9797", vec![7030], vec![], false, false),
             ]
         );
         let key = key_digest("prowlarrkey");
         let readarr = [Entry { entry: 11, indexer: 4, key }, Entry { entry: 12, indexer: 6, key }];
-        assert_eq!(p.entries, [(4, vec![]), (5, vec![]), (6, readarr.to_vec())]);
-        assert_eq!(
-            notes_of(&p, "app 7 (Mylar)"),
-            [(Outcome::NotImported, "dredgr syncs Sonarr, Radarr, Lidarr, Whisparr and Readarr, not Mylar")]
-        );
+        assert_eq!(p.entries, [(4, vec![]), (5, vec![]), (6, readarr.to_vec()), (7, vec![])]);
+        assert_eq!(notes_of(&p, "app 7 (Mylar)"), []);
     }
 
     #[test]

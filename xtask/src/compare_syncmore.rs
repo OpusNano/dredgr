@@ -48,7 +48,7 @@ mod replay {
             _ => {}
         };
         let apps = ["lidarr", "whisparr", "readarr"];
-        let compared = steps(&golden, apps, schemas, &[1, 2], added, |label, w| match label {
+        let (compared, targets) = steps(&golden, apps, schemas, &[1, 2], added, |label, w| match label {
             "indexers added, no apps yet" => (3..=8).for_each(|id| w.add(id)),
             "the user's own entries in lidarr" => {}
             "lidarr added (full sync)" => w.apps[0] = Some(w.app(AppKind::Lidarr)),
@@ -91,6 +91,7 @@ mod replay {
             compared >= 22,
             "{compared} writes compared: every POST and PUT of the golden but the rename of the user's own entry in Lidarr, whose name dredgr keeps"
         );
+        assert!(targets >= 42, "{targets} steps' targets compared");
     }
 }
 

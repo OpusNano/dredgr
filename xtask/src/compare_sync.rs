@@ -975,16 +975,24 @@ pub(crate) mod replay {
                 sync_categories: numbers(app_setting(golden, i, "syncCategories")),
                 anime_categories: if sonarr { numbers(app_setting(golden, i, "animeSyncCategories")) } else { vec![] },
                 anime_standard_format_search: sonarr && app_setting(golden, i, "syncAnimeStandardFormatSearch") == true,
-                reject_blocklisted: app_setting(golden, i, "syncRejectBlocklistedTorrentHashesWhileGrabbing") == true,
+                reject_blocklisted: kind.row().blocklist_flag
+                    && app_setting(golden, i, "syncRejectBlocklistedTorrentHashesWhileGrabbing") == true,
                 tags: vec![],
             }
         }
     }
 
+    /// The indexer whose feed `url` is under dredgr's (Prowlarr's) `base`: `{base}/{id}/`, or
+    /// Mylar's `{base}/{id}/api`.
+    fn indexer_at(url: &str, base: &str) -> Option<u64> {
+        let rest = url.strip_prefix(base)?.strip_prefix('/')?.trim_end_matches('/');
+        rest.strip_suffix("/api").unwrap_or(rest).parse().ok()
+    }
+
     /// Replay `golden`'s steps for its apps (`names`, as the golden's keys, in their
     /// `World::apps` order) with `schemas` the apps' indexer schemas; `change` brings the world
     /// to what each step leaves (by its label), starting from `first` indexers. The number of
-    /// writes whose values were compared.
+    /// writes whose values were compared, and of the steps whose apps' indexers were compared.
     pub(crate) fn steps<const N: usize>(
         golden: &Value,
         names: [&str; N],
@@ -992,7 +1000,7 @@ pub(crate) mod replay {
         first: &[u64],
         added: fn(&mut Indexer),
         mut change: impl FnMut(&str, &mut World<'_, N>),
-    ) -> usize {
+    ) -> (usize, usize) {
         let url = golden["prowlarr_url"].as_str().expect("prowlarr_url").to_string();
         let mut world = World { golden, indexers: Vec::new(), apps: [const { None }; N], added };
         for &id in first {
@@ -1001,6 +1009,10 @@ pub(crate) mod replay {
         let steps = golden["steps"].as_array().expect("steps");
         let mut lists: [Vec<Value>; N] = [const { Vec::new() }; N];
         let mut kept: Vec<(&str, u64, String)> = Vec::new();
+        // The entries Prowlarr asked each app to delete in a step before: Mylar refuses deletes by
+        // a name with capitals and keeps them, while dredgr's (by id) succeed; neither side's
+        // delete of them again is compared (declared, EXPLAINED.toml).
+        let mut asked: [Vec<u64>; N] = [const { Vec::new() }; N];
         let (mut compared, mut targets) = (0, 0);
         for step in steps {
             let label = step["step"].as_str().expect("step");
@@ -1025,7 +1037,7 @@ pub(crate) mod replay {
                 if let Value::Array(after) = &step[name] {
                     lists[a] = after.clone();
                 }
-                if label.starts_with("the user's own entries in ") && a == 0 {
+                if label.starts_with("the user's own ") && a == 0 {
                     kept.extend(
                         lists[a].iter().map(|e| {
                             (name, e["id"].as_u64().expect("id"), e["name"].as_str().expect("name").to_string())
@@ -1049,10 +1061,8 @@ pub(crate) mod replay {
                 let tags_just_set = tags_before[a].is_empty() && !app.tags.is_empty();
                 if tags_just_set {
                     for e in &actual {
-                        let Some(ix) = sync::field(e, "baseUrl")
-                            .and_then(Value::as_str)
-                            .and_then(|u| u.strip_prefix(&format!("{url}/")))
-                            .and_then(|r| r.trim_end_matches('/').parse::<u64>().ok())
+                        let Some(ix) =
+                            sync::field(e, "baseUrl").and_then(Value::as_str).and_then(|u| indexer_at(u, &url))
                         else {
                             continue;
                         };
@@ -1071,12 +1081,15 @@ pub(crate) mod replay {
                     actual.iter().find(|e| e["id"] == *id).is_some_and(|e| differences(body, e).is_empty())
                 };
                 want.retain(|(m, id, body)| m != "PUT" || !changes_nothing_here(id, body));
+                let deleted_now: Vec<u64> =
+                    writes(step, name).iter().filter(|w| w.0 == "DELETE").map(|w| w.1).collect();
+                want.retain(|(m, id, _)| m != "DELETE" || !asked[a].contains(id));
                 if app.level != Level::Disabled && !tags_just_set {
                     let held = |ix: &Indexer| {
                         lists[a].iter().any(|e| {
-                            sync::field(e, "baseUrl")
-                                .and_then(Value::as_str)
-                                .is_some_and(|u| u.trim_end_matches('/') == format!("{url}/{}", ix.id))
+                            !deleted_now.contains(&e["id"].as_u64().unwrap_or(0))
+                                && sync::field(e, "baseUrl").and_then(Value::as_str).and_then(|u| indexer_at(u, &url))
+                                    == Some(ix.id)
                         })
                     };
                     let want: Vec<u64> =
@@ -1095,7 +1108,9 @@ pub(crate) mod replay {
                         Op::Update { id, entry, .. } => ("PUT".to_string(), *id, entry.clone()),
                         Op::Delete { id, .. } => ("DELETE".to_string(), *id, Value::Null),
                     })
+                    .filter(|(m, id, _)| m != "DELETE" || !asked[a].contains(id))
                     .collect();
+                asked[a].extend(deleted_now);
                 let key = |w: &(String, u64, Value)| {
                     (w.0.clone(), w.1, sync::field(&w.2, "baseUrl").and_then(Value::as_str).unwrap_or("").to_string())
                 };
@@ -1115,8 +1130,7 @@ pub(crate) mod replay {
                 }
             }
         }
-        assert!(targets >= 30, "{targets} steps' targets compared");
-        compared
+        (compared, targets)
     }
 
     #[test]
@@ -1132,53 +1146,56 @@ pub(crate) mod replay {
             "syncoff" => ix.enabled = false,
             _ => {}
         };
-        let compared = steps(&golden, ["sonarr", "radarr"], schemas, &[1, 2], added, |label, w| match label {
-            "indexers added, no apps yet" => (3..=8).for_each(|id| w.add(id)),
-            "the user's own entries in Sonarr" => {}
-            "Sonarr added (full sync)" => w.apps[0] = Some(w.app(AppKind::Sonarr)),
-            "Radarr added (full sync)" => w.apps[1] = Some(w.app(AppKind::Radarr)),
-            "indexer 3 renamed, priority 5" => {
-                let i = w.ix(3);
-                (i.name, i.priority) = ("synctv renamed".into(), 5);
-            }
-            "indexer 4 disabled" => w.disable(4),
-            "indexer 4 enabled again" => w.enable(4),
-            "sync profile on indexer 7 (interactive only, 7 seeders)" => {
-                w.ix(7).profile = Profile { rss: false, automatic: false, interactive: true, minimum_seeders: 7 }
-            }
-            "indexer 3's seed settings changed" => {
-                let i = w.ix(3);
-                (i.seed_ratio, i.seed_time, i.pack_seed_time, i.minimum_seeders) = (Some(1.0), None, Some(30), None);
-            }
-            "indexer 6 deleted" => w.indexers.retain(|i| i.id != 6),
-            "Sonarr's entry for indexer 3 edited in Sonarr, then a full sync"
-            | "Radarr's entry for indexer 4 deleted in Radarr, then a full sync"
-            | "a full sync with nothing changed"
-            | "add and remove only: a full sync"
-            | "Sonarr tagged: a full sync"
-            | "indexer 3 tagged: a full sync" => {}
-            "Radarr set to add and remove only" => w.apps[1].as_mut().expect("radarr").level = Level::AddOnly,
-            "add and remove only: indexer 7 renamed" => w.ix(7).name = "syncall renamed".into(),
-            "add and remove only: indexer 9 added" => w.add(9),
-            "add and remove only: indexer 9 deleted" => w.indexers.retain(|i| i.id != 9),
-            "Sonarr set to disabled, indexer 10 added" => {
-                w.apps[0].as_mut().expect("sonarr").level = Level::Disabled;
-                w.add(10);
-            }
-            "Sonarr set to full sync again" => w.apps[0].as_mut().expect("sonarr").level = Level::Full,
-            "Sonarr tagged" => w.apps[0].as_mut().expect("sonarr").tags = vec![1],
-            "indexer 3 given Sonarr's tag" => w.ix(3).tags = vec![1],
-            "Radarr: full sync, sync categories 2040 only" => {
-                let r = w.apps[1].as_mut().expect("radarr");
-                (r.level, r.sync_categories) = (Level::Full, vec![2040]);
-            }
-            "Radarr removed from Prowlarr" => w.apps[1] = None,
-            other => panic!("a step this replay does not know: {other} (re-recorded? model it here)"),
-        });
+        let (compared, targets) =
+            steps(&golden, ["sonarr", "radarr"], schemas, &[1, 2], added, |label, w| match label {
+                "indexers added, no apps yet" => (3..=8).for_each(|id| w.add(id)),
+                "the user's own entries in Sonarr" => {}
+                "Sonarr added (full sync)" => w.apps[0] = Some(w.app(AppKind::Sonarr)),
+                "Radarr added (full sync)" => w.apps[1] = Some(w.app(AppKind::Radarr)),
+                "indexer 3 renamed, priority 5" => {
+                    let i = w.ix(3);
+                    (i.name, i.priority) = ("synctv renamed".into(), 5);
+                }
+                "indexer 4 disabled" => w.disable(4),
+                "indexer 4 enabled again" => w.enable(4),
+                "sync profile on indexer 7 (interactive only, 7 seeders)" => {
+                    w.ix(7).profile = Profile { rss: false, automatic: false, interactive: true, minimum_seeders: 7 }
+                }
+                "indexer 3's seed settings changed" => {
+                    let i = w.ix(3);
+                    (i.seed_ratio, i.seed_time, i.pack_seed_time, i.minimum_seeders) =
+                        (Some(1.0), None, Some(30), None);
+                }
+                "indexer 6 deleted" => w.indexers.retain(|i| i.id != 6),
+                "Sonarr's entry for indexer 3 edited in Sonarr, then a full sync"
+                | "Radarr's entry for indexer 4 deleted in Radarr, then a full sync"
+                | "a full sync with nothing changed"
+                | "add and remove only: a full sync"
+                | "Sonarr tagged: a full sync"
+                | "indexer 3 tagged: a full sync" => {}
+                "Radarr set to add and remove only" => w.apps[1].as_mut().expect("radarr").level = Level::AddOnly,
+                "add and remove only: indexer 7 renamed" => w.ix(7).name = "syncall renamed".into(),
+                "add and remove only: indexer 9 added" => w.add(9),
+                "add and remove only: indexer 9 deleted" => w.indexers.retain(|i| i.id != 9),
+                "Sonarr set to disabled, indexer 10 added" => {
+                    w.apps[0].as_mut().expect("sonarr").level = Level::Disabled;
+                    w.add(10);
+                }
+                "Sonarr set to full sync again" => w.apps[0].as_mut().expect("sonarr").level = Level::Full,
+                "Sonarr tagged" => w.apps[0].as_mut().expect("sonarr").tags = vec![1],
+                "indexer 3 given Sonarr's tag" => w.ix(3).tags = vec![1],
+                "Radarr: full sync, sync categories 2040 only" => {
+                    let r = w.apps[1].as_mut().expect("radarr");
+                    (r.level, r.sync_categories) = (Level::Full, vec![2040]);
+                }
+                "Radarr removed from Prowlarr" => w.apps[1] = None,
+                other => panic!("a step this replay does not know: {other} (re-recorded? model it here)"),
+            });
         assert!(
             compared >= 26,
             "{compared} writes compared: every POST and PUT of the golden but the one PUT dredgr does not send"
         );
+        assert!(targets >= 30, "{targets} steps' targets compared");
     }
 }
 
