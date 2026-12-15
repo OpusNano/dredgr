@@ -1618,7 +1618,7 @@ class Flows(unittest.TestCase):
                                  ("readarr", 8787, [3030, 7000, 7010, 7020, 7030, 7040, 7050, 7060])):
             self.go(p, f"#/apps/add/{kind}", "#app-save")
             self.assertEqual(p.input_value("#app-url"), f"http://localhost:{port}")
-            self.assertEqual(ticked("#app-cats"), cats)
+            self.assertEqual(sorted(ticked("#app-cats")), cats)
             self.assertEqual(p.locator("#app-reject").count(), int(kind == "readarr"))
 
         p.goto(self.base + "#/apps/1")
