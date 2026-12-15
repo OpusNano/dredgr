@@ -222,7 +222,7 @@ mod replay {
         r#"apps POST /dredgr/v1/apps?forceSave=true {"name":"x","kind":"radarr","apiKey":"k","dredgrUrl":"http://u:p@dredgr/"}"#,
         r#"apps POST /dredgr/v1/apps?forceSave=true {"name":"x","kind":"radarr","apiKey":"k","tags":[2,99]}"#,
         r#"apps POST /dredgr/v1/apps?forceSave=true {"name":" ","kind":"radarr","apiKey":"k"}"#,
-        r#"apps POST /dredgr/v1/apps?forceSave=true {"name":"x","kind":"readarr","apiKey":"k"}"#,
+        r#"apps POST /dredgr/v1/apps?forceSave=true {"name":"x","kind":"kodi","apiKey":"k"}"#,
         r#"apps POST /dredgr/v1/apps?forceSave=true {"name":"SONARR","kind":"radarr","apiKey":"k"}"#,
         r#"apps PUT /dredgr/v1/apps/4 {"name":"Radarr 4K","kind":"radarr","syncLevel":"disabled"}"#,
         r#"apps PUT /dredgr/v1/apps/4 {"name":"Radarr 4K","kind":"sonarr"}"#,

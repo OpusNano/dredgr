@@ -1,5 +1,5 @@
 //! Apps and sync profiles in dredgr's own API: `/apps` (the Sonarr, Radarr,
-//! Lidarr and Whisparr instances dredgr keeps in step with its indexers) and `/syncprofiles` (which of an app's
+//! Lidarr, Whisparr and Readarr instances dredgr keeps in step with its indexers) and `/syncprofiles` (which of an app's
 //! searches an indexer serves; an indexer names its profile, `syncProfileId`). They live in the
 //!
 //! The values and their defaults are Prowlarr's (its app schema and its "Standard" profile,
@@ -118,7 +118,7 @@ api_input! {
         pub sync_level: Option<SyncLevel>,
         /// The app's address (`http://` or `https://`, its URL base included). Left out: where
         /// the app listens by default (`http://localhost:8989` for Sonarr, `:7878` for Radarr,
-        /// `:8686` for Lidarr, `:6969` for Whisparr).
+        /// `:8686` for Lidarr, `:6969` for Whisparr, `:8787` for Readarr).
         pub base_url: Option<String>,
         /// The app's API key (the app's Settings, General). Required for a new app; left out or
         /// null keeps the one the app has.
@@ -128,7 +128,7 @@ api_input! {
         pub dredgr_url: Option<String>,
         /// Left out: the app's usual ones (Sonarr: 5000, 5010, 5020, 5030, 5040, 5045, 5050,
         /// 5090; Radarr: 2000 to 2090; Lidarr: 3000, 3010, 3030, 3040, 3050, 3060; Whisparr:
-        /// 6000 to 6090 but 6060).
+        /// 6000 to 6090 but 6060; Readarr: 3030 and 7000 to 7060).
         pub sync_categories: Option<Vec<u32>>,
         /// Sonarr only; left out: 5070.
         pub anime_sync_categories: Option<Vec<u32>>,
@@ -182,7 +182,7 @@ api_input! {
 api_object! {
     /// What a test of an app found: whether it answers as the app it is said to be, at a
     /// version dredgr syncs (Sonarr 3.0.5 and later, Radarr 3.1.1 and later but 4.0.0 to
-    /// 4.0.3, Lidarr 1.0.2 and later, any Whisparr), takes its API key, and reaches dredgr (the app's own test of an indexer entry at dredgr's test
+    /// 4.0.3, Lidarr 1.0.2 and later, any Whisparr or Readarr), takes its API key, and reaches dredgr (the app's own test of an indexer entry at dredgr's test
     /// feed, `{dredgrUrl}/0/api`).
     pub struct AppTest {
         /// Whether the app works with dredgr.

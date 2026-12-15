@@ -33,7 +33,7 @@ apps.
   `tt`, on a TV or movie search with Torznab error 201.
 
 **App sync**
-- Sonarr (v3, v4), Radarr, Lidarr and Whisparr.
+- Sonarr (v3, v4), Radarr, Lidarr, Whisparr and Readarr.
 - Sync levels (off, add and remove only, full) and sync profiles.
 - Syncs on change and on a schedule; takes over the entries Prowlarr created in the apps, after an
   import.
@@ -69,7 +69,7 @@ apps.
 
 ## Not yet
 
-- Readarr, Mylar and LazyLibrarian sync. Add a dredgr feed to them by hand as a Torznab indexer.
+- Mylar and LazyLibrarian sync. Add a dredgr feed to them by hand as a Torznab indexer.
 - Full Prowlarr API for editing indexers and settings (only if a config tool needs it).
 - Web page extras: custom filters, translations, UI settings, file browser.
 

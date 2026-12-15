@@ -860,16 +860,16 @@ pub(crate) mod replay {
         out
     }
 
-    /// dredgr's indexers and the two apps, as the steps leave Prowlarr's.
-    pub(crate) struct World<'g> {
+    /// dredgr's indexers and the `N` apps, as the steps leave Prowlarr's.
+    pub(crate) struct World<'g, const N: usize> {
         golden: &'g Value,
         pub indexers: Vec<Indexer>,
-        pub apps: [Option<App>; 2],
+        pub apps: [Option<App>; N],
         /// The values a run gives an indexer when it adds it (`compare_*::run`'s).
         added: fn(&mut Indexer),
     }
 
-    impl World<'_> {
+    impl<const N: usize> World<'_, N> {
         fn site(&self, id: u64) -> &Value {
             self.golden["sites"]
                 .as_array()
@@ -940,31 +940,31 @@ pub(crate) mod replay {
         }
     }
 
-    /// Replay `golden`'s steps for its two apps (`names`, as the golden's keys, in their
+    /// Replay `golden`'s steps for its apps (`names`, as the golden's keys, in their
     /// `World::apps` order) with `schemas` the apps' indexer schemas; `change` brings the world
     /// to what each step leaves (by its label), starting from `first` indexers. The number of
     /// writes whose values were compared.
-    pub(crate) fn steps(
+    pub(crate) fn steps<const N: usize>(
         golden: &Value,
-        names: [&str; 2],
-        schemas: [Vec<Value>; 2],
+        names: [&str; N],
+        schemas: [Vec<Value>; N],
         first: &[u64],
         added: fn(&mut Indexer),
-        mut change: impl FnMut(&str, &mut World<'_>),
+        mut change: impl FnMut(&str, &mut World<'_, N>),
     ) -> usize {
         let url = golden["prowlarr_url"].as_str().expect("prowlarr_url").to_string();
-        let mut world = World { golden, indexers: Vec::new(), apps: [None, None], added };
+        let mut world = World { golden, indexers: Vec::new(), apps: [const { None }; N], added };
         for &id in first {
             world.add(id);
         }
         let steps = golden["steps"].as_array().expect("steps");
-        let mut lists: [Vec<Value>; 2] = [vec![], vec![]];
+        let mut lists: [Vec<Value>; N] = [const { Vec::new() }; N];
         let mut kept: Vec<(&str, u64, String)> = Vec::new();
         let (mut compared, mut targets) = (0, 0);
         for step in steps {
             let label = step["step"].as_str().expect("step");
-            let tags_before: [Vec<u64>; 2] =
-                [0, 1].map(|a| world.apps[a].as_ref().map(|x| x.tags.clone()).unwrap_or_default());
+            let tags_before: [Vec<u64>; N] =
+                std::array::from_fn(|a| world.apps[a].as_ref().map(|x| x.tags.clone()).unwrap_or_default());
             change(label, &mut world);
             for (a, name) in names.into_iter().enumerate() {
                 let mut actual = lists[a].clone();

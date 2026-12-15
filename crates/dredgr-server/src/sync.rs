@@ -1,5 +1,5 @@
 //! App sync's planner: what dredgr must write into one app (Sonarr,
-//! Radarr, Lidarr, Whisparr) so that the app holds an indexer entry for each indexer it should,
+//! Radarr, Lidarr, Whisparr, Readarr) so that the app holds an indexer entry for each indexer it should,
 //! set as it should, and none it should not. Pure: it reads the app's entries as the app's API
 //! lists them (`GET {api}/indexer`, [`Row::api`]) and the app's indexer schema
 //! (`GET {api}/indexer/schema`), and gives the requests to send; sending them, retrying and
@@ -29,6 +29,7 @@ api_enum! {
         Radarr = "radarr",
         Lidarr = "lidarr",
         Whisparr = "whisparr",
+        Readarr = "readarr",
     }
 }
 
@@ -66,17 +67,17 @@ pub struct Row {
     pub sync: &'static [u32],
     pub anime: &'static [u32],
     /// The entry field an indexer's pack seed time goes to (minutes): Sonarr's and Whisparr's
-    /// season packs, Lidarr's discographies; Radarr has none (recorded).
+    /// season packs, Lidarr's and Readarr's discographies; Radarr has none (recorded).
     pub pack_seed_field: Option<&'static str>,
     pub blocklist_flag: bool,
     /// The versions synced, as text for a refusal.
     pub synced: &'static str,
     /// The oldest version synced, by major version: the row of the version's own major, else the
-    /// last. Empty: any version (Prowlarr reads none of Whisparr's).
+    /// last. Empty: any version (Prowlarr reads none of Whisparr's or Readarr's).
     pub oldest: &'static [[u32; 3]],
 }
 
-const ROWS: [Row; 4] = [
+const ROWS: [Row; 5] = [
     Row {
         name: "Sonarr",
         api: "/api/v3",
@@ -121,10 +122,22 @@ const ROWS: [Row; 4] = [
         synced: "any version",
         oldest: &[],
     },
+    Row {
+        name: "Readarr",
+        api: "/api/v1",
+        url: "http://localhost:8787",
+        sync: &[3030, 7000, 7010, 7020, 7030, 7040, 7050, 7060],
+        anime: &[],
+        pack_seed_field: Some("seedCriteria.discographySeedTime"),
+        blocklist_flag: true,
+        synced: "any version",
+        oldest: &[],
+    },
 ];
 
 impl AppKind {
-    pub const ALL: [AppKind; 4] = [AppKind::Sonarr, AppKind::Radarr, AppKind::Lidarr, AppKind::Whisparr];
+    pub const ALL: [AppKind; 5] =
+        [AppKind::Sonarr, AppKind::Radarr, AppKind::Lidarr, AppKind::Whisparr, AppKind::Readarr];
 
     pub fn row(self) -> &'static Row {
         &ROWS[self as usize]
@@ -230,10 +243,7 @@ impl App {
                 c
             };
             let categories = within(&self.sync_categories);
-            let anime = match self.kind {
-                AppKind::Sonarr => within(&self.anime_categories),
-                AppKind::Radarr | AppKind::Lidarr | AppKind::Whisparr => Vec::new(),
-            };
+            let anime = if self.kind == AppKind::Sonarr { within(&self.anime_categories) } else { Vec::new() };
             if categories.is_empty() && anime.is_empty() {
                 return None;
             }

@@ -1,5 +1,5 @@
-//! App sync's executor: talks to one app (Sonarr, Radarr, Lidarr, Whisparr)
-//! through its API (`Row::api`: `/api/v1` for Lidarr, `/api/v3` for the others; the
+//! App sync's executor: talks to one app (Sonarr, Radarr, Lidarr, Whisparr, Readarr)
+//! through its API (`Row::api`: `/api/v1` for Lidarr and Readarr, `/api/v3` for the others; the
 //! `X-Api-Key` header), tests it, and syncs it: reads what the app holds, asks
 //! the planner (`super::plan_keyed`) what to write, writes it, and records in the store which
 //! entries are dredgr's (`store::apps::Entry`).
@@ -29,8 +29,8 @@ use crate::store::apps::{self as stored, Entry, key_digest};
 /// Whether dredgr syncs `kind` at `version` (as its `X-Application-Version` header says it);
 /// why not when it does not. The versions Prowlarr syncs (recorded by `cargo xt compare
 /// arrversion`): Sonarr 3.0.5 and later; Radarr 3.1.1 to 3.x, and 4.0.4 and
-/// later (Radarr 4.0.0 to 4.0.3 are refused); Lidarr 1.0.2 and later; Whisparr any version,
-/// whatever it says (Prowlarr reads none of it). Other than Whisparr's, a version that is not
+/// later (Radarr 4.0.0 to 4.0.3 are refused); Lidarr 1.0.2 and later; Whisparr and Readarr any version,
+/// whatever it says (Prowlarr reads none of it). Other than theirs, a version that is not
 /// numbers between dots is refused (Prowlarr fails its test).
 pub fn supported(kind: AppKind, version: &str) -> Result<(), String> {
     let (name, row) = (kind.row().name, kind.row());

@@ -313,6 +313,8 @@
   "prowlarr_url": "http://127.0.0.1:9696",
   "radarr": "7.0.3.10918",
   "radarr_header": "7.0.3.10918",
+  "readarr": "0.4.18.2805",
+  "readarr_header": "0.4.18.2805",
   "scenario": {
     "apps": [
       {
@@ -385,6 +387,26 @@
           "3.0.0.0",
           "3.0.0.1000",
           "4.0.0.0",
+          "not-a-version"
+        ]
+      },
+      {
+        "implementation": "Readarr",
+        "name": "readarr",
+        "proxy": 18787,
+        "upstream": 8787,
+        "versions": [
+          "0.0.1.0",
+          "0.1.0.0",
+          "0.1.0.499",
+          "0.1.0.500",
+          "0.1.0.1066",
+          "0.1.0.1067",
+          "0.1.1.1320",
+          "0.2.0.0",
+          "0.3.0.0",
+          "0.4.0.0",
+          "1.0.0.0",
           "not-a-version"
         ]
       }
@@ -982,6 +1004,150 @@
         "status": 200
       },
       "version": "2.2.0.231"
+    },
+    {
+      "app": "readarr",
+      "sent_to_app": [
+        "GET /api/v1/indexer/schema -> 200",
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "0.0.1.0"
+    },
+    {
+      "app": "readarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "0.1.0.0"
+    },
+    {
+      "app": "readarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "0.1.0.499"
+    },
+    {
+      "app": "readarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "0.1.0.500"
+    },
+    {
+      "app": "readarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "0.1.0.1066"
+    },
+    {
+      "app": "readarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "0.1.0.1067"
+    },
+    {
+      "app": "readarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "0.1.1.1320"
+    },
+    {
+      "app": "readarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "0.2.0.0"
+    },
+    {
+      "app": "readarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "0.3.0.0"
+    },
+    {
+      "app": "readarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "0.4.0.0"
+    },
+    {
+      "app": "readarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "1.0.0.0"
+    },
+    {
+      "app": "readarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "not-a-version"
+    },
+    {
+      "app": "readarr",
+      "sent_to_app": [
+        "POST /api/v1/indexer/test -> 200"
+      ],
+      "test": {
+        "answer": {},
+        "status": 200
+      },
+      "version": "0.4.18.2805"
     }
   ],
   "whisparr": "2.2.0-release.231",

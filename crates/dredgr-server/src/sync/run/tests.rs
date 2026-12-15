@@ -485,13 +485,8 @@ fn the_versions_synced_are_prowlarrs() {
     assert!(tests.len() >= 40, "{} recorded versions", tests.len());
     let mut seen = Vec::new();
     for t in tests {
-        let kind = match t["app"].as_str() {
-            Some("sonarr") => AppKind::Sonarr,
-            Some("radarr") => AppKind::Radarr,
-            Some("lidarr") => AppKind::Lidarr,
-            Some("whisparr") => AppKind::Whisparr,
-            other => panic!("app {other:?}"),
-        };
+        let kind =
+            AppKind::ALL.into_iter().find(|k| t["app"] == k.word()).unwrap_or_else(|| panic!("app {}", t["app"]));
         if !seen.contains(&kind) {
             seen.push(kind);
         }
@@ -509,13 +504,9 @@ fn the_versions_synced_are_prowlarrs() {
             );
         }
     }
-    assert_eq!(seen.len(), 4, "every app's versions recorded: {seen:?}");
-    for (app, kind) in [
-        ("sonarr", AppKind::Sonarr),
-        ("radarr", AppKind::Radarr),
-        ("lidarr", AppKind::Lidarr),
-        ("whisparr", AppKind::Whisparr),
-    ] {
+    assert_eq!(seen, AppKind::ALL, "every app's versions recorded");
+    for kind in AppKind::ALL {
+        let app = kind.word();
         let header = golden[format!("{app}_header")].as_str().unwrap_or_else(|| panic!("{app}'s header in the golden"));
         assert!(supported(kind, header).is_ok(), "{app}'s own version {header}");
     }

@@ -601,7 +601,7 @@ fn planned(backup: &Backup, definition: &dyn Fn(&str) -> Option<Arc<Summary>>, n
             note(
                 subject,
                 Outcome::NotImported,
-                format!("dredgr syncs Sonarr, Radarr, Lidarr and Whisparr, not {}", a.implementation),
+                format!("dredgr syncs Sonarr, Radarr, Lidarr, Whisparr and Readarr, not {}", a.implementation),
             );
             continue;
         };
@@ -1677,7 +1677,7 @@ mod tests {
     }
 
     #[test]
-    fn lidarr_and_whisparr_imported() {
+    fn lidarr_whisparr_and_readarr_imported() {
         let backup = Backup {
             apps: vec![
                 PApp {
@@ -1703,14 +1703,26 @@ mod tests {
                     name: "Readarr".into(),
                     implementation: "Readarr".into(),
                     config_contract: String::new(),
-                    settings: json!({"baseUrl": "http://readarr:8787", "apiKey": "rk"}),
+                    settings: json!({"baseUrl": "http://readarr:8787", "apiKey": "rk", "syncCategories": [7020], "syncRejectBlocklistedTorrentHashesWhileGrabbing": true}),
+                    sync_level: 2,
+                    tags: vec![],
+                },
+                PApp {
+                    id: 7,
+                    name: "Mylar".into(),
+                    implementation: "Mylar".into(),
+                    config_contract: String::new(),
+                    settings: json!({"baseUrl": "http://mylar:8090", "apiKey": "mk"}),
                     sync_level: 2,
                     tags: vec![],
                 },
             ],
+            mappings: vec![
+                Mapping { indexer_id: 6, app_id: 6, remote_indexer_id: 12, remote_indexer_name: None },
+                Mapping { indexer_id: 4, app_id: 6, remote_indexer_id: 11, remote_indexer_name: None },
+            ],
             ..backup()
         };
-        let backup = Backup { mappings: vec![], ..backup };
         let p = plan(&backup, |_| None, 100_000);
         let got: Vec<_> = p
             .apps
@@ -1756,11 +1768,25 @@ mod tests {
                     false,
                     false
                 ),
+                (
+                    6,
+                    K::Readarr,
+                    L::Full,
+                    "http://readarr:8787",
+                    "http://localhost:9797",
+                    vec![7020],
+                    vec![],
+                    false,
+                    true
+                ),
             ]
         );
+        let key = key_digest("prowlarrkey");
+        let readarr = [Entry { entry: 11, indexer: 4, key }, Entry { entry: 12, indexer: 6, key }];
+        assert_eq!(p.entries, [(4, vec![]), (5, vec![]), (6, readarr.to_vec())]);
         assert_eq!(
-            notes_of(&p, "app 6 (Readarr)"),
-            [(Outcome::NotImported, "dredgr syncs Sonarr, Radarr, Lidarr and Whisparr, not Readarr")]
+            notes_of(&p, "app 7 (Mylar)"),
+            [(Outcome::NotImported, "dredgr syncs Sonarr, Radarr, Lidarr, Whisparr and Readarr, not Mylar")]
         );
     }
 

@@ -5,7 +5,7 @@ You do almost everything on dredgr's web page: `http://<server>:9696`.
 | I want to | Go to |
 |---|---|
 | Add a tracker or Usenet indexer | [Indexers](#indexers) |
-| Connect Sonarr, Radarr, Lidarr or Whisparr | [Apps](#apps) |
+| Connect Sonarr, Radarr, Lidarr, Whisparr or Readarr | [Apps](#apps) |
 | Send an indexer through a proxy or FlareSolverr | [Proxies](#proxies) |
 | Get a message when something breaks | [Notifications](#notifications) |
 | Set a username and password | [Sign-in](#sign-in) |

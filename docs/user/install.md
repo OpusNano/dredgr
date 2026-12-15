@@ -365,7 +365,7 @@ First type `job=gui/$(id -u)/io.github.opusnano.dredgr`, then:
 1. **Open** `http://<server>:9696` in a browser.
 2. **Sign in.** Paste the API key in **Enter the API key**. Click **Continue**.
 3. **Add indexers.** Go to **Indexers → Add indexer**.
-4. **Connect your apps.** Go to **Apps → Add app**. Pick Sonarr, Radarr, Lidarr or Whisparr.
+4. **Connect your apps.** Go to **Apps → Add app**. Pick Sonarr, Radarr, Lidarr, Whisparr or Readarr.
    dredgr adds its indexers to the app for you.
 
 From Prowlarr, skip steps 3 and 4: it is all there. In each app, click **Settings → Indexers →

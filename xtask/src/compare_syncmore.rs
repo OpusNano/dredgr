@@ -14,7 +14,7 @@ pub fn run() -> bool {
     crate::compare_sync::record("syncmore", "sync/syncmore.json", rig::Range::SyncMore)
 }
 
-/// Prowlarr's recorded sync to Lidarr and Whisparr (the golden of [`run`]) replayed through
+/// Prowlarr's recorded sync to Lidarr, Whisparr and Readarr (the golden of [`run`]) replayed through
 /// dredgr's planner as `compare sync`'s is (`compare_sync::replay`, the same rules and declared
 /// differences), each app's entries built from its own recorded indexer schema.
 #[cfg(test)]
@@ -24,12 +24,12 @@ mod replay {
     use crate::compare_sync::replay::{golden, steps};
 
     #[test]
-    fn prowlarrs_sync_to_lidarr_and_whisparr_plans_the_same_writes() {
+    fn prowlarrs_sync_to_lidarr_whisparr_and_readarr_plans_the_same_writes() {
         let golden = golden("syncmore.json", "syncmore");
         let schema = |app: &str| {
             golden["app_indexer_schema"][app].as_array().unwrap_or_else(|| panic!("{app}'s indexer schema")).clone()
         };
-        let schemas = [schema("lidarr"), schema("whisparr")];
+        let schemas = [schema("lidarr"), schema("whisparr"), schema("readarr")];
         let added = |ix: &mut Indexer| match ix.name.as_str() {
             "syncmusic" => {
                 ix.priority = 10;
@@ -47,7 +47,8 @@ mod replay {
             }
             _ => {}
         };
-        let compared = steps(&golden, ["lidarr", "whisparr"], schemas, &[1, 2], added, |label, w| match label {
+        let apps = ["lidarr", "whisparr", "readarr"];
+        let compared = steps(&golden, apps, schemas, &[1, 2], added, |label, w| match label {
             "indexers added, no apps yet" => (3..=8).for_each(|id| w.add(id)),
             "the user's own entries in lidarr" => {}
             "lidarr added (full sync)" => w.apps[0] = Some(w.app(AppKind::Lidarr)),
@@ -81,13 +82,13 @@ mod replay {
             "whisparr removed from Prowlarr" => w.apps[1] = None,
             "indexer 10 added (books)" => w.add(10),
             "indexer 10's seed settings changed" => (w.ix(10).seed_time, w.ix(10).pack_seed_time) = (None, Some(30)),
-            "readarr added (full sync)"
-            | "readarr's entry for indexer 10 edited in readarr, then a full sync"
+            "readarr added (full sync)" => w.apps[2] = Some(w.app(AppKind::Readarr)),
+            "readarr's entry for indexer 10 edited in readarr, then a full sync"
             | "the applications Prowlarr holds" => {}
             other => panic!("a step this replay does not know: {other} (re-recorded? model it here)"),
         });
         assert!(
-            compared >= 19,
+            compared >= 22,
             "{compared} writes compared: every POST and PUT of the golden but the rename of the user's own entry in Lidarr, whose name dredgr keeps"
         );
     }
