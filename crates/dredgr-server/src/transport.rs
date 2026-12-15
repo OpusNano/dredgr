@@ -1401,14 +1401,18 @@ pub(crate) mod tests {
                 assert!(t.attempt_limit().is_none(), "no limit before {LEARN_AFTER} answers");
             }
         }
-        assert!(
-            matches!(t.attempt_limit(), Some((d, Cut::Learned { answers: LEARN_AFTER, .. })) if d == Duration::from_millis(250))
-        );
+        let Some((limit, Cut::Learned { limit: cut_limit, p99, answers: LEARN_AFTER })) = t.attempt_limit() else {
+            panic!("a learned limit after {LEARN_AFTER} answers: {:?}", t.attempt_limit());
+        };
+        assert_eq!(limit, cut_limit);
+        // A loaded machine can take over a 30th of the floor for one loopback answer, which
+        // lifts the limit above the floor.
+        assert_eq!(limit, (p99 * LEARN_FACTOR).max(Duration::from_millis(250)), "p99 {p99:?}");
         let started = Instant::now();
         let r = get(&t, &url, Duration::from_secs(10)).await;
         assert!(matches!(r, Err(TransportError::Timeout(Cut::Learned { answers: LEARN_AFTER, .. }))), "{r:?}");
         let took = started.elapsed();
-        assert!(took >= Duration::from_millis(250) && took < Duration::from_secs(2), "cut after {took:?}");
+        assert!(took >= limit && took < limit + Duration::from_secs(2), "cut after {took:?}, limit {limit:?}");
         let r = get(&t, &url, Duration::from_millis(100)).await;
         assert_eq!(
             r.unwrap_err(),
