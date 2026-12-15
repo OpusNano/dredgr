@@ -145,6 +145,7 @@ fn main() -> std::process::ExitCode {
         "cover" => exit(cover::run(&std::env::args().skip(2).collect::<Vec<_>>()), 1),
         "surface" => exit(surface::run(), 1),
         "entities" => exit(entities::run(), 1),
+        "pyapps" => exit(rig::check_py_apps(), 1),
         _ => {
             eprintln!(
                 "usage: cargo xtask <task>\n\n\
@@ -173,6 +174,7 @@ fn main() -> std::process::ExitCode {
                  login      observe and compare how Prowlarr and dredgr log in, on the rig's login probes\n  \
                  defs       run the strict loader over the upstream definitions and list diagnostics\n  \
                  entities   regenerate the HTML character reference table from vendor/html5lib-tests\n  \
+                 pyapps     start the pinned Mylar and LazyLibrarian fresh (in the rig) and check each answers its own API key only\n  \
                  cover      `cover <crate>...`: covered code regions of those crates (their tests and every replay) to .rig/cover/<commit>.tsv;\n             \
                  `cover --compare <a> <b>` lists those covered at a and not at b\n  \
                  surface    rewrite verify/surface.tsv: flags, routes, trackers, definition keys, GUI routes, OpenAPI digest\n  \

@@ -31,8 +31,10 @@ Windows under Wine (`WINEPREFIX=$PWD/.rig/wine CARGO_TARGET_X86_64_PC_WINDOWS_GN
 
 ```
 rig/fetch.sh [all|prowlarr|jackett|arr|definitions|html5lib-tests|prowlarr-src]   # pinned downloads into vendor/
+rig/fetch.sh mylar|lazylibrarian             # a Python app, its pinned wheels and CPython (not in `all`)
 rig/ns.sh up|down|status                     # the isolated namespace (loopback only)
 rig/in.sh <command>                          # run a command inside it
+rig/in.sh cargo xt pyapps                    # check the fetched Python apps start and answer their key
 cargo build --release -p dredgr-mock         # the mock is always the release build
 target/debug/dredgr --config dredgr.json     # the server, only inside the rig
 ```

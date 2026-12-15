@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Fetch pinned upstream material into vendor/ (gitignored, never committed).
-# Talks to GitHub only. Nothing here contacts a tracker or indexer.
+# Talks to GitHub, GitLab (LazyLibrarian) and PyPI only. Nothing here contacts a tracker or indexer.
 #
 #   rig/fetch.sh            # everything
 #   rig/fetch.sh prowlarr   # one item: prowlarr | jackett | jackett-definitions | sonarr | radarr | lidarr | whisparr | readarr | definitions | html5lib-tests
 #                           #   | sonarr3-src (not in `all`: Sonarr v3's API, read as data only)
 #                           #   | prowlarr-src (not in `all`: the native trackers, read as data)
+#                           #   | python | mylar | lazylibrarian (not in `all`: apps run only in the rig)
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=rig/pins.env
@@ -121,6 +122,41 @@ fetch_prowlarr_src() {
   echo "prowlarr source: fetched"
 }
 
+# A standalone CPython into vendor/python/<version>/python/: the Python apps' interpreter. Mylar
+# imports imghdr, which Python 3.13 removed.
+fetch_python() {
+  local dir="$root/vendor/python/$PYTHON_VERSION"
+  if [ -x "$dir/python/bin/python3" ]; then echo "python $PYTHON_VERSION: present"; return; fi
+  checked_archive "$dir" "$PYTHON_SHA256" python \
+    "https://github.com/astral-sh/python-build-standalone/releases/download/$PYTHON_BUILD/cpython-$PYTHON_VERSION+$PYTHON_BUILD-x86_64-unknown-linux-gnu-install_only.tar.gz"
+  tar -xzf "$dir/a.tar.gz" -C "$dir"
+  echo "python $PYTHON_VERSION: fetched"
+}
+
+# A Python app's source into vendor/<app>/<version>/app/ and its wheels, each pinned by sha256 in
+# rig/<app>.requirements, into vendor/<app>/<version>/venv/: <app> <version> <sha256> <url>.
+fetch_pyapp() {
+  local app="$1" dir="$root/vendor/$1/$2" py="$root/vendor/python/$PYTHON_VERSION/python/bin/python3"
+  if [ -x "$dir/venv/bin/python" ]; then echo "$app $2: present"; return; fi
+  fetch_python
+  checked_archive "$dir" "$3" "$app" "$4"
+  rm -rf "$dir/app" "$dir/venv.part" && mkdir "$dir/app"
+  tar -xzf "$dir/a.tar.gz" -C "$dir/app" --strip-components=1
+  "$py" -m venv "$dir/venv.part"
+  "$dir/venv.part/bin/python" -m pip install -q --disable-pip-version-check --only-binary=:all: --no-deps \
+    --require-hashes -r "$root/rig/$app.requirements"
+  mv "$dir/venv.part" "$dir/venv"
+  echo "$app $2: fetched"
+}
+
+# Download <url> to <dir>/a.tar.gz and refuse it unless its sha256 is <sum>: <dir> <sum> <what> <url>.
+checked_archive() {
+  mkdir -p "$1"
+  curl -fsSL --http1.1 --retry 5 --retry-all-errors -o "$1/a.tar.gz" "$4"
+  echo "$2  $1/a.tar.gz" | sha256sum -c - >/dev/null \
+    || { echo "$3: checksum mismatch (got $(sha256sum "$1/a.tar.gz" | cut -d' ' -f1))" >&2; exit 1; }
+}
+
 # The files byte for byte as upstream has them: their `* text=auto` would give CRLF on Windows
 # (core.eol native), and the record knows definitions by their bytes' SHA-1.
 lf=(-c core.eol=lf -c core.autocrlf=false)
@@ -155,6 +191,14 @@ case "${1:-all}" in
   prowlarr-src) fetch_prowlarr_src ;;
   definitions) fetch_definitions ;;
   html5lib-tests) fetch_html5lib_tests ;;
+  python) fetch_python ;;
+  mylar) fetch_pyapp mylar "$MYLAR_VERSION" "$MYLAR_SHA256" \
+    "https://codeload.github.com/mylar3/mylar3/tar.gz/refs/tags/v$MYLAR_VERSION"
+    # Mylar exits at startup unless every module its requirements.txt lists imports: these two have
+    # no wheels (rig/mylar.requirements).
+    sed -i '/^pystun\|^user_agent2/d' "$root/vendor/mylar/$MYLAR_VERSION/app/requirements.txt" ;;
+  lazylibrarian) fetch_pyapp lazylibrarian "$LAZYLIBRARIAN_COMMIT" "$LAZYLIBRARIAN_SHA256" \
+    "https://gitlab.com/LazyLibrarian/LazyLibrarian/-/archive/$LAZYLIBRARIAN_COMMIT/LazyLibrarian.tar.gz" ;;
   all) fetch_prowlarr; fetch_jackett; fetch_sonarr; fetch_radarr; fetch_lidarr; fetch_whisparr; fetch_readarr; fetch_definitions; fetch_html5lib_tests ;;
   *) echo "unknown item: $1" >&2; exit 2 ;;
 esac

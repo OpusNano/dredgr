@@ -61,7 +61,9 @@ is a design problem.
   a secret: fix the cause, never bypass it.
 - Run Prowlarr, the *arr apps or dredgr under test outside the rig's namespace: Prowlarr contacts
   a site as soon as an indexer is added.
-- Execute scripts from downloaded repositories (`vendor/`); read them as data.
+- Execute scripts from downloaded repositories (`vendor/`); read them as data. The one exception:
+  apps under test pinned in `rig/pins.env` (and their pinned wheels and Python) run, only inside
+  the rig's namespace.
 - Edit `verify/golden/`, `coverage/` or `docs/COVERAGE.md` by hand: they come only from
   `cargo xtask` recording runs (`compare`, `login`, `corpus`); nor `verify/feeds/`,
   `verify/requests/` and `verify/answers/`, the digests of dredgr's feed answers and of the

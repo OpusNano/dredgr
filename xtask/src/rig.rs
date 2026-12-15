@@ -930,6 +930,83 @@ pub fn start_arr(app: &'static str, data: &Path, fresh: bool) -> Arr {
     Arr { name: app, version, _proc: proc, key, port, data: data.to_path_buf(), ready_after }
 }
 
+/// The API key of every Python app the rig starts: both refuse one that is not 32 characters.
+pub const PY_APP_KEY: &str = "d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9";
+
+/// Mylar or LazyLibrarian of the pinned version, started inside the rig.
+pub struct PyApp {
+    pub name: &'static str,
+    pub version: String,
+    _proc: Proc,
+    pub port: u16,
+    pub ready_after: Duration,
+}
+
+impl PyApp {
+    /// The app's API with the rig's key and `query` (`cmd=…&…`).
+    pub fn api(&self, query: &str) -> String {
+        format!("http://127.0.0.1:{}/api?apikey={PY_APP_KEY}&{query}", self.port)
+    }
+}
+
+/// Start the pinned Mylar (`"mylar"`) or LazyLibrarian (`"lazylibrarian"`) on `data`, emptied
+/// first, with its API on and only loopback served, and wait until `cmd=listProviders` answers.
+/// Their update, TLS and theme checks fail on DNS inside the namespace; the API is served
+/// regardless.
+pub fn start_py_app(app: &'static str, data: &Path) -> PyApp {
+    let (version, script, port, config) = match app {
+        "mylar" => (pin("MYLAR_VERSION"), "Mylar.py", 8090, "[Interface]\nhttp_host = 127.0.0.1\nhttp_port = 8090\n"),
+        "lazylibrarian" => (
+            pin("LAZYLIBRARIAN_COMMIT"),
+            "LazyLibrarian.py",
+            5299,
+            "[General]\nlaunch_browser = False\n[WebServer]\nhttp_host = 127.0.0.1\nhttp_port = 5299\n\
+             [Telemetry]\ntelemetry_enable = False\n[SearchScan]\nversioncheck_interval = 0\n",
+        ),
+        _ => panic!("unknown Python app {app}"),
+    };
+    let dir = root().join(format!("vendor/{app}/{version}"));
+    let python = dir.join("venv/bin/python");
+    assert!(python.exists(), "{app} {version} is not fetched: run rig/fetch.sh {app}");
+    let _ = std::fs::remove_dir_all(data);
+    std::fs::create_dir_all(data).expect("app data dir");
+    let ini = data.join("config.ini");
+    std::fs::write(&ini, format!("{config}[API]\napi_enabled = True\napi_key = {PY_APP_KEY}\n")).expect("config.ini");
+    let mut cmd = Command::new(python);
+    cmd.current_dir(dir.join("app")).args([script, "--nolaunch", "--datadir"]).arg(data).arg("--config").arg(&ini);
+    if app == "lazylibrarian" {
+        cmd.arg("--nojobs");
+    }
+    let proc = spawn(app, &mut cmd, &run_dir().join(format!("{app}.log")));
+    let app = PyApp { name: app, version, _proc: proc, port, ready_after: Duration::ZERO };
+    let ready_after = wait_every(app.name, Duration::from_secs(60), Duration::from_millis(50), || {
+        http::get(&app.api("cmd=listProviders"), 1).is_ok_and(|r| r.status == 200)
+    });
+    PyApp { ready_after, ..app }
+}
+
+/// `cargo xt pyapps` (in the rig, after `rig/fetch.sh mylar` and `rig/fetch.sh lazylibrarian`):
+/// each pinned Python app starts from a fresh data dir and answers its own key only.
+pub fn check_py_apps() -> bool {
+    let mut ok = true;
+    for name in ["mylar", "lazylibrarian"] {
+        let app = start_py_app(name, &run_dir().join(format!("pyapp/{name}")));
+        let refused =
+            |url: &str| http::get(url, 5).is_ok_and(|r| r.body.to_lowercase().contains(r#""success": false"#));
+        let own = !refused(&app.api("cmd=listProviders"));
+        let wrong = refused(&app.api("cmd=listProviders").replace(PY_APP_KEY, &"0".repeat(32)));
+        println!(
+            "{name} {}: listProviders answered {:.2} s after start; own key {}, wrong key {}",
+            app.version,
+            app.ready_after.as_secs_f64(),
+            if own { "taken" } else { "REFUSED" },
+            if wrong { "refused" } else { "TAKEN" }
+        );
+        ok &= own && wrong;
+    }
+    ok
+}
+
 /// The core every system under test started from here on runs on alone (`OneCore`); `usize::MAX`
 /// when none.
 static SUT_CORE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(usize::MAX);
