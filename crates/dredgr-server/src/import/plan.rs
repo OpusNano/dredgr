@@ -1720,6 +1720,15 @@ mod tests {
                     sync_level: 2,
                     tags: vec![],
                 },
+                PApp {
+                    id: 8,
+                    name: "LazyLibrarian".into(),
+                    implementation: "LazyLibrarian".into(),
+                    config_contract: String::new(),
+                    settings: json!({"baseUrl": "http://ll:5299", "apiKey": "lk"}),
+                    sync_level: 2,
+                    tags: vec![],
+                },
             ],
             mappings: vec![
                 Mapping { indexer_id: 6, app_id: 6, remote_indexer_id: 12, remote_indexer_name: None },
@@ -1727,6 +1736,12 @@ mod tests {
                 Mapping {
                     indexer_id: 4,
                     app_id: 7,
+                    remote_indexer_id: 0,
+                    remote_indexer_name: Some("Torznab,x".into()),
+                },
+                Mapping {
+                    indexer_id: 4,
+                    app_id: 8,
                     remote_indexer_id: 0,
                     remote_indexer_name: Some("Torznab,x".into()),
                 },
@@ -1790,12 +1805,24 @@ mod tests {
                     true
                 ),
                 (7, K::Mylar, L::Full, "http://mylar:8090", "http://localhost:9797", vec![7030], vec![], false, false),
+                (
+                    8,
+                    K::LazyLibrarian,
+                    L::Full,
+                    "http://ll:5299",
+                    "http://localhost:9797",
+                    K::LazyLibrarian.row().sync.to_vec(),
+                    vec![],
+                    false,
+                    false
+                ),
             ]
         );
         let key = key_digest("prowlarrkey");
         let readarr = [Entry { entry: 11, indexer: 4, key }, Entry { entry: 12, indexer: 6, key }];
-        assert_eq!(p.entries, [(4, vec![]), (5, vec![]), (6, readarr.to_vec()), (7, vec![])]);
+        assert_eq!(p.entries, [(4, vec![]), (5, vec![]), (6, readarr.to_vec()), (7, vec![]), (8, vec![])]);
         assert_eq!(notes_of(&p, "app 7 (Mylar)"), []);
+        assert_eq!(notes_of(&p, "app 8 (LazyLibrarian)"), []);
     }
 
     #[test]
