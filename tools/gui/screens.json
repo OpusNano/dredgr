@@ -1475,6 +1475,18 @@
    "ready": "#content[data-state=ready] #app-save"
   },
   {
+   "name": "apps-add-mylar",
+   "path": "#/apps/add/mylar",
+   "scenario": "apps",
+   "ready": "#content[data-state=ready] #app-save"
+  },
+  {
+   "name": "apps-add-lazylibrarian",
+   "path": "#/apps/add/lazylibrarian",
+   "scenario": "apps",
+   "ready": "#content[data-state=ready] #app-save"
+  },
+  {
    "name": "apps-add-refused",
    "path": "#/apps/add/radarr",
    "scenario": "apps",

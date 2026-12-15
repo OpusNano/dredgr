@@ -3,7 +3,7 @@ import {h, fill, pending} from "../dom.js";
 import {field, say, input, optional, secretInput, tagPicker, choice, missing} from "../form.js";
 import {same} from "../input.js";
 import {categoryName, categories} from "../categories.js";
-import {KIND, LEVEL, LEVEL_MEANS} from "./apps.js";
+import {KIND, LEVEL, LEVEL_MEANS, kindList} from "./apps.js";
 import {title, skeleton, readTags, nameField, addressProblem, recordForm} from "./record-form.js";
 
 export {leave} from "../form.js";
@@ -11,10 +11,13 @@ export {leave} from "../form.js";
 // Each kind: what it manages, where it listens and its usual categories (AppInput's defaults).
 const range = (from, to, skip) => categories().filter(n => n >= from && n <= to && n !== skip);
 const KINDS = {
-  sonarr: {what: "TV series", port: 8989, family: 5000, cats: [5000, 5010, 5020, 5030, 5040, 5045, 5050, 5090]},
-  radarr: {what: "Films", port: 7878, family: 2000, cats: range(2000, 2090)},
-  lidarr: {what: "Music", port: 8686, family: 3000, cats: [3000, 3010, 3030, 3040, 3050, 3060]},
+  sonarr: {what: "TV series", port: 8989, family: 5000, cats: [5000, 5010, 5020, 5030, 5040, 5045, 5050, 5090], reject: true},
+  radarr: {what: "Films", port: 7878, family: 2000, cats: range(2000, 2090), reject: true},
+  lidarr: {what: "Music", port: 8686, family: 3000, cats: [3000, 3010, 3030, 3040, 3050, 3060], reject: true},
   whisparr: {what: "Adult films", port: 6969, family: 6000, cats: range(6000, 6090, 6060)},
+  readarr: {what: "Books", port: 8787, family: 7000, cats: [3030, ...range(7000, 7060)], reject: true},
+  mylar: {what: "Comics", port: 8090, family: 7000, cats: [7030]},
+  lazylibrarian: {what: "Books and audiobooks", port: 5299, family: 7000, cats: [3030, ...range(7000, 7060)]},
 };
 
 export async function render({el, params: [what, arg, more], signal}) {
@@ -24,7 +27,7 @@ export async function render({el, params: [what, arg, more], signal}) {
   const [apps, tags] = await pending(el, Promise.all([api("apps", {signal}), readTags(signal)]), skeleton);
   const app = editing ? apps.find(a => String(a.id) === arg) : null;
   if (more !== undefined || (editing ? !app : !KINDS[arg])) {
-    missing(el, editing ? `No app has the id ${arg}; it may have been deleted.` : "dredgr syncs Sonarr, Radarr, Lidarr and Whisparr only.",
+    missing(el, editing ? `No app has the id ${arg}; it may have been deleted.` : `dredgr syncs ${kindList("and")} only.`,
       editing ? "#/apps" : "#/apps/add", editing ? "Go to Apps" : "Choose the app");
     return;
   }
@@ -118,7 +121,7 @@ function form(el, signal, apps, tags, a, kind) {
     sum();
     animeBox.addEventListener("change", sum);
   }
-  const reject = kind === "whisparr" ? null : check("app-reject", "Reject blocklisted torrents when grabbing", a ? a.rejectBlocklistedTorrentHashes : false,
+  const reject = !k.reject ? null : check("app-reject", "Reject blocklisted torrents when grabbing", a ? a.rejectBlocklistedTorrentHashes : false,
     `${app} checks a grabbed torrent's hash against its blocklist before sending it on; for some sites only this catches a release it blocklisted.`);
   const disabled = () => levels.querySelector("#app-level-disabled:checked") !== null;
   const catsCheck = () => cats.ids().length || anime?.ids().length ? null : `Tick a category: without one ${app} gets no indexer.`;

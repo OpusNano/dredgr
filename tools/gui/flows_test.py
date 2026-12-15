@@ -1614,6 +1614,12 @@ class Flows(unittest.TestCase):
         self.assertIn("forceSave=true", sent[-1][1])
         self.go(p, "#/apps/add/whisparr", "#app-save")
         self.assertEqual(p.locator("#app-reject").count(), 0)
+        for kind, port, cats in (("mylar", 8090, [7030]), ("lazylibrarian", 5299, [3030, 7000, 7010, 7020, 7030, 7040, 7050, 7060]),
+                                 ("readarr", 8787, [3030, 7000, 7010, 7020, 7030, 7040, 7050, 7060])):
+            self.go(p, f"#/apps/add/{kind}", "#app-save")
+            self.assertEqual(p.input_value("#app-url"), f"http://localhost:{port}")
+            self.assertEqual(ticked("#app-cats"), cats)
+            self.assertEqual(p.locator("#app-reject").count(), int(kind == "readarr"))
 
         p.goto(self.base + "#/apps/1")
         p.wait_for_selector("#app-detail-title:text-is('Sonarr')")

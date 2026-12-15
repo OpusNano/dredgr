@@ -1,7 +1,8 @@
 import {stylesheet} from "../dom.js";
 
 export const title = "Apps";
-export const KIND = {sonarr: "Sonarr", radarr: "Radarr", lidarr: "Lidarr", whisparr: "Whisparr"};
+export const KIND = {sonarr: "Sonarr", radarr: "Radarr", lidarr: "Lidarr", whisparr: "Whisparr", readarr: "Readarr", mylar: "Mylar", lazylibrarian: "LazyLibrarian"};
+export const kindList = word => { const n = Object.values(KIND); return `${n.slice(0, -1).join(", ")} ${word} ${n.at(-1)}`; };
 export const LEVEL = {fullSync: "Full sync", addOnly: "Add and remove", disabled: "Off"};
 export const LEVEL_MEANS = {
   fullSync: "dredgr adds and removes the app's indexers and keeps their settings as dredgr has them.",

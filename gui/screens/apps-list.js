@@ -6,7 +6,7 @@ import {h, icon, fill, when, clock, count, plural, path} from "../dom.js";
 import {has} from "../openapi.js";
 import {toast, mount} from "../toast.js";
 import {categoryName} from "../categories.js";
-import {KIND, LEVEL, LEVEL_MEANS, SEARCHES, styled} from "./apps.js";
+import {KIND, LEVEL, LEVEL_MEANS, SEARCHES, kindList, styled} from "./apps.js";
 import {APP_STATUS, appStatus} from "../health.js";
 import {masterDetail, describe} from "./listing.js";
 import {fact, quiet as none, abs, testLine, statusBox} from "./detail.js";
@@ -62,7 +62,7 @@ const screen = masterDetail({
   lead: () => "dredgr writes its indexers into these apps and keeps them in step.",
   adds: () => [has("POST /apptests") ? testAll : null, add()],
   empty: () => [h("h2", null, "No apps yet"),
-    h("p", {class: "muted"}, "Add Sonarr, Radarr, Lidarr or Whisparr, and dredgr keeps their indexers in step with its own."), add(true)],
+    h("p", {class: "muted"}, `Add ${kindList("or")}, and dredgr keeps their indexers in step with its own.`), add(true)],
   below: () => screen.data.profiles ? profileBox() : null,
   drawn: drawProfiles,
   statuses: APP_STATUS, statusOf: a => appStatus(a),
@@ -108,7 +108,7 @@ const screen = masterDetail({
   commandsOn: (a, on) => screen.ui.panel.sync ? [on("Sync", {after: " now", keywords: "app write indexers", run: () => runSync(a.id)})] : [],
   addCommands: () => [
     has("POST /apptests") && screen.data.items.length && !all ? {label: "Test all apps", keywords: "every check", run: () => runAll()} : null,
-    has("POST /apps") ? {label: "Add app…", keywords: "new create sonarr radarr lidarr whisparr", run: () => { location.hash = "#/apps/add"; }} : null,
+    has("POST /apps") ? {label: "Add app…", keywords: `new create ${Object.keys(KIND).join(" ")}`, run: () => { location.hash = "#/apps/add"; }} : null,
     screen.data.profiles && has("POST /syncprofiles")
       ? {label: "Add sync profile…", keywords: "new rss search seeders", run: () => { location.hash = "#/apps/profiles/new"; }} : null,
   ].filter(Boolean),
