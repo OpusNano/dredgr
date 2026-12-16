@@ -10,8 +10,8 @@ the table below, measured against Prowlarr 3.1.0.5799 on the pinned definitions
 | L0 loads in dredgr | 585 |
 | L0, search flow runs it | 585 |
 | L1 caps equal Prowlarr's | 585 |
-| L2 requests equal Prowlarr's | 583 |
-| L3 feed items of a generated page equal Prowlarr's | 576 |
+| L2 requests equal Prowlarr's | 585 |
+| L3 feed items of a generated page equal Prowlarr's | 577 |
 | with a download block: its grab on that page equals Prowlarr's | 64 of 66 |
 
 ## Not at the top level, and why
@@ -22,9 +22,8 @@ the table below, measured against Prowlarr 3.1.0.5799 on the pinned definitions
 | coastalcrew | L2 | html | form | L3 page generated, but neither dredgr nor Prowlarr keeps a row of it |
 | goldengate | L2 | html | form | L3 page generated, but neither dredgr nor Prowlarr keeps a row of it |
 | hqmusic | none | - | - | search.inputs.q (line 57): template does not compile: `if` without `else`: Prowlarr leaves it as text; write `{{ else }}{{ end }}` for an empty else (at byte 41) |
-| rainbowtracker | L1 | html | form | login site not generated: login.form `div.mrg_16 > table > tbody` is not a compound selector the generator knows |
+| rainbowtracker | L2 | html | form | L3 page not generated: no candidate left: row 0: field date: DateTime parsing failed for `` |
 | redstartorrent | L2 | html | post | L3 page not generated: no candidate left: row 0: field description: filter `prepend`: the given key '.Result.description' was not present |
-| tapochek | L1 | html | form | login site not generated: selectorinput `sid`: `input[name="sid"]:not(input[id="dl-sid"])` is not a compound selector the generator knows |
 | thecrazyones | L2 | html | form | L3 page generated, but neither dredgr nor Prowlarr keeps a row of it |
 | thefallingangels | L2 | html | form | L3 page generated, but neither dredgr nor Prowlarr keeps a row of it |
 | whiteangel | L2 | html | post | L3 page not generated: no candidate left: row 0: field date: DateTime parsing failed for `22:30 22:30 +01:00` |

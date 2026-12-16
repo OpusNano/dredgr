@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep\" />\n    <movie-search available=\"yes\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"yes\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"8000\" name=\"Other\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "filemood",
   "file": "v11/filemood.yml",
-  "inputs": "d69f43fcee26bc8a0f488e553ff3344be42ce3c0",
+  "inputs": "78d1aa211d0039c1f8dd0e0f777a7f83caf478dd",
   "prowlarr": "3.1.0.5799",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

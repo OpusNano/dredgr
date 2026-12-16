@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,imdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,imdbid\" />\n    <music-search available=\"yes\" supportedParams=\"q\" />\n    <audio-search available=\"yes\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"100001\" name=\"Movies\" />\n    <category id=\"100003\" name=\"Other\" />\n    <category id=\"100002\" name=\"TV\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "rutor",
   "file": "v11/rutor.yml",
-  "inputs": "1b8dba0131637df5bf95bd2837f0ab8945218317",
+  "inputs": "e91a5f90a3dac10b0353cd4b55ab17c3c9e5f6b7",
   "prowlarr": "3.1.0.5799",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

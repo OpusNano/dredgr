@@ -184,12 +184,16 @@ fn split(url: &str) -> (String, String) {
 fn login_page(def: &Definition) -> Result<String, String> {
     let login = def.login.as_ref().expect("login block");
     let form_text = login.form.as_ref().map_or("form", |s| s.text.as_str());
-    let form = Compound::parse(form_text)
-        .ok_or_else(|| format!("login.form `{form_text}` is not a compound selector the generator knows"))?;
-    if form.tag != "form" {
-        return Err(format!("login.form `{form_text}` does not select a form"));
+    let mut chain =
+        chain(form_text).ok_or_else(|| format!("login.form `{form_text}` is not a selector the generator knows"))?;
+    if !chain.iter().any(|c| c.tag == "form") {
+        // A login.form that selects no form element (rainbowtracker's tbody) sits in one, as on
+        // the site; the action is the form's, not the selected element's.
+        chain.insert(0, Compound { tag: "form".into(), ..Compound::default() });
     }
+    let form = chain.last().expect("a compound");
     let mut head = String::new();
+    let mut decoys = String::new();
     let mut fields = String::from("<input type=\"hidden\" name=\"dredgrhidden\" value=\"h1\">\n");
     let mut names: Vec<String> = Vec::new();
     for (name, sel) in &login.selector_inputs {
@@ -210,6 +214,16 @@ fn login_page(def: &Definition) -> Result<String, String> {
         // (`stKey: "si-securitytoken",`), the shape the definitions' `regexp` filters read.
         let body = c.contains.as_ref().map(|t| format!("{t}\"si-{name}\",")).unwrap_or_default();
         let el = element(&c.tag, &attrs, &body);
+        // Before it, outside the form, an element `:not(...)` excludes, which a program that
+        // ignored the `:not` would read first.
+        for n in &c.not {
+            let theirs = |k: &String| n.attrs.iter().any(|(nk, _)| nk == k);
+            let mut a: Vec<_> = c.attrs.iter().filter(|(k, _)| !theirs(k)).chain(&n.attrs).cloned().collect();
+            a.retain(|(k, _)| sel.attribute.as_ref() != Some(k));
+            a.extend(sel.attribute.iter().map(|k| (k.clone(), format!("not-{name}"))));
+            decoys.push_str(&element(&n.tag, &a, &body));
+            decoys.push('\n');
+        }
         if c.tag == "input" {
             if let Some((_, n)) = attrs.iter().find(|(k, _)| k == "name") {
                 names.push(n.clone());
@@ -261,15 +275,48 @@ fn login_page(def: &Definition) -> Result<String, String> {
     }
     fields.push_str("<input type=\"checkbox\" name=\"dredgrunchecked\" value=\"1\">\n<input type=\"checkbox\" name=\"dredgrremember\" value=\"yes\" checked>\n");
     fields.push_str("<select name=\"dredgrlang\"><option value=\"en\" selected>English</option></select>\n<input type=\"submit\" name=\"dredgrsubmit\" value=\"Log in\">\n");
-    let mut attrs = form.attrs.clone();
-    if !attrs.iter().any(|(k, _)| k == "action") {
-        attrs.push(("action".into(), "dredgr-takelogin.php".into()));
+    // The innermost element holds the fields; a table's rows hold them, as HTML parsing moves
+    // an input standing directly in a table out of it.
+    let mut body = match form.tag.as_str() {
+        "table" | "tbody" => format!("<tr><td>\n{fields}</td></tr>"),
+        _ => format!("\n{fields}"),
+    };
+    for c in chain.iter().rev() {
+        let mut attrs = c.attrs.clone();
+        if c.tag == "form" {
+            if !attrs.iter().any(|(k, _)| k == "action") {
+                attrs.push(("action".into(), "dredgr-takelogin.php".into()));
+            }
+            attrs.push(("method".into(), "post".into()));
+        }
+        body = element(&c.tag, &attrs, &body);
     }
-    attrs.push(("method".into(), "post".into()));
     Ok(format!(
-        "<!DOCTYPE html>\n<html><head><title>Login</title>{head}</head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n{}\n</body></html>\n",
-        element("form", &attrs, &format!("\n{fields}"))
+        "<!DOCTYPE html>\n<html><head><title>Login</title>{head}</head><body>\n<form id=\"dredgrsearch\" action=\"browse.php\" method=\"get\"><input name=\"search\" value=\"\"></form>\n{decoys}{body}\n</body></html>\n"
     ))
+}
+
+/// A selector of compounds joined by child (`>`) or descendant (whitespace) combinators, outermost
+/// first; the generator writes each as the parent of the next.
+fn chain(text: &str) -> Option<Vec<Compound>> {
+    let (mut parts, mut start, mut depth, mut quote) = (Vec::new(), 0, 0, None);
+    for (i, ch) in text.char_indices() {
+        match (quote, ch) {
+            (Some(q), c) if c == q => quote = None,
+            (Some(_), _) => {}
+            (None, '"' | '\'') => quote = Some(ch),
+            (None, '[' | '(') => depth += 1,
+            (None, ']' | ')') => depth -= 1,
+            (None, c) if depth == 0 && (c == '>' || c.is_whitespace()) => {
+                parts.push(&text[start..i]);
+                start = i + c.len_utf8();
+            }
+            _ => {}
+        }
+    }
+    parts.push(&text[start..]);
+    let chain: Option<Vec<_>> = parts.into_iter().filter(|p| !p.is_empty()).map(Compound::parse).collect();
+    chain.filter(|c| !c.is_empty())
 }
 
 fn element(tag: &str, attrs: &[(String, String)], body: &str) -> String {
@@ -296,13 +343,15 @@ fn escape_text(v: &str) -> String {
 
 /// A compound selector (one element, no combinators) taken apart: its tag, the attributes that
 /// make it match (`#id`, `.class`, `[a]`, `[a=v]`, `[a^=v]`, `[a$=v]`, `[a*=v]`, each given the
-/// value itself), the text of a `:contains`, and the `name` values of `:has(...)` arguments.
+/// value itself), the text of a `:contains`, the `name` values of `:has(...)` arguments, and the
+/// compounds of `:not(...)` arguments.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Compound {
     tag: String,
     attrs: Vec<(String, String)>,
     contains: Option<String>,
     has_names: Vec<String>,
+    not: Vec<Compound>,
 }
 
 impl Compound {
@@ -364,6 +413,7 @@ impl Compound {
                             let inner = Compound::parse(arg)?;
                             c.has_names.extend(inner.attrs.into_iter().filter(|(k, _)| k == "name").map(|(_, v)| v));
                         }
+                        "not" => c.not.push(Compound::parse(arg)?),
                         _ => return None,
                     }
                     rest = &rest[close + 1..];
@@ -445,7 +495,13 @@ mod tests {
         assert!(Compound::parse("div form").is_none());
         assert_eq!(unquote(r#""\"details\"""#), "\"details\"");
         assert_eq!(matching_paren(r#":contains("a\")b")x"#, 9), Some(17));
-        assert!(Compound::parse("form:not(.x)").is_none());
+        let c = Compound::parse("input[name=\"sid\"]:not(input[id=\"dl-sid\"])").unwrap();
+        assert_eq!(c.not[0].attrs, vec![("id".to_string(), "dl-sid".to_string())]);
+        assert!(Compound::parse("form:first-child").is_none());
+        let tags = |t| chain(t).map(|c| c.into_iter().map(|c| c.tag).collect::<Vec<_>>());
+        assert_eq!(tags("div.mrg_16 > table > tbody"), Some(vec!["div".into(), "table".into(), "tbody".into()]));
+        assert_eq!(tags("div form[title=\"a > b\"]"), Some(vec!["div".into(), "form".into()]));
+        assert_eq!(tags(" "), None);
     }
 
     #[test]

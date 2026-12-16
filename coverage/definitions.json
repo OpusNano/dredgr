@@ -5368,12 +5368,12 @@
       "grab": null,
       "id": "rainbowtracker",
       "kind": "html",
-      "level": "L1",
+      "level": "L2",
       "login": "form",
       "privacy": "semiprivate",
       "search_flow": true,
       "sha1": "70b7e66f0ee8eb03cbd046fca430a54656c72ee4",
-      "stopped_by": "login site not generated: login.form `div.mrg_16 > table > tbody` is not a compound selector the generator knows"
+      "stopped_by": "L3 page not generated: no candidate left: row 0: field date: DateTime parsing failed for ``"
     },
     {
       "declared": [],
@@ -6121,12 +6121,12 @@
       "grab": null,
       "id": "tapochek",
       "kind": "html",
-      "level": "L1",
+      "level": "L3",
       "login": "form",
       "privacy": "private",
       "search_flow": true,
       "sha1": "375c91b673cd136f782758d2417570423550a9b7",
-      "stopped_by": "login site not generated: selectorinput `sid`: `input[name=\"sid\"]:not(input[id=\"dl-sid\"])` is not a compound selector the generator knows"
+      "stopped_by": null
     },
     {
       "declared": [],

@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"yes\" supportedParams=\"q,album,artist\" />\n    <audio-search available=\"yes\" supportedParams=\"q,album,artist\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"100001\" name=\"Music\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "indietorrents",
   "file": "v11/indietorrents.yml",
-  "inputs": "3de58cc07ce90a2a920a29e933b291da50b6e62c",
+  "inputs": "d2b40a782d5df20fffc620a5c4aaba3a5ea57b66",
   "prowlarr": "3.1.0.5799",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

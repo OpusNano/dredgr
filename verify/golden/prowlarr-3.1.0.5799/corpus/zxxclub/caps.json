@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"yes\" supportedParams=\"q,season,ep,tmdbid\" />\n    <movie-search available=\"yes\" supportedParams=\"q,tmdbid,year\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"1000\" name=\"Console\" />\n    <category id=\"2000\" name=\"Movies\" />\n    <category id=\"3000\" name=\"Audio\" />\n    <category id=\"4000\" name=\"PC\" />\n    <category id=\"5000\" name=\"TV\" />\n    <category id=\"7000\" name=\"Books\" />\n    <category id=\"8000\" name=\"Other\" />\n    <category id=\"108000\" name=\"Autres\" />\n    <category id=\"102000\" name=\"Films\" />\n    <category id=\"101000\" name=\"Jeux\" />\n    <category id=\"107000\" name=\"Livres\" />\n    <category id=\"104000\" name=\"Logiciels\" />\n    <category id=\"103000\" name=\"Musique\" />\n    <category id=\"105000\" name=\"Séries\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "zxxclub",
   "file": "v11/zxxclub.yml",
-  "inputs": "9b062fdc5ed269ccf7e0055eb44f55f42c630d69",
+  "inputs": "c58d560ebfed03401931d21f2218a65dc03187c3",
   "prowlarr": "3.1.0.5799",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

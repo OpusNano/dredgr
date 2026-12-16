@@ -2,7 +2,7 @@
   "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<caps>\n  <server title=\"Prowlarr\" />\n  <limits default=\"100\" max=\"100\" />\n  <searching>\n    <search available=\"yes\" supportedParams=\"q\" />\n    <tv-search available=\"no\" supportedParams=\"q\" />\n    <movie-search available=\"no\" supportedParams=\"q\" />\n    <music-search available=\"no\" supportedParams=\"q\" />\n    <audio-search available=\"no\" supportedParams=\"q\" />\n    <book-search available=\"no\" supportedParams=\"q\" />\n  </searching>\n  <categories>\n    <category id=\"6000\" name=\"XXX\" />\n    <category id=\"100001\" name=\"JAV\" />\n  </categories>\n  <tags />\n</caps>",
   "definition": "clearjav-api",
   "file": "v11/clearjav-api.yml",
-  "inputs": "dec0df54485717ca1cbc48f7e5a96e9b7d9a7741",
+  "inputs": "9b58aa496c278559098f38db7f43540a5af67526",
   "prowlarr": "3.1.0.5799",
   "schema": {
     "added": "0001-01-01T00:00:00Z",

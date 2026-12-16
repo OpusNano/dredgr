@@ -1252,8 +1252,8 @@
   "cases_planned": 24,
   "definition": "bestcore",
   "file": "v11/bestcore.yml",
-  "inputs": "2bc8e2bf38471d29281a647b94f5f2c13944a366",
-  "now": 1796637757,
+  "inputs": "d8925846d2806501fbe2bf9660d2301279e5568c",
+  "now": 1797435821,
   "page": {
     "body": "<!DOCTYPE html>\n<html><head><title>Search</title></head><body><p>Nothing found.</p></body></html>\n",
     "content_type": "text/html; charset=ISO-8859-2"

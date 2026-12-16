@@ -99,7 +99,7 @@ mod tests {
             by_id("coastalcrew").stopped_by,
             Some("L3 page generated, but neither dredgr nor Prowlarr keeps a row of it")
         );
-        assert_eq!(by_id("tapochek").level, 1);
+        assert_eq!(by_id("rainbowtracker").level, 2);
         assert_eq!(
             of(&dredgr_engine::sha1::sha1(b"id: custom\n")),
             Verification { level: 0, compared_with: None, declared: vec![], stopped_by: None }
