@@ -325,20 +325,54 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File tools\release\windows-check.ps1 $zip
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+  macos-reuse:
+    # A tag goes on a commit whose dry run passed. The tag's run takes that run's macOS arm64
+    # archive, the binary that passed the tests and the launchd check, instead of waiting again
+    # for an arm64 macOS runner, which in December 2026 often got none for 15 min and more.
+    name: macOS arm64 archive of a passed run of the same commit
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+    outputs:
+      reused: ${{ steps.find.outputs.reused }}
+      include: ${{ steps.find.outputs.include }}
+    steps:
+      - name: Find and download
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          arm64='{"arch":"arm64","runner":"macos-15","target":"aarch64-apple-darwin"}'
+          x86_64='{"arch":"x86_64","runner":"macos-15-intel","target":"x86_64-apple-darwin"}'
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?head_sha=$GITHUB_SHA&status=success" \
+            --jq '.workflow_runs[0].id // empty' || true)
+          if [ -n "$run" ] && gh run download "$run" -R "$GITHUB_REPOSITORY" -n packages-macos-arm64 -D dist; then
+            printf 'reused=true\ninclude=[%s]\n' "$x86_64" >>"$GITHUB_OUTPUT"
+            echo "- macOS arm64: the archive of run $run, $(cd dist && sha256sum -- *)" >>"$GITHUB_STEP_SUMMARY"
+          else
+            echo "include=[$arm64,$x86_64]" >>"$GITHUB_OUTPUT"
+          fi
+      - if: steps.find.outputs.reused == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-macos-arm64
+          path: dist/dredgr-*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+
   macos:
     # macOS: built natively here, as nowhere else can (the link needs Apple's
     # SDK, its line tables Apple's dsymutil), one runner per processor: the tests, the package
     # (`cargo xt package`: stripped, signed ad hoc, the dSYM, started on loopback), then
     # install.md's "On macOS" commands through launchd (tools/release/macos-check.sh).
     name: macOS ${{ matrix.arch }} tests and package
-    needs: version
+    needs: [version, macos-reuse]
     if: github.event.repository.private == false
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { arch: arm64, runner: macos-15, target: aarch64-apple-darwin }
-          - { arch: x86_64, runner: macos-15-intel, target: x86_64-apple-darwin }
+        include: ${{ fromJSON(needs.macos-reuse.outputs.include) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     permissions:

@@ -162,7 +162,8 @@ git tag -a vX.Y -m "<release notes>" && git push origin vX.Y   # after setting C
 `.github/workflows/release.yml` builds, tests and publishes a pushed tag; a tag that differs from
 `Cargo.toml` stops it. Run by hand on a branch, it checks everything and publishes nothing; run
 by hand on `main` before tagging, it also leaves the dependencies' builds in the cache the tag's
-run starts from.
+run starts from, and the tag's run takes the macOS arm64 archive of a passed run of the same
+commit instead of building it again.
 
 ## Upstream watch
 
