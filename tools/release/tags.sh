@@ -4,7 +4,7 @@
 #   publish=true|false    a tag publishes; a branch (workflow_dispatch) builds and checks only
 #   version=<x.y.z>       the workspace version, which names the archives (`dredgr --version`)
 #   prerelease=true|false a tag with a suffix (v1.3-rc.1)
-#   tags=<image tags>     space-separated: v1.2 gives `1.2 1 latest`, v1.2.1 `1.2.1 1.2 1 latest`,
+#   tags=<image tags>     space-separated: v1.2 gives `1.2.0 1.2 1 latest`, v1.2.1 `1.2.1 1.2 1 latest`,
 #                         v1.3-rc.1 only `1.3-rc.1`; none for a branch
 # A tag must agree with Cargo.toml (v1.2 with 1.2.0, v1.2.1 with 1.2.1): a release named one
 # thing and reporting another (`--version`, the status page, backups) is refused.
@@ -46,8 +46,7 @@ derive() {
     if [ -n "$pre" ]; then
         tags="${name#v}"
     else
-        tags="$x.$y $x latest"
-        [ -z "$z" ] || tags="$x.$y.$z $tags"
+        tags="$version $x.$y $x latest"
     fi
     printf 'publish=true\nversion=%s\nprerelease=%s\ntags=%s\n' "$version" "$([ -n "$pre" ] && echo true || echo false)" "$tags"
 }
@@ -59,11 +58,11 @@ selftest() {
         got=$(CARGO_VERSION=$cargo derive "$kind" "$name" 2>/dev/null | tr '\n' ' ') || got=FAIL
         if [ "$got" != "$want" ]; then echo "tags: $kind $name (Cargo $cargo): got [$got], want [$want]" >&2; fails=$((fails + 1)); fi
     }
-    check 1.2.0 tag v1.2 'publish=true version=1.2.0 prerelease=false tags=1.2 1 latest '
+    check 1.2.0 tag v1.2 'publish=true version=1.2.0 prerelease=false tags=1.2.0 1.2 1 latest '
     check 1.2.1 tag v1.2.1 'publish=true version=1.2.1 prerelease=false tags=1.2.1 1.2 1 latest '
     check 1.3.0-rc.1 tag v1.3-rc.1 'publish=true version=1.3.0-rc.1 prerelease=true tags=1.3-rc.1 '
     check 1.3.0-rc.1 tag v1.3.0-rc.1 'publish=true version=1.3.0-rc.1 prerelease=true tags=1.3.0-rc.1 '
-    check 10.20.0 tag v10.20 'publish=true version=10.20.0 prerelease=false tags=10.20 10 latest '
+    check 10.20.0 tag v10.20 'publish=true version=10.20.0 prerelease=false tags=10.20.0 10.20 10 latest '
     check 0.0.0 branch main 'publish=false version=0.0.0 prerelease=false tags= '
     check 0.0.0 tag v1.2 FAIL
     check 1.2.0 tag v1.2.0.1 FAIL
