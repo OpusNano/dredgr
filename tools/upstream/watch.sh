@@ -2,12 +2,14 @@
 # What changed upstream that may need work in dredgr, reported as GitHub issues: Prowlarr/Indexers'
 # schema versions and blocklist, the upstream definitions dredgr's loader refuses, Prowlarr's and
 # Jackett's native trackers (added, removed, and commits touching the ones dredgr also has as
-# native code). Run weekly by .github/workflows/upstream.yml; runs the same way locally.
+# native code), and new releases of the apps pinned in rig/pins.env. Run weekly by .github/workflows/upstream.yml; runs the same way locally.
 #
 #   tools/upstream/watch.sh state <dir>
 #       Fetch upstream into <dir> (made empty first): the archives of Prowlarr/Indexers and
 #       Jackett from GitHub, the native trackers' file trees and, for each `watch` line of the
-#       baseline, the last 100 commits touching its path (GitHub's API through `gh`). The
+#       baseline, the last 100 commits touching its path (GitHub's API through `gh`), each pinned
+#       app's newest release that is not a prerelease (LazyLibrarian, which has no releases: the
+#       newest commit of its default branch, GitLab's API). The
 #       definitions dredgr would install (the server's `examples/install.rs`) are loaded by the
 #       engine (`examples/load.rs`). No traffic to any tracker.
 #   tools/upstream/watch.sh findings <state> <baseline> <out>
@@ -82,6 +84,12 @@ state() {
             --jq '.[] | "\(.sha) \(.html_url) \(.commit.message | split("\n")[0])"' >"$dir/commits/$s/$(flat "$path")"
         [ -s "$dir/commits/$s/$(flat "$path")" ] || echo "upstream: no commit touches $s $path (watched for $label)" >&2
     done < <(grep '^watch ' "$base" | cut -d' ' -f2-)
+    for a in Prowlarr/Prowlarr Sonarr/Sonarr Radarr/Radarr Lidarr/Lidarr Whisparr/Whisparr Readarr/Readarr mylar3/mylar3; do
+        gh api "repos/$a/releases?per_page=100" --jq 'map(select(.prerelease | not))[0].tag_name // empty' | sed "s|^|github.com/$a |"
+    done >"$dir/releases.all"
+    curl -sSfL --retry 3 'https://gitlab.com/api/v4/projects/LazyLibrarian%2FLazyLibrarian/repository/commits?per_page=1' |
+        jq -er '"gitlab.com/LazyLibrarian/LazyLibrarian \(.[0].id // error("no commit"))"' >>"$dir/releases.all"
+    sort "$dir/releases.all" >"$dir/releases"
 }
 
 kind() { sed -n "s/^$1 //p" "$2" | sort -u; }
@@ -92,7 +100,7 @@ finding() {
 }
 
 findings() {
-    local st=$1 base=$2 out=$3 x s file why
+    local st=$1 base=$2 out=$3 x s file why a v was what c
     rm -rf "$out" && mkdir -p "$out"
     local t; t=$(mktemp -d "$root/.scratch/upstream-find.XXXXXX")
     kind versions "$base" >"$t/versions"
@@ -219,6 +227,17 @@ Prowlarr/Indexers' \`scripts/blocklist.txt\` no longer names \`$x\`: dredgr inst
 The fixing commit removes \`blocked $x\` from \`tools/upstream/baseline\`.
 EOF
     done
+    kind release "$base" >"$t/releases"
+    comm -13 "$t/releases" "$st/releases" | while read -r a v; do
+        case $a in gitlab.com/*) what=commit c=-/compare ;; *) what=release c=compare ;; esac
+        was=$(awk -v a="$a" '$1 == a { print $2 }' "$t/releases")
+        if [ -z "$was" ]; then was=none; else was="\`$was\`: [the changes since](https://$a/$c/$was...$v)"; fi
+        finding "$out" "Upstream: ${a#*/} has a new $what" <<EOF
+[${a#*/}](https://$a)'s newest $what is \`$v\` (the baseline has $was). dredgr syncs its indexers to this app or tests against it: see whether what it reads from dredgr or sends it changed, and whether its pin in \`rig/pins.env\` should move (and the recordings with it).
+
+The fixing commit sets \`release $a $v\` in \`tools/upstream/baseline\`.
+EOF
+    done
     rm -rf "$t"
     echo "upstream: $(find "$out" -type f | wc -l) findings in $out"
 }
@@ -231,6 +250,7 @@ baseline() {
     sed 's/^/blocked /' "$st/blocklist"
     for s in prowlarr jackett; do sed "s/^/native $s /" "$st/natives.$s"; done
     cut -f1 "$st/unloaded" | sed 's/^/unloaded /' | sort -u
+    sed 's/^/release /' "$st/releases"
     kind watch "$base" | while read -r label s path sha; do
         sha=$(head -1 "$st/commits/$s/$(flat "$path")" | cut -d' ' -f1)
         echo "watch $label $s $path ${sha:-none}"

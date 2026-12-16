@@ -25,6 +25,7 @@ printf 'jackett broken.yml\tline 3 (search): no\n' >"$st/unloaded"
 printf 'c3 https://example.invalid/c3 Third\nc2 https://example.invalid/c2 Second\nc1 https://example.invalid/c1 First\n' >"$st/commits/prowlarr/AlphaRatio.cs"
 printf 'g1 https://example.invalid/g1 Base\n' >"$st/commits/prowlarr/Gazelle"
 printf 'j1 https://example.invalid/j1 Jackett\n' >"$st/commits/jackett/AlphaRatio.cs"
+printf 'github.com/A/a v2\ngithub.com/B/b v1\ngitlab.com/C/c c2\n' >"$st/releases"
 
 cat >"$t/baseline" <<'EOF'
 # a comment
@@ -39,12 +40,16 @@ native prowlarr AlphaRatio
 native prowlarr Gone
 native jackett AlphaRatio
 unloaded prowlarr fixed.yml
+release github.com/A/a v1
+release github.com/B/b v1
 watch alpharatio prowlarr AlphaRatio.cs c1
 watch gazelle-base prowlarr Gazelle g1
 watch alpharatio jackett AlphaRatio.cs j1
 EOF
 
-expected="Upstream: Prowlarr adds the native tracker Fresh
+expected="Upstream: A/a has a new release
+Upstream: C/c has a new commit
+Upstream: Prowlarr adds the native tracker Fresh
 Upstream: Prowlarr changed the native tracker alpharatio
 Upstream: Prowlarr removes the native tracker Gone
 Upstream: Prowlarr/Indexers adds definitions/v13
@@ -63,10 +68,12 @@ grep -q 'https://example.invalid/c3) Third' "$t"/f/* || fail "the new commits ar
 grep -q 'example.invalid/c1' "$t"/f/* && fail "a commit the baseline has seen is listed"
 grep -qx 'watch alpharatio prowlarr AlphaRatio.cs c3' "$t"/f/* || fail "the baseline line to set is not given"
 grep -q 'line 3 (search): no' "$t"/f/* || fail "the loader's message is not given"
+grep -q '(https://github.com/A/a/compare/v1...v2)' "$t"/f/* || fail "the release's changes are not linked"
+grep -qF 'release gitlab.com/C/c c2' "$t"/f/* || fail "the release's baseline line is not given"
 
 issues=$t/issues.json
 out=$("$w" file "$t/f" --local "$issues")
-[ "$out" = "upstream: 10 opened, 0 updated" ] || fail "first run: $out"
+[ "$out" = "upstream: 12 opened, 0 updated" ] || fail "first run: $out"
 out=$("$w" file "$t/f" --local "$issues")
 [ "$out" = "upstream: 0 opened, 0 updated" ] || fail "second run: $out"
 
@@ -76,7 +83,7 @@ out=$("$w" file "$t/f" --local "$issues")
 [ "$out" = "upstream: 0 opened, 1 updated" ] || fail "after a new commit: $out"
 jq -e 'any(.[]; .body | contains("c4) Fourth"))' "$issues" >/dev/null || fail "the issue does not list the new commit"
 
-jq 'map(if .title | endswith("native tracker alpharatio") then .state = "CLOSED" else . end)' "$issues" >"$t/i" && mv "$t/i" "$issues"
+jq 'map(if (.title | endswith("native tracker alpharatio")) or .title == "Upstream: A/a has a new release" then .state = "CLOSED" else . end)' "$issues" >"$t/i" && mv "$t/i" "$issues"
 out=$("$w" file "$t/f" --local "$issues")
 [ "$out" = "upstream: 0 opened, 0 updated" ] || fail "closed issue, same finding: $out"
 sed -i '1i c5 https://example.invalid/c5 Fifth' "$st/commits/prowlarr/AlphaRatio.cs"
