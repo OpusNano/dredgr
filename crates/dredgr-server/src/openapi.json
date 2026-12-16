@@ -44,7 +44,7 @@
             "type": "string"
           },
           "rejectBlocklistedTorrentHashes": {
-            "description": "The entries' \"reject blocklisted torrent hashes while grabbing\" (torrent indexers; Whisparr's entries have no such setting).",
+            "description": "The entries' \"reject blocklisted torrent hashes while grabbing\" (torrent indexers; Mylar's and LazyLibrarian's entries, and Whisparr's before 2.3, have no such setting).",
             "type": "boolean"
           },
           "status": {
@@ -141,7 +141,7 @@
             "type": "string"
           },
           "rejectBlocklistedTorrentHashes": {
-            "description": "Left out: false. Whisparr's entries have no such setting: kept, but not written.",
+            "description": "Left out: false. Mylar's and LazyLibrarian's entries, and Whisparr's before 2.3, have no such setting: kept, but not written.",
             "type": [
               "boolean",
               "null"

@@ -49,7 +49,7 @@ api_object! {
         /// Sonarr's "anime standard format search" for the entries; null for the other apps.
         pub anime_standard_format_search: Option<bool>,
         /// The entries' "reject blocklisted torrent hashes while grabbing" (torrent indexers;
-        /// Whisparr's entries have no such setting).
+        /// Mylar's and LazyLibrarian's entries, and Whisparr's before 2.3, have no such setting).
         pub reject_blocklisted_torrent_hashes: bool,
         /// The tags it holds, by id (`/tags`): with tags, the app gets only the indexers that
         /// share one of them; without, every indexer.
@@ -134,7 +134,8 @@ api_input! {
         pub anime_sync_categories: Option<Vec<u32>>,
         /// Sonarr only; left out: true.
         pub anime_standard_format_search: Option<bool>,
-        /// Left out: false. Whisparr's entries have no such setting: kept, but not written.
+        /// Left out: false. Mylar's and LazyLibrarian's entries, and Whisparr's before 2.3, have
+        /// no such setting: kept, but not written.
         pub reject_blocklisted_torrent_hashes: Option<bool>,
         /// Tag ids (`/tags`); each must exist. Left out for none.
         pub tags: Option<Vec<u32>>,

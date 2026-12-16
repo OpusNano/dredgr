@@ -85,9 +85,10 @@ fn value(entry: &Value, name: &str) -> Value {
     field(entry, name).cloned().unwrap_or_else(|| panic!("no field {name} in {entry}"))
 }
 
-/// Lidarr's pack seed time is its discographies', Whisparr's its season packs'; Whisparr's
-/// entries have no blocklist flag; neither has anime fields (recorded; the whole of it
-/// against Prowlarr's writes: `xtask compare_syncmore::replay`).
+/// Lidarr's pack seed time is its discographies', Whisparr's its season packs'; both get the
+/// blocklist flag, which Whisparr's entries have since 2.3 (before, its schema has no such
+/// field and none is written); neither has anime fields (recorded; the whole of it against
+/// Prowlarr's writes: `xtask compare_syncmore::replay`).
 #[test]
 fn lidarr_and_whisparr_entries_get_their_fields() {
     let mut torznab = template("Torznab");
@@ -117,7 +118,7 @@ fn lidarr_and_whisparr_entries_get_their_fields() {
     };
     for (app, categories, discography, season, blocklist) in [
         (&lidarr, json!([3000, 3040]), json!(90), Value::Null, json!(true)),
-        (&whisparr, json!([6000, 6040]), Value::Null, json!(90), Value::Null),
+        (&whisparr, json!([6000, 6040]), Value::Null, json!(90), json!(true)),
     ] {
         let p = plan(app, std::slice::from_ref(&ix), &[], &schema, &[]);
         let [Op::Add { entry, .. }] = p.ops.as_slice() else { panic!("{:?}: {:?}", app.kind, p.ops) };
@@ -137,6 +138,16 @@ fn lidarr_and_whisparr_entries_get_their_fields() {
             app.kind
         );
     }
+    let mut whisparr_2_2 = schema.clone();
+    for e in &mut whisparr_2_2 {
+        e["fields"]
+            .as_array_mut()
+            .expect("fields")
+            .retain(|f| f["name"] != "rejectBlocklistedTorrentHashesWhileGrabbing");
+    }
+    let p = plan(&whisparr, std::slice::from_ref(&ix), &[], &whisparr_2_2, &[]);
+    let [Op::Add { entry, .. }] = p.ops.as_slice() else { panic!("{:?}", p.ops) };
+    assert_eq!(field(entry, "rejectBlocklistedTorrentHashesWhileGrabbing"), None, "a field the schema lacks is added");
     assert!(
         plan(&lidarr, &[indexer(5, &[5070])], &[], &schema, &[]).ops.is_empty(),
         "an indexer with only anime categories not wanted"

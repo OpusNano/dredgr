@@ -120,7 +120,7 @@ const ROWS: [Row; 7] = [
         sync: &[6000, 6010, 6020, 6030, 6040, 6045, 6050, 6070, 6080, 6090],
         anime: &[],
         pack_seed_field: Some("seedCriteria.seasonPackSeedTime"),
-        blocklist_flag: false,
+        blocklist_flag: true,
         synced: "any version",
         oldest: &[],
     },

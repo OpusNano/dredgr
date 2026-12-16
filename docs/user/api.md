@@ -1517,7 +1517,7 @@ An app dredgr keeps in step with its indexers: each indexer the app should use i
 - `id` (integer, always present): The app's id, given by dredgr and never given again.
 - `kind` ([AppKind](#appkind), always present)
 - `name` (string, always present)
-- `rejectBlocklistedTorrentHashes` (boolean, always present): The entries' "reject blocklisted torrent hashes while grabbing" (torrent indexers; Whisparr's entries have no such setting).
+- `rejectBlocklistedTorrentHashes` (boolean, always present): The entries' "reject blocklisted torrent hashes while grabbing" (torrent indexers; Mylar's and LazyLibrarian's entries, and Whisparr's before 2.3, have no such setting).
 - `status` ([AppStatus](#appstatus), always present)
 - `syncCategories` (array of integer, always present): The categories the app takes: an indexer that has none of them (and, for Sonarr, none of the anime ones) is not given to the app.
 - `syncLevel` ([SyncLevel](#synclevel), always present)
@@ -1534,7 +1534,7 @@ An app as it should be: a new one, or every value of one to change (what is left
 - `dredgrUrl` (string or null): dredgr's address as the app reaches it. Left out: `http://localhost:{port}{url base}` of the address and URL base dredgr runs with.
 - `kind` ([AppKind](#appkind), always present): Which app it is; an app's kind cannot change.
 - `name` (string, always present): What to call it; no other app may have the same name (letter case aside).
-- `rejectBlocklistedTorrentHashes` (boolean or null): Left out: false. Whisparr's entries have no such setting: kept, but not written.
+- `rejectBlocklistedTorrentHashes` (boolean or null): Left out: false. Mylar's and LazyLibrarian's entries, and Whisparr's before 2.3, have no such setting: kept, but not written.
 - `syncCategories` (array of integer or null): Left out: the app's usual ones (Sonarr: 5000, 5010, 5020, 5030, 5040, 5045, 5050, 5090; Radarr: 2000 to 2090; Lidarr: 3000, 3010, 3030, 3040, 3050, 3060; Whisparr: 6000 to 6090 but 6060; Readarr: 3030 and 7000 to 7060; Mylar: 7030; LazyLibrarian: as Readarr).
 - `syncLevel` ([SyncLevel](#synclevel) or null): Left out: `fullSync`.
 - `tags` (array of integer or null): Tag ids (`/tags`); each must exist. Left out for none.

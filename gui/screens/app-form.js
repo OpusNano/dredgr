@@ -14,7 +14,7 @@ const KINDS = {
   sonarr: {what: "TV series", port: 8989, family: 5000, cats: [5000, 5010, 5020, 5030, 5040, 5045, 5050, 5090], reject: true},
   radarr: {what: "Films", port: 7878, family: 2000, cats: range(2000, 2090), reject: true},
   lidarr: {what: "Music", port: 8686, family: 3000, cats: [3000, 3010, 3030, 3040, 3050, 3060], reject: true},
-  whisparr: {what: "Adult films", port: 6969, family: 6000, cats: range(6000, 6090, 6060)},
+  whisparr: {what: "Adult films", port: 6969, family: 6000, cats: range(6000, 6090, 6060), reject: true},
   readarr: {what: "Books", port: 8787, family: 7000, cats: [3030, ...range(7000, 7060)], reject: true},
   mylar: {what: "Comics", port: 8090, family: 7000, cats: [7030]},
   lazylibrarian: {what: "Books and audiobooks", port: 5299, family: 7000, cats: [3030, ...range(7000, 7060)]},

@@ -1003,7 +1003,7 @@
         "answer": {},
         "status": 200
       },
-      "version": "2.2.0.231"
+      "version": "2.3.0.455"
     },
     {
       "app": "readarr",
@@ -1150,6 +1150,6 @@
       "version": "0.4.18.2805"
     }
   ],
-  "whisparr": "2.2.0-release.231",
-  "whisparr_header": "2.2.0.231"
+  "whisparr": "2.3.0-release.455",
+  "whisparr_header": "2.3.0.455"
 }
