@@ -1,5 +1,5 @@
 {
-  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/09/2026 02:38:42 due to recent failures.\" />",
+  "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error code=\"429\" description=\"Indexer is disabled till 12/16/2026 17:35:59 due to recent failures.\" />",
   "case": "rss",
   "definition": "dredgrprobexml",
   "headers": [

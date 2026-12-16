@@ -927,16 +927,17 @@ const CATS_PROBES: &[(&str, &[CatsRow])] = &[
     ("probecatscomma", &[&[("d", "Retro, Classic")], &[("c", "1"), ("d", "Retro, Classic")]]),
 ];
 
-/// One-indexer probes of `preprocessingfilters` and `noResultsMessage`, RSS only: the
-/// definition, the page it is added with, the page it is searched on and their content type.
-/// `preprocessingfilters` on a JSON and an XML path; `noResultsMessage` on an HTML and an XML
-/// page that has rows and the message.
+/// One-indexer probes: the definition, the page it is added with, the page it is searched on
+/// and their content type. `preprocessingfilters` on a JSON and an XML path and
+/// `noResultsMessage` on an HTML and an XML page that has rows and the message, RSS only; `if`
+/// blocks in fields and `join` actions inside strings of a search input, the whole matrix.
 const ONE_PAGE_PROBES: &[(&str, &str, &str, &str)] = &[
     ("dredgrprobeprejson", "probeprejson-main.json", "probeprejson-main.json", "application/json"),
     ("dredgrprobeprexml", "probeprexml-main.xml", "probeprexml-main.xml", "application/rss+xml; charset=utf-8"),
     ("dredgrprobenrhtml", "probenr-main.html", "probenr-msg.html", "text/html; charset=utf-8"),
     ("dredgrprobenrxml", "probenr-main.xml", "probenr-msg.xml", "application/rss+xml; charset=utf-8"),
     ("dredgrprobeif", "probeif-main.json", "probeif-main.json", "application/json"),
+    ("dredgrprobejoin", "probeif-main.json", "probeif-main.json", "application/json"),
 ];
 
 /// Modes of the XML probe (`dredgrprobexml`), each served `rig/pages/probexml-<mode>.xml` as

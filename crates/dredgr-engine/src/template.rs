@@ -21,6 +21,9 @@
 //!   last (Go's rule, which the reference cites).
 //! - String literals are double-quoted and taken verbatim: a backslash is an ordinary character
 //!   (the corpus writes `"\s+"` and `"\d"`, which Go would reject) (**Probe**).
+//! - A string literal may hold `join` actions, `"x{{ join .Categories "," }}"`, rendered into it
+//!   (Jackett's `97d.yml`; Prowlarr reads it so, `dredgrprobejoin`), which Go would reject. In
+//!   `eq`/`ne` it needs text besides the joins: Prowlarr refuses an empty string there.
 //! - Names may contain `-` (`.Config.cat-id`), which Go would reject.
 
 use std::borrow::Cow;
@@ -166,6 +169,8 @@ enum Expr {
     Dot,
     Local(Local),
     Str(Box<str>),
+    /// A string holding `join` actions: its literal text and the joins, in order.
+    Concat(Box<[Expr]>),
     And(Box<[Expr]>),
     Or(Box<[Expr]>),
     Eq(Box<Expr>, Box<Expr>),
@@ -289,6 +294,17 @@ fn eval<'a>(e: &'a Expr, ctx: &'a dyn Context, frame: Option<Frame<'a>>) -> Resu
             Value::Str(Cow::Owned(frame.expect("locals only compile inside range").index.to_string()))
         }
         Expr::Str(s) => Value::Str(Cow::Borrowed(s)),
+        Expr::Concat(parts) => {
+            let mut out = String::new();
+            for part in parts {
+                match eval(part, ctx, frame)? {
+                    Value::Str(s) => out.push_str(&s),
+                    Value::Null => {}
+                    Value::List(_) => unreachable!("a `join` gives a string"),
+                }
+            }
+            Value::Str(Cow::Owned(out))
+        }
         Expr::And(args) => {
             let mut last = Value::Null;
             for a in args {
@@ -359,10 +375,18 @@ enum Word {
     Dollar(String),
     Ident(String),
     Str(String),
+    /// A string holding actions, `"x{{ join .Categories "," }}"`.
+    Interp(Vec<Piece>),
     Open,
     Close,
     Comma,
     Assign,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum Piece {
+    Text(String),
+    Action(Vec<(Word, usize)>, usize),
 }
 
 fn err<T>(offset: usize, message: impl Into<String>) -> Result<T, TemplateError> {
@@ -382,23 +406,46 @@ fn lex(text: &str) -> Result<Vec<Tok>, TemplateError> {
         }
         let start = pos + rel;
         let body_start = start + 2;
-        let Some(close) = text[body_start..].find("}}") else { return err(start, "`{{` without `}}`") };
-        let body_end = body_start + close;
+        let Some(body_end) = action_end(text, body_start) else { return err(start, "`{{` without `}}`") };
         let body = &text[body_start..body_end];
         if body.starts_with('-') || body.ends_with('-') {
             return err(start, "trim markers `{{-` and `-}}` are not supported");
         }
-        tokens.push(Tok::Action(lex_action(body, body_start)?, start));
+        tokens.push(Tok::Action(lex_action(body, body_start, true)?, start));
         pos = body_end + 2;
     }
     Ok(tokens)
+}
+
+/// Where the action whose body starts at `from` ends: the first `}}` that is not the end of an
+/// action written inside one of its strings ([`Word::Interp`]).
+fn action_end(text: &str, from: usize) -> Option<usize> {
+    let mut in_string = false;
+    let mut pos = from;
+    while pos < text.len() {
+        let rest = &text[pos..];
+        if rest.starts_with("}}") {
+            return Some(pos);
+        }
+        if in_string && rest.starts_with("{{") {
+            pos += 2 + rest[2..].find("}}")? + 2;
+            continue;
+        }
+        if rest.starts_with('"') {
+            in_string = !in_string;
+        }
+        pos += rest.chars().next().map_or(1, char::len_utf8);
+    }
+    None
 }
 
 fn is_name_char(c: char) -> bool {
     c.is_ascii_alphanumeric() || c == '_' || c == '-'
 }
 
-fn lex_action(body: &str, base: usize) -> Result<Vec<(Word, usize)>, TemplateError> {
+/// `interp`: whether a string may hold actions; one level only, so a string inside such an
+/// action is plain.
+fn lex_action(body: &str, base: usize, interp: bool) -> Result<Vec<(Word, usize)>, TemplateError> {
     let mut words = Vec::new();
     let mut chars = body.char_indices().peekable();
     while let Some(&(i, c)) = chars.peek() {
@@ -428,14 +475,31 @@ fn lex_action(body: &str, base: usize) -> Result<Vec<(Word, usize)>, TemplateErr
             '"' => {
                 chars.next();
                 let mut s = String::new();
+                let mut pieces = Vec::new();
                 loop {
                     match chars.next() {
                         None => return err(at, "unterminated string"),
                         Some((_, '"')) => break,
+                        Some((j, '{')) if interp && body[j..].starts_with("{{") => {
+                            let inner = j + 2;
+                            let Some(close) = body[inner..].find("}}") else {
+                                return err(base + j, "`{{` without `}}` in a string");
+                            };
+                            let end = inner + close;
+                            pieces.push(Piece::Text(std::mem::take(&mut s)));
+                            pieces.push(Piece::Action(lex_action(&body[inner..end], base + inner, false)?, base + j));
+                            while chars.next_if(|&(k, _)| k < end + 2).is_some() {}
+                        }
                         Some((_, ch)) => s.push(ch),
                     }
                 }
-                words.push((Word::Str(s), at));
+                if pieces.is_empty() {
+                    words.push((Word::Str(s), at));
+                } else {
+                    pieces.push(Piece::Text(s));
+                    pieces.retain(|p| !matches!(p, Piece::Text(t) if t.is_empty()));
+                    words.push((Word::Interp(pieces), at));
+                }
             }
             '.' | '$' => {
                 chars.next();
@@ -640,6 +704,19 @@ impl Parser {
                 _ => err(*wat, format!("`${name}` is not declared")),
             },
             Word::Str(s) => Ok(Expr::Str(s.as_str().into())),
+            Word::Interp(pieces) => {
+                let mut parts = Vec::with_capacity(pieces.len());
+                for piece in pieces {
+                    parts.push(match piece {
+                        Piece::Text(t) => Expr::Str(t.as_str().into()),
+                        Piece::Action(words, pat) => match self.pipeline(words, *pat)? {
+                            join @ Expr::Join(_) => join,
+                            _ => return err(*pat, "only a `join` may be written inside a string"),
+                        },
+                    });
+                }
+                Ok(Expr::Concat(parts.into_boxed_slice()))
+            }
             Word::Open => {
                 let inner = self.call_or_operand(words, pos, *wat)?;
                 match words.get(*pos) {
@@ -674,6 +751,14 @@ impl Parser {
                     return err(
                         at,
                         format!("`{name}` with an empty string is not supported by Prowlarr; compare with .False"),
+                    );
+                }
+                if args.iter().any(|a| matches!(a, Expr::Concat(p) if p.iter().all(|e| matches!(e, Expr::Join(_))))) {
+                    return err(
+                        at,
+                        format!(
+                            "`{name}` with a string of only `join`s may compare an empty string; write text around them"
+                        ),
                     );
                 }
                 let b = Box::new(args.pop().expect("two"));
@@ -851,6 +936,33 @@ mod tests {
         );
         let t = Template::compile(r#"{{ join .Categories "," }}"#).unwrap();
         assert!(t.render(&Map::default()).is_err(), "join of null fails, as in Prowlarr");
+    }
+
+    #[test]
+    fn join_inside_a_string() {
+        // Jackett's 97d.yml: one site category as it is, none or several as `0_0`.
+        let pick = Template::compile(
+            r#"{{ if eq "x{{ join .Categories "," }}" "x" }}0_0{{ else }}{{ end }}{{ if eq "x{{ join .Categories "," }}" "x{{ join .Categories "" }}" }}{{ join .Categories "," }}{{ else }}0_0{{ end }}"#,
+        )
+        .unwrap();
+        let with = |cats: &[&str]| pick.render(&Map::default().list(Var::Categories, cats)).unwrap();
+        assert_eq!(with(&[]), "0_0");
+        assert_eq!(with(&["2_5"]), "2_5");
+        assert_eq!(with(&["2_5", "2_7"]), "0_0");
+        let ctx = Map::default().list(Var::Categories, &["a", "b"]);
+        assert_eq!(render(r#"{{ "<{{ join .Categories "+" }}|{{ join .Categories "" }}>" }}"#, &ctx), "<a+b|ab>");
+        assert_eq!(render(r#"a "{{ join .Categories "," }}" }} b"#, &ctx), r#"a "a,b" }} b"#);
+        assert!(pick.render(&Map::default()).is_err(), "join of null fails inside a string too");
+        for bad in [
+            r#"{{ if eq "x{{ .Keywords }}" "x" }}a{{ else }}b{{ end }}"#,
+            r#"{{ if eq "{{ join .Categories "," }}" "x" }}a{{ else }}b{{ end }}"#,
+            r#"{{ eq "x{{ join .Categories "{{ join .Categories "," }}" }}" "x" }}"#,
+            r#"{{ join .Categories "x{{ join .Categories "," }}" }}"#,
+            r#"{{ eq "x{{ join .Categories "," " "x" }}"#,
+            r#"{{ eq "x}}" "x" }}"#,
+        ] {
+            assert!(Template::compile(bad).is_err(), "{bad} should not compile");
+        }
     }
 
     #[test]

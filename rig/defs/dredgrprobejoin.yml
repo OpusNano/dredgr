@@ -1,0 +1,53 @@
+---
+# Probe definition for the dredgr rig: `join` actions written inside a string of an `eq` (Jackett's
+# `97d.yml` picks one site category, or `0_0` for none or several, this way), in a search input.
+# What Prowlarr sends upstream for each search of the matrix shows how it reads them.
+# Served by dredgr-mock (page rig/pages/probeif-main.json); never points at a real site.
+id: dredgrprobejoin
+name: dredgr probe join in strings
+description: "Probe definition for the dredgr rig, served by dredgr-mock"
+language: en-US
+type: public
+encoding: UTF-8
+links:
+  - http://127.0.0.1:18100/site/probejoin/
+
+caps:
+  categorymappings:
+    - {id: 1_0, cat: Movies, desc: "Movies"}
+    - {id: 1_1, cat: Movies/HD, desc: "Movies HD"}
+    - {id: 2_0, cat: TV, desc: "TV"}
+
+  modes:
+    search: [q]
+
+search:
+  paths:
+    - path: api/pre
+      response:
+        type: json
+      inputs:
+        q: "{{ .Keywords }}"
+        c: "{{ if eq \"x{{ join .Categories \",\" }}\" \"x\" }}0_0{{ else }}{{ end }}{{ if eq \"x{{ join .Categories \",\" }}\" \"x{{ join .Categories \"\" }}\" }}{{ join .Categories \",\" }}{{ else }}0_0{{ end }}"
+        n: "{{ if ne \"<{{ join .Categories \"+\" }}>\" \"<2_0>\" }}{{ join .Categories \";\" }}{{ else }}tv{{ end }}"
+
+  rows:
+    selector: data
+
+  fields:
+    _id:
+      selector: id
+    title:
+      text: "Join probe {{ .Result._id }}"
+    category:
+      text: 1_0
+    details:
+      text: "details.php?id={{ .Result._id }}"
+    download:
+      text: "dl.php?id={{ .Result._id }}"
+    size:
+      text: "1 GB"
+    seeders:
+      text: 3
+    date:
+      text: "2024-11-07 10:00:00"
