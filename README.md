@@ -21,14 +21,14 @@
 ## What it does
 
 dredgr searches your torrent trackers and Usenet indexers and serves each one as a Torznab or
-Newznab feed. Sonarr, Radarr, Lidarr, Whisparr, Readarr and anything else that speaks those protocols can
-use them. Everything dredgr does is also in its own API: [the routes](docs/user/api.md) and the
+Newznab feed. Sonarr, Radarr, Lidarr, Whisparr, Readarr, Mylar, LazyLibrarian and anything else
+that speaks those protocols can use them. Everything dredgr does is also in its own API: [the routes](docs/user/api.md) and the
 [OpenAPI document](crates/dredgr-server/src/openapi.json) for tools that generate clients.
 
 - **Every indexer.** Cardigann definitions, built-in trackers such as PassThePopcorn and
   BroadcasTheNet, generic Torznab and Newznab, Torrent RSS. See [Definitions](#definitions).
-- **Keeps the *arr apps in step.** App sync adds your indexers to Sonarr, Radarr, Lidarr,
-  Whisparr and Readarr and updates them when you change something.
+- **Keeps your apps in step.** App sync adds your indexers to Sonarr, Radarr, Lidarr, Whisparr,
+  Readarr, Mylar and LazyLibrarian and updates them when you change something.
 - **Small and fast.** One 12 MB program. 12 MB of memory when idle. Starts in milliseconds.
 - **Honest.** A login page or bot check counts as a failure, so the apps back off.
 - **Polite.** The same search from several apps is sent to a site once. Limits and `Retry-After`

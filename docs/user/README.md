@@ -1,9 +1,9 @@
 # dredgr
 
 dredgr is an indexer manager. It searches your trackers and Usenet indexers and serves each one as
-a Torznab or Newznab feed, for Sonarr, Radarr, Lidarr, Whisparr, Readarr or anything else that speaks
-those protocols. It has its own API, and it keeps the *arr apps' indexer lists in step with your
-indexers. It can import an existing Prowlarr setup.
+a Torznab or Newznab feed, for Sonarr, Radarr, Lidarr, Whisparr, Readarr, Mylar, LazyLibrarian or
+anything else that speaks those protocols. It has its own API, and it keeps those apps' indexer
+lists in step with your indexers. It can import an existing Prowlarr setup.
 
 | I want to | Read |
 |---|---|
