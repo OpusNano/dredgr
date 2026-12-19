@@ -2,7 +2,7 @@
 # What changed upstream that may need work in dredgr, reported as GitHub issues: Prowlarr/Indexers'
 # schema versions and blocklist, the upstream definitions dredgr's loader refuses, Prowlarr's and
 # Jackett's native trackers (added, removed, and commits touching the ones dredgr also has as
-# native code), and new releases of the apps pinned in rig/pins.env. Run weekly by .github/workflows/upstream.yml; runs the same way locally.
+# native code), and new releases of the apps pinned in rig/pins.env. Run daily by .github/workflows/upstream.yml; runs the same way locally.
 #
 #   tools/upstream/watch.sh state <dir>
 #       Fetch upstream into <dir> (made empty first): the archives of Prowlarr/Indexers and

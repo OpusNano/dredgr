@@ -167,7 +167,7 @@ commit instead of building it again.
 
 ## Upstream watch
 
-`.github/workflows/upstream.yml` compares upstream with `tools/upstream/baseline` every week and
+`.github/workflows/upstream.yml` compares upstream with `tools/upstream/baseline` every day and
 opens (or updates) an issue for each difference: a new schema version, a definition dredgr does
 not load, a native tracker added or removed in Prowlarr or Jackett, commits touching a native
 tracker dredgr has too, a change to Prowlarr/Indexers' blocklist, a new release of an app pinned in

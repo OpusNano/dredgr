@@ -1,7 +1,7 @@
 # What changed upstream that may need work in dredgr (Prowlarr/Indexers' schema versions and
 # blocklist, definitions dredgr does not load, Prowlarr's and Jackett's native trackers, new
 # releases of the apps pinned in rig/pins.env), reported as issues: tools/upstream/watch.sh against
-# tools/upstream/baseline. Weekly, and by hand.
+# tools/upstream/baseline. Daily, and by hand.
 #
 # Nothing runs while the repository is private or in a fork. Only the workflow's GITHUB_TOKEN, no
 # other secret; every action pinned by commit.
@@ -9,7 +9,7 @@ name: upstream
 
 on:
   schedule:
-    - cron: "17 5 * * 1"
+    - cron: "17 5 * * *"
   workflow_dispatch:
 
 permissions: {}
