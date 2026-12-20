@@ -24,7 +24,9 @@
 //!   missing factor is 1, not 0 (`speedapp-missing-factors`); counts below 0 and sums beyond 32
 //!   bits (`speedapp-out-of-range`); fields Prowlarr reads but does not use are not checked
 //!   (`speedapp-unused-fields`); the content type compared without case
-//!   (`speedapp-content-type-case`); rows Prowlarr fails on are left out (`rows-left-out`).
+//!   (`speedapp-content-type-case`); rows Prowlarr fails on are left out (`rows-left-out`); the
+//!   site's Music Lossless category, added after Prowlarr 3.1.0.5799, is mapped
+//!   (`speedapp-categories-2026-12`).
 
 use std::borrow::Cow;
 use std::time::Duration;
@@ -132,6 +134,7 @@ pub const SPEEDAPP: Member = Member {
         ("6", 7020, "E-books"),
         ("5", 3000, "Music"),
         ("64", 3020, "Music Video"),
+        ("68", 3040, "Music Lossless"),
         ("18", 8000, "Images"),
         ("22", 5060, "TV Sports"),
         ("58", 5060, "TV Sports Ro"),
@@ -641,7 +644,24 @@ fn factor(v: Option<&Field>, field: &str) -> Result<f64, SearchError> {
 
 #[cfg(test)]
 mod tests {
-    use super::clean_title;
+    use dredgr_engine::search::{Query, SearchType};
+
+    use super::{SPEEDAPP, SpeedApp, clean_title};
+
+    #[test]
+    fn music_lossless_is_asked_and_read_as_audio_lossless() {
+        let t = SpeedApp::new(&SPEEDAPP, "https://speedapp.io/".into(), |_| "");
+        let asked = |categories: Vec<u32>| {
+            t.search_url(&Query { kind: SearchType::Music, categories, ..Query::default() }).expect("a music search")
+        };
+        assert!(asked(vec![3040]).ends_with("&categories[]=68"), "{}", asked(vec![3040]));
+        assert!(
+            asked(vec![3000]).ends_with("&categories[]=5&categories[]=64&categories[]=68"),
+            "{}",
+            asked(vec![3000])
+        );
+        assert_eq!(t.caps.map.release_categories("68"), [3040, dredgr_engine::categories::custom_id("68")]);
+    }
 
     #[test]
     fn request_tags_leave_the_title() {

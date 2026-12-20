@@ -1602,6 +1602,13 @@ reason = "The answer is the site's list of torrents; refusing it for the case of
 compared = "xtask compare_native::replay (DIFFERENT_STATUS: `ctype-upper`); dredgr-native speedapp::tests"
 
 [[difference]]
+what = "speedapp-categories-2026-12: SpeedApp's Music Lossless category (68), added by the site after Prowlarr 3.1.0.5799"
+prowlarr = "3.1.0.5799 does not map 68: its releases get no category, so they are left out, and an Audio or Audio/Lossless search cannot ask it; its commit of 2026-12-17 (56169a88e1, \"Add lossless category for SpeedApp\") maps it to Audio/Lossless"
+dredgr = "maps 68 to Audio/Lossless as that commit does: an Audio or Audio/Lossless search asks it and its releases are answered"
+reason = "Releases in the new category are releases the tracker shows; a lossless music search would otherwise ask nothing the site files there. Prowlarr follows in its next release."
+compared = "xtask compare_native::replay (the category's caps entry left out of both sides); dredgr-native speedapp::tests::music_lossless_is_asked_and_read_as_audio_lossless"
+
+[[difference]]
 what = "norbits-not-a-results-page: a NorBits search answered, right after a fresh login, with a page without `logout.php` (the site's sign of a logged-in page) and without the results table: a 403 or maintenance page, the login page, a redirect (not followed), an empty body, JSON"
 prowlarr = "logs in again and reads the page it then gets as no releases: 200 without items, no back-off, and the same login on every search while it lasts (verify/golden/.../native/norbits.json: `e403`, `logged-out`, `maintenance`, `empty-body`, `json`, `redirect-login`, `redirect-other`; norbits-clock.json: `c-403`)"
 dredgr = "fails the search, naming the page; the indexer backs off and its health says why"

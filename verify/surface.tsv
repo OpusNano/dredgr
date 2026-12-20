@@ -357,7 +357,7 @@ tracker-caps	scenehd	e369424dcec5
 tracker	speedapp	SpeedApp.io	SpeedApp	ro-RO	https://speedapp.io/
 tracker-setting	speedapp	email	Text	Email	Site Email		required
 tracker-setting	speedapp	password	Password	Password	Site Password		required
-tracker-caps	speedapp	beb7e87297c8
+tracker-caps	speedapp	6262f65be35a
 tracker	retroflix	RetroFlix	RetroFlix	en-US	https://retroflix.club/
 tracker-setting	retroflix	email	Text	Email	Site Email		required
 tracker-setting	retroflix	password	Password	Password	Site Password		required

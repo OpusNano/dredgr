@@ -1918,6 +1918,50 @@ fn xspeeds_caps(caps: &str) -> String {
     without_site_categories(caps, XSPEEDS_ADDED_CATEGORIES.iter().copied())
 }
 
+/// SpeedApp categories dredgr maps that the recorded 3.1.0.5799 does not (EXPLAINED
+/// `speedapp-categories-2026-12`): (the site's id, its name).
+const SPEEDAPP_ADDED_CATEGORIES: &[(&str, &str)] = &[("68", "Music Lossless")];
+
+/// The standard category only the added Music Lossless maps to, listed in dredgr's caps and not
+/// in the recorded 3.1.0.5799's.
+const SPEEDAPP_ADDED_SUBCAT: &str = "<subcat id=\"3040\" name=\"Audio/Lossless\" />";
+
+fn speedapp_caps(caps: &str) -> String {
+    let caps = without_site_categories(caps, SPEEDAPP_ADDED_CATEGORIES.iter().copied());
+    caps.lines().filter(|l| l.trim() != SPEEDAPP_ADDED_SUBCAT).collect::<Vec<_>>().join("\n")
+}
+
+/// Prowlarr's SpeedApp requests of an Audio search (`cat` naming 3000) as the site's categories
+/// are now: Music Lossless (68) asked right after Music Video (64), the last of Audio's before
+/// it (EXPLAINED `speedapp-categories-2026-12`).
+fn speedapp_categories_asked(requests: &[String], query: Option<&str>) -> Vec<String> {
+    let audio = query.is_some_and(|q| {
+        q.split(['?', '&'])
+            .filter_map(|p| p.strip_prefix("cat="))
+            .any(|cats| cats.split("%2C").flat_map(|c| c.split(',')).any(|c| c == "3000"))
+    });
+    if !audio {
+        return requests.to_vec();
+    }
+    requests
+        .iter()
+        .map(|r| {
+            let parts: Vec<&str> = r.split('&').collect();
+            parts
+                .iter()
+                .flat_map(|&p| {
+                    if p.split(' ').next() == Some("categories[]=64") {
+                        vec![p.to_string(), "categories[]=68".into()]
+                    } else {
+                        vec![p.to_string()]
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join("&")
+        })
+        .collect()
+}
+
 /// The recorded 3.1.0.5799's XSpeeds seeding rule, ratio 0.8 without a seed time, and the one
 /// the site has now, 1.0 or 72 hours (EXPLAINED `xspeeds-rules-2026-12`): Prowlarr's items are
 /// given the new one, so the old rule anywhere else still fails the comparison.
@@ -2878,6 +2922,11 @@ async fn replay_group(
                         &xspeeds_caps(s["body"].as_str().expect("caps body")),
                         &xspeeds_caps(&ours),
                     )
+                } else if t.name == "speedapp" {
+                    crate::corpus::caps_compare(
+                        &speedapp_caps(s["body"].as_str().expect("caps body")),
+                        &speedapp_caps(&ours),
+                    )
                 } else {
                     crate::corpus::caps_compare(s["body"].as_str().expect("caps body"), &ours)
                 } {
@@ -3143,6 +3192,8 @@ async fn replay_group(
             (theirs, ours)
         };
         let theirs = if t.name == "xspeeds" { xspeeds_categories_asked(&theirs, s["query"].as_str()) } else { theirs };
+        let theirs =
+            if t.name == "speedapp" { speedapp_categories_asked(&theirs, s["query"].as_str()) } else { theirs };
         let theirs: Vec<String> = if t.name == "myanonamouse" {
             theirs.iter().map(|r| myanonamouse_categories_asked(r)).collect()
         } else {

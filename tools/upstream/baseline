@@ -279,7 +279,7 @@ watch secretcinema prowlarr SecretCinema.cs 1c530df355883bc7757f9d52295b54044ff5
 watch shazbat jackett Shazbat.cs de74ee0d03a234032480b5d1ffcb3142c04600b5
 watch shazbat prowlarr Shazbat.cs 407acb6844ba9d3db1143fc9b3af2d84ea1a06fb
 watch speedapp jackett SpeedApp.cs 9deff2317a7c35740982d665d687cdf5b0773fb5
-watch speedapp prowlarr SpeedApp.cs 426159b452132a9a342840a15616ad81a5c1acf3
+watch speedapp prowlarr SpeedApp.cs 56169a88e119abedea131fe090f4ab2dbcdb90d7
 watch speedapp-base jackett Abstract/SpeedAppTracker.cs abf6ce70339e08b3419d0d48efb9e91d44f809b5
 watch speedapp-base prowlarr SpeedApp bdc3b63df22f40cb4b8f53c2ecea99dbeda07132
 watch speedcd jackett SpeedCD.cs 4575ff29794159d93406e3ae8a305fe74cae13af
