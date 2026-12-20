@@ -598,17 +598,35 @@ pub(super) async fn list_definition_files(call: Call) -> Result<Vec<DefinitionFi
 
 pub(super) async fn get_definition(call: Call) -> Result<Definition, Problem> {
     let id = call.param("id").to_string();
-    let catalogue = Arc::clone(&call.state.system.catalogue);
-    let found = {
+    let (folders, native) = match call.query.get("kind").map(String::as_str) {
+        None => (true, true),
+        Some("definition") => (true, false),
+        Some("native") => (false, true),
+        Some(v) => {
+            return Err(Problem::new(
+                StatusCode::BAD_REQUEST,
+                format!("kind: {v:?} is neither \"definition\" nor \"native\"."),
+            ));
+        }
+    };
+    let found = if folders {
+        let catalogue = Arc::clone(&call.state.system.catalogue);
         let id = id.clone();
         blocking(move || catalogue.find(&id)).await?
+    } else {
+        None
     };
-    found.map(|s| definition_of(&s)).or_else(|| dredgr_native::spec(&id).map(native_definition)).ok_or_else(|| {
-        Problem::new(
-            StatusCode::NOT_FOUND,
-            format!("Neither a definition folder nor dredgr's native trackers offer a definition {id:?}."),
-        )
-    })
+    found
+        .map(|s| definition_of(&s))
+        .or_else(|| native.then(|| dredgr_native::spec(&id).map(native_definition)).flatten())
+        .ok_or_else(|| {
+            let why = match (folders, native) {
+                (true, false) => format!("No definition folder offers a definition {id:?}."),
+                (false, true) => format!("dredgr has no native tracker {id:?}."),
+                _ => format!("Neither a definition folder nor dredgr's native trackers offer a definition {id:?}."),
+            };
+            Problem::new(StatusCode::NOT_FOUND, why)
+        })
 }
 
 api_enum! {

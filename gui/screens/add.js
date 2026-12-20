@@ -66,7 +66,7 @@ export function read() {
 // Null when there is none of that kind and id.
 export function readDefinition(kind, id) {
   if (catalogue || !has("GET /definitions/{id}")) return read().then(cat => cat.byKey.get(`${kind}/${id}`) || null);
-  return api(`definitions/${encodeURIComponent(id)}`).then(d => d.kind === kind ? defItem(d) : null,
+  return api(`definitions/${encodeURIComponent(id)}?kind=${encodeURIComponent(kind)}`).then(d => d.kind === kind ? defItem(d) : null,
     e => { if (e.status === 404) return null; throw e; });
 }
 

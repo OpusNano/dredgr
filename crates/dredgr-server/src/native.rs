@@ -343,9 +343,10 @@ pub static ROUTES: &[Route] = &[
         "GET" "/definitions/{id}" => get_definition -> indexers::Definition,
         id: "getDefinition", tag: "definitions", public: false,
         summary: "One definition and the settings it takes.",
-        description: "The definition `id` as the definition folders offer it, or dredgr's native tracker of that id when no folder does.",
+        description: "The definition `id` as the definition folders offer it, or dredgr's native tracker of that id when no folder does. A folder's definition and a native tracker can share an id (`/definitions` lists both); `kind` picks one.",
         params: [("id", String, "The definition's id: its file's name without `.yml`, or a native tracker's id.")],
-        errors: [(404, "Neither a definition folder nor dredgr's native trackers offer this id.")],
+        query: [("kind", String, "`definition` for the definition folders' only, `native` for dredgr's native tracker only. Left out: the folders' first, then the native tracker.")],
+        errors: [(400, "`kind` is neither `definition` nor `native`."), (404, "Neither a definition folder nor dredgr's native trackers offer this id (of this kind).")],
     },
     route! {
         "GET" "/presets" => list_presets -> Vec<indexers::Preset>,
@@ -3718,6 +3719,58 @@ mod tests {
             assert_eq!(m("/indexers/{id}", path), None, "{path}");
         }
         assert_eq!(m("/system/status", "/system/status"), Some(Vec::new()));
+    }
+
+    /// A site Prowlarr moved from its own code to a definition of the same id (SecretCinema)
+    /// is offered both ways: `kind` reaches the native tracker the folder's file would hide.
+    #[tokio::test]
+    async fn a_definition_and_a_native_tracker_can_share_an_id() {
+        let dir = std::env::temp_dir().join(format!("dredgr-native-{}-shared-id", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("dir");
+        let def = std::fs::read_to_string(rig_def("dredgrbenchlogin")).expect("rig definition");
+        std::fs::write(dir.join("avistaz.yml"), def.replacen("id: dredgrbenchlogin", "id: avistaz", 1)).expect("write");
+        let s = state(
+            "",
+            System {
+                catalogue: Arc::new(crate::catalogue::Catalogue::new(vec![dir.clone(), RIG_DEFS.into()])),
+                ..System::default()
+            },
+        );
+        let kind = |query: &'static str| {
+            let s = &s;
+            async move {
+                let got = ask(s, "GET", &format!("/dredgr/v1/definitions/avistaz{query}"), Some("k/y+1")).await;
+                (got.status, got.body["kind"].as_str().map(str::to_string))
+            }
+        };
+        let def = (StatusCode::OK, Some("definition".to_string()));
+        let native = (StatusCode::OK, Some("native".to_string()));
+        assert_eq!(kind("").await, def);
+        assert_eq!(kind("?kind=definition").await, def);
+        assert_eq!(kind("?kind=native").await, native);
+        assert_eq!(kind("?kind=torznab").await.0, StatusCode::BAD_REQUEST);
+        let listed = ask(&s, "GET", "/dredgr/v1/definitions", Some("k/y+1")).await;
+        let kinds: Vec<&str> = listed
+            .body
+            .as_array()
+            .expect("array")
+            .iter()
+            .filter(|d| d["id"] == "avistaz")
+            .map(|d| d["kind"].as_str().expect("kind"))
+            .collect();
+        assert_eq!(kinds, ["definition", "native"]);
+        let nothing = |path: &'static str| {
+            let s = &s;
+            async move { ask(s, "GET", path, Some("k/y+1")).await.status }
+        };
+        assert_eq!(nothing("/dredgr/v1/definitions/dredgrbenchlogin?kind=native").await, StatusCode::NOT_FOUND);
+        assert_eq!(nothing("/dredgr/v1/definitions/cinemaz?kind=definition").await, StatusCode::NOT_FOUND);
+        assert_eq!(
+            ask(&s, "GET", "/dredgr/v1/definitions/cinemaz?kind=native", Some("k/y+1")).await.body["kind"],
+            "native"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[tokio::test]

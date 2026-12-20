@@ -787,17 +787,19 @@ Answers:
 
 **One definition and the settings it takes.**
 
-The definition `id` as the definition folders offer it, or dredgr's native tracker of that id when no folder does.
+The definition `id` as the definition folders offer it, or dredgr's native tracker of that id when no folder does. A folder's definition and a native tracker can share an id (`/definitions` lists both); `kind` picks one.
 
 Parameters:
 
 - `id` (path, string, required): The definition's id: its file's name without `.yml`, or a native tracker's id.
+- `kind` (query, string): `definition` for the definition folders' only, `native` for dredgr's native tracker only. Left out: the folders' first, then the native tracker.
 
 Answers:
 
 - `200`: Success ([Definition](#definition) as `application/json`)
+- `400`: `kind` is neither `definition` nor `native` ([Problem](#problem) as `application/problem+json`)
 - `401`: The API key is missing or wrong ([Problem](#problem) as `application/problem+json`)
-- `404`: Neither a definition folder nor dredgr's native trackers offer this id ([Problem](#problem) as `application/problem+json`)
+- `404`: Neither a definition folder nor dredgr's native trackers offer this id (of this kind) ([Problem](#problem) as `application/problem+json`)
 - other: Any other failure, as RFC 9457 problem details ([Problem](#problem) as `application/problem+json`)
 
 ### GET /presets

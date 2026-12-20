@@ -18,7 +18,9 @@ apps.
   family, AnimeBytes, Redacted, MyAnonamouse and the others Prowlarr writes in code, and a few it
   lacks. When a site's definition takes over from dredgr's code (HD-Torrents), an indexer saved
   through the API moves to the definition on its own, keeping its username and password; an
-  imported one comes in as the definition. One in the config file must be changed there.
+  imported one comes in as the definition. One in the config file must be changed there. A site
+  that also has a definition of the same id (Secret Cinema, whose definition reads its own
+  Torznab API with an API key) is offered both ways, each picked by its kind.
 - Generic Newznab (all Usenet indexers), generic Torznab, Torrent RSS feeds and TorrentPotato.
 
 **Feeds**
