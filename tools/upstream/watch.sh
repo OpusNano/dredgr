@@ -2,14 +2,17 @@
 # What changed upstream that may need work in dredgr, reported as GitHub issues: Prowlarr/Indexers'
 # schema versions and blocklist, the upstream definitions dredgr's loader refuses, Prowlarr's and
 # Jackett's native trackers (added, removed, and commits touching the ones dredgr also has as
-# native code), and new releases of the apps pinned in rig/pins.env. Run daily by .github/workflows/upstream.yml; runs the same way locally.
+# native code), new releases of the apps pinned in rig/pins.env, and a definitions pin
+# (`DEFINITIONS_COMMIT` there) more than two weeks old while master's definitions differ from it.
+# Run daily by .github/workflows/upstream.yml; runs the same way locally.
 #
 #   tools/upstream/watch.sh state <dir>
 #       Fetch upstream into <dir> (made empty first): the archives of Prowlarr/Indexers and
 #       Jackett from GitHub, the native trackers' file trees and, for each `watch` line of the
 #       baseline, the last 100 commits touching its path (GitHub's API through `gh`), each pinned
 #       app's newest release that is not a prerelease (LazyLibrarian, which has no releases: the
-#       newest commit of its default branch, GitLab's API). The
+#       newest commit of its default branch, GitLab's API), and the definitions at the pinned
+#       commit with that commit's date. The
 #       definitions dredgr would install (the server's `examples/install.rs`) are loaded by the
 #       engine (`examples/load.rs`). No traffic to any tracker.
 #   tools/upstream/watch.sh findings <state> <baseline> <out>
@@ -90,6 +93,20 @@ state() {
     curl -sSfL --retry 3 'https://gitlab.com/api/v4/projects/LazyLibrarian%2FLazyLibrarian/repository/commits?per_page=1' |
         jq -er '"gitlab.com/LazyLibrarian/LazyLibrarian \(.[0].id // error("no commit"))"' >>"$dir/releases.all"
     sort "$dir/releases.all" >"$dir/releases"
+    local pin date
+    pin=$(sed -n 's/^DEFINITIONS_COMMIT=//p' "$root/rig/pins.env")
+    [ -n "$pin" ] || die "DEFINITIONS_COMMIT not found in rig/pins.env"
+    curl -sSfL --retry 3 -o "$dir/zip/pinned.zip" "https://codeload.github.com/Prowlarr/Indexers/zip/$pin"
+    (cd "$dir/zip" && unzip -qo pinned.zip "Indexers-$pin/definitions/*")
+    date=$(gh api "repos/Prowlarr/Indexers/commits/$pin" --jq .commit.committer.date)
+    echo "$pin $date $(($(date +%s) - $(date -d "$date" +%s))) $(changed_definitions "$dir/zip/Indexers-$pin" "$pi")" >"$dir/pin"
+}
+
+hashes() { (cd "$1/definitions" && find . -type f -print0 | xargs -0 -r sha256sum | sort); }
+
+# The number of files under definitions/ added, removed or changed between two trees.
+changed_definitions() {
+    comm -3 <(hashes "$1") <(hashes "$2") | sed 's/^\t//' | cut -d' ' -f3- | sort -u | wc -l
 }
 
 kind() { sed -n "s/^$1 //p" "$2" | sort -u; }
@@ -238,6 +255,16 @@ EOF
 The fixing commit sets \`release $a $v\` in \`tools/upstream/baseline\`.
 EOF
     done
+    local pin date age changed
+    [ -f "$st/pin" ] || die "no definitions pin in $st: run state again"
+    read -r pin date age changed <"$st/pin"
+    if [ "$age" -gt $((14 * 86400)) ] && [ "$changed" -gt 0 ]; then
+        finding "$out" "Upstream: the pinned definitions are more than two weeks old" <<EOF
+\`DEFINITIONS_COMMIT\` in \`rig/pins.env\` pins Prowlarr/Indexers at [\`${pin:0:10}\`](https://github.com/Prowlarr/Indexers/commit/$pin) of ${date%%T*}, $((age / 86400)) days ago, and $changed definition files differ on master since ([the changes](https://github.com/Prowlarr/Indexers/compare/$pin...master)). The recordings and \`docs/COVERAGE.md\` describe those older files, not the ones dredgr installs for its users.
+
+The fixing commit moves \`DEFINITIONS_COMMIT\` to a newer commit of master (\`rig/fetch.sh definitions\`), with the recordings made again on it (\`cargo xt corpus\`) and what they show fixed.
+EOF
+    fi
     rm -rf "$t"
     echo "upstream: $(find "$out" -type f | wc -l) findings in $out"
 }

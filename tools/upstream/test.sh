@@ -2,7 +2,9 @@
 # The upstream watch's comparing and filing, offline: a made-up upstream state against a baseline
 # that differs from it in every kind of line, the issues kept in a local file. Exit 0 when every
 # finding is opened once, a second run opens nothing, a new upstream commit updates its open
-# issue, and a closed issue stays closed until its finding changes.
+# issue, a closed issue stays closed until its finding changes, and a definitions pin is reported
+# once it is over 14 days old with changed definitions, its open issue updated rather than filed
+# again.
 #
 #   tools/upstream/test.sh
 set -euo pipefail
@@ -26,6 +28,7 @@ printf 'c3 https://example.invalid/c3 Third\nc2 https://example.invalid/c2 Secon
 printf 'g1 https://example.invalid/g1 Base\n' >"$st/commits/prowlarr/Gazelle"
 printf 'j1 https://example.invalid/j1 Jackett\n' >"$st/commits/jackett/AlphaRatio.cs"
 printf 'github.com/A/a v2\ngithub.com/B/b v1\ngitlab.com/C/c c2\n' >"$st/releases"
+printf 'p1 2026-12-01T05:00:00Z 86400 3\n' >"$st/pin"
 
 cat >"$t/baseline" <<'EOF'
 # a comment
@@ -96,4 +99,21 @@ out=$("$w" file "$t/f" --local "$issues")
 [ -z "$(ls -A "$t/f")" ] || fail "a fresh baseline still has findings: $(head -qn1 "$t"/f/*)"
 grep -qx 'watch alpharatio prowlarr AlphaRatio.cs c5' "$t/fresh" || fail "the fresh baseline does not move the watch line"
 grep -qx '# a comment' "$t/fresh" || fail "the fresh baseline drops the comments"
+pinned() {
+    printf 'p1 2026-12-01T05:00:00Z %s %s\n' "$1" "$2" >"$st/pin"
+    "$w" findings "$st" "$t/fresh" "$t/f" >/dev/null
+    head -qn1 "$t"/f/* 2>/dev/null || true
+}
+stale="Upstream: the pinned definitions are more than two weeks old"
+[ -z "$(pinned $((14 * 86400)) 3)" ] || fail "a pin of exactly 14 days is reported"
+[ -z "$(pinned $((30 * 86400)) 0)" ] || fail "an old pin with no changed definition is reported"
+[ "$(pinned $((14 * 86400 + 1)) 3)" = "$stale" ] || fail "a pin over 14 days old is not reported"
+grep -qF 'of 2026-12-01, 14 days ago, and 3 definition files differ' "$t"/f/* || fail "the pin's age and changed files are not named"
+out=$("$w" file "$t/f" --local "$issues")
+[ "$out" = "upstream: 1 opened, 0 updated" ] || fail "stale pin: $out"
+[ "$(pinned $((15 * 86400)) 4)" = "$stale" ] || fail "a day later the stale pin is not reported"
+out=$("$w" file "$t/f" --local "$issues")
+[ "$out" = "upstream: 0 opened, 1 updated" ] || fail "stale pin a day later: $out"
+jq -e --arg t "$stale" '[.[] | select(.title == $t)] | length == 1 and (.[0].body | contains("15 days ago, and 4 definition files"))' "$issues" >/dev/null ||
+    fail "the stale pin's issue is not the one updated"
 echo "upstream test: passed"
