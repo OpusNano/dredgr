@@ -12,6 +12,9 @@
 #   watch <label> <prowlarr|jackett> <path> <commit>
 #       a file or folder of a native tracker dredgr also has (the label: its id, or the shared
 #       base), relative to the natives' folder, and the newest commit touching it already seen
+#   advisory RUSTSEC-<year>-<n>      a RustSec advisory affecting a crate version in Cargo.lock
+#       that dredgr accepts (cannot be affected, or nothing fixes it yet), with the reason in the
+#       commit that adds it
 versions CURRENT_VERSION=11
 versions MAX_VERSION=12
 versions MIN_VERSION=11

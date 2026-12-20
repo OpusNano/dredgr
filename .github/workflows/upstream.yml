@@ -1,7 +1,8 @@
 # What changed upstream that may need work in dredgr (Prowlarr/Indexers' schema versions and
 # blocklist, definitions dredgr does not load, Prowlarr's and Jackett's native trackers, new
-# releases of the apps pinned in rig/pins.env, a definitions pin over two weeks old), reported as
-# issues: tools/upstream/watch.sh against tools/upstream/baseline. Daily, and by hand.
+# releases of the apps pinned in rig/pins.env, a definitions pin over two weeks old, RustSec
+# advisories affecting a crate version in Cargo.lock), reported as issues:
+# tools/upstream/watch.sh against tools/upstream/baseline. Daily, and by hand.
 #
 # Nothing runs while the repository is private or in a fork. Only the workflow's GITHUB_TOKEN, no
 # other secret; every action pinned by commit.

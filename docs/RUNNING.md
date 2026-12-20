@@ -171,8 +171,10 @@ commit instead of building it again.
 opens (or updates) an issue for each difference: a new schema version, a definition dredgr does
 not load, a native tracker added or removed in Prowlarr or Jackett, commits touching a native
 tracker dredgr has too, a change to Prowlarr/Indexers' blocklist, a new release of an app pinned in
-`rig/pins.env`. The commit that deals with an issue changes the baseline lines the issue names.
-Locally (GitHub and GitLab only, no tracker):
+`rig/pins.env`, a definitions pin over two weeks old, a RustSec advisory affecting a crate version
+in `Cargo.lock` (looked up through OSV's API). The commit that deals with an issue changes what
+the issue names: the baseline's lines, or for an advisory the locked crate. Locally (GitHub,
+GitLab and OSV only, no tracker):
 
 ```
 tools/upstream/test.sh                       # the comparing and filing, offline

@@ -2,8 +2,9 @@
 # What changed upstream that may need work in dredgr, reported as GitHub issues: Prowlarr/Indexers'
 # schema versions and blocklist, the upstream definitions dredgr's loader refuses, Prowlarr's and
 # Jackett's native trackers (added, removed, and commits touching the ones dredgr also has as
-# native code), new releases of the apps pinned in rig/pins.env, and a definitions pin
-# (`DEFINITIONS_COMMIT` there) more than two weeks old while master's definitions differ from it.
+# native code), new releases of the apps pinned in rig/pins.env, a definitions pin
+# (`DEFINITIONS_COMMIT` there) more than two weeks old while master's definitions differ from it,
+# and RustSec advisories that affect a crate version in Cargo.lock.
 # Run daily by .github/workflows/upstream.yml; runs the same way locally.
 #
 #   tools/upstream/watch.sh state <dir>
@@ -12,7 +13,8 @@
 #       baseline, the last 100 commits touching its path (GitHub's API through `gh`), each pinned
 #       app's newest release that is not a prerelease (LazyLibrarian, which has no releases: the
 #       newest commit of its default branch, GitLab's API), and the definitions at the pinned
-#       commit with that commit's date. The
+#       commit with that commit's date, and the RustSec advisories of the crates.io packages
+#       in Cargo.lock (OSV's API, which matches the versions: https://osv.dev). The
 #       definitions dredgr would install (the server's `examples/install.rs`) are loaded by the
 #       engine (`examples/load.rs`). No traffic to any tracker.
 #   tools/upstream/watch.sh findings <state> <baseline> <out>
@@ -33,7 +35,7 @@
 # forward in the commit that fixes a finding: each issue's body says which lines to change.
 # The issues are found by title, so a title never holds anything that changes between runs.
 #
-# Needs bash, curl, unzip, jq, gh (logged in, or GH_TOKEN set) and cargo.
+# Needs bash, curl, awk, unzip, jq, gh (logged in, or GH_TOKEN set) and cargo.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
@@ -45,6 +47,7 @@ natives_dir() { case $1 in prowlarr) echo src/NzbDrone.Core/Indexers/Definitions
 shown() { case $1 in prowlarr) echo Prowlarr ;; jackett) echo Jackett ;; esac; }
 INDEXERS=https://codeload.github.com/Prowlarr/Indexers/zip/refs/heads/master
 JACKETT=https://codeload.github.com/Jackett/Jackett/zip/refs/heads/master
+OSV=https://api.osv.dev/v1
 
 die() { echo "upstream: $*" >&2; exit 1; }
 
@@ -100,6 +103,62 @@ state() {
     (cd "$dir/zip" && unzip -qo pinned.zip "Indexers-$pin/definitions/*")
     date=$(gh api "repos/Prowlarr/Indexers/commits/$pin" --jq .commit.committer.date)
     echo "$pin $date $(($(date +%s) - $(date -d "$date" +%s))) $(changed_definitions "$dir/zip/Indexers-$pin" "$pi")" >"$dir/pin"
+    osv "$dir"
+}
+
+# The crates.io packages of Cargo.lock as `<name> <version>` lines, in the file's order.
+locked() {
+    awk '/^\[\[package\]\]/ { n = v = "" }
+        /^name = / { n = $3 } /^version = / { v = $3 }
+        /^source = "registry\+https:\/\/github.com\/rust-lang\/crates.io-index"$/ { gsub(/"/, "", n); gsub(/"/, "", v); print n, v }' "$1"
+}
+
+# Into <dir>: `locked`, `osv/batch.json` (OSV's answer for each locked line, in the same order)
+# and `osv/<id>.json` for each RustSec advisory named there.
+osv() {
+    local dir=$1 id
+    mkdir -p "$dir/osv"
+    locked "$root/Cargo.lock" >"$dir/locked"
+    [ -s "$dir/locked" ] || die "no crates.io package found in Cargo.lock"
+    # OSV's limit for one batch.
+    [ "$(wc -l <"$dir/locked")" -le 1000 ] || die "Cargo.lock has over 1000 packages: query OSV in batches"
+    jq -R 'split(" ") | {package: {name: .[0], ecosystem: "crates.io"}, version: .[1]}' "$dir/locked" | jq -s '{queries: .}' |
+        curl -sSfL --retry 3 -H 'Content-Type: application/json' --data-binary @- -o "$dir/osv/batch.json" "$OSV/querybatch"
+    jq -e --slurpfile l <(jq -R . "$dir/locked") '(.results | length) == ($l | length) and all(.results[]; .next_page_token == null)' "$dir/osv/batch.json" >/dev/null ||
+        die "OSV's answer does not match Cargo.lock's packages one for one, or is paged"
+    for id in $(jq -r '[.results[].vulns[]?.id | select(test("^RUSTSEC-[0-9]{4}-[0-9]{4,}$"))] | unique[]' "$dir/osv/batch.json"); do
+        curl -sSfL --retry 3 -o "$dir/osv/$id.json" "$OSV/vulns/$id"
+    done
+}
+
+# The RustSec advisories that affect a locked package, from what `osv` fetched into <state>: one
+# tab-separated line per advisory, crate and locked version: id, crate, version, kind
+# (`vulnerability`, `unmaintained`, `unsound`...), affected versions, fixed versions, summary.
+# A withdrawn advisory affects nothing.
+advisories() {
+    local st=$1
+    [ -f "$st/osv/batch.json" ] || die "no OSV answer in $st: run state again"
+    find "$st/osv" -name 'RUSTSEC-*.json' -print0 | sort -z | xargs -0 -r cat |
+        jq -rn --slurpfile b "$st/osv/batch.json" --rawfile l "$st/locked" '
+        def bounds:
+            reduce .events[] as $e ({out: [], cur: null};
+                if $e.introduced then .cur = (if $e.introduced == "0" or $e.introduced == "0.0.0-0" then [] else [">= \($e.introduced)"] end)
+                elif $e.fixed then .out += [(.cur // []) + ["< \($e.fixed)"] | join(", ")] | .cur = null
+                elif $e.last_affected then .out += [(.cur // []) + ["<= \($e.last_affected)"] | join(", ")] | .cur = null
+                else . end)
+            | .out + (if .cur == null then [] elif .cur == [] then ["all"] else [.cur | join(", ")] end);
+        ([inputs] | INDEX(.id)) as $by
+        | ($l | split("\n") | map(select(. != "") | split(" "))) as $locked
+        | [range($b[0].results | length) as $i
+           | $b[0].results[$i].vulns[]?.id | select(startswith("RUSTSEC-"))
+           | ($by[.] // error("no details fetched for \(.)")) | select(.withdrawn == null) | . as $a
+           | $locked[$i] as [$name, $version]
+           | $a.affected[] | select(.package.ecosystem == "crates.io" and .package.name == $name)
+           | [$a.id, $name, $version, (.database_specific.informational // "vulnerability"),
+              ([.ranges[]? | select(.type == "SEMVER") | bounds[]] | join("; ")),
+              ([.ranges[]?.events[]?.fixed // empty] | join(", ")),
+              ($a.summary // "" | gsub("\\s+"; " ") | if . == "" then "no summary" else . end)]
+           | @tsv] | unique[]'
 }
 
 hashes() { (cd "$1/definitions" && find . -type f -print0 | xargs -0 -r sha256sum | sort); }
@@ -265,6 +324,27 @@ EOF
 The fixing commit moves \`DEFINITIONS_COMMIT\` to a newer commit of master (\`rig/fetch.sh definitions\`), with the recordings made again on it (\`cargo xt corpus\`) and what they show fixed.
 EOF
     fi
+    advisories "$st" >"$t/advisories"
+    kind advisory "$base" >"$t/accepted"
+    cut -f1 "$t/advisories" | sort -u >"$t/ids"
+    comm -13 "$t/accepted" "$t/ids" | while read -r x; do
+        grep "^$x	" "$t/advisories" >"$t/hit"
+        # shellcheck disable=SC2016 # the backquotes are Markdown
+        finding "$out" "Upstream: RustSec advisory $x affects $(cut -f2 "$t/hit" | sort -u | paste -sd, | sed 's/,/, /g')" <<EOF
+[$x](https://rustsec.org/advisories/$x.html) ($(head -1 "$t/hit" | cut -f4)): $(head -1 "$t/hit" | cut -f7)
+
+$(awk -F'\t' '{ printf "- `%s` %s in `Cargo.lock`: affected `%s`, %s\n", $2, $3, ($5 == "" ? "all" : $5), ($6 == "" ? "no fixed version yet" : "fixed in `" $6 "`") }' "$t/hit")
+
+Move the crate to a version the advisory does not affect (\`cargo update -p <crate>\`, or update what pulls it in), which ends the finding. If dredgr cannot be affected, or nothing fixes it yet, the fixing commit adds \`advisory $x\` to \`tools/upstream/baseline\` instead and says why.
+EOF
+    done
+    comm -23 "$t/accepted" "$t/ids" | while read -r x; do
+        finding "$out" "Upstream: RustSec advisory $x no longer affects Cargo.lock" <<EOF
+The baseline accepts [$x](https://rustsec.org/advisories/$x.html), but no crate version in \`Cargo.lock\` is affected by it any more (or it was withdrawn). Left in the baseline, the entry would hide the advisory if an affected version came back.
+
+The fixing commit removes \`advisory $x\` from \`tools/upstream/baseline\`.
+EOF
+    done
     rm -rf "$t"
     echo "upstream: $(find "$out" -type f | wc -l) findings in $out"
 }
@@ -282,6 +362,7 @@ baseline() {
         sha=$(head -1 "$st/commits/$s/$(flat "$path")" | cut -d' ' -f1)
         echo "watch $label $s $path ${sha:-none}"
     done
+    advisories "$st" | cut -f1 | sort -u | sed 's/^/advisory /'
 }
 
 # GitHub keeps an issue body without CR and trailing blank space.

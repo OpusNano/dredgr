@@ -4,7 +4,9 @@
 # finding is opened once, a second run opens nothing, a new upstream commit updates its open
 # issue, a closed issue stays closed until its finding changes, and a definitions pin is reported
 # once it is over 14 days old with changed definitions, its open issue updated rather than filed
-# again.
+# again. A RustSec advisory affecting a locked crate is reported with its affected and fixed
+# versions (a withdrawn one, or one not from RustSec, is not), and a Cargo.lock no advisory affects
+# reports none.
 #
 #   tools/upstream/test.sh
 set -euo pipefail
@@ -29,6 +31,21 @@ printf 'g1 https://example.invalid/g1 Base\n' >"$st/commits/prowlarr/Gazelle"
 printf 'j1 https://example.invalid/j1 Jackett\n' >"$st/commits/jackett/AlphaRatio.cs"
 printf 'github.com/A/a v2\ngithub.com/B/b v1\ngitlab.com/C/c c2\n' >"$st/releases"
 printf 'p1 2026-12-01T05:00:00Z 86400 3\n' >"$st/pin"
+mkdir -p "$st/osv"
+printf 'foo 1.2.3\nbar 0.5.0\nfoo 2.0.1\n' >"$st/locked"
+cat >"$st/osv/batch.json" <<'EOF'
+{"results": [{"vulns": [{"id": "RUSTSEC-2099-0001"}]}, {},
+  {"vulns": [{"id": "GHSA-aaaa-bbbb-cccc"}, {"id": "RUSTSEC-2099-0001"}, {"id": "RUSTSEC-2099-0002"}]}]}
+EOF
+cat >"$st/osv/RUSTSEC-2099-0001.json" <<'EOF'
+{"id": "RUSTSEC-2099-0001", "summary": "Made-up\nhole", "withdrawn": null,
+ "affected": [{"package": {"name": "foo", "ecosystem": "crates.io"}, "database_specific": {"informational": null},
+   "ranges": [{"type": "SEMVER", "events": [{"introduced": "0.0.0-0"}, {"fixed": "1.5.0"}, {"introduced": "2.0.0"}, {"fixed": "2.0.4"}]}]}]}
+EOF
+cat >"$st/osv/RUSTSEC-2099-0002.json" <<'EOF'
+{"id": "RUSTSEC-2099-0002", "summary": "Withdrawn", "withdrawn": "2099-01-02T00:00:00Z",
+ "affected": [{"package": {"name": "foo", "ecosystem": "crates.io"}, "ranges": [{"type": "SEMVER", "events": [{"introduced": "0.0.0-0"}]}]}]}
+EOF
 
 cat >"$t/baseline" <<'EOF'
 # a comment
@@ -48,6 +65,7 @@ release github.com/B/b v1
 watch alpharatio prowlarr AlphaRatio.cs c1
 watch gazelle-base prowlarr Gazelle g1
 watch alpharatio jackett AlphaRatio.cs j1
+advisory RUSTSEC-2099-0003
 EOF
 
 expected="Upstream: A/a has a new release
@@ -60,6 +78,8 @@ Upstream: Prowlarr/Indexers' VERSIONS no longer sets MIN_VERSION
 Upstream: Prowlarr/Indexers' VERSIONS now says MAX_VERSION=13
 Upstream: Prowlarr/Indexers' blocklist adds new.yml
 Upstream: Prowlarr/Indexers' blocklist drops old.yml
+Upstream: RustSec advisory RUSTSEC-2099-0001 affects foo
+Upstream: RustSec advisory RUSTSEC-2099-0003 no longer affects Cargo.lock
 Upstream: dredgr does not load Jackett's definition broken.yml
 Upstream: dredgr's loader no longer refuses Prowlarr's definition fixed.yml"
 
@@ -73,10 +93,17 @@ grep -qx 'watch alpharatio prowlarr AlphaRatio.cs c3' "$t"/f/* || fail "the base
 grep -q 'line 3 (search): no' "$t"/f/* || fail "the loader's message is not given"
 grep -q '(https://github.com/A/a/compare/v1...v2)' "$t"/f/* || fail "the release's changes are not linked"
 grep -qF 'release gitlab.com/C/c c2' "$t"/f/* || fail "the release's baseline line is not given"
+grep -qF '[RUSTSEC-2099-0001](https://rustsec.org/advisories/RUSTSEC-2099-0001.html) (vulnerability): Made-up hole' "$t"/f/* || fail "the advisory is not named"
+# shellcheck disable=SC2016 # the backquotes are Markdown
+grep -qF -- '- `foo` 1.2.3 in `Cargo.lock`: affected `< 1.5.0; >= 2.0.0, < 2.0.4`, fixed in `1.5.0, 2.0.4`' "$t"/f/* || fail "the advisory's first locked version is not given"
+# shellcheck disable=SC2016 # the backquotes are Markdown
+grep -qF -- '- `foo` 2.0.1 in `Cargo.lock`' "$t"/f/* || fail "the advisory's second locked version is not given"
+grep -qF 'advisory RUSTSEC-2099-0001`' "$t"/f/* || fail "the advisory's baseline line is not given"
+grep -q 'RUSTSEC-2099-0002\|GHSA' "$t"/f/* && fail "a withdrawn or non-RustSec advisory is reported"
 
 issues=$t/issues.json
 out=$("$w" file "$t/f" --local "$issues")
-[ "$out" = "upstream: 12 opened, 0 updated" ] || fail "first run: $out"
+[ "$out" = "upstream: 14 opened, 0 updated" ] || fail "first run: $out"
 out=$("$w" file "$t/f" --local "$issues")
 [ "$out" = "upstream: 0 opened, 0 updated" ] || fail "second run: $out"
 
@@ -116,4 +143,10 @@ out=$("$w" file "$t/f" --local "$issues")
 [ "$out" = "upstream: 0 opened, 1 updated" ] || fail "stale pin a day later: $out"
 jq -e --arg t "$stale" '[.[] | select(.title == $t)] | length == 1 and (.[0].body | contains("15 days ago, and 4 definition files"))' "$issues" >/dev/null ||
     fail "the stale pin's issue is not the one updated"
+grep -qx 'advisory RUSTSEC-2099-0001' "$t/fresh" || fail "the fresh baseline does not accept the advisory"
+grep -q '^advisory RUSTSEC-2099-000[23]' "$t/fresh" && fail "the fresh baseline keeps a withdrawn or gone advisory"
+echo '{"results": [{}, {}, {}]}' >"$st/osv/batch.json"
+grep -v '^advisory ' "$t/fresh" >"$t/clean"
+"$w" findings "$st" "$t/clean" "$t/f" >/dev/null
+! grep -qs RustSec "$t"/f/* || fail "a Cargo.lock with no advisory has advisory findings"
 echo "upstream test: passed"
