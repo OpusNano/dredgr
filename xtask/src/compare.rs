@@ -1301,7 +1301,7 @@ pub(crate) fn add_tag(key: &str, label: &str) -> u64 {
     r.json()["id"].as_u64().expect("tag id")
 }
 
-/// The machine's (and so Prowlarr's) offset from UTC at `t`, in seconds, through `date(1)`.
+/// The harness's (and so Prowlarr's) offset from UTC at `t`, in seconds, through `date(1)`.
 pub(crate) fn local_offset(t: i64) -> i64 {
     let out = std::process::Command::new("date").arg("-d").arg(format!("@{t}")).arg("+%z").output().expect("date");
     let z = String::from_utf8_lossy(&out.stdout).trim().to_string();
@@ -1343,7 +1343,7 @@ pub(crate) async fn native(
     (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
 }
 
-/// The local zone of this machine, which is Prowlarr's zone too, read through `date(1)` and
+/// The harness's zone (`rig::ZONE`), which is Prowlarr's too, read through `date(1)` and
 /// cached per hour. Good enough for a developer tool; the engine itself never reads it.
 pub(crate) struct SystemZone {
     cache: Mutex<HashMap<i64, i32>>,

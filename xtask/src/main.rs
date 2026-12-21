@@ -67,6 +67,10 @@ mod surface;
 mod train;
 
 fn main() -> std::process::ExitCode {
+    if std::env::var_os("TZ").is_none() {
+        // SAFETY: no other thread runs yet.
+        unsafe { std::env::set_var("TZ", rig::ZONE) };
+    }
     let task = std::env::args().nth(1).unwrap_or_default();
     let sub = std::env::args().nth(2).unwrap_or_default();
     if timed(&task, &sub) && !release_build() {

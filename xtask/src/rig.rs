@@ -184,6 +184,10 @@ impl Drop for Proc {
     }
 }
 
+/// The zone the harness and everything it starts run in unless `TZ` names another: every golden's
+/// local dates are in it (`compare::CentralEurope`).
+pub const ZONE: &str = "Europe/Amsterdam";
+
 fn spawn(name: &'static str, cmd: &mut Command, log: &Path) -> Proc {
     assert!(contained(), "refusing to start {name} outside the rig namespace");
     let out = std::fs::File::create(log).expect("create log file");
@@ -193,10 +197,6 @@ fn spawn(name: &'static str, cmd: &mut Command, log: &Path) -> Proc {
         use std::os::unix::process::CommandExt as _;
         // SAFETY: the closure makes one system call (async-signal-safe) and allocates nothing.
         unsafe { cmd.pre_exec(move || set_cores(0, &[core])) };
-    }
-    // Every golden's local dates are Europe/Amsterdam's (`compare::CentralEurope`).
-    if std::env::var_os("TZ").is_none() {
-        cmd.env("TZ", "Europe/Amsterdam");
     }
     if matches!(name, "dredgr" | "prowlarr" | "jackett") {
         // All read OpenSSL's variable: dredgr through rustls-native-certs, .NET on Linux (Prowlarr,

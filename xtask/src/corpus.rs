@@ -238,8 +238,7 @@ fn run_inputs() -> String {
         .collect();
     icu.sort();
     i.add("icu", icu.join("\n").as_bytes());
-    let zone = std::fs::read_link("/etc/localtime").map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
-    i.add("zone", format!("{zone}\n{}", std::env::var("TZ").unwrap_or_default()).as_bytes());
+    i.add("zone", std::env::var("TZ").unwrap_or_default().as_bytes());
     i.digest()
 }
 
