@@ -190,7 +190,7 @@ unloaded jackett hqmusic.yml
 unloaded prowlarr hqmusic.yml
 release github.com/Lidarr/Lidarr v3.1.6.5079
 release github.com/Prowlarr/Prowlarr v3.1.0.5799
-release github.com/Radarr/Radarr v7.0.3.10918
+release github.com/Radarr/Radarr v7.1.2.11103
 release github.com/Sonarr/Sonarr v4.0.20.3014
 release github.com/Whisparr/Whisparr v2.3.0-release.455
 release github.com/mylar3/mylar3 v0.8.3
